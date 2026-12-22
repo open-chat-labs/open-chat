@@ -1,16 +1,22 @@
 <script lang="ts">
-    import type { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
     import {
-        AuthProvider,
+        allChatsStore,
         chitBands,
         chitStateStore,
+        currentUserStore,
+        communitiesStore,
         cryptoLookup,
         isDiamondStore,
         isLifetimeDiamondStore,
+        isPreviewingOrLapsed,
+        isTrustedClick,
         mobileWidth,
+        minAccountAgeLabel,
+        prizeView,
         publish,
         type ChatIdentifier,
         type DiamondMembershipStatus,
+        type ResourceKey,
         type OpenChat,
         type PrizeContent,
     } from "@client";
@@ -18,20 +24,21 @@
     import { Confetti } from "svelte-confetti";
     import { _ } from "svelte-i18n";
     import Clock from "svelte-material-icons/Clock.svelte";
-    import Fingerprint from "svelte-material-icons/Fingerprint.svelte";
+    import ClockOutline from "svelte-material-icons/ClockOutline.svelte";
     import { i18nKey } from "../../i18n/i18n";
     import { claimsStore } from "../../stores/claims";
     import { rtlStore } from "../../stores/rtl";
     import { now500 } from "../../stores/time";
     import { toastStore } from "../../stores/toast";
     import ButtonGroup from "../ButtonGroup.svelte";
+    import { claimPrizeFromClick } from "@src/logic/prize/prizeClaim";
     import Diamond from "../icons/Diamond.svelte";
-    import SpinningToken from "../icons/SpinningToken.svelte";
+    import SpinningToken from "@shared_components/icons/SpinningToken.svelte";
     import SecureButton from "../SecureButton.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import Tooltip from "../tooltip/Tooltip.svelte";
     import Badges from "./profile/Badges.svelte";
     import ChitEarnedBadge from "./profile/ChitEarnedBadge.svelte";
-    import ReAuthenticateModal from "./profile/ReAuthenticateModal.svelte";
     import Streak from "./profile/Streak.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -47,28 +54,12 @@
     let { content, chatId, messageId, me, intersecting }: Props = $props();
 
     let progressWidth = $state(0);
-    let mouseEvent = $state<MouseEvent>();
 
-    async function claim(e: MouseEvent, auth: { signInProofJwt: string } | undefined) {
-        const signInProof = auth?.signInProofJwt;
-        if (signInProof === undefined && content.requiresCaptcha) {
-            mouseEvent = e;
-            showAuthentication = true;
-            return;
-        }
+    async function claim(e: MouseEvent) {
+        if (!isTrustedClick(e) || chatId.kind === "direct_chat" || !view.canClaim) return;
 
-        showAuthentication = false;
-        if (e.isTrusted && chatId.kind !== "direct_chat" && !me && userEligible) {
-            claimsStore.add(messageId);
-            client
-                .claimPrize(chatId, messageId, e, signInProof)
-                .then((success) => {
-                    if (!success) {
-                        toastStore.showFailureToast(i18nKey("prizes.claimFailed"));
-                    }
-                })
-                .finally(() => claimsStore.delete(messageId));
-        }
+        const failure = await claimPrizeFromClick(client, chatId, messageId, e);
+        if (failure !== undefined) toastStore.showFailureToast(failure);
     }
 
     function onDiamondClick() {
@@ -78,24 +69,34 @@
     function onStreakClick() {
         publish("claimDailyChit");
     }
-    let logo = $derived(
-        [...$cryptoLookup.values()].find(
-            (t) => t.symbol.toLowerCase() === content.token.toLowerCase(),
-        )?.logo ?? "",
-    );
+    let logo = $derived($cryptoLookup.get(content.ledger)?.logo ?? "");
     let total = $derived(content.prizesRemaining + content.prizesPending + content.winnerCount);
     let percentage = $derived((content.winnerCount / total) * 100);
-    let claimedByYou = $derived(content.userIsWinner);
-    let finished = $derived($now500 >= Number(content.endDate));
-    let allClaimed = $derived(content.prizesRemaining <= 0);
-    let userEligible = $derived(
-        (!content.diamondOnly || $isDiamondStore) &&
-            (!content.lifetimeDiamondOnly || $isLifetimeDiamondStore) &&
-            // Unique person ("verified user") gating is suspended - always eligible
-            content.streakOnly <= $chitStateStore.streak &&
-            content.minChitEarned <= $chitStateStore.totalChitEarned,
+    // Read from the stores so the button enables as soon as the user joins or rejoins
+    let previewingOrLapsed = $derived.by(() => {
+        const chat = $allChatsStore.get(chatId);
+        return chat !== undefined && isPreviewingOrLapsed(chat, $communitiesStore);
+    });
+    let view = $derived(
+        prizeView(content, {
+            mine: me,
+            direct: chatId.kind === "direct_chat",
+            previewingOrLapsed,
+            now: $now500,
+            diamond: $isDiamondStore,
+            lifetimeDiamond: $isLifetimeDiamondStore,
+            streak: $chitStateStore.streak,
+            chitEarned: $chitStateStore.totalChitEarned,
+            accountCreated: Number($currentUserStore.dateCreated),
+        }),
     );
-    let disabled = $derived(finished || claimedByYou || allClaimed || !userEligible);
+    let claimedByYou = $derived(view.claimedByYou);
+    let finished = $derived(view.finished);
+    let allClaimed = $derived(view.allClaimed);
+    let userEligible = $derived(view.eligible);
+    let disabled = $derived(
+        previewingOrLapsed || finished || claimedByYou || allClaimed || !userEligible,
+    );
     let timeRemaining = $derived(
         finished
             ? $_("prizes.finished")
@@ -108,36 +109,27 @@
               ? "active"
               : "inactive") as DiamondMembershipStatus["kind"],
     );
+    let ageLabel = $derived(minAccountAgeLabel(content));
     let restrictedPrize = $derived(
         content.diamondOnly ||
             content.lifetimeDiamondOnly ||
             content.streakOnly > 0 ||
-            content.requiresCaptcha ||
-            content.minChitEarned > 0,
+            content.minChitEarned > 0 ||
+            ageLabel !== undefined,
     );
-    let showAuthentication = $state(false);
     let spin = $derived(intersecting && !finished && !allClaimed);
     let mirror = $derived(intersecting && !$mobileWidth);
-
-    function reauthenticated(detail: {
-        key: ECDSAKeyIdentity;
-        delegation: DelegationChain;
-        provider: AuthProvider;
-        signInProofJwt: string;
-    }) {
-        if (mouseEvent !== undefined) {
-            claim(mouseEvent, detail);
-        }
-    }
 </script>
 
-{#if showAuthentication}
-    <ReAuthenticateModal
-        onCancel={() => (showAuthentication = false)}
-        onSuccess={reauthenticated}
-        title={i18nKey("prizes.authRequiredTitle")}
-        message={i18nKey("prizes.authRequiredMessage")} />
-{/if}
+<!-- A round badge, as in the mobile layout, so it isn't mistaken for the countdown's clock. -->
+{#snippet accountAgeBadge(label: ResourceKey)}
+    <Tooltip uppercase position="top" align="middle">
+        <span class="age-badge"><ClockOutline size={"0.7em"} color={"#ffffff"} /></span>
+        {#snippet popupTemplate()}
+            <Translatable resourceKey={label} />
+        {/snippet}
+    </Tooltip>
+{/snippet}
 
 <div class={`prize ${content.token}`}>
     <div class="top">
@@ -157,6 +149,9 @@
                         uniquePerson={false}
                         chitEarned={content.minChitEarned}
                         streak={content.streakOnly} />
+                    {#if ageLabel !== undefined}
+                        {@render accountAgeBadge(ageLabel)}
+                    {/if}
                 </div>
             {/if}
         </div>
@@ -174,26 +169,13 @@
             {#if restrictedPrize}
                 <div class="restricted">
                     <Translatable resourceKey={i18nKey("prizes.restrictedMessage")} />
-                    {#if content.requiresCaptcha}
-                        <div class="captcha">
-                            <span class="fingerprint-icon">
-                                <Fingerprint
-                                    viewBox={"0 -1 24 24"}
-                                    size={"1.2em"}
-                                    color={"var(--accent)"} />
-                            </span>
-                            <Translatable
-                                resourceKey={i18nKey("prizes.authRequiredLabel", {
-                                    n: content.streakOnly,
-                                })} />
-                        </div>
-                    {/if}
                     {#if content.minChitEarned > 0}
-                        <div class="chit_earned">
-                            <span class="chit_icon">
-                                <ChitEarnedBadge earned={content.minChitEarned}></ChitEarnedBadge>
+                        <div class="restriction">
+                            <span class="restriction-icon">
+                                <span class="chit_icon">
+                                    <ChitEarnedBadge earned={content.minChitEarned}></ChitEarnedBadge>
+                                </span>
                             </span>
-
                             <Translatable
                                 resourceKey={i18nKey("prizes.minChitEarnedValue", {
                                     n: chitBands.get(content.minChitEarned) ?? "0",
@@ -201,12 +183,12 @@
                         </div>
                     {/if}
                     {#if content.diamondOnly || content.lifetimeDiamondOnly}
-                        <div onclick={onDiamondClick}>
-                            <div>
+                        <div class="restriction clickable" onclick={onDiamondClick}>
+                            <span class="restriction-icon">
                                 <Diamond
                                     size={"1.1em"}
                                     status={content.lifetimeDiamondOnly ? "lifetime" : "active"} />
-                            </div>
+                            </span>
                             <Translatable
                                 resourceKey={i18nKey(
                                     "prizes." +
@@ -218,18 +200,25 @@
                     {/if}
                     <!-- Unique person ("verified user") gating is suspended -->
                     {#if content.streakOnly > 0}
-                        <div onclick={onStreakClick}>
-                            <div><Streak days={content.streakOnly} /></div>
+                        <div class="restriction clickable" onclick={onStreakClick}>
+                            <span class="restriction-icon"><Streak days={content.streakOnly} /></span>
                             <Translatable
                                 resourceKey={i18nKey("prizes.streakFull", {
                                     n: content.streakOnly,
                                 })} />
                         </div>
                     {/if}
+                    {#if ageLabel !== undefined}
+                        <div class="restriction">
+                            <span class="restriction-icon"
+                                >{@render accountAgeBadge(ageLabel)}</span>
+                            <Translatable resourceKey={ageLabel} />
+                        </div>
+                    {/if}
                 </div>
             {/if}
 
-            {#if userEligible}
+            {#if userEligible && !previewingOrLapsed}
                 <div class="click"><Translatable resourceKey={i18nKey("prizes.click")} /></div>
             {/if}
         {:else if finished}
@@ -261,7 +250,7 @@
                     <SecureButton
                         label={"Prize message clicked"}
                         loading={$claimsStore.has(messageId)}
-                        onClick={(e) => claim(e, undefined)}
+                        onClick={claim}
                         {disabled}
                         hollow
                         ><Translatable
@@ -281,6 +270,16 @@
 </div>
 
 <style lang="scss">
+    .age-badge {
+        width: 1.1em;
+        height: 1.1em;
+        border-radius: 50%;
+        background-color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
     $accent: var(--prize);
 
     :global(.message .prize .restricted .noselect) {
@@ -416,21 +415,25 @@
         flex-direction: column;
         gap: $sp2;
 
-        div {
+        .restriction {
             display: flex;
             flex-direction: row;
             gap: $sp3;
             align-items: center;
-            cursor: pointer;
 
-            :first-child {
-                width: $sp5;
+            &.clickable {
+                cursor: pointer;
             }
         }
-    }
 
-    .fingerprint-icon {
-        text-align: center;
+        // One fixed-width column, each icon centred in it, so the labels line up whatever
+        // the icon's own width (the streak badge is wider than the others).
+        .restriction-icon {
+            flex: 0 0 $sp6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
     }
 
     .chit_icon {

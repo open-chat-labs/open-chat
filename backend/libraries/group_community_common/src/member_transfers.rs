@@ -2,7 +2,7 @@
 //! a P2P swap within it. See `ledger_utils::UserTransfer` for which transfers the canister accepts.
 
 use candid::Principal;
-use constants::{MEMO_P2P_SWAP_CREATE, MEMO_PRIZE_REFUND, NANOS_PER_MILLISECOND, PRIZE_FEE_PERCENT};
+use constants::{MAX_PRIZE_EXCLUDED_USERS, MEMO_P2P_SWAP_CREATE, MEMO_PRIZE_REFUND, NANOS_PER_MILLISECOND, PRIZE_FEE_PERCENT};
 use escrow_canister::deposit_subaccount;
 use oc_error_codes::{OCError, OCErrorCode};
 use tracing::error;
@@ -15,6 +15,14 @@ use types::{
 pub fn validate_prize(prize: &PrizeContentInitial, thread_root_message_index: Option<MessageIndex>) -> OCResult {
     if thread_root_message_index.is_some() {
         return Err(OCErrorCode::InvalidRequest.with_message("Prize messages cannot be sent within threads"));
+    }
+
+    if prize
+        .excluded_users
+        .as_ref()
+        .is_some_and(|users| users.len() > MAX_PRIZE_EXCLUDED_USERS)
+    {
+        return Err(OCErrorCode::InvalidRequest.with_message("Too many excluded users"));
     }
 
     // Checked, since unchecked arithmetic wraps in release builds, which would let a small transfer
@@ -72,6 +80,8 @@ pub struct NewP2PSwap {
     // The owner of the member's wallet, which the swap pays out and refunds to
     offered_by: Principal,
     from: icrc1::Account,
+    // What is pulled from `from`: the amount offered plus the ledger's fee
+    deposit_amount: u128,
     args: escrow_canister::create_swap::Args,
 }
 
@@ -100,6 +110,7 @@ impl NewP2PSwap {
             spender_subaccount,
             offered_by,
             from,
+            deposit_amount: ledger_utils::amount_with_fee(content.token0_amount, content.token0.fee)?,
             args: escrow_canister::create_swap::Args {
                 location,
                 token0: content.token0.clone(),
@@ -118,21 +129,6 @@ impl NewP2PSwap {
 
     pub fn offered_by(&self) -> Principal {
         self.offered_by
-    }
-
-    // The swap as the member is told of it once it has been created, so that it is recorded against
-    // them just as a swap created via their own canister is
-    pub fn created(&self, swap_id: u32, now: TimestampMillis) -> user_canister::P2PSwapCreated {
-        user_canister::P2PSwapCreated {
-            swap_id,
-            location: self.args.location.clone(),
-            token0: self.args.token0.clone(),
-            token0_amount: self.args.token0_amount,
-            token1: self.args.token1.clone(),
-            token1_amount: self.args.token1_amount,
-            expires_at: self.args.expires_at,
-            created: now,
-        }
     }
 
     // Checks the member is a Diamond member, which creating a swap requires, then creates the swap
@@ -165,7 +161,7 @@ impl NewP2PSwap {
         let transfer = icrc2::PendingCryptoTransaction {
             ledger: token0.ledger,
             token_symbol: token0.symbol.clone(),
-            amount: self.args.token0_amount + token0.fee,
+            amount: self.deposit_amount,
             from: self.from,
             to: icrc1::Account {
                 owner: escrow_canister_id,
@@ -212,8 +208,9 @@ mod tests {
             lifetime_diamond_only: false,
             unique_person_only: false,
             streak_only: 0,
-            requires_captcha: false,
             min_chit_earned: 0,
+            min_account_age: None,
+            excluded_users: None,
         }
     }
 
@@ -229,5 +226,17 @@ mod tests {
         // Without checked arithmetic the total wraps to 30, which a transfer of 30 would then match
         assert!(validate_prize(&prize(vec![u128::MAX, 1], 30), None).is_err());
         assert!(validate_prize(&prize(vec![u128::MAX / 2, u128::MAX / 2], 1), None).is_err());
+    }
+
+    // Invariant: a prize sent with more than 50 excluded users is rejected before any funds are pulled
+    #[test]
+    fn prize_excluding_more_than_50_users_is_rejected() {
+        let excluding = |count: u8| {
+            let mut prize = prize(vec![1000], 1000 + 10 + 50);
+            prize.excluded_users = Some((0..count).map(|i| Principal::from_slice(&[i]).into()).collect());
+            prize
+        };
+        assert!(validate_prize(&excluding(50), None).is_ok());
+        assert!(validate_prize(&excluding(51), None).is_err());
     }
 }

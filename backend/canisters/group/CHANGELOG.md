@@ -6,17 +6,239 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Removed
+
+- Remove `pinned_messages` in `selected_initial` and `pinned_messages_added` in `selected_updates_v2`, which `pinned_messages2` and `pinned_messages_added2` replace ([#11153](https://github.com/open-chat-labs/open-chat/pull/11153))
+- Remove the fallback which loads pinned messages saved before who pinned them was recorded. Release once every group is on 2.0.2265 or later ([#11153](https://github.com/open-chat-labs/open-chat/pull/11153))
+
+## [[2.0.2265](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2265-group)] - 2026-12-16
+
+### Added
+
+- Record who pinned each message, and return each pin's time and pinner (`pinned_messages2` in `selected_initial`, `pinned_messages_added2` in `selected_updates_v2`) ([#10969](https://github.com/open-chat-labs/open-chat/pull/10969))
+- Each thread in a member's summary says how many of its latest replies are the member's own (`my_latest_replies`), so those don't count as unread ([#11133](https://github.com/open-chat-labs/open-chat/pull/11133))
+
+## [[2.0.2253](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2253-group)] - 2026-12-08
+
+### Changed
+
+- Add a caller guard to `c2c_send_message` ([#10925](https://github.com/open-chat-labs/open-chat/pull/10925))
+- Verified credential gates are unsupported while credential verification is switched off ([#10927](https://github.com/open-chat-labs/open-chat/pull/10927))
+
+### Fixed
+
+- Validate the amount plus ledger fee of a P2P swap offer ([#10924](https://github.com/open-chat-labs/open-chat/pull/10924))
+
+## [[2.0.2245](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2245-group)] - 2026-12-02
+
+### Added
+
+- `report_message` takes the reason for the report and passes it on to the moderators ([#10741](https://github.com/open-chat-labs/open-chat/pull/10741))
+
+### Fixed
+
+- A Meme Fighter permission set for the first time is saved, not dropped; only known custom permission subtypes are added ([#10588](https://github.com/open-chat-labs/open-chat/pull/10588))
+- Refuse to save a payment gate priced under 100 of its ledger's transfer fees ([#10736](https://github.com/open-chat-labs/open-chat/pull/10736))
+- A payment gate priced under its 2 transfer fees fails the join without a transfer, instead of the amount wrapping ([#10736](https://github.com/open-chat-labs/open-chat/pull/10736))
+- An edit that keeps a payment gate leaf priced under 100 fees unchanged saves, instead of failing with `InvalidAccessGate` ([#10747](https://github.com/open-chat-labs/open-chat/pull/10747))
+
+## [[2.0.2236](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2236-group)] - 2026-11-16
+
+### Changed
+
+- Push notification text shows a markdown link as its label, not `[label](url)` ([#10504](https://github.com/open-chat-labs/open-chat/pull/10504))
+
+## [[2.0.2232](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2232-group)] - 2026-11-13
+
+### Changed
+
+- Message notifications carry the sender's own avatar id when their client sends one ([#10487](https://github.com/open-chat-labs/open-chat/pull/10487))
+
+## [[2.0.2226](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2226-group)] - 2026-11-11
+
+### Added
+
+- A prize can require claimers' accounts to be a minimum age, and can exclude up to 50 users, who are refused as any ineligible claimer is and never shown in the prize ([#10463](https://github.com/open-chat-labs/open-chat/pull/10463))
+
+### Removed
+
+- Remove the one-off which gave ownerless groups an owner, now that it has run ([#10444](https://github.com/open-chat-labs/open-chat/pull/10444))
+
+## [[2.0.2214](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2214-group)] - 2026-11-06
+
+### Changed
+
+- When the last owner of a group deletes their account, make the next in line owner ([#10416](https://github.com/open-chat-labs/open-chat/pull/10416))
+
+### Removed
+
+- Remove `edit_message_v2`, which `edit_message_text` replaced ([#10360](https://github.com/open-chat-labs/open-chat/pull/10360))
+- Remove the option for a prize to require its claimers to sign in again, now that every claim is checked for a human ([#10425](https://github.com/open-chat-labs/open-chat/pull/10425))
+
+## [[2.0.2204](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2204-group)] - 2026-11-02
+
+### Added
+
+- Add MiniApp messages, which only bots post: a card for a bot's app, eg. a game, whose players, status and result the MiniApp service keeps up to date ([#10300](https://github.com/open-chat-labs/open-chat/pull/10300), [#10340](https://github.com/open-chat-labs/open-chat/pull/10340))
+- Check a user can see a chat, and whether they're a member, before the LocalUserIndex gives them a token for the MiniApp service ([#10301](https://github.com/open-chat-labs/open-chat/pull/10301))
+- A finished MiniApp game's card can hold an end state, which its app shows ([#10323](https://github.com/open-chat-labs/open-chat/pull/10323))
+- A MiniApp game's card records the game's settings once it starts, for its app ([#10325](https://github.com/open-chat-labs/open-chat/pull/10325))
+
+### Changed
+
+- Let bots delete their own messages autonomously, without the DeleteMessages permission ([#10283](https://github.com/open-chat-labs/open-chat/pull/10283))
+- Add `edit_message_text`, and only let an edit, a user's or a bot's, change a message's text or caption ([#10298](https://github.com/open-chat-labs/open-chat/pull/10298))
+
+## [[2.0.2195](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2195-group)] - 2026-10-27
+
+### Added
+
+- Tell bots what was tipped, and whether it's held for an unlinked account, so a bridge can tell the author ([#10249](https://github.com/open-chat-labs/open-chat/pull/10249))
+- Price charts, a message type only bots post, needing the Image permission, which anyone can forward ([#10267](https://github.com/open-chat-labs/open-chat/pull/10267))
+- Tell a bot when its own message is deleted or restored, whatever it's subscribed to, without what others added to it ([#10275](https://github.com/open-chat-labs/open-chat/pull/10275))
+
+### Changed
+
+- Let the user who issued a bot command delete the bot's response ([#10261](https://github.com/open-chat-labs/open-chat/pull/10261))
+- Tell whoever used a bot's command of replies to the bot's response ([#10274](https://github.com/open-chat-labs/open-chat/pull/10274))
+- Don't notify the sender of a deleted message of replies to it ([#10277](https://github.com/open-chat-labs/open-chat/pull/10277))
+- Don't notify the sender of a deleted message of a thread started on it ([#10278](https://github.com/open-chat-labs/open-chat/pull/10278))
+
+### Fixed
+
+- Reject tips and transfers to bots and webhooks ([#10262](https://github.com/open-chat-labs/open-chat/pull/10262))
+
+## [[2.0.2191](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2191-group)] - 2026-10-26
+
+### Added
+
+- Route tips on messages relayed from Discord/Telegram to the OpenChat user who linked the account ([#10211](https://github.com/open-chat-labs/open-chat/pull/10211))
+- Add Twitch as a supported platform for bridged chats ([#10214](https://github.com/open-chat-labs/open-chat/pull/10214))
+- Route reactions and replies on messages relayed from Discord/Telegram/Twitch to the OpenChat user who linked the account ([#10219](https://github.com/open-chat-labs/open-chat/pull/10219))
+- Show replies relayed from Discord/Telegram/Twitch in the activity feed of whoever they reply to ([#10219](https://github.com/open-chat-labs/open-chat/pull/10219))
+- Let messages from unlinked Discord/Telegram/Twitch accounts be tipped, holding the tips for whoever links the account ([#10220](https://github.com/open-chat-labs/open-chat/pull/10220))
+- Refuse tips on messages from Discord bots and webhooks, which no one can link ([#10225](https://github.com/open-chat-labs/open-chat/pull/10225))
+
+### Changed
+
+- Support tipping messages from users who have since left the group ([#10239](https://github.com/open-chat-labs/open-chat/pull/10239))
+
+### Removed
+
+- Remove the fire-and-forget handler, which nothing has sent through since the switch to event queues ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+
+## [[2.0.2173](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2173-group)] - 2026-10-22
+
+### Added
+
+- Store the author's id on messages a bridge bot relays from Discord or Telegram ([#10052](https://github.com/open-chat-labs/open-chat/pull/10052))
+- Add `c2c_bot_edit_message` for Discord/Telegram bots to relay edits made on the other platform to the messages they relayed ([#10066](https://github.com/open-chat-labs/open-chat/pull/10066))
+
+### Changed
+
+- Send activity, CSAM detections and moderation referrals to the LocalUserIndex as events ([#10033](https://github.com/open-chat-labs/open-chat/pull/10033))
+- Send its events to its LocalUserIndex and the MultiUser canisters at `c2c_group` ([#10050](https://github.com/open-chat-labs/open-chat/pull/10050))
+
+### Fixed
+
+- Remove a member found, on being sent an event, to have deleted their account, and stop retrying their events ([#10063](https://github.com/open-chat-labs/open-chat/pull/10063))
+- Wait out a failed batch's retry delay, rather than retrying it whenever anything else is queued ([#10069](https://github.com/open-chat-labs/open-chat/pull/10069))
+
+## [[2.0.2169](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2169-group)] - 2026-10-20
+
+### Added
+
+- Add `c2c_user_index` for the UserIndex's events ([#10028](https://github.com/open-chat-labs/open-chat/pull/10028))
+- Add `c2c_escrow` for the Escrow canister's swap status changes, in idempotent envelopes ([#10047](https://github.com/open-chat-labs/open-chat/pull/10047))
+
+### Fixed
+
+- Deleting a pinned message in a frozen group no longer traps ([#10028](https://github.com/open-chat-labs/open-chat/pull/10028))
+
+### Changed
+
+- Look up a member's previous user ids in the LocalUserIndex when checking their gate again ([#9970](https://github.com/open-chat-labs/open-chat/pull/9970))
+- Stop tracking the async work in progress, since nothing reads it any more ([#9972](https://github.com/open-chat-labs/open-chat/pull/9972))
+
+### Removed
+
+- Remove the code which read event data from the heap now that it has all moved into stable memory ([#9968](https://github.com/open-chat-labs/open-chat/pull/9968))
+- Remove the jobs which replaced users' old ids, and the mapping of old ids to new, now that every id held is the latest ([#9970](https://github.com/open-chat-labs/open-chat/pull/9970))
+
+## [[2.0.2141](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2141-group)] - 2026-10-14
+
+### Changed
+
+- Replace the ids users had before being migrated with their latest ids in every event ([#9929](https://github.com/open-chat-labs/open-chat/pull/9929))
+- Replace the ids of mentioned users and of direct chats replied to with their latest ids ([#9939](https://github.com/open-chat-labs/open-chat/pull/9939))
+- Write the members and proposal events updated in bulk to stable memory together ([#9940](https://github.com/open-chat-labs/open-chat/pull/9940))
+- Replace the ids users had before being migrated with their latest ids throughout the rest of the group's state ([#9943](https://github.com/open-chat-labs/open-chat/pull/9943))
+- Tell the LocalUserIndex when the jobs replacing migrated users' old ids have completed ([#9949](https://github.com/open-chat-labs/open-chat/pull/9949))
+- Show in the metrics whether the jobs replacing migrated users' old ids were last reported complete ([#9950](https://github.com/open-chat-labs/open-chat/pull/9950))
+- Resolve a User canister's id to the user's latest id when removing, blocking or paying a member, and refuse one which can't be resolved, unless it's a bot's ([#9953](https://github.com/open-chat-labs/open-chat/pull/9953))
+- Replace old user ids in the mentions in the created event's description, report notes, freeze reasons and bot command text ([#9954](https://github.com/open-chat-labs/open-chat/pull/9954))
+
+### Removed
+
+- Remove the one-off which checked recurring gates again for lapsed migrated members, now that it has run ([#9915](https://github.com/open-chat-labs/open-chat/pull/9915))
+- Remove what was only used for users in User canisters, including `register_proposal_vote` and `c2c_tip_message` ([#9919](https://github.com/open-chat-labs/open-chat/pull/9919))
+- Remove what was only needed while users were being migrated, including the `UserIdMigrated` event and the record of former members ([#9922](https://github.com/open-chat-labs/open-chat/pull/9922))
+- Remove moving chat events data from the heap into stable memory, refusing to upgrade while any is left, and export users' metrics and message event indexes alongside the group when importing it ([#9955](https://github.com/open-chat-labs/open-chat/pull/9955))
+
+### Fixed
+
+- Apply changes sent by other canisters while frozen by a platform moderator ([#9912](https://github.com/open-chat-labs/open-chat/pull/9912))
+- Keep the cached copy of an event up to date once earlier cached events have been removed ([#9929](https://github.com/open-chat-labs/open-chat/pull/9929))
+
+## [[2.0.2133](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2133-group)] - 2026-10-12
+
+### Added
+
+- Add a `tip_messages` permission, defaulting to `react_to_messages`, and apply it to `tip_message` requests ([#9900](https://github.com/open-chat-labs/open-chat/pull/9900))
+
+### Fixed
+
+- Check a recurring gate under a migrated member's old ids before they lapse ([#9892](https://github.com/open-chat-labs/open-chat/pull/9892))
+- Check recurring gates again for lapsed migrated members, unlapsing those who pass ([#9893](https://github.com/open-chat-labs/open-chat/pull/9893))
+- Check an SNS neuron gate under a MultiUser user's principal and old ids ([#9894](https://github.com/open-chat-labs/open-chat/pull/9894))
+
+## [[2.0.2122](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2122-group)] - 2026-10-08
+
+### Changed
+
+- Cancel the job to mark a P2P swap expired once the swap has ended ([#9832](https://github.com/open-chat-labs/open-chat/pull/9832))
+
+### Fixed
+
+- Delete the files sent in a thread's replies when its root message is removed ([#9850](https://github.com/open-chat-labs/open-chat/pull/9850))
+
+## [[2.0.2111](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2111-group)] - 2026-10-07
+
+### Fixed
+
+- Accept tips on a migrated user's messages sent before their migration, paying and notifying them under their new id ([#9816](https://github.com/open-chat-labs/open-chat/pull/9816))
+- Notify a migrated user of activity on their messages sent before their migration, and refund their prizes sent before their migration to their new wallet ([#9817](https://github.com/open-chat-labs/open-chat/pull/9817))
+
+## [[2.0.2102](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2102-group)] - 2026-10-06
+
 ### Changed
 
 - Tell a removed user's canister only via the queue of events for users, among the other events ([#9743](https://github.com/open-chat-labs/open-chat/pull/9743))
 - Check the cycles balance as background jobs run, not only as updates are handled ([#9747](https://github.com/open-chat-labs/open-chat/pull/9747))
 - Ask for a top up once the cycles above the freezing threshold fall below 1T, or below twice the threshold ([#9748](https://github.com/open-chat-labs/open-chat/pull/9748))
 - Return the details in full when there are more member updates than `max_members` ([#9767](https://github.com/open-chat-labs/open-chat/pull/9767))
+- Instantiate the msgpack (de)serializers of widely shared types once, in `types`, cutting the code by 198KB ([#9804](https://github.com/open-chat-labs/open-chat/pull/9804))
+- Bump the rmp-serde fork to one which reads numbers before visiting them, cutting the code by 754KB ([#9808](https://github.com/open-chat-labs/open-chat/pull/9808))
 
 ### Removed
 
 - Remove the one-off `post_upgrade` jobs and the legacy user event queue now that they have run on prod ([#9738](https://github.com/open-chat-labs/open-chat/pull/9738))
 - Remove the fallback to an approval of the group's default account when taking an access gate's payment ([#9738](https://github.com/open-chat-labs/open-chat/pull/9738))
+
+### Fixed
+
+- Retry payments whose ledger can't be called after a growing delay rather than every round, and park those to uninstalled or deleted ledgers ([#9792](https://github.com/open-chat-labs/open-chat/pull/9792))
 
 ## [[2.0.2088](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2088-group)] - 2026-10-02
 

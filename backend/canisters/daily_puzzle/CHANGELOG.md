@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Removed
+
+- Remove the pushes left pending when the event queue replaced them, now that they have been sent ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+
+## [[2.0.2181](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2181-daily_puzzle)] - 2026-10-22
+
+### Changed
+
+- Send each day's puzzles to the LocalUserIndexes as events at `c2c_daily_puzzle`, from a queue per index ([#10050](https://github.com/open-chat-labs/open-chat/pull/10050))
+
+### Fixed
+
+- Wait out a failed batch's retry delay, rather than retrying it whenever anything else is queued ([#10069](https://github.com/open-chat-labs/open-chat/pull/10069))
+
+## [[2.0.2163](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2163-daily_puzzle)] - 2026-10-20
+
+### Added
+
+- Add `c2c_local_index` for the LocalUserIndexes' events ([#10019](https://github.com/open-chat-labs/open-chat/pull/10019))
+
+### Changed
+
+- Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
+- Await work inside timers rather than spawning a task from them ([#9971](https://github.com/open-chat-labs/open-chat/pull/9971))
+- Stop tracking the async work in progress, since nothing reads it any more ([#9972](https://github.com/open-chat-labs/open-chat/pull/9972))
+
+## [[2.0.2093](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2093-daily_puzzle)] - 2026-10-05
+
 ### Added
 
 - Add the DailyPuzzle canister: generates the day's puzzle, holds a vetoable candidate pool, pushes puzzles to local user indexes and indexes solve results ([#9345](https://github.com/open-chat-labs/open-chat/pull/9345))
@@ -33,9 +62,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Store with each hint the cells each of its conclusions is drawn on, so the LocalUserIndex can compare them with the hint's cells ([#9675](https://github.com/open-chat-labs/open-chat/pull/9675))
 - Make every hint step in Light Up, Tents, Slant and Bridges list the cells it relies on, and outline what the step is about rather than the cell it decides ([#9675](https://github.com/open-chat-labs/open-chat/pull/9675))
 - Generate CHAT Rooms candidates several times faster by holding each cell's shadow as a bit mask, so a 9x9 Tricky candidate stays far inside the 40B instruction limit ([#9716](https://github.com/open-chat-labs/open-chat/pull/9716))
-- Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
 
 ### Fixed
 
 - Point a Tents "line exact" hint at only the cells it fills, not the whole line, since the line includes cells ruled out by steps the player is never shown ([#9535](https://github.com/open-chat-labs/open-chat/pull/9535))
+- Stop Tents line hints pointing at cells the player can't see ([#9615](https://github.com/open-chat-labs/open-chat/pull/9615))
 - Retry a candidate generation that traps with a different seed. The trap rolled back its own failure count, so every retry used the seed that trapped, and a trap on the first candidate meant the day never shipped ([#9716](https://github.com/open-chat-labs/open-chat/pull/9716))

@@ -1,11 +1,13 @@
 <script lang="ts">
     import {
         chitStateStore,
+        dailyChitClaimable,
+        currentStreak,
+        dailyPuzzleRows,
+        dailyPuzzleStatusKey,
         dailyPuzzleStore,
         iconSize,
         publish,
-        stateFor,
-        type DailyPuzzleUserState,
         type OpenChat,
     } from "@client";
     import InfoIcon from "@src/components/InfoIcon.svelte";
@@ -18,7 +20,7 @@
     import { i18nKey } from "../../i18n/i18n";
     import { now500 } from "../../stores/time";
     import { toastStore } from "../../stores/toast";
-    import { gameNameKey } from "../../utils/dailyPuzzle.svelte";
+    import { gameNameKey } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
     import Button from "../Button.svelte";
     import ButtonGroup from "../ButtonGroup.svelte";
     import HoverIcon from "../HoverIcon.svelte";
@@ -26,7 +28,7 @@
     import Link from "../Link.svelte";
     import ModalContent from "../ModalContent.svelte";
     import Progress from "../Progress.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import StreakInsuranceBuy from "./insurance/StreakInsuranceBuy.svelte";
     import ChitBalance from "./profile/ChitBalance.svelte";
     import LearnToEarn from "./profile/LearnToEarn.svelte";
@@ -112,27 +114,15 @@
     }
 
     // one row per puzzle on today's rota (one with the weekday rotation)
-    let puzzles = $derived(
-        $dailyPuzzleStore.puzzles
-            .filter((p) => p.enabled)
-            .map((p) => ({ puzzle: p, state: stateFor($dailyPuzzleStore, p.gameId) })),
-    );
-
-    function puzzleStatusKey(state: DailyPuzzleUserState | undefined): string {
-        return state?.solved !== undefined
-            ? "dailyPuzzle.solved"
-            : state?.startedAt !== undefined
-              ? "dailyPuzzle.continue"
-              : "dailyPuzzle.play";
-    }
+    let puzzles = $derived(dailyPuzzleRows($dailyPuzzleStore));
 
     function earnMore(e: Event) {
         e.preventDefault();
         e.stopPropagation();
         learnToEarn = true;
     }
-    let available = $derived($chitStateStore.nextDailyChitClaim < $now500);
-    let streak = $derived($chitStateStore.streakEnds < $now500 ? 0 : $chitStateStore.streak);
+    let available = $derived(dailyChitClaimable($chitStateStore.nextDailyChitClaim, $now500));
+    let streak = $derived(currentStreak($chitStateStore, $now500));
     let badgesVisible = $derived(calculateBadgesVisible(streak));
     let maxBadgeVisible = $derived(badgesVisible[badgesVisible.length - 1]);
     let percent = $derived(calculatePercentage(streak, maxBadgeVisible));
@@ -227,7 +217,7 @@
                     </div>
                 </Link>
             {/if}
-            {#each puzzles as { puzzle, state } (puzzle.gameId)}
+            {#each puzzles as { puzzle, state, status } (puzzle.gameId)}
                 <div class="puzzle">
                     <PuzzleOutline size={$iconSize} color={"var(--icon-txt)"} />
                     <div class="puzzle-text">
@@ -243,7 +233,7 @@
                         </div>
                     </div>
                     <Button onClick={() => openPuzzle(puzzle.gameId)}>
-                        <Translatable resourceKey={i18nKey(puzzleStatusKey(state))} />
+                        <Translatable resourceKey={i18nKey(dailyPuzzleStatusKey(status))} />
                     </Button>
                 </div>
             {/each}

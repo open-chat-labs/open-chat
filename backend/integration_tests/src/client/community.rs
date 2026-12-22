@@ -38,12 +38,11 @@ generate_msgpack_update_call!(delete_channel);
 generate_msgpack_update_call!(delete_messages);
 generate_msgpack_update_call!(delete_channel_history);
 generate_msgpack_update_call!(delete_user_groups);
-generate_msgpack_update_call!(edit_message);
+generate_msgpack_update_call!(edit_message_text);
 generate_msgpack_update_call!(enable_invite_code);
 generate_msgpack_update_call!(import_group);
 generate_msgpack_update_call!(leave_channel);
 generate_msgpack_update_call!(register_poll_vote);
-generate_msgpack_update_call!(register_proposal_vote);
 generate_msgpack_update_call!(register_proposal_vote_v2);
 generate_msgpack_update_call!(register_webhook);
 generate_msgpack_update_call!(remove_member);
@@ -61,13 +60,25 @@ generate_msgpack_update_call!(update_channel);
 generate_msgpack_update_call!(update_community);
 generate_msgpack_update_call!(update_user_group);
 
+// Sends a message holding a transfer from the sender's wallet, as the website does: the community is
+// approved to pull the transfer, which is made an ICRC2 one if it isn't already
+pub fn send_message_with_transfer(
+    env: &mut pocket_ic::PocketIc,
+    sender: &crate::User,
+    community_id: types::CommunityId,
+    mut args: send_message::Args,
+) -> send_message::Response {
+    args.content = crate::client::pay_from_wallet(env, sender, community_id.into(), args.content);
+    send_message(env, sender.principal, community_id.into(), &args)
+}
+
 pub mod happy_path {
-    use crate::{User, client::user};
+    use crate::User;
     use candid::Principal;
     use pocket_ic::PocketIc;
     use testing::rng::random_from_u128;
     use types::{
-        AccessGate, BotPermissions, CanisterId, ChannelId, ChatId, CommunityCanisterChannelSummary,
+        AccessGateConfig, BotPermissions, CanisterId, ChannelId, ChatId, CommunityCanisterChannelSummary,
         CommunityCanisterCommunitySummary, CommunityCanisterCommunitySummaryUpdates, CommunityId, CommunityRole, Empty,
         EventIndex, EventsResponse, GroupReplyContext, GroupRole, MessageContentInitial, MessageId, MessageIndex, PollVotes,
         Reaction, Rules, TextContent, TimestampMillis, UserId, VoteOperation,
@@ -112,7 +123,7 @@ pub mod happy_path {
         community_id: CommunityId,
         is_public: bool,
         name: String,
-        gate: AccessGate,
+        gate: impl Into<AccessGateConfig>,
     ) -> ChannelId {
         let response = super::create_channel(
             env,
@@ -200,6 +211,7 @@ pub mod happy_path {
                 content: MessageContentInitial::Text(TextContent { text: text.to_string() }),
                 sender_name: sender.username(),
                 sender_display_name: None,
+                sender_avatar_id: None,
                 replies_to: None,
                 mentioned: Vec::new(),
                 forwarding: false,
@@ -240,6 +252,7 @@ pub mod happy_path {
                 content,
                 sender_name: sender.username(),
                 sender_display_name: None,
+                sender_avatar_id: None,
                 replies_to,
                 mentioned: Vec::new(),
                 forwarding: false,
@@ -258,6 +271,8 @@ pub mod happy_path {
         }
     }
 
+    // Sends a message holding a transfer from the sender's wallet, which the community pulls, having
+    // been approved to, as the website does
     pub fn send_message_with_transfer(
         env: &mut PocketIc,
         community_id: CommunityId,
@@ -265,34 +280,9 @@ pub mod happy_path {
         sender: &User,
         content: MessageContentInitial,
         message_id: Option<MessageId>,
-    ) -> user_canister::send_message_with_transfer_to_channel::SuccessResult {
-        let response = user::send_message_with_transfer_to_channel(
-            env,
-            sender.principal,
-            sender.user_id.canister_id(),
-            &user_canister::send_message_with_transfer_to_channel::Args {
-                channel_id,
-                thread_root_message_index: None,
-                message_id: message_id.unwrap_or_else(random_from_u128),
-                content,
-                replies_to: None,
-                block_level_markdown: false,
-                message_filter_failed: None,
-                sender_name: sender.username(),
-                sender_display_name: None,
-                mentioned: Vec::new(),
-                community_rules_accepted: None,
-                channel_rules_accepted: None,
-                community_id,
-                pin: None,
-                og_previews: Vec::new(),
-            },
-        );
-
-        match response {
-            user_canister::send_message_with_transfer_to_channel::Response::Success(result) => result,
-            response => panic!("'send_message_with_transfer_to_channel' error: {response:?}"),
-        }
+    ) -> community_canister::send_message::SuccessResult {
+        let content = crate::client::pay_from_wallet(env, sender, community_id.into(), content);
+        send_message(env, sender, community_id, channel_id, None, content, None, message_id)
     }
 
     pub fn update_community(
@@ -569,6 +559,7 @@ pub mod happy_path {
             &community_canister::selected_channel_initial::Args {
                 channel_id,
                 max_members: None,
+                invite_code: None,
             },
         );
 

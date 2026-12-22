@@ -1,3 +1,4 @@
+import type { ApnsDevice } from "@shared";
 /* eslint-disable no-case-declarations */
 import { AuthClient, type AuthClientLoginOptions } from "@icp-sdk/auth/client";
 import { AnonymousIdentity, DER_COSE_OID, unwrapDER, type SignIdentity } from "@icp-sdk/core/agent";
@@ -10,6 +11,7 @@ import {
 } from "@icp-sdk/core/identity";
 import DRange from "drange";
 import {
+    configKeys,
     type ModerationConfig,
     type VaultLogResponse,
     type BlobReference,
@@ -41,9 +43,9 @@ import {
     ROLE_NONE,
     ROLE_OWNER,
     Stream,
-    WEBAUTHN_ORIGINATING_CANISTER,
     ANON_USER_ID,
     anonymousUser,
+    applyRulesAgreedChange,
     buildDelegationChain,
     canRetryMessage,
     chatIdentifierToString,
@@ -56,25 +58,25 @@ import {
     defaultChatPermissions,
     defaultChatRules,
     deletedUser,
+    directMessageCommandInstance,
     emptyEventsResponse,
+    expandTypedMentions,
     extractEnabledLinks,
+    extractMessagePreviews,
     extractUserIdsFromMentions,
     featureRestricted,
     fetchOgPreviews,
     getContentAsFormattedText,
     getDisplayDate,
     getEmailSignInSession,
+    getSignUpPasskey,
     i18nKey,
     indexRangeForChat,
     isAccountOfMultiUserCanisterUserId,
-    isBalanceGate,
     isCaptionedContent,
-    isChitEarnedGate,
     isCompositeGate,
-    isCredentialGate,
     isDeletedUser,
     isEditableContent,
-    isMultiUserCanisterUser,
     isNeuronGate,
     isPaymentGate,
     isProposalsChat,
@@ -82,13 +84,16 @@ import {
     isTransfer,
     mergeCombinedUnreadCounts,
     mergeEventStreamResponses,
-    messageContextsEqual,
     nullMembership,
+    offline,
     parseBigInt,
     pinNumberFailureFromError,
+    isPaymentNotApproved,
     publish,
+    random128,
     random64,
     removeEmailSignInSession,
+    removeSignUpPasskey,
     removeOpenGraphPreviews,
     routeForChatIdentifier,
     routeForMessage,
@@ -97,8 +102,12 @@ import {
     rolloverDelay,
     stateFor,
     storeEmailSignInSession,
+    storeSignUpInterrupted,
+    storeSignUpPasskey,
+    takeSignUpInterrupted,
     stripLinkDisabledMarker,
     todaysPuzzle,
+    APPROVAL_VALIDITY_MS,
     toDer,
     toTitleCase,
     updateCreatedUser,
@@ -111,7 +120,6 @@ import {
     type AcceptP2PSwapResponse,
     type AcceptedRules,
     type AccessGate,
-    type AccessGateConfig,
     type AccessTokenType,
     type AccountLinkingCode,
     type AccountTransactionResult,
@@ -121,7 +129,9 @@ import {
     type ApproveAccessGatePaymentResponse,
     type ApproveTransferResponse,
     type ArchitectureRoute,
+    type AttachFileOutcome,
     type AttachmentContent,
+    type AudioContent,
     type AuthenticationPrincipal,
     type BlogRoute,
     type BotActionScope,
@@ -144,16 +154,19 @@ import {
     type ChatIdentifier,
     type ChatListRoute,
     type ChatListScope,
-    type ChatPermissions,
     type ChatSummary,
     type ChatUnfrozenEvent,
     type CheckUsernameResponse,
+    type ChitEvent,
     type ChitEventsRequest,
     type ChitEventsResponse,
     type ChitLeaderboardResponse,
     type ChitState,
+    type ClaimPrizeOutcome,
     type CkbtcMinterDepositInfo,
     type CkbtcMinterWithdrawalInfo,
+    type CksolMinterDepositInfo,
+    type CksolMinterWithdrawalInfo,
     type ClaimDailyChitResponse,
     type DailyPuzzleConfig,
     type DailyPuzzleHintResponse,
@@ -163,39 +176,45 @@ import {
     type DailyPuzzleSubmitResponse,
     type ClientJoinCommunityResponse,
     type ClientJoinGroupResponse,
+    type GateCheckSucceeded,
+    type JoinOutcome,
+    type RulesAgreedChange,
+    type RulesToAccept,
+    type JoinCommunity,
+    type JoinGroup,
     type CommunitiesRoute,
     type CommunityDetailsResponse,
     type CommunityIdentifier,
     type CommunityInvite,
-    type CommunityPermissions,
     type CommunitySummary,
     type CompletedCryptocurrencyTransfer,
+    type CommunityAndRules,
+    type CreateCommunityOutcome,
     type CreateCommunityResponse,
+    type CreateGroupOutcome,
+    type GroupMoveOutcome,
     type CreateGroupResponse,
     type CreateMultiUserCanisterResponse,
-    type MigrateUsersResponse,
-    type UserMigrationResponse,
-    type UsersToMigrate,
+    type FinaliseAccountLinkingResponse,
     type FundsInPreviousWallet,
     type MoveFundsOutcome,
     type CreateUserGroupResponse,
     type CreatedUser,
     type CryptocurrencyContent,
+    type CryptoTransferOutcome,
     type CryptocurrencyDetails,
     type CryptocurrencyTransfer,
     type CurrentUserResponse,
     type DataContent,
     type DeleteCryptoAccountResponse,
     type DexId,
+    type DexQuote,
     type DiamondMembershipDuration,
     type DiamondMembershipFees,
     type DiamondMembershipStatus,
     type DiamondRoute,
-    type Dimensions,
     type DirectChatIdentifier,
     type DirectChatSummary,
-    type DisableInviteCodeResponse,
-    type EnableInviteCodeResponse,
     type EnhancedAccessGate,
     type EventWrapper,
     type EventsResponse,
@@ -212,12 +231,12 @@ import {
     type FaqRoute,
     type FullWebhookDetails,
     type GenerateMagicLinkResponse,
-    type GetOpenChatIdentitySuccess,
     type GlobalSelectedChatRoute,
     type GrantedBotPermissions,
     type GroupChatDetailsResponse,
     type GroupChatIdentifier,
     type GroupChatSummary,
+    type GroupCreation,
     type GroupInvite,
     type GroupMoved,
     type GroupSearchResponse,
@@ -228,13 +247,15 @@ import {
     type IdentityKeyAndChain,
     type IdentityState,
     type InternalBotCommandInstance,
-    type InviteCodeResponse,
+    type InviteLink,
+    type InviteLinkOutcome,
     type JoinVideoCallResponse,
     type Level,
     type LinkIdentitiesResponse,
     type LinkedAuthenticationPrincipal,
     type LogLevel,
     type Logger,
+    type MakeProposalOutcome,
     type MarkReadRequest,
     type Member,
     type MemberRole,
@@ -254,7 +275,6 @@ import {
     type MessageFormatter,
     type MessagePermission,
     type MessageReminderCreatedContent,
-    type ModerationFlag,
     type MultiUserChat,
     type MultiUserChatIdentifier,
     type NamedAccount,
@@ -265,7 +285,8 @@ import {
     type OneSecForwardingStatus,
     type OneSecTransferFees,
     type OptionUpdate,
-    type OptionalChatPermissions,
+    type P2PSwapContent,
+    type P2PSwapContentInitial,
     type PartitionedUserIds,
     type PayForDiamondMembershipResponse,
     type PayForPremiumItemResponse,
@@ -274,22 +295,30 @@ import {
     type PaymentGateApprovals,
     type PendingCryptocurrencyTransfer,
     type PendingCryptocurrencyWithdrawal,
+    type PrepareAttachmentOutcome,
     type PreprocessedGate,
+    type ProposalContent,
+    type ProposalExecutionPayment,
     type ProposalVoteDetails,
+    type SubmitProposalResponse,
+    type ProposalVoteOutcome,
+    type Withdrawal,
+    type WithdrawOutcome,
     type ProposeResponse,
     type PubSubEvents,
     type PublicProfile,
+    type SaveProfileOutcome,
     type ReadonlyMap,
     type Referral,
     type RegisterProposalVoteResponse,
+    type ReportReason,
     type RegisterUserResponse,
+    type RehydratedMessagePreview,
     type RejectReason,
     type RemoteUserSentMessage,
     type RemoteUserToggledReaction,
     type RemoveIdentityLinkResponse,
     type RemoveMemberResponse,
-    type ResetInviteCodeResponse,
-    type ResourceKey,
     type RightPanelContent,
     type RoadmapRoute,
     type RouteParams,
@@ -299,9 +328,23 @@ import {
     type SearchGroupChatResponse,
     type SelectedChannelRoute,
     type SelectedCommunityRoute,
+    type DirectBotMessageOutcome,
+    type EnhancedReplyContext,
+    type ReactionToggled,
+    type SendMessageOutcome,
+    type ForwardMessageOutcome,
+    type SignInMethod,
+    type SignUpAvatar,
+    type SignUpOutcome,
+    type EmailSignInRequest,
+    type SignInOutcome,
+    type ReAuthMethod,
+    type ReAuthOutcome,
+    type EmailReAuthRequest,
+    type ResourceKey,
+    InMemoryAuthClientStorage,
     type SendMessageResponse,
     type SendMessageSuccess,
-    type SetBioResponse,
     type SetDisplayNameResponse,
     type SetMemberDisplayNameResponse,
     type SetPinNumberResponse,
@@ -312,24 +355,27 @@ import {
     type StreakInsurance,
     type SubmitProofOfUniquePersonhoodResponse,
     type Success,
+    type SwapFromWalletStep,
+    type SwapOutcome,
+    type SwapQuote,
+    type SwapQuoteOutcome,
     type SwapTokensResponse,
     type TermsRoute,
     type PrivacyRoute,
-    type ThreadIdentifier,
     type ThreadPreview,
     type ThreadRead,
     type ThreadSummary,
     type ThreadSyncDetails,
     type TipMessageResponse,
-    type TokenInfo,
-    type TokenSwapStatusResponse,
+    type TipOutcome,
     type TransferSuccess,
+    type GroupChangeConfirmation,
+    type UpdateCommunityOutcome,
+    type UpdateCommunityResponse,
+    type UpdateGroupOutcome,
     type UpdateGroupResponse,
-    type UpdateMarketMakerConfigArgs,
-    type UpdateMarketMakerConfigResponse,
     type UpdateUserGroupResponse,
     type UpdatedEvent,
-    type UpdatedRules,
     type UpdatesResult,
     type User,
     type UserGroupDetails,
@@ -343,7 +389,9 @@ import {
     type VerifyAccountLinkingCodeResponse,
     type VersionedRules,
     type VideoCallParticipant,
+    type VideoCallOutcome,
     type VideoCallPresence,
+    type VideoCallRoom,
     type VideoCallType,
     type WalletConfig,
     type WebAuthnKey,
@@ -352,14 +400,34 @@ import {
     type WebhookDetails,
     type WhitepaperRoute,
     type WithdrawBtcResponse,
+    type WithdrawSolResponse,
     type WithdrawCryptocurrencyResponse,
     type OCError,
     type ProposedProtectedAction,
+    type BridgedUserId,
+    type BridgedUserLinkCode,
+    type BridgedUserSummary,
+    type BridgePlatform,
+    type PriceHistory,
+    type MiniAppGame,
+    type MiniAppOpenOutcome,
+    type MiniAppOutcome,
+    type MiniAppStartOutcome,
+    type PriceSubject,
+    bridgedUserId,
+    bridgedUserIdsFromEvents,
+    bridgedUserIdsFromLatestMessages,
+    bridgedUserIdsFromMessages,
+    bridgedUserKey,
     buildBlobUrl,
+    isOwnMessage,
     isAndroidTauriApp,
     isIosTauriApp,
     isPrincipalValid,
+    messageContextToString,
+    typedMentions,
     paymentSpenderAccount,
+    type RulesRefusedSend,
 } from "@shared";
 import { tick } from "svelte";
 import { locale } from "svelte-i18n";
@@ -367,19 +435,46 @@ import { get, type Unsubscriber } from "svelte/store";
 import { AndroidWebAuthnErrorCode } from "tauri-plugin-oc-api";
 import type { OpenChatConfig } from "./config";
 import { approveFromExternalWallet, type SignerWallet, type WalletAccount } from "./utils/signer";
+import { unarchiveChatsReportingFailure, unarchiveChatsWithUnread } from "./utils/autoUnarchive";
+import { blockOutcome, type BlockContext, type BlockOutcome } from "./utils/profileBlock";
+import { claimPrizeFailedMessage, isTrustedClick } from "./utils/prizes";
+import {
+    draftForRulesDeclined,
+    nextRulesRefusedResend,
+    promptsForRefusedRules,
+    resendsOnceRulesAccepted,
+    rulesRefusal,
+    type RulesRefusal,
+} from "./utils/rulesRefusal";
+import { isCsamReport } from "./utils/report";
+import { swapClosed, swapPayment } from "./utils/swaps";
+import {
+    failedCopy,
+    keepsLaterMessagesBelow,
+    resendsRefusedMessage,
+    resendTakesCopy,
+    type FailedCopy,
+} from "./utils/resendCopy";
+import { savedAccountName, withoutAccountsNamed, withSavedAccount } from "./utils/namedAccounts";
+import {
+    CHAT_LIST_SEARCH_MAX,
+    runChatListSearch,
+    type ChatListSearch,
+} from "./utils/chatListSearch";
 import {
     FilteredProposals,
     achievementsStore,
     allChatsStore,
     allServerChatsStore,
-    allUsersStore,
     anonUserStore,
     askForNotificationPermission,
     bitcoinAddress,
+    bridgedUsersStore,
     chatListScopeStore,
     chatSummariesListStore,
     chatSummariesStore,
     chatsInitialisedStore,
+    chatsLoadedForUserStore,
     chitStateStore,
     dailyPuzzleStore,
     communitiesStore,
@@ -387,6 +482,7 @@ import {
     confirmedThreadEventIndexesLoadedStore,
     cryptoBalanceStore,
     cryptoLookup,
+    currentUserChatsLoadedStore,
     currentUserIdStore,
     currentUserProfileStore,
     currentUserStore,
@@ -395,11 +491,16 @@ import {
     eventListScrollTop,
     eventsStore,
     exchangeRatesLookupStore,
+    exchangeRatesTriedStore,
+    cashtagCoinsStore,
+    priceSourcesStore,
+    miniAppCardsStore,
     expiredServerEventRanges,
     favouritesStore,
-    filteredProposalsStore,
-    hasFlag,
     identityStateStore,
+    identityLoadFailedStore,
+    storageUnavailableStore,
+    signUpInterruptedStore,
     initNotificationStores,
     isDiamondStore,
     isLifetimeDiamondStore,
@@ -410,8 +511,9 @@ import {
     localUpdates,
     messageActivitySummaryStore,
     messageFiltersStore,
-    mobileWidth,
     moderationFlagsEnabledStore,
+    namedAccountsLoadedStore,
+    namedAccountsStore,
     navOpen,
     nervousSystemLookup,
     nextCommunityIndexStore,
@@ -420,7 +522,9 @@ import {
     notificationsSupported,
     videoProcessingProgress,
     oneSecAddress,
+    solanaAddress,
     pathContextStore,
+    routerNavigationStore,
     pinNumberFailureStore,
     pinNumberRequiredStore,
     pinNumberResolverStore,
@@ -435,7 +539,7 @@ import {
     routeStore,
     selectedAuthProviderStore,
     selectedChatBlockedUsersStore,
-    selectedChatExpandedDeletedMessageStore,
+    selectedChatDetailsFailedStore,
     selectedChatIdStore,
     selectedChatInvitedUsersStore,
     selectedChatMembersStore,
@@ -443,6 +547,7 @@ import {
     selectedChatSummaryStore,
     selectedChatUserIdsStore,
     selectedChatWebhooksStore,
+    selectedCommunityDetailsFailedStore,
     selectedCommunityBlockedUsersStore,
     selectedCommunityIdStore,
     selectedCommunityInvitedUsersStore,
@@ -460,11 +565,11 @@ import {
     serverDirectChatsStore,
     serverEventsStore,
     serverFavouritesStore,
+    serverThreadEventsStore,
     serverGroupChatsStore,
     serverMessageActivitySummaryStore,
     serverPinnedChatsStore,
     serverStreakInsuranceStore,
-    serverThreadEventsStore,
     serverWalletConfigStore,
     setSoftDisabled,
     snsFunctionsStore,
@@ -472,13 +577,28 @@ import {
     storageStore,
     suspendedUserStore,
     swappableTokensStore,
+    swapProvidersStore,
     threadEventIndexesLoadedStore,
     threadEventsStore,
     translationsStore,
     userCreatedStore,
     walletConfigStore,
+    walletTokenBySymbol,
+    usersLoadingStore,
     webhookUserIdsStore,
 } from "./state";
+import {
+    currentChatVisit,
+    currentThreadVisit,
+    eventsVisitFor,
+    expandDeletedMessages,
+    SelectedChat,
+    selectedChatFor,
+    SelectedThread,
+    selectedThreadFor,
+    startThreadVisit,
+    type EventsVisit,
+} from "./state/selectedChat";
 import { botState } from "./state/bots.svelte";
 import { ChatDetailsState } from "./state/chat/serverDetails";
 import { CommunityDetailsState } from "./state/community/server";
@@ -494,10 +614,24 @@ import { lastOnlineDates } from "./stores/lastOnlineDates";
 import { dailyPuzzleResultsCache } from "./stores/dailyPuzzleResults";
 import { minutesOnlineStore } from "./stores/minutesOnline";
 import { recommendedGroupExclusions } from "./stores/recommendedGroupExclusions";
+import type { DraftMessage } from "./state/draft";
 import { captureRulesAcceptanceStore } from "./stores/rules";
-import { initialiseMostRecentSentMessageTimes, shouldThrottle } from "./stores/throttling";
+import { rulesAgreedOnJoiningStore } from "./stores/rulesAgreedOnJoining";
+import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
+import { draftRestoredStore } from "./stores/draftRestored";
+import { groupCreation } from "./utils/groupCreation";
+import { CatchUpGate, eventWindowTarget } from "./utils/eventWindowTarget";
+import {
+    initialiseMostRecentSentMessageTimes,
+    msUntilNextSendAllowed,
+    sendsLeftNow,
+    shouldThrottle,
+} from "./stores/throttling";
 import { isTyping, typing } from "./stores/typing";
 import { unconfirmedReadByThem } from "./stores/unconfirmed";
+import { deletedChannelsStore } from "./stores/deletedChannels";
+import { proposalVotesStore } from "./stores/proposalVotes";
+import { revealedDeletionsStore } from "./stores/revealedDeletions";
 import { undeletingMessagesStore } from "./stores/undeletingMessages";
 import {
     airdropBotUser,
@@ -511,16 +645,34 @@ import {
     createAndroidWebAuthnPasskeyIdentity,
 } from "./utils/androidWebAuthn";
 import { dataToBlobUrl } from "./utils/blob";
+import { allChitEvents, currentStreak, newestFirstChitEvents } from "./utils/chit";
 import {
     appStoreBuild,
     chatRestricted,
     communityRestricted,
     moderationFlagsRestricted,
 } from "./utils/restrictedContent";
+import { walletConfigWithToken, walletConfigWithoutToken } from "./utils/walletConfig";
 import {
+    leaveOrDeleteNavigation,
+    leaveOrDeleteOutcome,
+    type LeaveOrDelete,
+    type LeaveOrDeleteOutcome,
+    type LeaveOrDeleteResult,
+} from "./utils/leaveOrDelete";
+import {
+    userGroupMemberChanges,
+    userGroupSaveOutcome,
+    type UserGroupSaveOutcome,
+} from "./utils/userGroups";
+import { webhookChanges, webhookFailure, type WebhookSaveOutcome } from "./utils/webhook";
+import {
+    defaultChat,
+    navigationAfterArchivingOpenChat,
     activeUserIdFromEvent,
     applyTranslation,
     buildCryptoTransferText,
+    buildBridgedUserAvatarUrl,
     buildIdenticonUrl,
     buildTransactionLink,
     buildTransactionUrlByIndex,
@@ -546,18 +698,16 @@ import {
     canSendDirectMessage,
     canSendGroupMessage,
     canStartVideoCalls,
+    canTipMessages,
     canUnblockUsers,
     confirmedEventIndexesLoaded,
     containsReaction,
     createMessage,
     detailsLastUpdated,
-    diffGroupPermissions,
     doesMessageFailFilter,
     eventIndexesLoaded,
     findMessageById,
-    getMembersString,
     getMessageText,
-    getTypingString,
     groupBySender,
     groupChatFromCandidate,
     groupEvents,
@@ -568,20 +718,95 @@ import {
     isFrozen,
     isLapsed,
     isPreviewing,
+    isUninitialisedDirectChat,
     makeRtcConnections,
     mergeSendMessageResponse,
     mergeServerEvents,
-    messageIsReadByThem,
     metricsEqual,
     newDefaultChannel,
+    ownGroupAvatarUrl,
     permittedMessagesInDirectChat,
     permittedMessagesInGroup,
+    readByThemNowConfirmed,
+    rtcMessageRecipients,
     sameUser,
     serialiseMessageForRtc,
     startTyping,
     stopTyping,
+    unconfirmedReadReceipt,
     updateExistingMessages,
 } from "./utils/chat";
+import { disableInviteCodeResult, inviteCodeResult } from "./utils/inviteLink";
+import { proposalVoteResult } from "./utils/proposalVote";
+import { withdrawFailed, withdrawResult } from "./utils/withdraw";
+import {
+    groupChangeConfirmationNeeded,
+    groupChanges,
+    groupCreationFailure,
+    groupUpdateResult,
+} from "./utils/group.svelte";
+import {
+    swapError,
+    swapInsufficientFunds,
+    swapQuoteResult,
+    swapResult,
+    swapUnconfirmed,
+    swapMinimumOut,
+} from "./utils/swap";
+import { chatsInScope } from "./utils/chatList";
+import { searchTermToSend } from "./utils/searchTerm";
+import { joinGroupFailureMessage, postLoginJoin } from "./utils/join";
+import { rulesAgreedOnJoining, rulesToAccept } from "./utils/rulesOnJoining";
+import {
+    acceptedInSession,
+    noRulesAccepted,
+    rulesAcceptedEarlier,
+    rulesAcceptedFor,
+    rulesAcceptedNow,
+    rulesNeedAccepting,
+    syncedSinceRules,
+    withCommunityRulesAccepted,
+    withoutChat,
+    withoutCommunity,
+    withoutRefusedRules,
+    withRulesAccepted,
+    type RulesAcceptedAtSend,
+} from "./utils/rulesAccepted";
+import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores/previewOrigin";
+import { currentTip, tipResult } from "./utils/tip";
+import { cryptoTransferResult } from "./utils/cryptoTransfer";
+import {
+    authProviderUrl,
+    emailLinkFailure,
+    isOwnPrincipal,
+    linkedPrincipalProvider,
+    linkedSignInProviders,
+    linkingCodeFailure,
+    markCurrentSignIn,
+    passkeyPromptDismissed,
+    signInOutcome,
+    signInProvider,
+} from "./utils/signIn";
+import {
+    createdUser as createdUserFrom,
+    referralCodeRefused,
+    registerFailureKey,
+} from "./utils/signUp";
+import {
+    executionPaymentAmount,
+    PROPOSAL_EXECUTION_WINDOW,
+    proposalFailed,
+    proposalFee,
+    proposalUnconfirmed,
+    submitProposalResult,
+} from "./utils/proposal";
+import {
+    bioResult,
+    displayNameResult,
+    profileChanges,
+    usernameResult,
+    type ProfileFieldResult,
+} from "./utils/profile";
 import {
     canBlockUsers as canBlockCommunityUsers,
     canChangeCommunityPermissions,
@@ -594,9 +819,15 @@ import {
     canManageUserGroups,
     canRemoveMembers as canRemoveCommunityMembers,
     canUnblockUsers as canUnblockCommunityUsers,
+    communityChangeConfirmationNeeded,
+    communityChanges,
+    communityCreationFailure,
+    communityUpdateResult,
+    defaultCommunity,
     isCommunityLapsed,
+    isPreviewingCommunity,
+    previewHidesChannels,
 } from "./utils/community";
-import { configKeys } from "./utils/config";
 import { verifyCredential } from "./utils/credentials";
 import { formatTokens, validateTokenInput } from "./utils/cryptoFormatter";
 import {
@@ -607,35 +838,48 @@ import {
     toDatetimeString,
     toLongDateString,
     toMonthString,
+    toMonthYearString,
     toRelativeTime,
     toShortTimeString,
 } from "./utils/date";
 import { getErc20TokenBalances, type Erc20TokenBalance } from "./utils/evm";
+import { getSolBalance } from "./utils/solana";
 import formatFileSize from "./utils/fileSize";
 import { gaTrack } from "./utils/ga";
 import { calculateMediaDimensions } from "./utils/layout";
 import { chunk, groupBy, groupWhile, keepMax, partition, toRecord, toRecord2 } from "./utils/list";
 import { getUserCountryCode } from "./utils/location";
 import {
-    DIAMOND_MAX_SIZES,
-    FREE_MAX_SIZES,
+    attachFailureMessage,
+    audioContent,
     audioRecordingMimeType,
     communityMessageRegex,
+    filePermission,
     fillMessage,
     groupMessageRegex,
+    maxMediaSizes,
     messageContentFromFile,
     type MaxMediaSizes,
 } from "./utils/media";
-import { mergeKeepingOnlyChanged } from "./utils/object";
 import { hasOwnerRights } from "./utils/permissions";
 import { Poller } from "./utils/poller";
 import { watchForResume, type ResumeReason } from "./utils/resumeDetector";
 import { answerTouchesChat } from "./utils/answerTouchesChat";
+import { FoldUsers } from "./utils/foldUsers";
 import { routeForMovedDirectChat } from "./utils/movedDirectChatRoute";
 import {
     movePreviousWalletFunds,
     PREVIOUS_WALLETS_RETRY_INTERVAL,
 } from "./utils/previousWalletFunds";
+import {
+    openChatIdentityOrSignOut,
+    signUpOpenChatIdentity,
+    loadWithoutOpenChatIdentity,
+} from "./utils/openChatIdentity";
+import { identityLoadFailed, type IdentityLoad } from "./utils/identityLoad";
+import { resumedSignUpCredentialId, signsOutAsInterruptedSignUp } from "./utils/signUpResume";
+import { jwtExpiryMs } from "./utils/jwt";
+import { MiniAppService, type MiniAppGameListener } from "./utils/miniAppService";
 import { SyncPuller } from "./utils/syncPuller";
 import { passkeyProviderName } from "./utils/passkeyProvider";
 import { showTrace } from "./utils/profiling";
@@ -649,6 +893,19 @@ import {
 } from "./utils/rtc";
 import { rtcConnectionsManager } from "./utils/rtcConnectionsManager";
 import { Semaphore } from "./utils/semaphore";
+import { isAbortError, runWhenOnline } from "./utils/online";
+import { keptAfterResent, pastConfirmed, reorderAfterResent } from "./utils/localMessageIndexes";
+import {
+    canQueueMessage,
+    OfflineSendQueue,
+    countsAsOnlineFailure,
+    deliveredBeforeAnswer,
+    sendFailureCause,
+    staysQueued,
+    type QueuedSend,
+    type ResendOutcome,
+    type SendFailure,
+} from "./utils/offlineSendQueue";
 import { withPausedStores } from "./utils/stores";
 import {
     durationFromMilliseconds,
@@ -663,15 +920,12 @@ import { addQueryStringParam } from "./utils/url";
 import {
     buildReducedProfileDataList,
     buildUsernameList,
-    compareIsNotYouThenUsername,
-    compareUsername,
-    formatLastOnlineDate,
+    isDeletedWebhook,
     missingUserIds,
     shouldRestartForNewUserId,
     nullUser,
     userAvatarUrl,
 } from "./utils/user";
-import { isDisplayNameValid, isUsernameValid } from "./utils/validation";
 import { MultiWebAuthnIdentity, createWebAuthnIdentity } from "./utils/webAuthn";
 import { WorkerAgent } from "./workerAgent";
 
@@ -680,8 +934,19 @@ const MARK_ONLINE_INTERVAL = 61 * 1000;
 const SESSION_TIMEOUT_NANOS = BigInt(30 * 24 * 60 * 60 * 1000 * 1000 * 1000); // 30 days
 const MAX_TIMEOUT_MS = Math.pow(2, 31) - 1;
 const CHAT_UPDATE_INTERVAL = 5000;
+// The longest a message window waits for the chats to catch up before loading against what it has
+const CATCH_UP_WAIT_MS = 15_000;
 const CHAT_UPDATE_IDLE_INTERVAL = ONE_MINUTE_MILLIS;
+// how long an access gate payment's approval lasts, for the join that uses it; one with less than
+// the margin left is made again rather than trusted to outlast the join call
+const GATE_APPROVAL_EXPIRY = 5 * ONE_MINUTE_MILLIS;
+const GATE_APPROVAL_MARGIN = ONE_MINUTE_MILLIS;
+// a canister has one allowance per ledger: a new approval replaces it, never adds to it
+const gateApprovalKey = (canisterId: string, ledger: string) => `${canisterId} ${ledger}`;
 const BOT_UPDATE_INTERVAL = ONE_MINUTE_MILLIS;
+// A bridged account's profile is fetched again once it's this old, as messages are loaded
+const BRIDGED_USER_MAX_AGE = 10 * ONE_MINUTE_MILLIS;
+const BRIDGED_USER_RETRY_DELAY = 5_000;
 const BOT_UPDATE_IDLE_INTERVAL = 5 * ONE_MINUTE_MILLIS;
 const USER_UPDATE_INTERVAL = ONE_MINUTE_MILLIS;
 // The daily puzzle changes at rollover and when an operator regenerates or enables it; an
@@ -689,6 +954,10 @@ const USER_UPDATE_INTERVAL = ONE_MINUTE_MILLIS;
 const DAILY_PUZZLE_UPDATE_INTERVAL = ONE_MINUTE_MILLIS;
 const DAILY_PUZZLE_UPDATE_IDLE_INTERVAL = 5 * ONE_MINUTE_MILLIS;
 const REGISTRY_UPDATE_INTERVAL = 2 * ONE_MINUTE_MILLIS;
+// How often a session checks that the sign-in method it used is still linked to the account. The
+// first check runs straight away, as a phone app may never stay in the foreground this long. Not
+// while the app is in the background: the check runs on coming back if it's due by then.
+const AUTH_PRINCIPAL_LINK_CHECK_INTERVAL = 5 * ONE_MINUTE_MILLIS;
 const EXCHANGE_RATE_UPDATE_INTERVAL = 5 * ONE_MINUTE_MILLIS;
 const MAX_USERS_TO_UPDATE_PER_BATCH = 500;
 const MAX_INT32 = Math.pow(2, 31) - 1;
@@ -704,6 +973,37 @@ function describeError(err: unknown): string {
     } catch {
         return String(err);
     }
+}
+
+// What #sendMessageCommon tells a caller that waits only until its message shows in the chat
+type SendHooks = {
+    posted(): void;
+    rulesDeclined(): void;
+};
+
+// What a message posted does to the chat's draft: one sent from it clears it; a forwarded one
+// leaves it for the user to carry on with; a builder's (a poll, a meme), which took only the
+// draft's reply, clears just that; one that isn't the payment the draft holds clears all but it.
+type DraftAfterSend = "clear" | "keep" | "clear_reply" | "keep_payment";
+
+// A load of a chat's message window (not a thread's)
+type WindowLoad = {
+    // Whether it may wait for the chats to catch up before deciding where the window goes
+    mayAwaitCatchUp: boolean;
+    // Called if it does wait
+    onAwaitCatchUp: (() => void) | undefined;
+    loaded: Promise<number | undefined> | undefined;
+};
+
+// The links in a message to other OpenChat messages, whose previews are shown on it
+function linkedMessageUrls(content: MessageContent): string[] {
+    return content.kind === "text_content"
+        ? extractMessagePreviews(content.text).map((p) => p.url)
+        : [];
+}
+
+function sameUrls(a: string[], b: string[]): boolean {
+    return a.length === b.length && a.every((url) => b.includes(url));
 }
 
 // The users who are known not to be members of the chat or community with this key, and the lookups
@@ -726,8 +1026,53 @@ const USERS_SEARCHED_TO_FIND_MEMBERS = 255;
 const MAX_PAGES_SEARCHED_FOR_MEMBERS = 4;
 // How many members to find to offer as mentions for what has been typed
 const MEMBERS_FOUND_TO_MENTION = 50;
+// The most usernames mentioned in a message which are looked up among the members of a chat which
+// holds only some of them
+const MAX_USERNAMES_MENTIONED_LOOKED_UP = 10;
+// How often, and how many times, to check for the output of a swap reaching the wallet
+const SWAP_OUTPUT_CHECK_INTERVAL_MS = 2000;
+const SWAP_OUTPUT_CHECKS = 10;
+
+// What an emailed link is for: whether this browser takes the identity it signs in
+type EmailLink = {
+    identity: "take" | "leave";
+    category: "registration" | "account_linking";
+};
+const SIGN_IN_BY_EMAIL: EmailLink = { identity: "take", category: "registration" };
+// signing in again never takes the identity it signs in
+const REAUTH_BY_EMAIL: EmailLink = { identity: "leave", category: "account_linking" };
+// the identity a followed link signs in, or undefined once it's given up
+type EmailLinkFollowed = { key: ECDSAKeyIdentity; delegation: DelegationChain } | undefined;
+/** Asking for an emailed link to an address to add as a way to sign in (requestEmailLinkToLink). */
+type EmailLinkToLinkRequest =
+    | { kind: "sent"; code: string; followed: Promise<EmailLinkFollowed> }
+    | { kind: "failed"; reason: ResourceKey }
+    | { kind: "cancelled" };
+
+// An identity the user signed in again with (reAuthenticate)
+type ReAuthIdentity = {
+    provider: AuthProvider;
+    key: ECDSAKeyIdentity;
+    delegation: DelegationChain;
+};
+
+// joining a channel joined its community, but not the channel
+type JoinedCommunityOnly = {
+    kind: "joined_community_not_channel";
+    community: CommunityIdentifier;
+    channelFailure: ClientJoinGroupResponse;
+};
 
 export class OpenChat {
+    // When each bridged account's profile was last fetched, keyed by `bridgedUserKey`
+    #bridgedUsersFetchedAt = new Map<string, number>();
+    // the access gate allowance approved for a join that hasn't gone through yet, for each
+    // canister and ledger (`gateApprovalKey`): its amount, and when it expires.
+    // Two joins at once on one canister and ledger (two channels of one gated community) can leave
+    // the wrong amount here, as which approval the ledger applied last isn't known. Not reachable
+    // from the UI yet; when it is, remember neither when two overlap, so the next try approves again.
+    #standingGateApprovals = new Map<string, { amount: bigint; expiresAt: number }>();
+    #bridgedUsersInFlight = new Set<string>();
     #mobileLayout: "v1" | "v2";
     #worker: WorkerAgent;
     #authIdentityStorage: IdentityStorage;
@@ -735,6 +1080,10 @@ export class OpenChat {
     #ocIdentityPrincipal: string | undefined;
     #authClient: Promise<AuthClient>;
     #webAuthnKey: WebAuthnKey | undefined = undefined;
+    // identity loads so far, so only the latest one reports a failure; and the stored identity's
+    // load while it's going on (#startUp)
+    #identityLoads = 0;
+    #startingUp: Promise<void> | undefined = undefined;
     #userLocation: string | undefined;
     #logger: Logger;
     // Diagnostics for the "selected chat renders empty" report. Every path that can leave a
@@ -743,6 +1092,21 @@ export class OpenChat {
     // cause cannot flood Rollbar.
     #chatSelectionSeq = 0;
     #emptyChatIncidents = new Set<number>();
+    // The loads of the selected chat's and community's details, which hold their rules. A message
+    // forwarded before these finish waits for them (see #sendMessageCommon).
+    #chatDetailsLoad: { chatId: ChatIdentifier; loaded: Promise<boolean | undefined> } | undefined;
+    #communityDetailsLoad:
+        | { communityId: CommunityIdentifier; loaded: Promise<boolean | undefined> }
+        | undefined;
+    // The community last selected: `settled` once it's in the store, or couldn't be looked up
+    #communitySelection: { id: CommunityIdentifier; settled: Promise<unknown> } | undefined;
+    // The changes to the rules agreed to on joining (`#updateRulesAgreed`), the first of them the
+    // load from the device's cache as the session starts, made one after another, so each one's
+    // answer is the latest; a send needing the rules accepted waits for them (see #sendMessageCommon)
+    #rulesAgreedUpdates: Promise<void> = Promise.resolve();
+    // How many of those haven't finished: a send waits only while there are any, so it asks for
+    // the rules (one prompt for the chat's sends, #promptForRuleAcceptance) as soon as otherwise
+    #rulesAgreedPending = 0;
     #lastOnlineDatesPending = new Set<string>();
     #lastOnlineDatesPromise: Promise<Record<string, number>> | undefined;
     #dailyResultsPending = new Map<
@@ -751,6 +1115,8 @@ export class OpenChat {
     >();
     #membershipCheck: number | undefined;
     #currentUserIdChangedPublished = false;
+    // counts the changes made here to the current user's profile, which a refresh mustn't undo
+    #currentUserProfileWrites = 0;
     #referralCode: string | undefined = undefined;
     #userLookupForMentions:
         | {
@@ -766,27 +1132,54 @@ export class OpenChat {
         | undefined = undefined;
     #communityMemberLookups = noMemberLookups();
     #chatMemberLookups = noMemberLookups();
-    // The users who have appeared in the events loaded of the chat with this key
-    #usersSeenInChat: { key: string | undefined; userIds: Set<string> } = {
-        key: undefined,
-        userIds: new Set(),
-    };
+    // The users who have appeared in the events loaded of the chat with this key, and the accounts
+    // (by key) its relayed messages came from, whose linked users are shown as their authors
+    #usersSeenInChat: { key: string | undefined; userIds: Set<string>; bridgedUsers: Set<string> } =
+        {
+            key: undefined,
+            userIds: new Set(),
+            bridgedUsers: new Set(),
+        };
     #chatsPoller: Poller | undefined = undefined;
+    #openPreviewPoller: Poller | undefined = undefined;
     #stopWatchingForResume: (() => void) | undefined = undefined;
+    // Whether the chats have caught up with the server since they last may have fallen behind
+    // (a session's first pass, or the app coming back): until then a summary may be stale. The
+    // pass that catches up announces `chatsCaughtUp`.
+    readonly #catchUp = new CatchUpGate();
+    // The same, but only a pass the user's canister answered settles it: until one does, each pass
+    // tries again
+    readonly #userCatchUp = new CatchUpGate();
+    // The latest message window load of each chat (by its key) still in flight, so that one which
+    // waited for the chats to catch up knows whether a newer one has started meanwhile
+    readonly #windowLoads = new Map<string, WindowLoad>();
+    // The window load of each chat (by its key) that announced its target last
+    // (`loadingMessageWindow`), so that a superseded one knows whether its announcement still
+    // stands, for it to end
+    readonly #windowAnnounced = new Map<string, WindowLoad>();
     readonly #syncPuller: SyncPuller;
     #botsPoller: Poller | undefined = undefined;
     #dailyPuzzlePoller: Poller | undefined = undefined;
     #dailyPuzzleRolloverTimer: number | undefined = undefined;
     #dailyPuzzleVisibilityListener: (() => void) | undefined = undefined;
     #registryPoller: Poller | undefined = undefined;
+    #authPrincipalLinkPoller: Poller | undefined = undefined;
     #onlinePoller: Poller | undefined = undefined;
     #btcBalancePoller: Poller | undefined = undefined;
     #btcAddressUnsub: Unsubscriber | undefined = undefined;
     #oneSecAddressUnsub: Unsubscriber | undefined = undefined;
+    #solBalancePoller: Poller | undefined = undefined;
+    #solAddressUnsub: Unsubscriber | undefined = undefined;
+    // Until when the user's SOL deposit address is checked every minute (see `#startSolBalanceUpdateJob`)
+    #solDepositWatchedUntil = 0;
     #userUpdatePoller: Poller | undefined = undefined;
     #exchangeRatePoller: Poller | undefined = undefined;
+    // undefined where there's no MiniApp service
+    readonly #miniApps: MiniAppService | undefined;
     #proposalTalliesPoller: Poller | undefined = undefined;
     #notificationSubscriptionPoller: Poller | undefined = undefined;
+    // Brings in the users each chats fold names (#10563)
+    #foldUsers: FoldUsers;
     #recentlyActiveUsersTracker: RecentlyActiveUsersTracker = new RecentlyActiveUsersTracker();
     #inflightMessagePromises: Map<
         bigint,
@@ -794,17 +1187,16 @@ export class OpenChat {
     > = new Map();
     #refreshBalanceSemaphore: Semaphore = new Semaphore(10);
     #movePreviousWalletFundsTimer: number | undefined;
-    #inflightBalanceRefreshPromises: Map<string, Promise<bigint>> = new Map();
+    #inflightBalanceRefreshPromises: Map<string, Promise<bigint | undefined>> = new Map();
     #videoCallsInProgress: Set<bigint> = new Set();
     #serverVideoCallsInProgress: ChatMap<bigint> = new ChatMap();
-    // The direct chats moved onto the other user's new id this session, after they were migrated to
-    // a MultiUser canister, by the user id each was under, mapped to where it is now. See
-    // `#latestChatId`.
-    #movedDirectChats: Map<string, DirectChatIdentifier> = new Map();
+    // Archived chats this client is bringing out of the archive, until each request settles
+    #unarchiving = new ChatSet();
     #locale!: string;
     #vapidPublicKey: string;
     #getBtcAddressPromise: Promise<string> | undefined = undefined;
     #getOneSecAddressPromise: Promise<string> | undefined = undefined;
+    #getSolAddressPromise: Promise<string> | undefined = undefined;
     #evmContractAddresses: EvmContractAddress[] = [];
 
     currentAirdropChannel: AirdropChannelDetails | undefined = undefined;
@@ -817,10 +1209,53 @@ export class OpenChat {
             log: (message, err) => this.#logger.error(message, err as Error),
         });
         this.#worker = new WorkerAgent(config, (head) => this.#syncPuller.onHead(head));
+        this.#foldUsers = new FoldUsers({
+            chatsBeforeUsers: config.chatsBeforeUsers ?? false,
+            missing: (userIds) =>
+                missingUserIds(userStore.allUsers, webhookUserIdsStore.value, userIds),
+            lookUpCached: async (userIds) => {
+                userStore.addMany(await this.#worker.send({ kind: "getCachedUsers", userIds }));
+            },
+            fetch: async (userIds) => {
+                await this.getMissingUsers(userIds);
+            },
+            delay: (ms) => new Promise((resolve) => window.setTimeout(resolve, ms)),
+            onLoading: (userIds) => usersLoadingStore.set(userIds),
+        });
 
         this.#mobileLayout = config.mobileLayout;
         this.#vapidPublicKey = config.vapidPublicKey;
+        if (config.queueOfflineSends) {
+            this.#offlineSendQueue = new OfflineSendQueue({
+                queued: () =>
+                    localUpdates.allQueuedMessages().map(({ context, event }) => ({
+                        context,
+                        messageId: event.event.messageId,
+                        timestamp: event.timestamp,
+                    })),
+                resend: (queued) => this.#resendQueued(queued),
+                msUntilSendAllowed: () => msUntilNextSendAllowed(isDiamondStore.value),
+                // each reconnect starts the count of sends that got nothing again
+                cameOnline: () => {
+                    this.#cameOnlineAt = Date.now();
+                    this.#onlineTransportFailures.clear();
+                },
+                offline: offlineStore,
+                setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+                clearTimeout: (handle) => window.clearTimeout(handle as number),
+            });
+        }
         locale.subscribe((v) => (this.#locale = v ?? "en"));
+
+        if (config.miniAppServiceUrl !== "") {
+            const miniApps = new MiniAppService({
+                url: config.miniAppServiceUrl,
+                chatToken: (chatId) => this.#miniAppChatToken(chatId),
+                cards: miniAppCardsStore,
+            });
+            this.#miniApps = miniApps;
+            selectedChatIdStore.subscribe((chatId) => miniApps.viewChat(chatId));
+        }
 
         userStore.setSpecialUsers([
             openChatBotUser,
@@ -841,9 +1276,7 @@ export class OpenChat {
             storage: this.#authIdentityStorage.storage,
         });
 
-        this.#authClient
-            .then((_) => this.#authIdentityStorage.getKeyAndChain())
-            .then((authIdentity) => this.#loadedAuthenticationIdentity(authIdentity, undefined));
+        void this.#startUp();
 
         this.#setMinLogLevel((localStorage.getItem(configKeys.minLogLevel) ?? "warn") as LogLevel);
     }
@@ -951,12 +1384,26 @@ export class OpenChat {
         }
 
         this.#refreshUpdatedEvents(serverChat, updatedEvents);
-        this.#loadChatDetails(serverChat);
+        this.#loadChatDetails(selectedChatFor(serverChat.id), serverChat);
         publish("chatUpdated", { chatId, threadRootMessageIndex: undefined });
     }
 
     clearPostLoginState() {
         identityStateStore.update((state) => ({ ...state, postLogin: undefined }));
+    }
+
+    /**
+     * The group or community a guest asked to join, once they've signed in and their own chats have
+     * loaded (`currentUserChatsLoadedStore`: after a sign-up the anonymous session's stand in until
+     * then, and a join decided against them would be undone by the account's initial load); handed
+     * out once, as the post-login state is cleared with it, so the join is replayed once whichever
+     * tree asks. Call it again whenever the identity state or `currentUserChatsLoadedStore`
+     * changes, and join what it returns.
+     */
+    takePostLoginJoin(): JoinGroup | JoinCommunity | undefined {
+        const join = postLoginJoin(identityStateStore.value, currentUserChatsLoadedStore.value);
+        if (join !== undefined) this.clearPostLoginState();
+        return join;
     }
 
     updateIdentityState(newState: IdentityState) {
@@ -968,11 +1415,97 @@ export class OpenChat {
         });
     }
 
+    // Loads the session the last visit left (or the anonymous one). If that fails, the identity
+    // stays loading and identityLoadFailedStore says so, for the new UIs' Retry; nothing signs out
+    // (#10562). One at a time: a second call while one is going on gets that one.
+    #startUp(): Promise<void> {
+        this.#startingUp ??= this.#loadStoredIdentity().finally(() => {
+            this.#startingUp = undefined;
+        });
+        return this.#startingUp;
+    }
+
+    async #loadStoredIdentity(): Promise<void> {
+        // no IndexedDB, no stored sign-in: no load can work, so Retry isn't offered (#11148)
+        if (typeof indexedDB === "undefined") {
+            storageUnavailableStore.set(true);
+            return;
+        }
+        const attempt = ++this.#identityLoads;
+        identityLoadFailedStore.set(false);
+        try {
+            await this.#authClient;
+            const authIdentity = await this.#authIdentityStorage.getKeyAndChain();
+            await this.#noteInterruptedSignUp(authIdentity === undefined);
+            await this.#loadedAuthenticationIdentity(authIdentity, undefined, false, attempt, true);
+        } catch (err) {
+            this.logError("Couldn't load the stored identity", err);
+            if (identityLoadFailed("threw", attempt, this.#identityLoads)) {
+                identityLoadFailedStore.set(true);
+            }
+        }
+    }
+
+    // A passkey sign-up from before a reload that couldn't be carried on says so once the page is
+    // back (signUpInterruptedStore): one signed out for it (#loadIdentity), or one whose delegation
+    // is gone (`noDelegation`: expired, or the reload came before it was stored) with its passkey's
+    // details still stored. Either way that sign-up's details are dropped.
+    async #noteInterruptedSignUp(noDelegation: boolean): Promise<void> {
+        if (!this.config.resumeSignUpAfterReload) return;
+        const storage = this.#authIdentityStorage.storage;
+        try {
+            let interrupted = await takeSignUpInterrupted(storage);
+            if (noDelegation && (await getSignUpPasskey(storage)) !== undefined) {
+                await removeSignUpPasskey(storage);
+                interrupted = true;
+            }
+            if (interrupted) signUpInterruptedStore.set(true);
+        } catch (err) {
+            console.warn("Couldn't read the stored sign-up", err);
+        }
+    }
+
+    /**
+     * Loads the stored identity again after loading it failed (identityLoadFailedStore), at
+     * start-up or after a sign-in.
+     */
+    retryIdentityLoad(): Promise<void> {
+        return this.#startUp();
+    }
+
+    // Every identity load clears identityLoadFailedStore, and sets it if it fails while still the
+    // latest load (`attempt`): one a sign-in has since replaced isn't what's showing.
     async #loadedAuthenticationIdentity(
         identityKeyAndChain: IdentityKeyAndChain | undefined,
         authProvider: AuthProvider | undefined,
         registering: boolean = false,
-    ) {
+        attempt: number = ++this.#identityLoads,
+        fromStorage: boolean = false,
+    ): Promise<IdentityLoad> {
+        identityLoadFailedStore.set(false);
+        let result: IdentityLoad | "threw" = "threw";
+        try {
+            result = await this.#loadIdentity(
+                identityKeyAndChain,
+                authProvider,
+                registering,
+                fromStorage,
+            );
+            return result;
+        } finally {
+            if (identityLoadFailed(result, attempt, this.#identityLoads)) {
+                identityLoadFailedStore.set(true);
+            }
+        }
+    }
+
+    async #loadIdentity(
+        identityKeyAndChain: IdentityKeyAndChain | undefined,
+        authProvider: AuthProvider | undefined,
+        registering: boolean,
+        // the session stored from before: the page loading (#loadStoredIdentity)
+        fromStorage: boolean,
+    ): Promise<IdentityLoad> {
         const anon = identityKeyAndChain === undefined;
         const identity = anon
             ? new AnonymousIdentity()
@@ -980,18 +1513,22 @@ export class OpenChat {
                   identityKeyAndChain.key,
                   identityKeyAndChain.delegation,
               );
-        // Stop the chats poller until we have finished loading the new identity
+        // Stop the chats pollers until we have finished loading the new identity
         this.#chatsPoller?.stop();
+        this.#openPreviewPoller?.stop();
         this.#stopWatchingForResume?.();
         this.#stopWatchingForResume = undefined;
         this.#dailyPuzzlePoller?.stop();
+        this.#authPrincipalLinkPoller?.stop();
         if (typeof window !== "undefined") window.clearTimeout(this.#dailyPuzzleRolloverTimer);
         currentUserStore.set(anonymousUser());
-        chatsInitialisedStore.set(false);
-        this.#syncPuller.clear();
+        this.#resetChatsSession(true);
         const authPrincipal = identity.getPrincipal().toString();
         this.#authPrincipal = anon ? undefined : authPrincipal;
         this.#ocIdentityPrincipal = undefined;
+        // a sign-up's load is without its OpenChat identity until it has one, however it ends
+        // (no identity made, or setAuthIdentity throwing first): signUp's next try loads it again
+        this.#signUpWithoutOpenChatIdentity = registering;
         this.updateIdentityState(anon ? { kind: "anon" } : { kind: "loading_user", registering });
 
         const setAuthIdentityResponse = await this.#worker.send({
@@ -1008,32 +1545,63 @@ export class OpenChat {
         this.#startRegistryPoller();
 
         let createdUser: CreatedUser | undefined;
+        let signedOut = false;
+        let userLoadFailed = false;
+        // a passkey sign-up from before a reload carries on with its passkey, for its own
+        // principal only; anyone else's load drops it (#10596)
+        const resumedCredentialId = await this.#signUpCredentialFor(
+            anon ? undefined : authPrincipal,
+        );
+
         if (!anon) {
-            let ocIdentity: GetOpenChatIdentitySuccess | undefined;
-            if (setAuthIdentityResponse.kind === "success") {
-                ocIdentity = setAuthIdentityResponse;
-            } else if (setAuthIdentityResponse.kind === "oc_identity_not_found") {
-                const createOpenChatIdentityResponse = await this.#worker.send({
-                    kind: "createOpenChatIdentity",
-                    webAuthnCredentialId: this.#webAuthnKey?.credentialId,
-                });
-                if (
-                    typeof createOpenChatIdentityResponse === "object" &&
-                    createOpenChatIdentityResponse.kind === "success"
-                ) {
-                    ocIdentity = createOpenChatIdentityResponse;
-                }
+            const ocIdentity = await openChatIdentityOrSignOut(
+                setAuthIdentityResponse,
+                () =>
+                    this.#worker.send({
+                        kind: "createOpenChatIdentity",
+                        webAuthnCredentialId:
+                            resumedCredentialId ?? this.#webAuthnKey?.credentialId,
+                    }),
+                (reason) => {
+                    const signsOut = loadWithoutOpenChatIdentity(registering) === "sign_out";
+                    this.#logger.error(
+                        signsOut
+                            ? "No OpenChat identity for the signed-in principal, signing out"
+                            : "No OpenChat identity for the passkey just made for sign-up",
+                        new Error(reason),
+                    );
+                    // a sign-up's load keeps its identity (#10580); every other load signs out,
+                    // saying why when it was carrying on a sign-up from before a reload (#10596)
+                    if (signsOut) {
+                        void this.#signOutWithoutOpenChatIdentity(
+                            signsOutAsInterruptedSignUp(
+                                fromStorage,
+                                resumedCredentialId !== undefined,
+                            ),
+                        );
+                    }
+                },
+            );
+            if (ocIdentity === undefined) {
+                if (loadWithoutOpenChatIdentity(registering) === "sign_out") return "signed_out";
+                // The sign-up's passkey identity stays, without an account: signUp says the
+                // sign-up failed, and its next try makes the OpenChat identity with the same
+                // passkey (#10580). Walking away from it signs out (abandonSignIn).
+                this.updateIdentityState({ kind: "registering" });
+                this.onCreatedUser(anonymousUser());
+                return "no_oc_identity";
             }
 
-            if (ocIdentity !== undefined) {
-                this.#ocIdentityPrincipal = ocIdentity.ocIdentityPrincipal;
-                this.#startSession(ocIdentity.ocIdentityPrincipal, ocIdentity.ocIdentityExpiry);
-            }
+            this.#ocIdentityPrincipal = ocIdentity.ocIdentityPrincipal;
+            this.#signUpWithoutOpenChatIdentity = false;
+            this.#startSession(ocIdentity.ocIdentityPrincipal, ocIdentity.ocIdentityExpiry);
+            this.#startAuthPrincipalLinkPoller(authPrincipal);
 
             createdUser = await this.getCurrentUser()
                 .then((user) => {
                     switch (user.kind) {
                         case "created_user":
+                            void this.#forgetSignUpPasskey();
                             return user;
                         case "unknown_user":
                             this.updateIdentityState({ kind: "registering" });
@@ -1045,12 +1613,59 @@ export class OpenChat {
                         // This happens locally if you run a new instance of the IC and have an identity based on the
                         // previous version's root key in the cache
                         this.logout();
+                        signedOut = true;
+                    } else {
+                        // the network, with no cached user: the identity stays loading_user
+                        console.warn("Unable to load the current user", e);
+                        userLoadFailed = true;
                     }
                     return undefined;
                 });
         }
 
         this.onCreatedUser(createdUser ?? anonymousUser());
+        return signedOut ? "signed_out" : userLoadFailed ? "user_load_failed" : "loaded";
+    }
+
+    // The credential id stored by a passkey sign-up for this principal, if one is going on
+    // (signUpPasskeyStorage); one stored for anyone else is dropped. Only the new trees carry a
+    // sign-up on over a reload (`resumeSignUpAfterReload`); the old ones sign out as before.
+    async #signUpCredentialFor(authPrincipal: string | undefined): Promise<Uint8Array | undefined> {
+        if (!this.config.resumeSignUpAfterReload) return undefined;
+        const storage = this.#authIdentityStorage.storage;
+        try {
+            const stored = await getSignUpPasskey(storage);
+            const credentialId = resumedSignUpCredentialId(stored, authPrincipal);
+            if (stored !== undefined && credentialId === undefined) {
+                await removeSignUpPasskey(storage);
+            }
+            return credentialId;
+        } catch (err) {
+            console.warn("Couldn't read the stored sign-up", err);
+            return undefined;
+        }
+    }
+
+    async #forgetSignUpPasskey(): Promise<void> {
+        try {
+            await removeSignUpPasskey(this.#authIdentityStorage.storage);
+        } catch (err) {
+            console.warn("Couldn't remove the stored sign-up", err);
+        }
+    }
+
+    // No OpenChat identity for the principal signed in, so it's signed out (#9635); an interrupted
+    // sign-up that can't be carried on (signsOutAsInterruptedSignUp) is said by the page after the
+    // sign-out (#noteInterruptedSignUp)
+    async #signOutWithoutOpenChatIdentity(interruptedSignUp: boolean): Promise<void> {
+        if (interruptedSignUp) {
+            try {
+                await storeSignUpInterrupted(this.#authIdentityStorage.storage);
+            } catch (err) {
+                console.warn("Couldn't store the interrupted sign-up", err);
+            }
+        }
+        await this.logout();
     }
 
     #reportEmptyChat(reason: string, context: Record<string, unknown>): void {
@@ -1069,12 +1684,11 @@ export class OpenChat {
     // Runs once the initial load of a selected chat has settled: if it is still the selected
     // chat and nothing reached the event store, recover it and report what happened.
     //
-    // Four paths through loadPreviousMessages arrive here having loaded nothing AND thrown
+    // Three paths through loadPreviousMessages arrive here having loaded nothing AND thrown
     // nothing, and the original report could not tell them apart:
     //
     //   - the chat is absent from allServerChatsStore (the summary read here comes from
     //     chatSummariesStore, and those two diverge for previews and uninitialised direct chats)
-    //   - it is a private preview
     //   - #previousMessagesCriteria concludes there is nothing left to fetch
     //   - the events stream completes without emitting, so .aggregate falls back to
     //     emptyEventsResponse(), which is a SUCCESS carrying zero events - indistinguishable
@@ -1090,6 +1704,7 @@ export class OpenChat {
             chat.latestEventIndex <= 0 ||
             !chatIdentifiersEqual(chatId, selectedChatIdStore.value) ||
             this.maskChatMessages(chat) ||
+            this.#isPrivatePreview(chat) ||
             serverEventsStore.value.length > 0 ||
             expiredServerEventRanges.value.length > 0
         ) {
@@ -1104,7 +1719,6 @@ export class OpenChat {
             latestEventIndex: chat.latestEventIndex,
             minVisibleEventIndex: this.earliestAvailableEventIndex(chat),
             hasServerChat: serverChat !== undefined,
-            privatePreview: serverChat !== undefined && this.#isPrivatePreview(serverChat),
             earliestLoadedIndex: this.#earliestLoadedIndex(chatId),
         };
 
@@ -1122,20 +1736,16 @@ export class OpenChat {
     ): Promise<boolean> {
         if (serverChat === undefined) return false;
 
-        const seq = this.#chatSelectionSeq;
+        const visit = selectedChatFor(chatId);
         const startIndex = serverChat.latestEventIndex;
-        const resp = await this.#loadEvents(serverChat, startIndex, false);
+        const resp = await this.#loadEvents(visit, serverChat, startIndex, false);
 
         // The user may have moved on while that was in flight.
-        if (
-            seq !== this.#chatSelectionSeq ||
-            !chatIdentifiersEqual(chatId, selectedChatIdStore.value) ||
-            !isSuccessfulEventsResponse(resp)
-        ) {
+        if (visit === undefined || !visit.current || !isSuccessfulEventsResponse(resp)) {
             return false;
         }
 
-        this.#fillLoadedEventGaps(serverChat, resp, startIndex, false);
+        this.#fillLoadedEventGaps(visit, serverChat, resp, startIndex, false);
         publish("loadedPreviousMessages", {
             context: { chatId, threadRootMessageIndex: undefined },
             initialLoad: true,
@@ -1148,18 +1758,12 @@ export class OpenChat {
     // scroll-driven loading stays gated off. Load the latest history instead, from a clean
     // store, since a partially cached window may already have been applied to it.
     async #fallBackToPreviousMessages(
+        visit: EventsVisit | undefined,
         chatId: ChatIdentifier,
         threadRootEvent?: EventWrapper<Message>,
     ): Promise<void> {
-        if (threadRootEvent === undefined) {
-            if (!chatIdentifiersEqual(chatId, selectedChatIdStore.value)) return;
-            serverEventsStore.set([]);
-            expiredServerEventRanges.set(new DRange());
-        } else {
-            const context = { chatId, threadRootMessageIndex: threadRootEvent.event.messageIndex };
-            if (!messageContextsEqual(context, selectedThreadIdStore.value)) return;
-            serverThreadEventsStore.set([]);
-        }
+        if (visit === undefined || !visit.current) return;
+        visit.clearEvents();
         await this.loadPreviousMessages(chatId, threadRootEvent, true);
     }
 
@@ -1177,44 +1781,125 @@ export class OpenChat {
 
     getAuthClientOptions(provider: AuthProvider): AuthClientLoginOptions {
         return {
-            identityProvider: this.buildAuthProviderUrl(provider),
+            identityProvider: authProviderUrl(provider, this.config),
             maxTimeToLive: SESSION_TIMEOUT_NANOS,
             derivationOrigin: this.config.iiDerivationOrigin,
         };
     }
 
     login(): void {
-        this.updateIdentityState({ kind: "logging_in" });
-        const authProvider = selectedAuthProviderStore.value!;
-        this.#authClient.then((c) => {
-            c.login({
-                ...this.getAuthClientOptions(authProvider),
-                onSuccess: () =>
-                    this.#authIdentityStorage
-                        .getKeyAndChain()
-                        .then((identity) =>
-                            this.#loadedAuthenticationIdentity(identity, authProvider),
-                        ),
-                onError: (err) => {
-                    this.updateIdentityState({ kind: "anon" });
-                    console.warn("Login error from auth client: ", err);
-                },
-            });
-        });
+        void this.#loginWithAuthClient();
     }
 
-    buildAuthProviderUrl(authProvider: AuthProvider): string | undefined {
-        switch (authProvider) {
-            case AuthProvider.II:
-                return this.config.internetIdentityUrl;
-            case AuthProvider.NFID:
-                return (
-                    this.config.nfidUrl +
-                    "&applicationLogo=" +
-                    encodeURIComponent("https://oc.app/apple-touch-icon.png") +
-                    "#authorize"
-                );
+    // Signs in through the auth client's window (Internet Identity, NFID): "loaded" once the
+    // identity has loaded, "closed" if the window gave up (closed, or its own error), "load_failed"
+    // if the identity it gave couldn't be loaded, "failed" if the window couldn't be opened
+    async #loginWithAuthClient(): Promise<"loaded" | "closed" | "load_failed" | "failed"> {
+        this.updateIdentityState({ kind: "logging_in" });
+        const authProvider = selectedAuthProviderStore.value!;
+        try {
+            const c = await this.#authClient;
+            return await new Promise((resolve) => {
+                c.login({
+                    ...this.getAuthClientOptions(authProvider),
+                    onSuccess: () =>
+                        this.#authIdentityStorage
+                            .getKeyAndChain()
+                            .then((identity) =>
+                                this.#loadedAuthenticationIdentity(identity, authProvider),
+                            )
+                            .then(
+                                (load) =>
+                                    resolve(load === "user_load_failed" ? "load_failed" : "loaded"),
+                                (err) => {
+                                    this.logError("Unable to load the signed-in identity", err);
+                                    resolve("load_failed");
+                                },
+                            ),
+                    onError: (err) => {
+                        this.updateIdentityState({ kind: "anon" });
+                        console.warn("Login error from auth client: ", err);
+                        resolve("closed");
+                    },
+                });
+            });
+        } catch (err) {
+            this.updateIdentityState({ kind: "anon" });
+            this.logError("Unable to open the auth client's window", err);
+            return "failed";
         }
+    }
+
+    /**
+     * Signs in and settles once the identity has loaded, with how it went. The passkey is the
+     * native app's or the browser's, whichever this is. `signal` gives the sign-in up: it settles
+     * `cancelled` then, even if the identity goes on to load.
+     */
+    async signIn(method: SignInMethod, signal?: AbortSignal): Promise<SignInOutcome> {
+        if (signal?.aborted) return { kind: "cancelled" };
+        const abandoned = new Promise<SignInOutcome>((resolve) =>
+            signal?.addEventListener("abort", () => resolve({ kind: "cancelled" }), {
+                once: true,
+            }),
+        );
+        const outcome = await Promise.race([this.#signIn(method), abandoned]);
+        return signal?.aborted ? { kind: "cancelled" } : outcome;
+    }
+
+    async #signIn(method: SignInMethod): Promise<SignInOutcome> {
+        selectedAuthProviderStore.set(signInProvider(method));
+        try {
+            switch (method.kind) {
+                case "passkey":
+                    await (this.isNativeApp()
+                        ? this.signInWithAndroidWebAuthn()
+                        : this.signInWithWebAuthn());
+                    break;
+                case "auth_client": {
+                    const login = await this.#loginWithAuthClient();
+                    if (login === "closed") return { kind: "cancelled" };
+                    if (login === "failed") {
+                        return { kind: "failed", reason: i18nKey("loginDialog.unexpectedError") };
+                    }
+                    if (login === "load_failed") return signInOutcome(identityStateStore.value);
+                    break;
+                }
+                case "wallet": {
+                    const resp = await this.signInWithWallet(
+                        method.token,
+                        method.address,
+                        method.signature,
+                        true,
+                    );
+                    if (resp.kind !== "success") {
+                        return { kind: "failed", reason: i18nKey("loginDialog.unexpectedError") };
+                    }
+                    break;
+                }
+                case "linking_code": {
+                    const stopped = await this.#signInWithLinkingCode(method.code);
+                    if (stopped !== undefined) return stopped;
+                    break;
+                }
+            }
+        } catch (err) {
+            // the native credential manager couldn't authenticate at all
+            if (err === "AUTH_FAILED") {
+                return { kind: "failed", reason: i18nKey("native.auth.errors.default") };
+            }
+            // the identity was being loaded, so it wasn't the prompt: that load failed
+            if (identityStateStore.value.kind === "loading_user") {
+                this.logError("Unable to load the signed-in identity", err);
+                return signInOutcome(identityStateStore.value);
+            }
+            // the passkey prompt dismissed, or a passkey OpenChat doesn't know: a cancel, as the
+            // old trees take it. The browser's says which (the native app's can't tell)
+            if (this.isNativeApp()) return { kind: "cancelled" };
+            const dismissed = passkeyPromptDismissed(err);
+            if (!dismissed) console.warn("Unable to sign in", err);
+            return { kind: "cancelled", dismissed };
+        }
+        return signInOutcome(identityStateStore.value);
     }
 
     // function buildWindowOpenerFeatures(authProvider: AuthProvider): string {
@@ -1307,7 +1992,7 @@ export class OpenChat {
     }
 
     maxMediaSizes(): MaxMediaSizes {
-        return isDiamondStore.value ? DIAMOND_MAX_SIZES : FREE_MAX_SIZES;
+        return maxMediaSizes(isDiamondStore.value);
     }
 
     onRegisteredUser(user: CreatedUser) {
@@ -1321,6 +2006,16 @@ export class OpenChat {
             user.userId,
             user.blobReference?.blobId,
         );
+        // Until now the session was the anonymous user's (an identity without an account runs as
+        // one), and its chats loaded as such. The new account's start afresh, as after a sign-in:
+        // an initial load, and a sync session of its own. Otherwise its first load counts as a
+        // later one (no snapshot), and the puller, still on the anonymous user, ignores its heads,
+        // so its chats (the OpenChat Bot's welcome DM) never reach the UI until a reload. The
+        // chats count as loaded meanwhile: the trees' loader would take down the sign-up still
+        // finishing under it (the old trees' Home), and the new chats fold in when they come.
+        this.#resetChatsSession(false);
+        // the account is made: a reload no longer has a sign-up to carry on (#10596)
+        void this.#forgetSignUpPasskey();
         this.onCreatedUser(user);
         userStore.addUser({
             kind: user.isBot ? "bot" : "user",
@@ -1340,13 +2035,22 @@ export class OpenChat {
             isUniquePerson: user.isUniquePerson,
             hideOnlineStatus: user.hideOnlineStatus,
         });
-        this.getPublicProfile(user.userId).subscribe({
-            onResult: (profile) => {
-                if (profile !== undefined) {
-                    currentUserProfileStore.set(profile);
-                }
-            },
-        });
+        this.#loadCurrentUserProfile(user.userId);
+    }
+
+    /**
+     * Starts the chats afresh for whoever the session is now: the next pass is an initial load
+     * (`#loadChats`), with a sync session of its own, and whatever the session before still has
+     * in flight (a snapshot, a pull) is dropped. `unloaded`: the chats no longer count as loaded
+     * (`chatsInitialisedStore`) until the initial load is in, which puts up the trees' loader, as
+     * for another identity; a new account carries on from its anonymous session without it. Either
+     * way they no longer count as the current user's own (`currentUserChatsLoadedStore`) until
+     * then.
+     */
+    #resetChatsSession(unloaded: boolean): void {
+        if (unloaded) chatsInitialisedStore.set(false);
+        chatsLoadedForUserStore.set(undefined);
+        this.#syncPuller.clear();
     }
 
     onCreatedUser(user: CreatedUser): void {
@@ -1370,26 +2074,19 @@ export class OpenChat {
             this.#startOnlinePoller();
             this.#startBtcBalanceUpdateJob();
             this.#startOneSecBalanceUpdateJob();
+            this.#startSolBalanceUpdateJob();
             this.#startDailyPuzzlePoller();
-            this.#worker
-                .send({ kind: "getUserStorageLimits" })
-                .then((storage) => {
-                    storageStore.set(storage);
-                })
-                .catch((err) => {
-                    console.warn("Unable to retrieve user storage limits", err);
-                });
-            this.#worker.send({ kind: "loadFailedMessages" }).then((res) =>
+            this.#loadStorageLimits();
+            void this.#updateRulesAgreed({ kind: "read" });
+            this.#worker.send({ kind: "loadFailedMessages" }).then((res) => {
                 localUpdates.initialiseFailedMessages(
-                    MessageContextMap.fromMap(res).map((_, rec) => {
-                        const m = new Map<bigint, EventWrapper<Message>>();
-                        for (const [k, v] of Object.entries(rec)) {
-                            m.set(BigInt(k), v);
-                        }
-                        return m;
-                    }),
-                ),
-            );
+                    MessageContextMap.fromMap(res),
+                    this.#offlineSendQueue !== undefined,
+                );
+                this.#offlineSendQueue?.start();
+            });
+            // a user is loaded (a sign-up that went on after the load failed included)
+            identityLoadFailedStore.set(false);
             this.updateIdentityState({ kind: "logged_in" });
             publish("userLoggedIn", user.userId);
         }
@@ -1406,6 +2103,7 @@ export class OpenChat {
 
     pauseEventLoop() {
         this.#chatsPoller?.stop();
+        this.#openPreviewPoller?.stop();
     }
 
     resumeEventLoop() {
@@ -1459,9 +2157,12 @@ export class OpenChat {
         this.#worker
             .send({ kind: "abortInFlightQueries" })
             .catch((err) => console.warn("Unable to abort in-flight queries", err));
+        this.#catchUp.owe();
+        this.#userCatchUp.owe();
         // Deferred so that the poller has seen the visibility change first. A hidden app
         // ignores triggers.
         window.setTimeout(() => this.#chatsPoller?.triggerNow(), 0);
+        this.#miniApps?.resume();
     }
 
     #startChatsPoller() {
@@ -1471,6 +2172,12 @@ export class OpenChat {
             CHAT_UPDATE_INTERVAL,
             CHAT_UPDATE_IDLE_INTERVAL,
             true,
+        );
+        // with no idle interval: not while the app is hidden, but as soon as it's back
+        this.#openPreviewPoller?.stop();
+        this.#openPreviewPoller = new Poller(
+            () => this.#refreshOpenPreview(),
+            CHAT_UPDATE_INTERVAL,
         );
 
         // we need to load chats at least once if we are completely offline
@@ -1494,6 +2201,37 @@ export class OpenChat {
         }
     }
 
+    // Unlinking a sign-in method from another device leaves this session's OpenChat delegation
+    // valid until it expires, so the session checks now and then that its own sign-in method is
+    // still linked, and signs out once it isn't (deleting the account unlinks them all too)
+    #startAuthPrincipalLinkPoller(authPrincipal: string) {
+        this.#authPrincipalLinkPoller?.stop();
+        this.#authPrincipalLinkPoller = new Poller(
+            () => this.#signOutIfAuthPrincipalUnlinked(authPrincipal),
+            AUTH_PRINCIPAL_LINK_CHECK_INTERVAL,
+            undefined,
+            true,
+        );
+    }
+
+    async #signOutIfAuthPrincipalUnlinked(authPrincipal: string): Promise<void> {
+        let linked: boolean;
+        try {
+            linked = await this.#worker.send({ kind: "authPrincipalLinked" });
+        } catch (err) {
+            // Only an answer from the identity canister signs the user out, never a failed call
+            console.warn(
+                "Unable to check whether this session's sign-in method is still linked",
+                err,
+            );
+            return;
+        }
+        // The session may have changed while the check was in flight
+        if (linked || this.#authPrincipal !== authPrincipal) return;
+        console.debug("This session's sign-in method has been unlinked, signing out");
+        await this.logout();
+    }
+
     #startRegistryPoller() {
         this.#registryPoller?.stop();
         this.#registryPoller = new Poller(
@@ -1515,6 +2253,67 @@ export class OpenChat {
     }
 
     #preLogoutTasks: (() => Promise<unknown>)[] = [];
+
+    // Sends the messages sent without a connection once the app is back online. Only with
+    // `queueOfflineSends` (the new UIs).
+    #offlineSendQueue: OfflineSendQueue | undefined;
+    // How many sends of each queued message in a row have got no response while the app said it
+    // was online (`staysQueued`)
+    #onlineTransportFailures = new Map<bigint, number>();
+    // When the app last came back online (`countsAsOnlineFailure`)
+    #cameOnlineAt: number | undefined;
+    // The chats and threads (messageContextToString) with a queued message being sent again: a
+    // new message there waits behind it (#sendMessageCommon)
+    #resendsInFlight = new Map<string, number>();
+    // The chats (chatIdentifierToString) whose latest rules are loading after a send refused for
+    // them, to be asked for (#promptForRulesAndResend): whether they were loaded
+    #latestRulesLoads = new Map<string, Promise<boolean>>();
+    // The same chats' sends refused for the rules, each being asked for and sent again
+    // (#promptForRulesAndResend), which the offline queue waits for (#rulesRefusalsSettled)
+    #rulesRefusals = new Map<string, Set<Promise<void>>>();
+    // The failed messages the chat refused for the rules, in the new UIs, with where they are and
+    // whom they mentioned: sent again by themselves once the user accepts the rules on another send
+    // in the chat (#resendRulesRefused)
+    #rulesRefusedFailures = new Map<bigint, { context: MessageContext; mentioned: User[] }>();
+    // The chats (chatIdentifierToString) whose messages refused for the rules are being sent again
+    #rulesRefusedResends = new Set<string>();
+
+    // Background calls waiting for the app to be online (see `runWhenOnline`). Aborted when logout
+    // starts, so that a push registration parked while offline can't run after the pre-logout
+    // tasks have removed the token, binding it to the signed-out user again.
+    #onlineWaits = new AbortController();
+
+    // The storage limits fetch still waiting for the app to be online, replaced by a newer one
+    #storageLimitsWait: AbortController | undefined;
+
+    // Asked for once per login, so a start-up offline asks once it's back rather than failing
+    async #loadStorageLimits(): Promise<void> {
+        this.#storageLimitsWait?.abort();
+        const wait = new AbortController();
+        this.#storageLimitsWait = wait;
+        try {
+            const storage = await runWhenOnline(
+                () => this.#worker.send({ kind: "getUserStorageLimits" }),
+                { signal: wait.signal },
+            );
+            storageStore.set(storage);
+        } catch (err) {
+            if (!isAbortError(err)) {
+                console.warn("Unable to retrieve user storage limits", err);
+            }
+        } finally {
+            if (this.#storageLimitsWait === wait) this.#storageLimitsWait = undefined;
+        }
+    }
+
+    // A push registration, made once the app is online. One dropped by logout resolves quietly.
+    async #registerPushWhenOnline(register: () => Promise<void>): Promise<void> {
+        try {
+            await runWhenOnline(register, { signal: this.#onlineWaits.signal });
+        } catch (err) {
+            if (!isAbortError(err)) throw err;
+        }
+    }
 
     /**
      * Registers a task to run at the start of logout, while the caller's
@@ -1552,6 +2351,13 @@ export class OpenChat {
     }
 
     async #doLogout(): Promise<void> {
+        // Before the pre-logout tasks, which remove the push token
+        this.#onlineWaits.abort();
+        this.#offlineSendQueue?.stop();
+        this.#rulesRefusedFailures.clear();
+        rulesAcceptedInSessionStore.set(noRulesAccepted());
+        this.#onlineTransportFailures.clear();
+        this.#resendsInFlight.clear();
         // Run any registered pre-logout tasks (e.g. push-token cleanup) while
         // the identity is still valid. Best-effort: Promise.resolve().then wraps
         // each task so a synchronous throw becomes a rejection that allSettled
@@ -1580,8 +2386,10 @@ export class OpenChat {
         const teardown = Promise.allSettled([
             this.#worker.send({ kind: "logout" }),
             this.#authClient.then((c) => c.logout()),
+            // a sign-up's passkey goes with the delegation it was stored for (#10596)
+            removeSignUpPasskey(this.#authIdentityStorage.storage),
         ]).then((results) => {
-            const names = ["worker logout", "auth client logout"];
+            const names = ["worker logout", "auth client logout", "sign-up passkey removal"];
             results.forEach((r, i) => {
                 if (r.status === "rejected") {
                     this.#logger.error(`Logout: ${names[i]} failed`, r.reason);
@@ -1683,13 +2491,12 @@ export class OpenChat {
     }
 
     #initWebRtc(): void {
+        // subscribed up front, so messages reach us from whichever init's peer opens: this one,
+        // or a later one if this one's peer closes before it opens
+        rtcConnectionsManager.subscribe((msg) => this.#handleWebRtcMessage(msg as WebRtcMessage));
         rtcConnectionsManager
             .init(currentUserIdStore.value, this.config.meteredApiKey)
-            .then((_) => {
-                rtcConnectionsManager.subscribe((msg) =>
-                    this.#handleWebRtcMessage(msg as WebRtcMessage),
-                );
-            });
+            .catch((err) => console.debug("RTC: peer didn't open: ", err));
     }
 
     previewChat(chatId: MultiUserChatIdentifier): Promise<Success | Failure | GroupMoved> {
@@ -1703,7 +2510,8 @@ export class OpenChat {
                             return CommonResponses.failure();
                         }
                         if (resp.kind === "success" && !resp.group.frozen) {
-                            localUpdates.addGroupPreview(resp.group);
+                            this.#addGroupPreview(resp.group);
+                            this.#getLatestMessagesBridgedUsers([resp.group]);
                             return CommonResponses.success();
                         } else if (resp.kind === "group_moved") {
                             return resp;
@@ -1718,6 +2526,13 @@ export class OpenChat {
                     .send({ kind: "getChannelSummary", chatId })
                     .then(async (resp) => {
                         if (resp.kind === "channel") {
+                            // The route's community is being looked up too, and says whether the
+                            // channel's events may be asked for (#isPrivatePreview). They're asked
+                            // for as soon as the channel is in the store, so it goes in second
+                            const selection = this.#communitySelection;
+                            if (selection?.id.communityId === chatId.communityId) {
+                                await selection.settled;
+                            }
                             // Channels inherit their parent community's restriction, and for a
                             // non-member the community may not be in the store yet
                             if (appStoreBuild) {
@@ -1730,13 +2545,72 @@ export class OpenChat {
                                     return CommonResponses.failure();
                                 }
                             }
-                            localUpdates.addGroupPreview(resp);
+                            this.#addGroupPreview(resp);
+                            this.#getLatestMessagesBridgedUsers([resp]);
                             return CommonResponses.success();
                         }
                         return CommonResponses.failure();
                     })
                     .catch(CommonResponses.failure);
         }
+    }
+
+    // The chat list's updates can bring the chat in, with the user a member, while its preview is
+    // in flight: a group joined just before a reload, say. A preview takes precedence over the
+    // server's summary, and nothing would remove it, so the member would be shown a preview (#10579).
+    // Looked up in every scope: the user may have gone to another meanwhile
+    #addGroupPreview(chat: MultiUserChat): void {
+        const held = allChatsStore.value.get(chat.id);
+        if (held !== undefined && !isPreviewing(held)) return;
+        localUpdates.addGroupPreview(chat);
+    }
+
+    // The chats updates only cover the chats the user is in, and events load up to the latest the
+    // summary knows of, so the open preview's summary is fetched again for what's sent meanwhile to
+    // show (#11124). Not if its messages are hidden: there'd be nothing to load
+    async #refreshOpenPreview(): Promise<void> {
+        const open = selectedServerChatSummaryStore.value;
+        if (
+            open === undefined ||
+            open.kind === "direct_chat" ||
+            !isPreviewing(open) ||
+            this.#previewHidesMessages(open)
+        ) {
+            return;
+        }
+
+        const latest = await this.#getPreviewSummary(open.id);
+
+        // It may have been joined, left or closed meanwhile, and an answer can come from a replica
+        // that's behind
+        const held = allServerChatsStore.value.get(open.id);
+        if (
+            latest === undefined ||
+            held === undefined ||
+            !isPreviewing(held) ||
+            latest.latestEventIndex < held.latestEventIndex ||
+            !answerTouchesChat(open.id, held, [latest], 0)
+        ) {
+            return;
+        }
+        localUpdates.updateGroupPreview(latest);
+        // the latest may say its messages are hidden now
+        if (this.#previewHidesMessages(latest)) return;
+        this.#getLatestMessagesBridgedUsers([latest]);
+        this.#chatUpdated(open.id, []);
+    }
+
+    #previewHidesMessages(chat: ChatSummary): boolean {
+        return this.maskChatMessages(chat) || this.#isPrivatePreview(chat);
+    }
+
+    async #getPreviewSummary(chatId: MultiUserChatIdentifier): Promise<MultiUserChat | undefined> {
+        if (chatId.kind === "group_chat") {
+            const resp = await this.#worker.send({ kind: "getPublicGroupSummary", chatId });
+            return resp.kind === "success" ? resp.group : undefined;
+        }
+        const resp = await this.#worker.send({ kind: "getChannelSummary", chatId });
+        return resp.kind === "channel" ? resp : undefined;
     }
 
     toggleMuteNotifications(
@@ -1764,14 +2638,23 @@ export class OpenChat {
             });
     }
 
-    muteAllChannels(communityId: CommunityIdentifier, atEveryOne: boolean): Promise<boolean> {
+    /**
+     * Mutes every channel of the community (or only their @everyone, with `atEveryOne`). With
+     * `muted` false it unmutes them all (or their @everyone) instead, which the community canister
+     * takes as it takes a mute (its toggle_mute_notifications with no channel applies to them all).
+     */
+    muteAllChannels(
+        communityId: CommunityIdentifier,
+        atEveryOne: boolean,
+        muted: boolean = true,
+    ): Promise<boolean> {
         const community = communitiesStore.value.get(communityId);
         if (community === undefined) {
             return Promise.resolve(false);
         }
 
-        const mute = atEveryOne ? undefined : true;
-        const muteAtEveryone = atEveryOne ? true : undefined;
+        const mute = atEveryOne ? undefined : muted;
+        const muteAtEveryone = atEveryOne ? muted : undefined;
 
         const undos = community.channels.map((c) =>
             localUpdates.updateNotificationsMuted(c.id, mute, muteAtEveryone),
@@ -1796,29 +2679,60 @@ export class OpenChat {
             });
     }
 
-    archiveChat(chatId: ChatIdentifier): Promise<boolean> {
+    /**
+     * Archives a chat. If it's the open chat, goes off it first: on a wide layout to the scope's
+     * next chat, on a narrow one (`narrow`: the view shows one column, as a phone's) to the list.
+     */
+    async archiveChat(chatId: ChatIdentifier, narrow: boolean): Promise<boolean> {
+        // Read first: archiving a chat with unread messages un-archives it again
+        const chat = chatSummariesStore.value.get(chatId);
+        if (chat !== undefined) {
+            this.markAllRead(chat);
+        }
         const undo = localUpdates.updateArchived(chatId, true);
         if (chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
-            this.selectDefaultChat();
-        }
-        return this.#worker
-            .send({ kind: "archiveChat", chatId })
-            .then((resp) => {
-                if (resp.kind !== "success") {
-                    undo();
-                }
-                return resp.kind === "success";
-            })
-            .catch(() => {
-                undo();
-                return false;
+            // Leave it. It's the chat last opened in this scope, so forget that or the list
+            // would open it again, which un-archives it.
+            const scope = chatListScopeStore.value;
+            lastSelectedChatByScopeStore.update((map) => {
+                map.delete(scope);
+                return map;
             });
+            publish(
+                "navigateTo",
+                navigationAfterArchivingOpenChat(
+                    chatId,
+                    scope,
+                    chatSummariesListStore.value,
+                    narrow,
+                ),
+            );
+        }
+        try {
+            // The read marked above reaches the server before the archive, not at the tracker's
+            // next turn (up to MARK_READ_INTERVAL away). Otherwise another device syncing in
+            // between sees the chat archived with unread messages, and `unarchiveChatsWithUnread`
+            // brings it back out. With nothing read to send this doesn't wait (#10937).
+            await messagesRead.sendNow();
+            const resp = await this.#worker.send({ kind: "archiveChat", chatId });
+            if (resp.kind !== "success") {
+                undo();
+            }
+            return resp.kind === "success";
+        } catch {
+            undo();
+            return false;
+        }
     }
 
-    unarchiveChat(chatId: ChatIdentifier): Promise<boolean> {
-        const undo = localUpdates.updateArchived(chatId, false);
+    // One request for all of them, shown unarchived at once and put back together if it fails
+    unarchiveChats(chatIds: ChatIdentifier[]): Promise<boolean> {
+        const undos = withPausedStores(() =>
+            chatIds.map((chatId) => localUpdates.updateArchived(chatId, false)),
+        );
+        const undo = () => withPausedStores(() => undos.forEach((undo) => undo()));
         return this.#worker
-            .send({ kind: "unarchiveChat", chatId })
+            .send({ kind: "unarchiveChats", chatIds })
             .then((resp) => {
                 if (resp.kind !== "success") {
                     undo();
@@ -1899,6 +2813,14 @@ export class OpenChat {
             });
     }
 
+    /** Blocks or unblocks the other person in a DM, with the message to show either way. */
+    async setBlockedInDirectChat(userId: string, blocked: boolean): Promise<BlockOutcome> {
+        const success = await (blocked
+            ? this.blockUserFromDirectChat(userId)
+            : this.unblockUserFromDirectChat(userId));
+        return blockOutcome(blocked, success);
+    }
+
     unblockUserFromDirectChat(userId: string): Promise<boolean> {
         const undo = localUpdates.unblockDirectUser(userId);
         return this.#worker
@@ -1917,8 +2839,13 @@ export class OpenChat {
             });
     }
 
+    /**
+     * Shows the new avatar everywhere at once (`url`), and puts the previous one back if the upload
+     * fails, unless another has been set meanwhile.
+     */
     setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined> {
-        const partialUser = userStore.get(currentUserIdStore.value);
+        const userId = currentUserIdStore.value;
+        const partialUser = userStore.get(userId);
         if (partialUser) {
             userStore.addUser({
                 ...partialUser,
@@ -1930,20 +2857,30 @@ export class OpenChat {
         return this.#worker
             .send({ kind: "setUserAvatar", data })
             .then((resp) => {
-                currentUserProfileStore.update((profile) => ({
+                this.#updateCurrentUserProfile((profile) => ({
                     ...profile,
                     avatarId: resp.blobId,
                 }));
                 return resp.blobId;
             })
-            .catch(() => undefined);
+            .catch(() => {
+                const shown = userStore.get(userId);
+                if (partialUser !== undefined && shown?.blobUrl === url) {
+                    userStore.addUser({
+                        ...shown,
+                        blobData: partialUser.blobData,
+                        blobUrl: partialUser.blobUrl,
+                    });
+                }
+                return undefined;
+            });
     }
 
     setUserProfileBackground(data: Uint8Array): Promise<bigint | undefined> {
         return this.#worker
             .send({ kind: "setProfileBackground", data })
             .then((resp) => {
-                currentUserProfileStore.update((profile) => ({
+                this.#updateCurrentUserProfile((profile) => ({
                     ...profile,
                     backgroundId: resp.blobId,
                 }));
@@ -1952,26 +2889,49 @@ export class OpenChat {
             .catch(() => undefined);
     }
 
-    deleteGroup(chatId: MultiUserChatIdentifier): Promise<boolean> {
+    /**
+     * Deletes a group or channel. If it was the open chat, opens the scope's default chat, unless
+     * the layout is `narrow` (one column, as a phone's), where the list stays showing.
+     */
+    deleteGroup(chatId: MultiUserChatIdentifier, narrow: boolean): Promise<boolean> {
         // TODO we don't use the local updates mechanism here at the moment for some reason. Probably should.
+        const key = chatIdentifierToString(chatId);
+        if (chatId.kind === "channel") deletedChannelsStore.add(key);
         return this.#worker
             .send({ kind: "deleteGroup", chatId })
             .then((resp) => {
                 if (resp.kind === "success") {
                     this.removeChat(chatId);
                     if (chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
-                        this.selectDefaultChat();
+                        this.selectDefaultChat(narrow);
                     }
                     return true;
                 } else {
+                    deletedChannelsStore.delete(key);
                     return false;
                 }
             })
-            .catch(() => false);
+            .catch(() => {
+                deletedChannelsStore.delete(key);
+                return false;
+            });
+    }
+
+    // If the user opened the chat again before its removal failed, `createDirectChat` has put an
+    // empty one over the server's, which mustn't go on hiding its messages; and if they then turned
+    // its bot down (`turnDownDirectBot`), they have the bot after all
+    #undoDirectChatRemoval(chatId: DirectChatIdentifier, undo: UndoLocalUpdate): UndoLocalUpdate {
+        return () => {
+            undo();
+            if (serverDirectChatsStore.value.has(chatId)) {
+                localUpdates.undoRemoveChat(chatId);
+                localUpdates.removeUninitialisedDirectChat(chatId);
+            }
+        };
     }
 
     deleteDirectChat(chatId: DirectChatIdentifier, blockUser: boolean): Promise<boolean> {
-        const undo = localUpdates.removeChat(chatId);
+        const undo = this.#undoDirectChatRemoval(chatId, localUpdates.removeChat(chatId));
         return this.#worker
             .send({ kind: "deleteDirectChat", userId: chatId.userId, blockUser })
             .then((success) => {
@@ -1986,6 +2946,51 @@ export class OpenChat {
             });
     }
 
+    /**
+     * Leaves or deletes a group, channel, DM or community the user has confirmed. When it's the one
+     * being viewed, goes off it first and back if the call fails, and once it's gone clears its
+     * details from the right panel; otherwise the route and the panel stay. `narrow`: the view
+     * shows one column (as a phone's), where deleting the open group never opens another chat.
+     */
+    async leaveOrDelete(action: LeaveOrDelete, narrow: boolean): Promise<LeaveOrDeleteOutcome> {
+        const navigation = leaveOrDeleteNavigation(
+            action,
+            selectedChatIdStore.value,
+            chatListScopeStore.value,
+            this.getDefaultScope(),
+        );
+        if (navigation !== undefined) {
+            publish("navigateTo", { url: navigation.away });
+        }
+        const result = await this.#leaveOrDelete(action, narrow);
+        if (navigation !== undefined) {
+            if (result === "success") {
+                rightPanelHistory.set([]);
+            } else {
+                publish("navigateTo", { url: navigation.back });
+            }
+        }
+        return leaveOrDeleteOutcome(action, result);
+    }
+
+    async #leaveOrDelete(action: LeaveOrDelete, narrow: boolean): Promise<LeaveOrDeleteResult> {
+        const ok = (success: boolean) => (success ? "success" : "failure");
+        switch (action.kind) {
+            case "leave":
+                return this.leaveGroup(action.chatId);
+            case "delete":
+                return ok(await this.deleteGroup(action.chatId, narrow));
+            case "delete_direct_chat":
+                return ok(await this.deleteDirectChat(action.chatId, action.blockUser));
+            case "leave_community":
+                return ok(await this.leaveCommunity(action.id));
+            case "delete_community":
+                return ok(await this.deleteCommunity(action.id));
+            default:
+                return action satisfies never;
+        }
+    }
+
     leaveGroup(
         chatId: MultiUserChatIdentifier,
     ): Promise<"success" | "failure" | "owner_cannot_leave"> {
@@ -1994,6 +2999,14 @@ export class OpenChat {
             .send({ kind: "leaveGroup", chatId })
             .then((resp) => {
                 if (resp.kind === "success") {
+                    // it may be held as a preview since its community was joined (#keepOpenChannel)
+                    localUpdates.removeGroupPreview(chatId);
+                    void this.#updateRulesAgreed({
+                        kind: "forget",
+                        chatKey: chatIdentifierToString(chatId),
+                        communityId: undefined,
+                    });
+                    rulesAcceptedInSessionStore.update((s) => withoutChat(s, chatId));
                     return "success";
                 } else {
                     undo();
@@ -2030,17 +3043,22 @@ export class OpenChat {
         entity: MultiUserChat | CommunitySummary,
         approvals: PaymentGateApprovals,
     ): Promise<ApproveAccessGatePaymentResponse> {
-        if (approvals.size === 0) return CommonResponses.success();
+        const canisterId = this.#gateCanisterId(entity);
+        // an approval still standing from an earlier try at this join (approved, then the join
+        // failed) isn't made, or its fee paid, again
+        const toApprove = [...approvals.entries()].filter(
+            ([ledger, approval]) =>
+                !this.#gateApprovalStanding(canisterId, ledger, approval.amount),
+        );
+        if (toApprove.length === 0) return CommonResponses.success();
 
         let pin: string | undefined = undefined;
         if (pinNumberRequiredStore.value) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
         }
 
-        const canisterId = entity.kind === "group_chat" ? entity.id.groupId : entity.id.communityId;
-
         const results = await Promise.all(
-            [...approvals.entries()].map(([ledger, approval]) =>
+            toApprove.map(([ledger, approval]) =>
                 this.approveAccessGatePayment(canisterId, ledger, approval, pin),
             ),
         );
@@ -2053,18 +3071,30 @@ export class OpenChat {
         return results[0];
     }
 
-    markActivityFeedRead(readUpTo: bigint) {
+    /**
+     * Marks the activity feed read up to `readUpTo`, at once (local update), and undoes that if it
+     * fails. Resolves to whether it stuck. The summary store can't say: it only takes the local mark
+     * into account once it reaches the feed's latest activity (unreadCount), and its
+     * readUpToTimestamp stays the server's until the next sync.
+     */
+    async markActivityFeedRead(readUpTo: bigint): Promise<boolean> {
         const undo = localUpdates.setMessageActivityFeedReadUpTo(readUpTo);
-        return this.#worker
-            .send({
+        try {
+            await this.#worker.send({
                 kind: "markActivityFeedRead",
                 readUpTo,
-            })
-            .catch(undo);
+            });
+            return true;
+        } catch {
+            // silent, as it always was for the old UIs; the new ones say so from the result
+            undo();
+            return false;
+        }
     }
 
     subscribeToMessageActivityFeed(
         subscribeFn: (value: MessageActivityFeedResponse, final: boolean) => void,
+        onError?: (err: unknown) => void,
     ) {
         this.#worker
             .stream({
@@ -2078,14 +3108,29 @@ export class OpenChat {
                         if (event.userId !== undefined) {
                             userIds.add(event.userId);
                         }
+                        // and whoever its message mentions, so the feed can name them
+                        if (event.message !== undefined) {
+                            extractUserIdsFromMentions(
+                                getContentAsFormattedText(
+                                    (k) => k,
+                                    event.message.content,
+                                    cryptoLookup.value,
+                                ),
+                            ).forEach((id) => userIds.add(id));
+                        }
                     }
                     this.getMissingUsers(userIds);
+                    // So the feed can show who the relayed messages are from
+                    void this.getBridgedUsers(
+                        bridgedUserIdsFromMessages(response.events.flatMap((e) => e.message ?? [])),
+                    );
                     subscribeFn(response, final);
                 },
+                onError,
             });
     }
 
-    async approveTransfer(
+    async #approveTransfer(
         spender: string,
         ledger: string,
         amount: bigint,
@@ -2130,16 +3175,26 @@ export class OpenChat {
         { amount, approvalFee }: PaymentGateApproval,
         pin: string | undefined,
     ): Promise<ApproveAccessGatePaymentResponse> {
+        // whatever stood is replaced on the ledger, or may be (an approval that fails without
+        // saying what the ledger did): only this one, once it succeeds, is trusted
+        const key = gateApprovalKey(canisterId, ledger);
+        this.#standingGateApprovals.delete(key);
         return this.#worker
             .send({
                 kind: "approveAccessGatePayment",
                 canisterId,
                 ledger,
                 amount: amount - approvalFee, // The user should pay only the amount not amount+fee so it is a round number
-                expiresIn: BigInt(5 * ONE_MINUTE_MILLIS), // Allow 5 mins for the join_group call before the approval expires
+                expiresIn: BigInt(GATE_APPROVAL_EXPIRY), // Allow 5 mins for the join_group call before the approval expires
                 pin,
             })
             .then((response) => {
+                if (response.kind === "success") {
+                    this.#standingGateApprovals.set(key, {
+                        amount,
+                        expiresAt: Date.now() + GATE_APPROVAL_EXPIRY,
+                    });
+                }
                 if (response.kind === "error") {
                     const pinNumberFailure = pinNumberFailureFromError(response);
                     if (pinNumberFailure !== undefined) {
@@ -2154,12 +3209,219 @@ export class OpenChat {
             .catch(CommonResponses.failure);
     }
 
+    // the canister a join's gate payments are approved for: a channel's is its community's
+    #gateCanisterId(entity: MultiUserChat | CommunitySummary): string {
+        return entity.kind === "group_chat" ? entity.id.groupId : entity.id.communityId;
+    }
+
+    // the allowance standing for a join that hasn't gone through yet is this amount, with time
+    // left for the join to use it (any other amount was replaced by a later approval, or is one)
+    #gateApprovalStanding(canisterId: string, ledger: string, amount: bigint): boolean {
+        const standing = this.#standingGateApprovals.get(gateApprovalKey(canisterId, ledger));
+        return (
+            standing !== undefined &&
+            standing.amount === amount &&
+            standing.expiresAt - Date.now() > GATE_APPROVAL_MARGIN
+        );
+    }
+
+    // the join went through and used its approvals
+    #gateApprovalsUsed(canisterId: string): void {
+        for (const key of this.#standingGateApprovals.keys()) {
+            if (key.startsWith(`${canisterId} `)) this.#standingGateApprovals.delete(key);
+        }
+    }
+
+    /**
+     * The rules joining a group, channel or community asks the user to agree to first (the new UIs
+     * show them with "Agree and join", then pass them to `joinGroup` / `joinCommunity`): those of
+     * the group or channel, and of a channel's community when the user hasn't accepted them,
+     * each if it's enabled. None for a guest (asked once the join is replayed after sign-in), for
+     * rules already accepted, and for rules that couldn't be read: the user is asked before their
+     * first message there instead, as ever.
+     */
+    async rulesToAcceptBeforeJoining(
+        target: MultiUserChat | CommunitySummary,
+    ): Promise<RulesToAccept | undefined> {
+        if (anonUserStore.value) return undefined;
+        // a member's join goes nowhere (`skipped`): their first message asks, as ever
+        if (target.kind === "community" ? this.#inCommunity(target) : this.#inGroup(target)) {
+            return undefined;
+        }
+
+        const communityId =
+            target.kind === "community"
+                ? target.id
+                : target.id.kind === "channel"
+                  ? ({ kind: "community", communityId: target.id.communityId } as const)
+                  : undefined;
+        const community =
+            communityId !== undefined ? communitiesStore.value.get(communityId) : undefined;
+        // accepted by a send in another of its channels, which its membership may not show yet
+        const acceptedVersion =
+            communityId !== undefined &&
+            selectedServerCommunityStore.value?.communityId.communityId === communityId.communityId
+                ? rulesAcceptedInSessionStore.value.communities.get(communityId.communityId)
+                : undefined;
+        const communityAccepted =
+            community !== undefined &&
+            !isPreviewingCommunity(community) &&
+            (community.membership.rulesAccepted ||
+                (acceptedVersion !== undefined &&
+                    acceptedVersion === selectedCommunityRulesStore.value?.version));
+        const chatAccepted =
+            target.kind !== "community" &&
+            (allChatsStore.value.get(target.id)?.membership.rulesAccepted ?? false);
+
+        const [chatText, communityText] = await Promise.all([
+            target.kind === "community" || chatAccepted
+                ? undefined
+                : this.#rulesBeforeJoining(target.id),
+            communityId === undefined || communityAccepted
+                ? undefined
+                : this.#rulesBeforeJoining(communityId),
+        ]);
+        return rulesToAccept(
+            chatText !== undefined ? { name: target.name, text: chatText } : undefined,
+            communityText !== undefined
+                ? {
+                      // a channel's community is in the store, previewed if not joined
+                      name: community?.name ?? target.name,
+                      text: communityText,
+                  }
+                : undefined,
+        );
+    }
+
+    // Already a member of the group or channel (and of its community), whom a join skips. It may
+    // be a join replayed after sign-in. This reads every chat, not just those in the chat list
+    #inGroup(chat: MultiUserChat): boolean {
+        const existing = allChatsStore.value.get(chat.id);
+        const communityLapsed =
+            chat.kind === "channel" &&
+            communitiesStore.value.get({ kind: "community", communityId: chat.id.communityId })
+                ?.membership.lapsed === true;
+        return (
+            existing !== undefined &&
+            existing.membership.role !== ROLE_NONE &&
+            !existing.membership.lapsed &&
+            !communityLapsed
+        );
+    }
+
+    // Already a member of the community, whom a join skips, as `#inGroup`
+    #inCommunity(community: CommunitySummary): boolean {
+        return !isPreviewingCommunity(communitiesStore.value.get(community.id) ?? community);
+    }
+
+    // the text of the rules, if they're enabled; none if they couldn't be read
+    async #rulesBeforeJoining(
+        id: MultiUserChatIdentifier | CommunityIdentifier,
+    ): Promise<string | undefined> {
+        try {
+            const resp = await this.#worker.send({ kind: "getRulesBeforeJoining", id });
+            if (resp.kind === "success") return resp.text;
+            console.warn("Unable to read the rules before joining", id, resp);
+        } catch (err) {
+            console.warn("Unable to read the rules before joining", id, err);
+        }
+        return undefined;
+    }
+
+    /**
+     * Join a group or channel. Gates that can't be checked from the user's own data have to be
+     * evaluated by the user first; the caller does that when told `needs_gate_evaluation` and
+     * calls again with the result. Rejects if the user cancels the PIN prompt for a payment.
+     * `agreedRules`: the rules the user agreed to before joining (`rulesToAcceptBeforeJoining`),
+     * which their first message there accepts once joined.
+     */
     async joinGroup(
+        chat: MultiUserChat,
+        gateCheck?: GateCheckSucceeded,
+        agreedRules?: RulesToAccept,
+    ): Promise<JoinOutcome> {
+        if (anonUserStore.value) {
+            this.updateIdentityState({
+                kind: "logging_in",
+                postLogin: { kind: "join_group", group: chat },
+            });
+            return { kind: "skipped" };
+        }
+
+        // We may have got here by replaying a join captured before login, in which case we may
+        // already be a member
+        if (this.#inGroup(chat)) {
+            return { kind: "skipped" };
+        }
+
+        if (gateCheck === undefined) {
+            const gates = this.accessGatesForChat(chat, true);
+            if (!this.#doesUserMeetAccessGates(gates) && this.#gatePreprocessingRequired(gates)) {
+                return { kind: "needs_gate_evaluation", gates };
+            }
+        }
+
+        let resp = await this.#sendJoinGroup(
+            chat,
+            gateCheck?.credentials ?? [],
+            gateCheck?.paymentApprovals ?? new Map(),
+            gateCheck?.compositeGateIndex,
+        );
+        if (resp.kind === "joined_community_not_channel") {
+            this.#communityJoined(resp.community, agreedRules);
+            resp = resp.channelFailure;
+        }
+        switch (resp.kind) {
+            case "success":
+                this.#gateApprovalsUsed(this.#gateCanisterId(chat));
+                this.#miniApps?.joinedChat(chat.id);
+                // a new membership (after being removed, say): its rules are asked for afresh
+                rulesAcceptedInSessionStore.update((s) => withoutChat(s, chat.id));
+                if (agreedRules !== undefined) {
+                    void this.#updateRulesAgreed({
+                        kind: "agreed",
+                        chat:
+                            agreedRules.chat !== undefined
+                                ? {
+                                      key: chatIdentifierToString(chat.id),
+                                      text: agreedRules.chat.text,
+                                  }
+                                : undefined,
+                        community:
+                            chat.id.kind === "channel" && agreedRules.community !== undefined
+                                ? { id: chat.id.communityId, text: agreedRules.community.text }
+                                : undefined,
+                    });
+                }
+                // a channel's join joins its community too
+                if (chat.id.kind === "channel") {
+                    this.#dropPreviewOrigin({
+                        kind: "community",
+                        communityId: chat.id.communityId,
+                    });
+                }
+                return resp;
+            case "gate_check_failed": {
+                // With no gates to show the user would see nothing, so report a plain failure
+                const gates = this.accessGatesForChat(chat);
+                return gates.length > 0
+                    ? { kind: "gate_check_failed", gates, reason: resp.reason }
+                    : {
+                          kind: "failed",
+                          message: joinGroupFailureMessage(CommonResponses.failure(), chat.level),
+                      };
+            }
+            default:
+                return { kind: "failed", message: joinGroupFailureMessage(resp, chat.level) };
+        }
+    }
+
+    async #sendJoinGroup(
         chat: MultiUserChat,
         credentials: string[],
         paymentApprovals: PaymentGateApprovals,
         compositeGateIndex?: number,
-    ): Promise<ClientJoinGroupResponse> {
+    ): Promise<ClientJoinGroupResponse | JoinedCommunityOnly> {
         const approveResponse = await this.approveAccessGatePayments(chat, paymentApprovals);
         if (approveResponse.kind !== "success") {
             return approveResponse;
@@ -2198,7 +3460,7 @@ export class OpenChat {
                             });
                         }
                         localUpdates.removeGroupPreview(chat.id);
-                        this.#loadChatDetails(resp.group);
+                        this.#loadChatDetails(selectedChatFor(resp.group.id), resp.group);
                         messagesRead.syncWithServer(
                             resp.group.id,
                             resp.group.membership?.readByMeUpTo,
@@ -2214,7 +3476,7 @@ export class OpenChat {
                         resp.community.channels.forEach((c) => {
                             localUpdates.removeGroupPreview(c.id);
                             if (chatIdentifiersEqual(c.id, chat.id)) {
-                                this.#loadChatDetails(c);
+                                this.#loadChatDetails(selectedChatFor(c.id), c);
                             }
                             if (c.latestMessage) {
                                 messagesRead.markReadUpTo(
@@ -2224,12 +3486,27 @@ export class OpenChat {
                             }
                         });
                     } else {
-                        if (resp.kind === "error" && resp.code === ErrorCode.InitiatorBlocked) {
-                            return CommonResponses.blocked();
-                        } else if (resp.kind === "gate_check_failed") {
-                            return resp;
+                        const failure =
+                            resp.kind === "joined_community_not_channel"
+                                ? resp.channelFailure
+                                : resp;
+                        const failed: ClientJoinGroupResponse =
+                            failure.kind === "error" && failure.code === ErrorCode.InitiatorBlocked
+                                ? CommonResponses.blocked()
+                                : failure.kind === "gate_check_failed"
+                                  ? failure
+                                  : CommonResponses.failure();
+                        // in the community, though not the channel: it's added as a join of the
+                        // community adds it, and the channel's refusal reported
+                        if (resp.kind === "joined_community_not_channel") {
+                            this.#addJoinedCommunity(resp.community);
+                            return {
+                                kind: "joined_community_not_channel",
+                                community: resp.community.id,
+                                channelFailure: failed,
+                            } as const;
                         }
-                        return CommonResponses.failure();
+                        return failed;
                     }
                     return CommonResponses.success();
                 });
@@ -2286,6 +3563,11 @@ export class OpenChat {
                     undo();
                 }
                 return resp;
+            })
+            .catch((err) => {
+                // the name wasn't set: don't keep showing it
+                undo();
+                throw err;
             });
     }
 
@@ -2293,9 +3575,7 @@ export class OpenChat {
         const threadRootMessageIndex = message.messageIndex;
 
         // Assume it will succeed
-        const undo = localUpdates.markThreadSummaryUpdated(message.messageId, {
-            followedByMe: follow,
-        });
+        const undo = localUpdates.updateThreadFollowed(chatId, message, follow);
 
         const newAchievement = !achievementsStore.value.has("followed_thread");
 
@@ -2318,7 +3598,10 @@ export class OpenChat {
                 }
                 return true;
             })
-            .catch(() => false);
+            .catch(() => {
+                undo();
+                return false;
+            });
     }
 
     applyTranslation = applyTranslation;
@@ -2335,21 +3618,18 @@ export class OpenChat {
         },
         community?: CommunitySummary,
     ): string {
-        if (chat?.blobUrl !== undefined) {
-            return chat.blobUrl;
-        } else if (chat?.subtype?.kind === "governance_proposals") {
-            // If this is a governance proposals chat and no avatar has been set, use the default one for the SNS
-            const snsLogo = this.#getSnsLogo(chat.subtype.governanceCanisterId);
-            if (snsLogo !== undefined) {
-                return snsLogo;
-            }
-        } else if (chat?.id?.kind === "channel") {
-            community = this.getCommunityForChannel(chat?.id) ?? community;
-            if (community !== undefined) {
-                return this.communityAvatarUrl(community.id.communityId, community.avatar);
-            }
-        }
-        return this.mobileLayout === "v2" ? "unknown" : "/assets/group.svg";
+        const own =
+            chat &&
+            ownGroupAvatarUrl(chat, {
+                // a governance proposals chat with no avatar of its own has its SNS's
+                snsLogo: (governanceCanisterId) => this.#getSnsLogo(governanceCanisterId),
+                // a channel's community's avatar, else the community's identicon
+                communityAvatar: (channelId) => {
+                    const c = this.getCommunityForChannel(channelId) ?? community;
+                    return c && this.communityAvatarUrl(c.id.communityId, c.avatar);
+                },
+            });
+        return own ?? (this.mobileLayout === "v2" ? "unknown" : "/assets/group.svg");
     }
 
     toShortTimeString(date: Date): string {
@@ -2358,6 +3638,10 @@ export class OpenChat {
 
     toMonthString(date: Date): string {
         return toMonthString(date, this.#locale);
+    }
+
+    toMonthYearString(date: Date): string {
+        return toMonthYearString(date, this.#locale);
     }
 
     formatMessageDate(
@@ -2400,6 +3684,11 @@ export class OpenChat {
      */
     showTrace = showTrace;
     userAvatarUrl = userAvatarUrl;
+
+    // The avatar of the author of a message a bridge bot relayed from another platform
+    bridgedAvatarUrl(id: BridgedUserId, summary: BridgedUserSummary | undefined): string {
+        return buildBridgedUserAvatarUrl(id, summary, this.config.bridgeAvatarsUrl);
+    }
     formatTokens = formatTokens;
     validateTokenInput = validateTokenInput;
     isAccountOfMultiUserCanisterUserId = isAccountOfMultiUserCanisterUserId;
@@ -2413,7 +3702,6 @@ export class OpenChat {
     partition = partition;
     groupBySender = groupBySender;
     groupBy = groupBy;
-    getTypingString = getTypingString;
     getMessageText = getMessageText;
     contentTypeToPermission = contentTypeToPermission;
     stripLinkDisabledMarker = stripLinkDisabledMarker;
@@ -2518,6 +3806,10 @@ export class OpenChat {
 
     canReactToMessages(chatId: ChatIdentifier): boolean {
         return this.#chatPredicate(chatId, canReactToMessages);
+    }
+
+    canTipMessages(chatId: ChatIdentifier): boolean {
+        return this.#chatPredicate(chatId, canTipMessages);
     }
 
     canMentionAllMembers(chatId: ChatIdentifier): boolean {
@@ -2927,7 +4219,72 @@ export class OpenChat {
         localUpdates.markBlockedMessageRevealed(messageId);
     }
 
-    selectReaction(
+    /**
+     * Reveals a deleted message for the new UIs (their Reveal): as `revealDeletedMessage`, keeping
+     * who deleted it and when (`revealedDeletionsStore`), which the revealed content replaces in the
+     * merged message, for its mark and for `hideRevealedMessage`. False if it couldn't be revealed.
+     */
+    async peekDeletedMessage(
+        chatId: ChatIdentifier,
+        message: Message,
+        threadRootMessageIndex: number | undefined,
+    ): Promise<boolean> {
+        const content = message.content;
+        if (content.kind === "deleted_content") {
+            revealedDeletionsStore.insert(message.messageId, {
+                deletedBy: content.deletedBy,
+                timestamp: content.timestamp,
+            });
+        }
+        const revealed = await this.revealDeletedMessage(
+            chatId,
+            message.messageId,
+            threadRootMessageIndex,
+        );
+        if (!revealed) revealedDeletionsStore.delete(message.messageId);
+        return revealed;
+    }
+
+    /**
+     * Hides a message revealed with `peekDeletedMessage` again, on this device (the new UIs' Hide):
+     * its revealed content is dropped and it shows deleted, by whoever deleted it at its time, so
+     * its placeholder is back until the server's copy says so.
+     */
+    hideRevealedMessage(messageId: bigint): void {
+        const deleted = revealedDeletionsStore.get(messageId);
+        revealedDeletionsStore.delete(messageId);
+        localUpdates.markMessageContentHidden(messageId, deleted);
+    }
+
+    /**
+     * Adds the user's `reaction` to the message, or takes it off if they've already reacted with
+     * it. Shows at once, and is undone if it fails.
+     */
+    async toggleReaction(
+        messageContext: MessageContext,
+        message: Pick<Message, "messageId" | "reactions">,
+        reaction: string,
+    ): Promise<ReactionToggled> {
+        const userId = currentUserIdStore.value;
+        const kind = containsReaction(userId, reaction, message.reactions) ? "remove" : "add";
+        const user = currentUserStore.value;
+        const done = await this.#selectReaction(
+            messageContext.chatId,
+            userId,
+            messageContext.threadRootMessageIndex,
+            message.messageId,
+            reaction,
+            user.username,
+            user.displayName,
+            kind,
+        );
+        if (!done) return "failed";
+        if (kind === "remove") return "removed";
+        trackEvent("reacted_to_message");
+        return "added";
+    }
+
+    #selectReaction(
         chatId: ChatIdentifier,
         userId: string,
         threadRootMessageIndex: number | undefined,
@@ -2985,7 +4342,7 @@ export class OpenChat {
                 return false;
             });
 
-        const messageRecipients = this.#rtcMessageRecipients(chatId);
+        const messageRecipients = rtcMessageRecipients(chatId);
         this.#sendRtcMessage(messageRecipients, {
             kind: "remote_user_toggled_reaction",
             id: chatId,
@@ -3009,6 +4366,7 @@ export class OpenChat {
         const chatId = chat.id;
         const threadRootMessageIndex = threadRootEvent.event.messageIndex;
         const context = { chatId, threadRootMessageIndex };
+        const visit = selectedThreadFor(context);
 
         publish("loadingMessageWindow", { context, messageIndex });
         const eventsResponse: EventsResponse<ChatEvent> = await this.#worker
@@ -3021,14 +4379,16 @@ export class OpenChat {
                 latestKnownUpdate: chat.lastUpdated,
             })
             .aggregate(mergeEventStreamResponses, emptyEventsResponse())
-            .mapAsync((resp) => this.#handleEventsResponse(chat, threadRootMessageIndex, resp))
+            .mapAsync((resp) =>
+                this.#handleEventsResponse(visit, chat, threadRootMessageIndex, resp),
+            )
             .toPromise()
             .catch(CommonResponses.failure);
 
         if (!isSuccessfulEventsResponse(eventsResponse)) {
             publish("loadedMessageWindow", { context, messageIndex: undefined, initialLoad });
             if (initialLoad) {
-                await this.#fallBackToPreviousMessages(chatId, threadRootEvent);
+                await this.#fallBackToPreviousMessages(visit, chatId, threadRootEvent);
             }
             return undefined;
         }
@@ -3038,11 +4398,77 @@ export class OpenChat {
         return messageIndex;
     }
 
-    async loadEventWindow(
+    /**
+     * When a group or channel was created and by whom, from its first event (`group_chat_created`),
+     * which the worker caches. Undefined where it can't be read: a reader who joined with the
+     * history before them hidden, or it didn't load.
+     */
+    async groupCreated(chat: MultiUserChat): Promise<GroupCreation | undefined> {
+        if (chat.minVisibleEventIndex > 0) return undefined;
+        try {
+            const resp: EventsResponse<ChatEvent> = await this.#worker
+                .stream({
+                    kind: "chatEventsByEventIndex",
+                    chatId: chat.id,
+                    eventIndexes: [0],
+                    threadRootMessageIndex: undefined,
+                    latestKnownUpdate: chat.lastUpdated,
+                })
+                .aggregate(mergeEventStreamResponses, emptyEventsResponse())
+                .toPromise();
+            return isSuccessfulEventsResponse(resp) ? groupCreation(resp.events) : undefined;
+        } catch (err) {
+            console.warn("Couldn't load when the group was created", err);
+            return undefined;
+        }
+    }
+
+    loadEventWindow(
         chatId: ChatIdentifier,
         messageIndex: number,
         threadRootEvent?: EventWrapper<Message>,
         initialLoad = false,
+    ): Promise<number | undefined> {
+        return this.#startEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
+    }
+
+    // `onAwaitCatchUp`: called if the load has to wait for the chats to catch up first
+    #startEventWindow(
+        chatId: ChatIdentifier,
+        messageIndex: number,
+        threadRootEvent: EventWrapper<Message> | undefined,
+        initialLoad: boolean,
+        onAwaitCatchUp?: () => void,
+    ): Promise<number | undefined> {
+        // A thread's window is the thread's: it doesn't replace the chat's
+        if (threadRootEvent?.event.thread !== undefined) {
+            return this.#loadEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
+        }
+        const key = chatIdentifierToString(chatId);
+        const load: WindowLoad = { mayAwaitCatchUp: true, onAwaitCatchUp, loaded: undefined };
+        this.#windowLoads.set(key, load);
+        const loaded = this.#loadEventWindow(
+            chatId,
+            messageIndex,
+            threadRootEvent,
+            initialLoad,
+            load,
+        );
+        load.loaded = loaded;
+        const done = () => {
+            if (this.#windowLoads.get(key) === load) this.#windowLoads.delete(key);
+        };
+        loaded.then(done, done);
+        return loaded;
+    }
+
+    // `load`: the chat's window load this is (not for a thread's)
+    async #loadEventWindow(
+        chatId: ChatIdentifier,
+        messageIndex: number,
+        threadRootEvent: EventWrapper<Message> | undefined,
+        initialLoad: boolean,
+        load?: WindowLoad,
     ): Promise<number | undefined> {
         const clientChat = chatSummariesStore.value.get(chatId);
         const serverChat = allServerChatsStore.value.get(chatId);
@@ -3061,14 +4487,80 @@ export class OpenChat {
                 );
             }
 
-            const latestMessageIndex = clientChat.latestMessage?.event.messageIndex ?? 0;
-            if (messageIndex > latestMessageIndex) {
-                messageIndex = latestMessageIndex;
+            const context = { chatId: clientChat.id, threadRootMessageIndex: undefined };
+            const visit = selectedChatFor(chatId);
+            const target = eventWindowTarget(
+                messageIndex,
+                clientChat.latestMessage?.event.messageIndex,
+                // Offline, nothing fresher can come: the summary is as good as it gets
+                !load?.mayAwaitCatchUp || this.#catchUp.caughtUp || get(offlineStore),
+            );
+            if (target.kind === "await_catch_up") {
+                // (only a chat's window load may wait, so `load` is always there)
+                if (load === undefined) return undefined;
+                // The target is past the latest message of a summary that may be the cached one
+                // (a link to a message posted since): wait for the fresh one, rather than load a
+                // window that stops short of the target. Announced now so the list stays hidden
+                // meanwhile instead of showing the wrong messages.
+                publish("loadingMessageWindow", { context, messageIndex });
+                this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
+                load.onAwaitCatchUp?.();
+                await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+                // The user has moved on: the new selection loads its own window
+                if (selectedChatFor(chatId) !== visit) return undefined;
+                // A newer load of the chat's window has started meanwhile (the user went
+                // somewhere else in the chat, a pinned message say): it decides where the list
+                // goes. This one ends with it, so that what waits on this one (the empty chat
+                // check) sees its events.
+                const key = chatIdentifierToString(chatId);
+                const newer = this.#windowLoads.get(key);
+                if (newer !== load) {
+                    // Its failure is its own
+                    await newer?.loaded?.catch(() => undefined);
+                    // The newer one may have ended without announcing a target of its own (its
+                    // chat gone, say): then this one's announcement still stands, and ends here
+                    if (
+                        this.#windowAnnounced.get(key) === load &&
+                        selectedChatFor(chatId) === visit
+                    ) {
+                        this.#windowAnnounced.delete(key);
+                        publish("loadedMessageWindow", {
+                            context,
+                            messageIndex: undefined,
+                            initialLoad,
+                        });
+                    }
+                    return undefined;
+                }
+                // The fresh summary may have dropped the chat, or left only a preview of it: end
+                // the window announced above, or the list would stay hidden waiting for it
+                const freshChat = chatSummariesStore.value.get(chatId);
+                if (freshChat === undefined || this.#isPrivatePreview(freshChat)) {
+                    publish("loadedMessageWindow", {
+                        context,
+                        messageIndex: undefined,
+                        initialLoad,
+                    });
+                    return undefined;
+                }
+                // Decided again against the fresh summary, and once only: if the catch-up timed
+                // out, the summary is as good as it will get
+                load.mayAwaitCatchUp = false;
+                return this.#loadEventWindow(
+                    chatId,
+                    messageIndex,
+                    threadRootEvent,
+                    initialLoad,
+                    load,
+                );
             }
+            messageIndex = target.messageIndex;
 
             const range = indexRangeForChat(clientChat);
-            const context = { chatId: clientChat.id, threadRootMessageIndex: undefined };
             publish("loadingMessageWindow", { context, messageIndex });
+            if (load !== undefined) {
+                this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
+            }
             const eventsResponse: EventsResponse<ChatEvent> = await this.#worker
                 .stream({
                     kind: "chatEventsWindow",
@@ -3080,7 +4572,7 @@ export class OpenChat {
                 })
                 .aggregate(mergeEventStreamResponses, emptyEventsResponse())
                 .mapAsync((resp, index) =>
-                    this.#handleEventsResponse(clientChat, undefined, resp, index > 0),
+                    this.#handleEventsResponse(visit, clientChat, undefined, resp, index > 0),
                 )
                 .toPromise()
                 .catch((err) => {
@@ -3097,7 +4589,7 @@ export class OpenChat {
             if (!isSuccessfulEventsResponse(eventsResponse)) {
                 publish("loadedMessageWindow", { context, messageIndex: undefined, initialLoad });
                 if (initialLoad) {
-                    await this.#fallBackToPreviousMessages(chatId);
+                    await this.#fallBackToPreviousMessages(visit, chatId);
                 }
                 return undefined;
             }
@@ -3108,7 +4600,9 @@ export class OpenChat {
         }
     }
 
+    // `visit` is the selection the events were loaded for: they go nowhere once it has gone
     async #handleEventsResponse(
+        visit: EventsVisit | undefined,
         chat: ChatSummary,
         threadRootMessageIndex: number | undefined,
         resp: EventsResponse<ChatEvent>,
@@ -3121,25 +4615,26 @@ export class OpenChat {
         // derived from it (e.g. the thread panel's root event) transiently disappears.
         // Equally the clear must not be deferred until after an await, or events written
         // by anything else during that await (later chunks of this same stream, rtc /
-        // confirmed messages) get wiped by it.
+        // confirmed messages) get wiped by it. Nor can the two be one publish under
+        // withPausedStores: the add checks contiguity against the stores derived from these, which
+        // would still hold the old window.
         if (!keepCurrentEvents) {
-            serverEventsStore.set([]);
-            // The expired ranges are part of the contiguity baseline
-            // (eventIndexesLoadedStore); if they survive a window replacement
-            // the freshly loaded window can be judged non-contiguous against
-            // the OLD region's ranges and silently dropped, leaving the event
-            // store empty.
-            expiredServerEventRanges.set(new DRange());
+            // The expired ranges go too: they are part of the contiguity baseline
+            // (eventIndexesLoadedStore); if they survive a window replacement the freshly loaded
+            // window can be judged non-contiguous against the OLD region's ranges and silently
+            // dropped, leaving the event store empty.
+            visit?.chat?.clearEvents();
         }
 
         this.#addServerEventsToStores(
+            visit,
             chat.id,
             resp.events,
             threadRootMessageIndex,
             resp.expiredEventRanges,
         );
 
-        await this.#updateUserStoreFromEvents(chat.id, resp.events);
+        await this.#updateUserStoreFromEvents(visit, chat.id, resp.events);
 
         if (!get(offlineStore)) {
             makeRtcConnections(
@@ -3170,14 +4665,16 @@ export class OpenChat {
     // A chat or community with more members than are loaded at once has only some of them held. So
     // the current user, and the users who have appeared in the events loaded of the selected chat,
     // are looked up among the members of the chat and of its community if they aren't held, so that
-    // what is shown of them (a community display name, say) is right.
+    // what is shown of them (a community display name, say) is right. Those who linked the accounts
+    // of its relayed messages are looked up too, since a relayed message's tips go to them, and only
+    // if they're members.
     #lookupMembersSeen(): void {
         const chatId = selectedChatIdStore.value;
         // The current user comes first, since what is shown of them matters most to them
         const me = anonUserStore.value ? [] : [currentUserIdStore.value];
         const seen =
             chatId !== undefined && this.#usersSeenInChat.key === chatIdentifierToString(chatId)
-                ? this.#usersSeenInChat.userIds
+                ? [...this.#usersSeenInChat.userIds, ...this.#linkedUsersSeenInChat()]
                 : [];
         const community = selectedServerCommunityStore.value;
         if (
@@ -3204,18 +4701,33 @@ export class OpenChat {
         }
     }
 
-    #noteUsersSeenInChat(chatId: ChatIdentifier, userIds: Iterable<string>): void {
+    #noteUsersSeenInChat(
+        chatId: ChatIdentifier,
+        userIds: Iterable<string>,
+        bridgedUserIds: BridgedUserId[] = [],
+    ): void {
         // Events which arrive once another chat has been selected are left out
         if (!chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
             return;
         }
         const key = chatIdentifierToString(chatId);
         if (this.#usersSeenInChat.key !== key) {
-            this.#usersSeenInChat = { key, userIds: new Set() };
+            this.#usersSeenInChat = { key, userIds: new Set(), bridgedUsers: new Set() };
         }
         for (const userId of userIds) {
             this.#usersSeenInChat.userIds.add(userId);
         }
+        for (const id of bridgedUserIds) {
+            this.#usersSeenInChat.bridgedUsers.add(bridgedUserKey(id)!);
+        }
+    }
+
+    // Those who linked the accounts the relayed messages seen in the chat came from, of the accounts
+    // whose profiles have been fetched
+    #linkedUsersSeenInChat(): string[] {
+        return [...this.#usersSeenInChat.bridgedUsers].flatMap(
+            (key) => bridgedUsersStore.value.get(key)?.linkedUserId ?? [],
+        );
     }
 
     // Looks up those of the users who aren't held, and aren't known not to be members, among the
@@ -3559,22 +5071,36 @@ export class OpenChat {
         }
     }
 
-    // Looks up the users you have direct chats with among the members of the selected community and
-    // channel, where either holds only some of its members, so that the members held say which of
-    // them are members of each. Those who are members of the community, but not the channel, are
-    // offered to add to the channel.
-    async lookupDirectChatUsersAmongChannelMembers(): Promise<void> {
-        const communityId = selectedCommunityIdStore.value;
-        const channelId = selectedChatIdStore.value;
-        if (communityId === undefined || channelId?.kind !== "channel") {
-            return;
-        }
+    // Looks up the users you have direct chats with among the members of the selected group, or of
+    // the selected channel and its community, where it holds only some of its members, so that the
+    // members held say which of them are members. Then those who are members already aren't offered
+    // to invite (a group's or channel's members held being only its first page), and those who are
+    // members of the community, but not the channel, are offered to add to the channel. With
+    // `community`, among the selected community's members instead (inviting to the community).
+    async lookupDirectChatUsersAmongMembers(community: boolean = false): Promise<void> {
         const userIds = [...serverDirectChatsStore.value.values()]
             .map((c) => c.them.userId)
             .filter((u) => userStore.get(u)?.kind !== "bot");
+        if (community) {
+            const communityId = selectedCommunityIdStore.value;
+            if (communityId !== undefined) await this.#membersAmong(communityId, userIds);
+            return;
+        }
+        const chatId = selectedChatIdStore.value;
+        if (chatId === undefined || chatId.kind === "direct_chat") {
+            return;
+        }
+        if (chatId.kind === "group_chat") {
+            await this.#membersAmong(chatId, userIds);
+            return;
+        }
+        const communityId = selectedCommunityIdStore.value;
+        if (communityId === undefined) {
+            return;
+        }
         // Only members of the community can be members of the channel
         const inCommunity = await this.#membersAmong(communityId, userIds);
-        await this.#membersAmong(channelId, [...inCommunity]);
+        await this.#membersAmong(chatId, [...inCommunity]);
     }
 
     // Finds members of the selected chat to offer as mentions for what has been typed, if it may not
@@ -3588,6 +5114,148 @@ export class OpenChat {
         ) {
             await this.findMembers(chatId, prefix, MEMBERS_FOUND_TO_MENTION);
         }
+    }
+
+    // A message's text with each @username typed in it which can be mentioned in the chat replaced
+    // by the mention, and the users mentioned, both those typed and those picked from the mention
+    // picker. Only a message to the selected chat (or a thread of it) is expanded, since what can be
+    // mentioned is only known for that. A chat which holds only some of its members may not hold
+    // those typed, so the users with those of the usernames it doesn't know are looked up, and
+    // mentioned if they're members of the chat who haven't lapsed. Never rejects: if the lookups
+    // fail, those usernames are left as typed.
+    async #expandTypedMentions(
+        messageContext: MessageContext,
+        text: string | undefined,
+        picked: User[],
+    ): Promise<{ text: string | undefined; mentioned: User[] }> {
+        const chatId = messageContext.chatId;
+        if (text === undefined || !chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
+            return { text, mentioned: picked };
+        }
+        // What the chat knows is taken now, so that it's this chat's, whatever is selected by the
+        // time any lookups return
+        const known = new Map<string, UserOrUserGroup>();
+        const unknown = new Set<string>();
+        const myUsername = currentUserStore.value.username.toLowerCase();
+        for (const typed of typedMentions(text)) {
+            const username = typed.toLowerCase();
+            const found = this.lookupUserForMention(username, false);
+            if (found !== undefined) {
+                known.set(username, found);
+            } else if (username !== myUsername) {
+                unknown.add(username);
+            }
+        }
+        if (unknown.size > 0 && chatId.kind !== "direct_chat" && this.membersIncomplete(chatId)) {
+            try {
+                const members = await this.#findMembersByUsername(
+                    chatId,
+                    [...unknown].slice(0, MAX_USERNAMES_MENTIONED_LOOKED_UP),
+                );
+                members.forEach((user, username) => known.set(username, user));
+            } catch (err) {
+                console.warn("Unable to look up the members mentioned in a message", err);
+            }
+        }
+
+        const expanded = expandTypedMentions(text, (username) => known.get(username.toLowerCase()));
+        const mentioned = new Set(expanded.mentioned.map((u) => u.userId));
+        return {
+            text: expanded.text,
+            mentioned: [...expanded.mentioned, ...picked.filter((u) => !mentioned.has(u.userId))],
+        };
+    }
+
+    // A message's text, for a chat which may not be the selected one, as `#expandTypedMentions`
+    // has it for the selected chat. Another chat's members aren't held, so each @username typed is
+    // looked up, and mentioned if they're a member of that chat who hasn't lapsed (in a direct chat,
+    // the other user). Its user groups and @everyone aren't known, so are left as typed. Never
+    // rejects: if the lookups fail, those usernames are left as typed.
+    async #expandTypedMentionsIn(
+        messageContext: MessageContext,
+        text: string,
+    ): Promise<{ text: string; mentioned: User[] }> {
+        const chatId = messageContext.chatId;
+        if (chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
+            const expanded = await this.#expandTypedMentions(messageContext, text, []);
+            return { text: expanded.text ?? text, mentioned: expanded.mentioned };
+        }
+        const myUsername = currentUserStore.value.username.toLowerCase();
+        const usernames = [...new Set(typedMentions(text).map((u) => u.toLowerCase()))].filter(
+            (u) => u !== myUsername,
+        );
+        let found = new Map<string, UserSummary>();
+        if (usernames.length > 0) {
+            try {
+                found = await this.#findMembersByUsername(
+                    chatId,
+                    usernames.slice(0, MAX_USERNAMES_MENTIONED_LOOKED_UP),
+                );
+            } catch (err) {
+                console.warn("Unable to look up the members mentioned in a message", err);
+            }
+        }
+        return expandTypedMentions(text, (username) => found.get(username.toLowerCase()));
+    }
+
+    // Of the users, those who are members of the chat with this id, other than lapsed members: of
+    // the selected chat, as `#membersAmong` finds them; of another group or channel, looked up as of
+    // now (and not held, since nothing is held for it); of a direct chat, the other user.
+    async #chatMembersAmong(chatId: ChatIdentifier, userIds: string[]): Promise<Set<string>> {
+        if (chatId.kind === "direct_chat") {
+            return new Set(userIds.filter((u) => u === chatId.userId));
+        }
+        if (this.#selectedMembers(chatId) !== undefined) {
+            return this.#membersAmong(chatId, userIds);
+        }
+        if (userIds.length === 0) {
+            return new Set();
+        }
+        // No update in particular is waited for, and nothing found is added to cached details
+        const resp = await this.#worker
+            .send({ kind: "lookupMembers", id: chatId, userIds, latestKnownUpdate: 0n })
+            .catch(CommonResponses.failure);
+        return resp.kind === "success"
+            ? new Set(resp.members.filter((m) => !m.lapsed).map((m) => m.userId))
+            : new Set();
+    }
+
+    // The members of the chat with this id who haven't lapsed, out of the users with these
+    // usernames (in lower case), by username. Those found in the selected chat are held from then
+    // on.
+    async #findMembersByUsername(
+        chatId: ChatIdentifier,
+        usernames: string[],
+    ): Promise<Map<string, UserSummary>> {
+        const lookedUp = await Promise.all(
+            usernames.map(async (username) => {
+                const userId = await this.#worker
+                    .send({ kind: "getUserIdByUsername", username })
+                    .catch(() => undefined);
+                return [username, userId] as const;
+            }),
+        );
+        const me = currentUserIdStore.value;
+        const userIds = new Map<string, string>();
+        for (const [username, userId] of lookedUp) {
+            if (userId !== undefined && userId !== me) {
+                userIds.set(userId, username);
+            }
+        }
+        const [members] = await Promise.all([
+            this.#chatMembersAmong(chatId, [...userIds.keys()]),
+            this.getMissingUsers(userIds.keys()),
+        ]);
+        // By the username typed, which a user held from before they changed it doesn't have
+        const found = new Map<string, UserSummary>();
+        for (const userId of members) {
+            const user = userStore.get(userId);
+            const username = userIds.get(userId);
+            if (user !== undefined && username !== undefined) {
+                found.set(username, user);
+            }
+        }
+        return found;
     }
 
     // Adds members who have been looked up to the details of the selected chat or community, if that
@@ -3610,7 +5278,7 @@ export class OpenChat {
             if (details !== undefined && chatIdentifiersEqual(details.chatId, id)) {
                 const updated = details.withLookedUpMembers(members, asOf);
                 if (updated !== undefined) {
-                    selectedServerChatStore.set(updated);
+                    selectedChatFor(id)?.setDetails(updated);
                 }
             }
         }
@@ -3627,7 +5295,10 @@ export class OpenChat {
         return [...elevated, ...rest];
     }
 
+    // `visit` is the selection the events were loaded for: the users in them are only taken to be
+    // in the selected chat if it is still that selection
     async #updateUserStoreFromEvents(
+        visit: EventsVisit | undefined,
         chatId: ChatIdentifier,
         events: EventWrapper<ChatEvent>[],
     ): Promise<void> {
@@ -3642,17 +5313,14 @@ export class OpenChat {
         for (const u of userIds) {
             allUserIds.add(u);
         }
-        this.#noteUsersSeenInChat(chatId, userIds);
+        const bridgedUserIds = bridgedUserIdsFromEvents(events);
+        this.#noteUsersSeenInChat(chatId, userIds, bridgedUserIds);
         userStore.addWebhookIds([...webhooks]);
+        void this.getBridgedUsers(bridgedUserIds);
         const newChatUserIds = [...allUserIds].filter(
             (u) => u !== userId && !selectedChatUserIdsStore.value.has(u),
         );
-        if (newChatUserIds.length > 0) {
-            selectedChatUserIdsStore.update((set) => {
-                newChatUserIds.forEach((u) => set.add(u));
-                return set;
-            });
-        }
+        visit?.addUserIds(newChatUserIds);
         this.#lookupMembersSeen();
         await this.getMissingUsers(allUserIds);
     }
@@ -3662,9 +5330,6 @@ export class OpenChat {
     communityMessageRegex = communityMessageRegex;
     groupMessageRegex = groupMessageRegex;
     metricsEqual = metricsEqual;
-    getMembersString = getMembersString;
-    compareIsNotYouThenUsername = compareIsNotYouThenUsername;
-    compareUsername = compareUsername;
 
     #blockUserLocally(chatId: ChatIdentifier, userId: string): UndoLocalUpdate {
         const undos = [
@@ -3768,6 +5433,30 @@ export class OpenChat {
             });
     }
 
+    /** Blocks `userId` where their profile card was opened (`profileBlock`). */
+    blockUserInContext(context: BlockContext, userId: string): Promise<boolean> {
+        switch (context.kind) {
+            case "direct_chat":
+                return this.blockUserFromDirectChat(userId);
+            case "group_chat":
+                return this.blockUser(context.id, userId);
+            case "community":
+                return this.blockCommunityUser(context.id, userId);
+        }
+    }
+
+    /** Unblocks `userId` where their profile card was opened (`profileBlock`). */
+    unblockUserInContext(context: BlockContext, userId: string): Promise<boolean> {
+        switch (context.kind) {
+            case "direct_chat":
+                return this.unblockUserFromDirectChat(userId);
+            case "group_chat":
+                return this.unblockUser(context.id, userId);
+            case "community":
+                return this.unblockCommunityUser(context.id, userId);
+        }
+    }
+
     formatDisappearingMessageTime(
         milliseconds: number,
         formatter: MessageFormatter = this.config.i18nFormatter,
@@ -3780,7 +5469,6 @@ export class OpenChat {
     nullUser = nullUser;
     toTitleCase = toTitleCase;
     formatTimeRemaining = formatTimeRemaining;
-    formatLastOnlineDate = formatLastOnlineDate;
     buildUserAvatarUrl = buildUserAvatarUrl;
     buildUserBackgroundUrl = buildUserBackgroundUrl;
     buildUsernameList = buildUsernameList;
@@ -3788,42 +5476,61 @@ export class OpenChat {
     groupMessagesByDate = groupMessagesByDate;
     fillMessage = fillMessage;
     audioRecordingMimeType = audioRecordingMimeType;
-    isDisplayNameValid = isDisplayNameValid;
-    isUsernameValid = isUsernameValid;
 
     // Returns the chat to go to, or undefined if there's no such user. That's the chat under the
     // user's latest id if `chatId` is under one they had before being migrated to a MultiUser
     // canister, eg. from an old link or notification, since their chat was moved onto that id.
-    //
-    // A user is only looked up if they aren't held, unless `lookUpIfHeld`, for an id from outside
-    // the app, such as a link: a user held under an old id, eg. from before an upgrade, may have
-    // been migrated since without that being known. If that lookup fails, eg. offline, the user
-    // held is gone with.
     async createDirectChat(
         chatId: DirectChatIdentifier,
-        lookUpIfHeld = false,
     ): Promise<DirectChatIdentifier | undefined> {
-        const latestChatId = (): DirectChatIdentifier => ({
-            kind: "direct_chat",
-            userId: userStore.latestUserId(chatId.userId),
-        });
-        const held = userStore.has(chatId.userId);
-        if (!held || (lookUpIfHeld && !serverDirectChatsStore.value.has(latestChatId()))) {
+        let directChatId = chatId;
+        if (!userStore.has(chatId.userId)) {
             const user = await this.getUser(chatId.userId);
-            if (user === undefined && !held) {
+            if (user === undefined) {
                 return undefined;
             }
+            directChatId = { kind: "direct_chat", userId: user.userId };
         }
-        const directChatId = latestChatId();
         // The placeholder would shadow the real chat in allServerChatsStore, making it appear empty.
         // This must be checked after the await above, since the chat may have arrived in the meantime.
-        if (!serverDirectChatsStore.value.has(directChatId)) {
+        // One the user has just removed is opened afresh, though the server may still have it.
+        if (
+            !serverDirectChatsStore.value.has(directChatId) ||
+            !allChatsStore.value.has(directChatId)
+        ) {
             localUpdates.addUninitialisedDirectChat(directChatId);
         }
         return directChatId;
     }
 
+    /**
+     * Starts a private reply to a message in a group or channel: the DM with its sender, made if
+     * there's none yet (looked up across all scopes, as the reply is usually from a group or
+     * channel, whose scope holds no DMs), with an empty draft replying to the message. Returns the
+     * DM to go to, or undefined if there's no such user.
+     */
+    async replyPrivately(
+        replyingTo: EnhancedReplyContext,
+    ): Promise<DirectChatIdentifier | undefined> {
+        const senderId = replyingTo.sender?.userId ?? replyingTo.senderId;
+        const chatId: DirectChatIdentifier = { kind: "direct_chat", userId: senderId };
+        const directChatId = allChatsStore.value.has(chatId)
+            ? chatId
+            : await this.createDirectChat(chatId);
+        if (directChatId === undefined) return undefined;
+        localUpdates.draftMessages.setTextContent({ chatId: directChatId }, "");
+        localUpdates.draftMessages.setReplyingTo({ chatId: directChatId }, replyingTo);
+        return directChatId;
+    }
+
+    // Whether the backend won't give the user the chat's events, so there's no use asking for them
     #isPrivatePreview(chat: ChatSummary): boolean {
+        if (chat.kind === "channel") {
+            return this.#communityPredicate(
+                { kind: "community", communityId: chat.id.communityId },
+                previewHidesChannels,
+            );
+        }
         return chat.kind === "group_chat" && chat.membership === undefined && !chat.public;
     }
 
@@ -3865,7 +5572,7 @@ export class OpenChat {
             }
             if (chatId.kind === "direct_chat") {
                 // The route may have come from outside the app, eg. an old link or notification
-                const directChatId = await this.createDirectChat(chatId, true);
+                const directChatId = await this.createDirectChat(chatId);
                 // The user may have moved on while the user was being looked up
                 if (!chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
                     return;
@@ -3940,7 +5647,9 @@ export class OpenChat {
         if (chat !== undefined) {
             // If an archived chat has been explicitly selected (for example by searching for it) then un-archive it
             if (chat.membership.archived) {
-                this.unarchiveChat(chat.id);
+                void unarchiveChatsReportingFailure([chat.id], this.#unarchiving, (chatIds) =>
+                    this.unarchiveChats(chatIds),
+                );
             }
 
             // if it's a known chat let's select it
@@ -3950,7 +5659,7 @@ export class OpenChat {
             this.filterRightPanelHistoryByChatType(chat);
 
             if (autojoin && chat.kind !== "direct_chat") {
-                publish("joinGroup", { group: chat, select: true });
+                publish("joinGroup", chat);
             }
         }
     }
@@ -4025,17 +5734,32 @@ export class OpenChat {
         }
         if (selectedChat !== undefined) {
             if (!this.#uninstalledBotChat(selectedChat)) {
+                // Captured now: the details load after the events, by when the user may have moved on
+                const visit = selectedChatFor(chatId);
                 const path = messageIndex !== undefined ? "window" : "previous";
+                // The details follow the events, but not a wait for the chats to catch up that
+                // the events may have to make first (#10789): they don't depend on it
+                let awaitingCatchUp = () => {};
+                const waiting = new Promise<void>((resolve) => (awaitingCatchUp = resolve));
                 const load =
                     messageIndex !== undefined
-                        ? this.loadEventWindow(chatId, messageIndex, undefined, true)
+                        ? this.#startEventWindow(chatId, messageIndex, undefined, true, () =>
+                              awaitingCatchUp(),
+                          )
                         : this.loadPreviousMessages(chatId, undefined, true);
-                load.then(() => {
-                    void this.#checkForEmptyChat(chatId, path);
+                // Only while this visit lasts: a later visit of the same chat may have its own
+                // load in flight, whose events aren't in yet
+                void load
+                    .then(() => {
+                        if (visit?.current) return this.#checkForEmptyChat(chatId, path);
+                    })
+                    .catch((err) => console.warn("Couldn't check for an empty chat", err));
+                const loaded = Promise.race([load, waiting]).then(() => {
                     if (serverChat !== undefined) {
-                        this.#loadChatDetails(serverChat);
+                        return this.#loadChatDetails(visit, serverChat);
                     }
                 });
+                this.#chatDetailsLoad = { chatId, loaded };
             }
             if (selectedChat.kind === "direct_chat") {
                 const them = userStore.get(selectedChat.them.userId);
@@ -4067,7 +5791,9 @@ export class OpenChat {
                 true,
             );
 
-            filteredProposalsStore.set(FilteredProposals.fromStorage(governanceCanisterId));
+            selectedChatFor(clientChat.id)?.setFilteredProposals(
+                FilteredProposals.fromStorage(governanceCanisterId),
+            );
         }
     }
 
@@ -4090,12 +5816,12 @@ export class OpenChat {
         initiating: boolean,
         focusThreadMessageIndex?: number,
     ): void {
+        // Opening the thread that is already open starts it again too, which the store's own
+        // subscription would not, since the thread is unchanged
         withPausedStores(() => {
-            serverThreadEventsStore.set([]);
-            selectedThreadIdStore.set({
-                chatId,
-                threadRootMessageIndex: threadRootEvent.event.messageIndex,
-            });
+            const thread = { chatId, threadRootMessageIndex: threadRootEvent.event.messageIndex };
+            selectedThreadIdStore.set(thread);
+            startThreadVisit(thread);
         });
 
         if (!initiating) {
@@ -4134,6 +5860,7 @@ export class OpenChat {
             return Promise.resolve();
         }
 
+        const visit = selectedThreadFor({ chatId, threadRootMessageIndex });
         const eventsResponse: EventsResponse<ChatEvent> = await this.#worker
             .stream({
                 kind: "chatEvents",
@@ -4146,7 +5873,9 @@ export class OpenChat {
                 latestKnownUpdate: chat.lastUpdated,
             })
             .aggregate(mergeEventStreamResponses, emptyEventsResponse())
-            .mapAsync((resp) => this.#handleEventsResponse(chat, threadRootMessageIndex, resp))
+            .mapAsync((resp) =>
+                this.#handleEventsResponse(visit, chat, threadRootMessageIndex, resp),
+            )
             .toPromise()
             .catch(CommonResponses.failure);
 
@@ -4159,6 +5888,26 @@ export class OpenChat {
                     initialLoad,
                 });
             }
+        }
+    }
+
+    /**
+     * Takes a chat `canRemoveFromList` allows off the list: a DM with a bot uninstalls the bot,
+     * anything else is a preview dropped. Goes to the list if it was open.
+     */
+    removeFromList(chat: ChatSummary): void {
+        const directBot =
+            chat.kind === "direct_chat" ? botState.externalBots.get(chat.them.userId) : undefined;
+        if (directBot !== undefined) {
+            this.uninstallBot(
+                { kind: "direct_chat", userId: currentUserIdStore.value },
+                directBot.id,
+            );
+        } else {
+            this.removePreviewedChat(chat.id);
+        }
+        if (chatIdentifiersEqual(chat.id, selectedChatIdStore.value)) {
+            publish("navigateTo", { url: routeForScope(chatListScopeStore.value) });
         }
     }
 
@@ -4177,21 +5926,95 @@ export class OpenChat {
         return localUpdates.removeChat(chatId);
     }
 
+    /**
+     * Takes the direct chat with a bot the user didn't install off the list, even if the server
+     * still has it. It's back once it's opened again, or the bot is installed on another device:
+     * the server has it, having been without it (it may not have caught up with the bot's removal).
+     */
+    turnDownDirectBot(botId: string): void {
+        if (directChatBotsStore.value.has(botId)) return;
+        const chatId: DirectChatIdentifier = { kind: "direct_chat", userId: botId };
+        localUpdates.removeUninitialisedDirectChat(chatId);
+        const undo = localUpdates.removeChat(chatId, "never");
+        let gone = false;
+        const unsubscribe = serverDirectChatBotsStore.subscribe((installed) => {
+            if (!installed.has(botId)) {
+                gone = true;
+            } else if (gone) {
+                unsubscribe();
+                undo();
+            }
+        });
+    }
+
     removeCommunity(id: CommunityIdentifier): void {
         localUpdates.removeCommunity(id);
+    }
+
+    /**
+     * Where cancelling a community's preview goes back to, if not the default scope (Explore,
+     * `/welcome` or Landing, which opened it), and which page that is (`from`). Kept until that
+     * preview is cancelled, the community is joined or left, or another is opened.
+     */
+    setCommunityPreviewOrigin(
+        communityId: string,
+        path: string,
+        from: CommunityPreviewFrom = "explore",
+    ): void {
+        communityPreviewOriginStore.set({ communityId, path, from });
+    }
+
+    #dropPreviewOrigin(id: CommunityIdentifier): void {
+        if (communityPreviewOriginStore.value?.communityId === id.communityId) {
+            communityPreviewOriginStore.set(undefined);
+        }
+    }
+
+    /**
+     * Stops previewing a group, channel or community, and returns the path to go to. A channel of
+     * a community being previewed cancels the community's preview: the community is dropped, and
+     * the path is where its preview was opened from (`setCommunityPreviewOrigin`), else the default
+     * scope. A group or channel is dropped from the list, a private group's invitation declined
+     * first, and the path is the current scope's.
+     */
+    cancelPreview(id: MultiUserChatIdentifier | CommunityIdentifier): string {
+        const communityId: CommunityIdentifier | undefined =
+            id.kind === "community"
+                ? id
+                : id.kind === "channel"
+                  ? { kind: "community", communityId: id.communityId }
+                  : undefined;
+        const community =
+            communityId === undefined ? undefined : communitiesStore.value.get(communityId);
+        if (community !== undefined && isPreviewingCommunity(community)) {
+            const origin = communityPreviewOriginStore.value;
+            communityPreviewOriginStore.set(undefined);
+            this.removeCommunity(community.id);
+            return origin?.communityId === community.id.communityId
+                ? origin.path
+                : routeForScope(this.getDefaultScope());
+        }
+        if (id.kind === "community") return routeForScope(this.getDefaultScope());
+
+        const chat = allChatsStore.value.get(id);
+        if (chat !== undefined && chat.kind !== "direct_chat" && !chat.public) {
+            void this.declineInvitation(id);
+        }
+        this.removePreviewedChat(id);
+        return routeForScope(chatListScopeStore.value);
     }
 
     // Called when the selected community changes. If we were only previewing the
     // community we just left, drop the preview (and any of its channels we were
     // previewing) so that leaving by any route behaves the same as cancelling.
     removeCommunityIfPreviewing(id: CommunityIdentifier): void {
+        // whichever way the community was left, Back no longer goes to where it was opened from
+        this.#dropPreviewOrigin(id);
         const preview = localUpdates.getPreviewingCommunity(id);
         if (preview === undefined) return;
         preview.channels.forEach((c) => localUpdates.removeGroupPreview(c.id));
         localUpdates.removeCommunityPreview(id);
     }
-
-    diffGroupPermissions = diffGroupPermissions;
 
     messageContentFromFile(
         file: File | LazyFile,
@@ -4204,56 +6027,50 @@ export class OpenChat {
         });
     }
 
+    /**
+     * Attaches a file the user picked, dropped or pasted to the draft of the chat or thread it was
+     * picked in (`context`, taken before a video is prepared, which takes a while and shows its
+     * progress in `videoProcessingProgress`: the user may have moved on by then). Only one the user
+     * may send there is attached; one that can't be prepared fails with the reason.
+     */
+    async attachFile(file: File | LazyFile, context: MessageContext): Promise<AttachFileOutcome> {
+        const prepared = await this.prepareAttachment(file, context);
+        if (prepared.kind !== "prepared") return prepared;
+        localUpdates.draftMessages.setAttachment(context, prepared.content);
+        return { kind: "attached" };
+    }
+
+    /**
+     * Prepares a file the user picked to send in the chat or thread it was picked in (`context`),
+     * as `attachFile` does, without making it the draft's attachment: for photos and videos picked
+     * together, which go in messages of their own after the draft's.
+     */
+    async prepareAttachment(
+        file: File | LazyFile,
+        context: MessageContext,
+    ): Promise<PrepareAttachmentOutcome> {
+        const mode = context.threadRootMessageIndex === undefined ? "message" : "thread";
+        // refused from its type before it's prepared (a video's transcode takes a while)
+        const needs = filePermission(file.type);
+        if (!this.canSendMessage(context.chatId, mode, needs)) {
+            return { kind: "not_permitted", permission: needs };
+        }
+        let content: AttachmentContent;
+        try {
+            content = await this.messageContentFromFile(file, context);
+        } catch (err) {
+            console.warn("Unable to prepare a file to attach", err);
+            return { kind: "failed", message: attachFailureMessage(err) };
+        }
+        // what it was made into, in case that isn't what its type said
+        const permission = contentTypeToPermission(content.kind);
+        if (permission !== needs && !this.canSendMessage(context.chatId, mode, permission)) {
+            return { kind: "not_permitted", permission };
+        }
+        return { kind: "prepared", content };
+    }
+
     formatFileSize = formatFileSize;
-
-    haveCommunityPermissionsChanged(p1: CommunityPermissions, p2: CommunityPermissions): boolean {
-        const args = mergeKeepingOnlyChanged(p1, p2);
-        return Object.keys(args).length > 0;
-    }
-
-    haveGroupPermissionsChanged(p1: ChatPermissions, p2: ChatPermissions): boolean {
-        return this.diffGroupPermissions(p1, p2) !== undefined;
-    }
-
-    hasAccessGateChanged(
-        currentConfig: AccessGateConfig,
-        originalConfig: AccessGateConfig,
-    ): boolean {
-        if (currentConfig === originalConfig) return false;
-        const current = currentConfig.gate;
-        const original = originalConfig.gate;
-        if (current.kind !== original.kind) return true;
-        if (currentConfig.expiry !== originalConfig.expiry) return true;
-        if (isChitEarnedGate(current) && isChitEarnedGate(original)) {
-            return current.minEarned !== original.minEarned;
-        }
-        if (isNeuronGate(current) && isNeuronGate(original)) {
-            return (
-                current.governanceCanister !== original.governanceCanister ||
-                current.minDissolveDelay !== original.minDissolveDelay ||
-                current.minStakeE8s !== original.minStakeE8s
-            );
-        }
-        if (isPaymentGate(current) && isPaymentGate(original)) {
-            return (
-                current.ledgerCanister !== original.ledgerCanister ||
-                current.amount !== original.amount
-            );
-        }
-        if (isBalanceGate(current) && isBalanceGate(original)) {
-            return (
-                current.ledgerCanister !== original.ledgerCanister ||
-                current.minBalance !== original.minBalance
-            );
-        }
-        if (isCredentialGate(current) && isCredentialGate(original)) {
-            return JSON.stringify(current.credential) !== JSON.stringify(original.credential);
-        }
-        if (isCompositeGate(current) && isCompositeGate(original)) {
-            return JSON.stringify(current) !== JSON.stringify(original);
-        }
-        return false;
-    }
 
     getTokenDetailsForAccessGate(gate: AccessGate): CryptocurrencyDetails | undefined {
         if (gate.kind === "neuron_gate") {
@@ -4342,13 +6159,14 @@ export class OpenChat {
         }
 
         const criteria = this.#previousMessagesCriteria(serverChat);
+        const visit = selectedChatFor(chatId);
 
         const eventsResponse = criteria
-            ? await this.#loadEvents(serverChat, criteria[0], criteria[1], initialLoad)
+            ? await this.#loadEvents(visit, serverChat, criteria[0], criteria[1], initialLoad)
             : undefined;
 
         if (criteria && isSuccessfulEventsResponse(eventsResponse)) {
-            this.#fillLoadedEventGaps(serverChat, eventsResponse, criteria[0], criteria[1]);
+            this.#fillLoadedEventGaps(visit, serverChat, eventsResponse, criteria[0], criteria[1]);
             publish("loadedPreviousMessages", {
                 context: { chatId, threadRootMessageIndex: threadRootEvent?.event.messageIndex },
                 initialLoad,
@@ -4366,6 +6184,7 @@ export class OpenChat {
     // index, scroll-back keeps loading below the split while the visible
     // segment never grows — a permanent "wall" mid-history.
     #fillLoadedEventGaps(
+        visit: SelectedChat | undefined,
         serverChat: ChatSummary,
         resp: EventsSuccessResult<ChatEvent>,
         requestStart: number,
@@ -4405,7 +6224,7 @@ export class OpenChat {
         const holes = new DRange(min, max).subtract(covered);
         if (holes.length === 0) return;
 
-        this.#updateServerExpiredEventRanges(serverChat.id, (ranges) => {
+        visit?.updateExpiredEventRanges((ranges) => {
             const merged = new DRange();
             merged.add(ranges);
             merged.add(holes);
@@ -4414,6 +6233,7 @@ export class OpenChat {
     }
 
     #loadEvents(
+        visit: SelectedChat | undefined,
         serverChat: ChatSummary,
         startIndex: number,
         ascending: boolean,
@@ -4431,7 +6251,7 @@ export class OpenChat {
                 latestKnownUpdate: serverChat.lastUpdated,
             })
             .aggregate(mergeEventStreamResponses, emptyEventsResponse())
-            .mapAsync((resp) => this.#handleEventsResponse(serverChat, undefined, resp))
+            .mapAsync((resp) => this.#handleEventsResponse(visit, serverChat, undefined, resp))
             .toPromise()
             .catch((err) => {
                 if (initialLoad && !this.maskChatMessages(serverChat)) {
@@ -4455,11 +6275,7 @@ export class OpenChat {
         // no latestMessage. There is no event 0 to fetch: asking the user canister for one
         // returns ChatNotFound, which was filing a previous_load_failed report for every new
         // conversation anyone started.
-        if (
-            serverChat.kind === "direct_chat" &&
-            serverChat.latestEventIndex === 0 &&
-            serverChat.latestMessage === undefined
-        ) {
+        if (isUninitialisedDirectChat(serverChat)) {
             return undefined;
         }
 
@@ -4510,10 +6326,11 @@ export class OpenChat {
             return;
         }
 
-        const eventsResponse = await this.#loadEvents(serverChat, criteria[0], criteria[1]);
+        const visit = selectedChatFor(chatId);
+        const eventsResponse = await this.#loadEvents(visit, serverChat, criteria[0], criteria[1]);
 
         if (isSuccessfulEventsResponse(eventsResponse)) {
-            this.#fillLoadedEventGaps(serverChat, eventsResponse, criteria[0], criteria[1]);
+            this.#fillLoadedEventGaps(visit, serverChat, eventsResponse, criteria[0], criteria[1]);
             publish("loadedNewMessages", {
                 chatId,
                 threadRootMessageIndex: threadRootEvent?.event.messageIndex,
@@ -4558,7 +6375,12 @@ export class OpenChat {
         );
     }
 
-    async #loadCommunityDetails(community: CommunitySummary): Promise<void> {
+    // Whether the details held are now up to date, as far as the summary says (or, `fromCanister`,
+    // as far as the canister says, whatever the summary does: it's out of date too)
+    async #loadCommunityDetails(
+        community: CommunitySummary,
+        fromCanister = false,
+    ): Promise<boolean> {
         const id = community.id;
         const held = selectedServerCommunityStore.value;
         const detailsSyncedUpTo =
@@ -4566,9 +6388,12 @@ export class OpenChat {
                 ? held.timestamp
                 : undefined;
         const lastUpdated = detailsLastUpdated(community);
-        if (detailsSyncedUpTo !== undefined && detailsSyncedUpTo >= lastUpdated) {
+        if (!fromCanister && detailsSyncedUpTo !== undefined && detailsSyncedUpTo >= lastUpdated) {
             // The details held are already up to date
-            return;
+            return true;
+        }
+        if (communityIdentifiersEqual(id, selectedCommunityIdStore.value)) {
+            selectedCommunityDetailsFailedStore.set(false);
         }
         // If the details are already held the worker only says whether they have changed, rather
         // than sending every member across to be rebuilt into the stores
@@ -4578,6 +6403,7 @@ export class OpenChat {
                 id,
                 detailsLastUpdated: lastUpdated,
                 detailsSyncedUpTo,
+                fromCanister,
             })
             .catch(() => ({ kind: "failure" }));
         if (resp.kind !== "failure") {
@@ -4587,7 +6413,7 @@ export class OpenChat {
                     community.id,
                     selectedCommunityIdStore.value,
                 );
-                return;
+                return false;
             }
             const currentStoreValue = selectedServerCommunityStore.value;
             if (
@@ -4596,7 +6422,7 @@ export class OpenChat {
                 resp.lastUpdated <= currentStoreValue.timestamp
             ) {
                 // The store already has the latest updates, exiting
-                return;
+                return true;
             }
 
             if (resp.kind === "success_no_updates") {
@@ -4627,14 +6453,54 @@ export class OpenChat {
                         resp.moreMembersAfter,
                     ),
                 );
+                selectedCommunityDetailsFailedStore.set(false);
                 this.#updateUserStoreFromCommunityState();
             }
+            return true;
         }
+        if (
+            selectedServerCommunityStore.value === undefined &&
+            communityIdentifiersEqual(id, selectedCommunityIdStore.value)
+        ) {
+            selectedCommunityDetailsFailedStore.set(true);
+        }
+        return false;
     }
 
-    async #loadChatDetails(serverChat: ChatSummary): Promise<void> {
+    /**
+     * Loads the selected community's details again after loading them failed
+     * (selectedCommunityDetailsFailedStore).
+     */
+    retryCommunityDetails(): void {
+        const community = selectedCommunitySummaryStore.value;
+        if (community !== undefined) this.#startCommunityDetailsLoad(community);
+    }
+
+    #startCommunityDetailsLoad(community: CommunitySummary): void {
+        this.#communityDetailsLoad = {
+            communityId: community.id,
+            loaded: this.#loadCommunityDetails(community),
+        };
+    }
+
+    // `visit` is the selection the details are loaded for: they go nowhere once it has gone
+    // Whether they're now up to date, as for the community's (`fromCanister` too)
+    async #loadChatDetails(
+        visit: SelectedChat | undefined,
+        serverChat: ChatSummary,
+        fromCanister = false,
+    ): Promise<boolean> {
+        if (visit === undefined) return false;
+        // Cleared by details coming in or a retry, not by each sync's own try
+        // (#chatDetailsBehind), so that the failure doesn't come and go
+        const failed = () => {
+            if (visit.current && selectedServerChatStore.value === undefined) {
+                selectedChatDetailsFailedStore.set(true);
+            }
+            return false;
+        };
         if (get(offlineStore)) {
-            return;
+            return serverChat.kind === "direct_chat" ? false : failed();
         }
         switch (serverChat.kind) {
             case "group_chat":
@@ -4645,9 +6511,13 @@ export class OpenChat {
                         ? held.timestamp
                         : undefined;
                 const lastUpdated = detailsLastUpdated(serverChat);
-                if (detailsSyncedUpTo !== undefined && detailsSyncedUpTo >= lastUpdated) {
+                if (
+                    !fromCanister &&
+                    detailsSyncedUpTo !== undefined &&
+                    detailsSyncedUpTo >= lastUpdated
+                ) {
                     // The details held are already up to date
-                    return;
+                    return true;
                 }
                 // As for the community's details, if these are already held the worker only says
                 // whether they have changed
@@ -4657,16 +6527,17 @@ export class OpenChat {
                         chatId: serverChat.id,
                         detailsLastUpdated: lastUpdated,
                         detailsSyncedUpTo,
+                        fromCanister,
                     })
                     .catch(CommonResponses.failure);
                 if ("members" in resp || resp.kind === "success_no_updates") {
-                    if (!chatIdentifiersEqual(serverChat.id, selectedChatIdStore.value)) {
+                    if (!visit.current) {
                         console.warn(
                             "Attempting to set chat details on the wrong chat - probably a stale response",
                             serverChat.id,
                             selectedChatIdStore.value,
                         );
-                        return;
+                        return false;
                     }
                     const currentStoreValue = selectedServerChatStore.value;
                     if (
@@ -4675,7 +6546,7 @@ export class OpenChat {
                         resp.timestamp <= currentStoreValue.timestamp
                     ) {
                         // The store already has the latest updates, exiting
-                        return;
+                        return true;
                     }
                     if (!("members" in resp)) {
                         // Set without the store telling its subscribers, as for the community
@@ -4685,7 +6556,7 @@ export class OpenChat {
                         ) {
                             currentStoreValue.timestamp = resp.timestamp;
                         }
-                        return;
+                        return true;
                     }
                     const members = resp.members.filter((m) => !m.lapsed);
                     const lapsed = new Set(
@@ -4707,7 +6578,7 @@ export class OpenChat {
                         this.#chatMemberLookups,
                         chatIdentifierToString(serverChat.id),
                     );
-                    selectedServerChatStore.set(
+                    visit.setDetails(
                         new ChatDetailsState(
                             serverChat.id,
                             resp.timestamp,
@@ -4722,13 +6593,30 @@ export class OpenChat {
                             resp.moreMembersAfter,
                         ),
                     );
-                    await this.#updateUserStoreFromEvents(serverChat.id, []);
+                    selectedChatDetailsFailedStore.set(false);
+                    // Not awaited, since a forwarded message may be waiting for the details
+                    void this.#updateUserStoreFromEvents(visit, serverChat.id, []);
+                    return true;
                 }
-                break;
+                return failed();
             case "direct_chat":
-                selectedServerChatStore.set(undefined);
-                break;
+                visit.setDetails(undefined);
+                return true;
         }
+    }
+
+    /**
+     * Loads the selected chat's details again after loading them failed
+     * (selectedChatDetailsFailedStore).
+     */
+    retryChatDetails(): void {
+        const chat = selectedServerChatSummaryStore.value;
+        if (chat === undefined) return;
+        selectedChatDetailsFailedStore.set(false);
+        this.#chatDetailsLoad = {
+            chatId: chat.id,
+            loaded: this.#loadChatDetails(selectedChatFor(chat.id), chat),
+        };
     }
 
     achievementLogo(id: number): string {
@@ -4783,6 +6671,14 @@ export class OpenChat {
         const confirmedThreadLoaded = threadEventIndexesLoadedStore.value;
         const chatId = serverChat.id;
         const selectedThreadRootMessageIndex = selectedThreadIdStore.value?.threadRootMessageIndex;
+        const chatVisit = selectedChatFor(chatId);
+        const threadVisit =
+            selectedThreadRootMessageIndex === undefined
+                ? undefined
+                : selectedThreadFor({
+                      chatId,
+                      threadRootMessageIndex: selectedThreadRootMessageIndex,
+                  });
 
         // Partition the updated events into those that belong to the currently selected thread and those that don't
         const [currentChatEvents, currentThreadEvents] = updatedEvents.reduce(
@@ -4848,6 +6744,7 @@ export class OpenChat {
                         });
                     }
                     return this.#handleEventsResponse(
+                        isThread ? threadVisit : chatVisit,
                         serverChat,
                         isThread ? selectedThreadRootMessageIndex : undefined,
                         resp,
@@ -4898,11 +6795,6 @@ export class OpenChat {
             return ranges[0].high;
         }
         return undefined;
-    }
-
-    messageIsReadByThem(chatId: ChatIdentifier, messageIndex: number): boolean {
-        const chat = chatSummariesStore.value.get(chatId);
-        return chat !== undefined && messageIsReadByThem(chat, messageIndex);
     }
 
     unpinMessage(chatId: MultiUserChatIdentifier, messageIndex: number): Promise<boolean> {
@@ -4969,8 +6861,23 @@ export class OpenChat {
     groupWhile = groupWhile;
     sameUser = sameUser;
 
-    forwardMessage(messageContext: MessageContext, msg: Message): void {
-        this.sendMessageWithContent(
+    // refused for the rules, it does what `rulesRefused` says (`RulesRefusedSend`)
+    forwardMessage(
+        messageContext: MessageContext,
+        msg: Message,
+        rulesRefused: RulesRefusedSend = "fail",
+    ): void {
+        void this.#sendForwardedCopy(messageContext, msg, rulesRefused);
+    }
+
+    // A copy of the message, marked forwarded, sent where the context says. The chat's draft is
+    // left as it was.
+    #sendForwardedCopy(
+        messageContext: MessageContext,
+        msg: Message,
+        rulesRefused: RulesRefusedSend = "fail",
+    ): Promise<SendMessageResponse> {
+        return this.#sendWithContent(
             messageContext,
             { ...msg.content },
             msg.blockLevelMarkdown,
@@ -4978,10 +6885,73 @@ export class OpenChat {
             true,
             undefined,
             msg.ogPreviews.length > 0 ? Promise.resolve(msg.ogPreviews) : undefined,
+            undefined,
+            "keep",
+            rulesRefused,
         );
     }
 
+    /**
+     * Forwards a message to each of these chats without opening them (the native forward sheet's
+     * several picks): a copy marked forwarded, then the note, if any, as a message of its own once
+     * the copy is in, mentioning those typed in it as @username who are members of that chat. A chat
+     * named more than once gets one copy. Each
+     * chat's draft is left as it was (the note doesn't reply to its reply). If that's more sends
+     * than the send throttle allows now, nothing is sent (`throttled`). Otherwise it settles once
+     * every chat has answered, and never rejects: `forwarded` if every copy (and note) went. One
+     * that didn't shows as failed in its chat, to retry there (a chat whose rules the user hasn't
+     * accepted refuses it, and asks for them on the retry).
+     */
+    async forwardMessageToChats(
+        chatIds: ChatIdentifier[],
+        msg: Message,
+        note: string,
+    ): Promise<ForwardMessageOutcome> {
+        const text = note.trim();
+        const targets = [...new ChatSet(chatIds)];
+        const sends = targets.length * (text === "" ? 1 : 2);
+        if (sends > sendsLeftNow(isDiamondStore.value)) return { kind: "throttled" };
+        const sent = (resp: SendMessageResponse) =>
+            resp.kind === "success" || resp.kind === "transfer_success";
+        const results = await Promise.all(
+            targets.map(async (chatId) => {
+                const context = { chatId };
+                try {
+                    const copied = await this.#sendForwardedCopy(context, msg);
+                    if (!sent(copied) || text === "") return sent(copied);
+                    const expanded = await this.#expandTypedMentionsIn(context, text);
+                    const noted = await this.#sendWithContent(
+                        context,
+                        { kind: "text_content", text: expanded.text },
+                        false,
+                        expanded.mentioned,
+                        false,
+                        undefined,
+                        this.#fetchOgPreviews(expanded.text),
+                        undefined,
+                        "keep",
+                    );
+                    return sent(noted);
+                } catch (err) {
+                    // a prompt the send needed (a PIN) dismissed, or the send itself failing
+                    if (err !== "cancelled") this.logError("Unable to forward a message", err);
+                    return false;
+                }
+            }),
+        );
+        return results.every((ok) => ok) ? { kind: "forwarded" } : { kind: "failed" };
+    }
+
+    // The link previews of the links in a message's text, fetched through the preview proxy
+    #fetchOgPreviews(text: string | undefined): Promise<OgPreview[]> {
+        return fetchOgPreviews(extractEnabledLinks(text), this.config.previewProxyUrl);
+    }
+
+    // `visit` is the selection the store writes are for. The other effects of the events (on
+    // failed, unconfirmed and in-flight messages, unread counts and the chat summary) happen
+    // whether or not it is still selected.
     #addServerEventsToStores(
+        visit: EventsVisit | undefined,
         chatId: ChatIdentifier,
         newEvents: EventWrapper<ChatEvent>[],
         threadRootMessageIndex: number | undefined,
@@ -4996,6 +6966,7 @@ export class OpenChat {
         withPausedStores(() => {
             const context = { chatId, threadRootMessageIndex };
             const myUserId = currentUserIdStore.value;
+            const bridgedUsers = bridgedUsersStore.value;
             const now = BigInt(Date.now());
             const recentlyActiveCutOff = now - BigInt(12 * ONE_HOUR);
 
@@ -5044,15 +7015,14 @@ export class OpenChat {
                         inflightMessagePromise(result);
                     }
                     if (localUpdates.deleteUnconfirmed(context, messageId)) {
-                        messagesRead.confirmMessage(context, messageIndex, messageId);
+                        messagesRead.confirmMessage(
+                            context,
+                            messageIndex,
+                            messageId,
+                            isOwnMessage(event.event, myUserId, bridgedUsers),
+                        );
                     }
-                    // If the message was sent by the current user, mark it as read
-                    if (
-                        event.event.sender === myUserId &&
-                        !messagesRead.isRead(context, messageIndex, messageId)
-                    ) {
-                        messagesRead.markMessageRead(context, messageIndex, messageId);
-                    }
+                    this.#markReadIfOwn(context, event.event, myUserId, bridgedUsers);
                     if (latestMessageIndex !== undefined && messageIndex > latestMessageIndex) {
                         newLatestMessage = event as EventWrapper<Message>;
                         latestMessageIndex = messageIndex;
@@ -5072,7 +7042,7 @@ export class OpenChat {
                 }
 
                 if (isContiguous(chatId, newEvents, expiredEventRanges)) {
-                    this.#updateServerEventsStore(chatId, (events) =>
+                    visit?.chat?.updateEvents((events) =>
                         mergeServerEvents(events, newEvents, context),
                     );
 
@@ -5091,10 +7061,7 @@ export class OpenChat {
                             };
                         }
                     }
-                } else if (
-                    serverEventsStore.value.length === 0 &&
-                    chatIdentifiersEqual(chatId, selectedChatIdStore.value)
-                ) {
+                } else if (serverEventsStore.value.length === 0 && visit?.chat?.current) {
                     // Dropping new events while scrolled up is routine; dropping them into an
                     // empty store means the expired ranges are stale and the chat stays empty
                     const loaded = eventIndexesLoaded(chatId);
@@ -5107,13 +7074,13 @@ export class OpenChat {
                     });
                 }
             } else if (isContiguousInThread({ chatId, threadRootMessageIndex }, newEvents)) {
-                this.#updateServerThreadEventsStore({ chatId, threadRootMessageIndex }, (events) =>
-                    mergeServerEvents(events, newEvents, context),
-                );
+                if (visit instanceof SelectedThread) {
+                    visit.updateEvents((events) => mergeServerEvents(events, newEvents, context));
+                }
             }
 
             if (expiredEventRanges.length > 0) {
-                this.#updateServerExpiredEventRanges(chatId, (ranges) => {
+                visit?.chat?.updateExpiredEventRanges((ranges) => {
                     const merged = new DRange();
                     merged.add(ranges);
                     expiredEventRanges.forEach((r) => merged.add(r.start, r.end));
@@ -5127,54 +7094,38 @@ export class OpenChat {
         }
     }
 
-    #updateServerExpiredEventRanges(chatId: ChatIdentifier, fn: (existing: DRange) => DRange) {
-        if (!chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
-            console.warn(
-                "Attempting to updateExpiredServerEventRanges for the wrong chat - probably a stale response",
-                chatId,
-                selectedChatIdStore.value,
-            );
-            return;
-        }
-        expiredServerEventRanges.update(fn);
-    }
-
-    #updateServerThreadEventsStore(
-        id: ThreadIdentifier,
-        fn: (existing: EventWrapper<ChatEvent>[]) => EventWrapper<ChatEvent>[],
-    ) {
-        if (!messageContextsEqual(id, selectedThreadIdStore.value)) {
-            console.warn(
-                "Attempting to updateServerThreadEvents for the wrong thread - probably a stale response",
-                id,
-                selectedThreadIdStore.value,
-            );
-            return;
-        }
-        serverThreadEventsStore.update(fn);
-    }
-
-    #updateServerEventsStore(
-        chatId: ChatIdentifier,
-        fn: (existing: EventWrapper<ChatEvent>[]) => EventWrapper<ChatEvent>[],
-    ) {
-        if (!chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
-            console.warn(
-                "Attempting to updateServerEvents for the wrong chat - probably a stale response",
-                chatId,
-                selectedChatIdStore.value,
-            );
-            return;
-        }
-        serverEventsStore.update(fn);
-    }
-
     deleteFailedMessage(
         chatId: ChatIdentifier,
         messageId: bigint,
         threadRootMessageIndex?: number,
     ): Promise<void> {
-        localUpdates.deleteFailedMessage({ chatId, threadRootMessageIndex }, messageId);
+        const context = { chatId, threadRootMessageIndex };
+        const deleted = localUpdates
+            .failedMessagesForContext(context)
+            .find((e) => e.event.messageId === messageId);
+        localUpdates.deleteFailedMessage(context, messageId);
+        this.#onlineTransportFailures.delete(messageId);
+        // the local messages after it move into its place, or the chat stops showing them; only
+        // when it was itself just past the chat's confirmed events, or they'd move onto those
+        // (#10591)
+        if (
+            deleted !== undefined &&
+            pastConfirmed(deleted.index, this.#latestConfirmedEventIndex(context))
+        ) {
+            const moved = localUpdates.closeLocalGap(context, {
+                index: deleted.index,
+                messageIndex: deleted.event.messageIndex,
+            });
+            for (const event of moved) {
+                void this.#worker.send({
+                    kind: "recordFailedMessage",
+                    chatId,
+                    event,
+                    threadRootMessageIndex,
+                    queued: localUpdates.queuedSendExtras(context, event.event.messageId),
+                });
+            }
+        }
         return this.#worker.send({
             kind: "deleteFailedMessage",
             chatId,
@@ -5183,32 +7134,67 @@ export class OpenChat {
         });
     }
 
-    // Records that the direct chat under `userId` has moved to `movedTo`, including for any chat
-    // which had moved to it before
-    #recordMovedDirectChat(userId: string, movedTo: DirectChatIdentifier) {
-        for (const [earlier, latest] of this.#movedDirectChats) {
-            if (latest.userId === userId) {
-                this.#movedDirectChats.set(earlier, movedTo);
-            }
+    /**
+     * Sends a failed message again under its own id, so it takes the failed one's place rather
+     * than adding another: its content, its reply, whether it was forwarded and its link
+     * previews. Not its mentions, which a message doesn't keep. Refused for the rules, it does what
+     * `rulesRefused` says (see `RulesRefusedSend`): the old UIs leave it failed, the new ones ask.
+     */
+    retrySendMessage(
+        messageContext: MessageContext,
+        failed: EventWrapper<Message>,
+        rulesRefused: RulesRefusedSend = "fail",
+    ): Promise<SendMessageResponse> {
+        const chat = allChatsStore.value.get(messageContext.chatId);
+        if (chat === undefined) {
+            return Promise.resolve(CommonResponses.failure());
         }
-        this.#movedDirectChats.set(userId, movedTo);
+        return this.#resendFailed(chat, messageContext, failed.event, [], rulesRefused);
     }
 
-    // The chat which `chatId` is now, which is the one a direct chat was moved onto if the other user
-    // has been migrated to a MultiUser canister since, eg. for a message whose sending began before
-    // the move and finished after it, which belongs in the chat under the new id along with
-    // everything else held for the chat
-    #latestChatId(chatId: ChatIdentifier): ChatIdentifier {
-        return chatId.kind === "direct_chat"
-            ? (this.#movedDirectChats.get(chatId.userId) ?? chatId)
-            : chatId;
+    // Where a message's failed copy is kept, if it is: shown failed, or queued for the connection
+    #failedCopy(context: MessageContext, messageId: bigint): FailedCopy {
+        return failedCopy(
+            localUpdates.isFailed(context, messageId),
+            localUpdates.isQueued(context, messageId),
+        );
     }
 
-    #rtcMessageRecipients(chatId: ChatIdentifier) {
-        // a DM should only ever be sent to the recipient regardless of selectedChatUserIdsStore
-        return chatId.kind === "direct_chat"
-            ? [chatId.userId]
-            : [...selectedChatUserIdsStore.value];
+    // A failed message sent again under its own id, in its place
+    #resendFailed(
+        chat: ChatSummary,
+        messageContext: MessageContext,
+        msg: Message,
+        mentioned: User[],
+        rulesRefused: RulesRefusedSend,
+        hooks?: SendHooks,
+    ): Promise<SendMessageResponse> {
+        const timestamp = Date.now();
+        return this.#sendMessageCommon(
+            chat,
+            messageContext,
+            {
+                timestamp: BigInt(timestamp),
+                expiresAt:
+                    messageContext.threadRootMessageIndex === undefined
+                        ? this.eventExpiry(chat, timestamp)
+                        : undefined,
+                messageId: msg.messageId,
+                sender: currentUserIdStore.value,
+                content: msg.content,
+                repliesTo: msg.repliesTo,
+                forwarded: msg.forwarded,
+                blockLevelMarkdown: msg.blockLevelMarkdown,
+                ogPreviews: [],
+            },
+            mentioned,
+            true,
+            msg.ogPreviews.length > 0 ? Promise.resolve(msg.ogPreviews) : undefined,
+            hooks,
+            "clear",
+            undefined,
+            rulesRefused,
+        );
     }
 
     async #sendMessageCommon(
@@ -5218,15 +7204,64 @@ export class OpenChat {
         mentioned: User[] = [],
         retrying: boolean,
         ogPreviewsPromise?: Promise<OgPreview[]>,
+        hooks?: SendHooks,
+        draftAfterSend: DraftAfterSend = "clear",
+        // the rules accepted when a queued message was first sent (#resendQueued)
+        rulesAcceptedBefore?: AcceptedRules,
+        rulesRefused: RulesRefusedSend = "fail",
     ): Promise<SendMessageResponse> {
         const { chatId, threadRootMessageIndex } = messageContext;
+        // Where the copy of a message sent again is kept, which another send may take first (see
+        // below)
+        const copyAtStart = retrying ? this.#failedCopy(messageContext, message.messageId) : "none";
 
-        let acceptedRules: AcceptedRules | undefined = undefined;
-        if (this.#rulesNeedAccepting()) {
-            acceptedRules = await this.#promptForRuleAcceptance();
+        // A forwarded message is sent as soon as the chat it's forwarded to opens, before the
+        // details of that chat and its community, which hold their rules, have loaded. So it waits
+        // for them, to ask the user to accept those rules rather than have the message rejected.
+        if (message.forwarded) {
+            await Promise.allSettled(this.#selectedDetailsLoading(chatId));
+        }
+
+        // What the network builds or signs (a transfer, a prize, a swap offer) can't wait for the
+        // connection, nor a poll: offline, in the new UIs, it isn't posted at all, so the draft that
+        // holds it stays, and the user is told it couldn't be sent
+        if (
+            this.#offlineSendQueue !== undefined &&
+            !canQueueMessage(message.content) &&
+            offline()
+        ) {
+            return CommonResponses.offline();
+        }
+
+        // The versions of the rules accepted in this session as it starts: refused for the rules
+        // while carrying none (the membership said they were accepted), these are out of date
+        const acceptedAtStart = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
+        let acceptedRules: AcceptedRules | undefined = rulesAcceptedBefore;
+        if (acceptedRules === undefined && this.#rulesNeedAccepting(chatId)) {
+            // what was agreed to on joining comes from the device's cache as the session starts
+            if (
+                this.#rulesAgreedPending > 0 &&
+                this.#rulesAcceptedInSession(chatId) === undefined
+            ) {
+                await this.#rulesAgreedUpdates;
+            }
+            // rules the user accepted already in this session (on a send still on its way, whose
+            // acceptance the chat's membership doesn't show yet), or agreed to as they joined, are
+            // accepted without asking again
+            acceptedRules =
+                this.#rulesAcceptedInSession(chatId) ??
+                this.#rulesAgreedOnJoining(chatId) ??
+                (await this.#promptForRuleAcceptance(chatId));
             if (acceptedRules === undefined) {
+                hooks?.rulesDeclined();
                 return CommonResponses.failure();
             }
+        }
+        // Accepted, they're not asked about again by the chat's next sends, which carry them too,
+        // until its membership says they're accepted (#10899)
+        if (acceptedRules !== undefined) {
+            const accepted = acceptedRules;
+            rulesAcceptedInSessionStore.update((s) => withRulesAccepted(s, chatId, accepted));
         }
 
         let pin: string | undefined = undefined;
@@ -5239,17 +7274,77 @@ export class OpenChat {
             return Promise.resolve({ kind: "message_throttled" });
         }
 
+        // A message sent again takes the failed copy's place: its index and its time. Indexed after
+        // it, as it was, it fell out of the chat's run of events once the failed copy went, and
+        // didn't show until the backend had it; and a queued message sent again moved past those
+        // queued after it, hiding them (#10591).
+        const failedCopy = retrying
+            ? localUpdates
+                  .failedMessagesForContext(messageContext)
+                  .find((e) => e.event.messageId === message.messageId)
+            : undefined;
+
         const messageEvent = createMessage(messageContext, message);
-
-        if (!retrying) {
-            this.#postSendMessage(chat, messageEvent, threadRootMessageIndex);
-        } else {
-            // remove the *original* event from the failed store
-            await this.deleteFailedMessage(chatId, message.messageId, threadRootMessageIndex);
-
-            // add the *new* event to unconfirmed
-            localUpdates.addUnconfirmed(messageContext, messageEvent);
+        // Only while the failed copy is still just past the chat's confirmed events: once others
+        // have posted after it, the message goes at the end, now, as a new one does
+        if (
+            failedCopy !== undefined &&
+            pastConfirmed(failedCopy.index, this.#latestConfirmedEventIndex(messageContext))
+        ) {
+            messageEvent.index = failedCopy.index;
+            messageEvent.event.messageIndex = failedCopy.event.messageIndex;
+            // the time orders the local messages: one later than those queued after it came after
+            // them, and they fell out of the run
+            messageEvent.timestamp = failedCopy.timestamp;
         }
+
+        // The agent fills in the previews of the OpenChat messages a message links to only for the
+        // messages it loads, so they're looked up here for a message being sent. They're only shown,
+        // never sent, so the send doesn't wait for them.
+        const messagePreviewsPromise =
+            linkedMessageUrls(messageEvent.event.content).length > 0
+                ? this.#loadMessagePreviews(chat, messageContext, messageEvent)
+                : undefined;
+
+        let kept: EventWrapper<Message>[] = [];
+        if (!retrying) {
+            this.#postSendMessage(chat, messageEvent, threadRootMessageIndex, draftAfterSend);
+            hooks?.posted();
+        } else {
+            // Sent again already, by another retry while this one waited (on the rules, say), or
+            // queued since for the connection, which the offline queue sends itself: this one
+            // would add a second copy, which the chat refuses, showing the sent one failed
+            if (
+                !resendTakesCopy(copyAtStart, this.#failedCopy(messageContext, message.messageId))
+            ) {
+                return CommonResponses.failure();
+            }
+            // Gone to the end, now (others have posted since it was written), the failed messages
+            // written after it go after it too, rather than showing above it while it's on its way
+            // (the new UIs; the old UIs' Retry leaves them as they were)
+            kept =
+                failedCopy !== undefined && keepsLaterMessagesBelow(rulesRefused)
+                    ? this.#reorderAfterResent(messageContext, messageEvent, failedCopy.timestamp)
+                    : [];
+            // the *original* event leaves the failed store, and the *new* one is unconfirmed. The
+            // device keeps the failed one until the send has gone (the agent removes it then), so
+            // a reload or the app closing meanwhile doesn't lose it (#10591). Its pictures' object
+            // URLs stay: the new one shows them (#10811).
+            withPausedStores(() => {
+                localUpdates.deleteFailedMessage(messageContext, message.messageId, "keep");
+                localUpdates.replaceFailedMessages(messageContext, kept);
+                localUpdates.addUnconfirmed(messageContext, messageEvent);
+                // the user's own, read, as a first send marks it (#postSendMessage): sent again
+                // after a reload, it counted as unread in the chat list while on its way
+                messagesRead.markMessageRead(
+                    messageContext,
+                    messageEvent.event.messageIndex,
+                    messageEvent.event.messageId,
+                );
+            });
+        }
+
+        if (kept.length > 0) this.#recordFailedMessages(messageContext, kept);
 
         // Fetch og previews lazily so the message appears in the UI immediately.
         // We await here (after pushing to localUpdates) so the worker call still
@@ -5258,12 +7353,20 @@ export class OpenChat {
             const ogPreviews = await ogPreviewsPromise;
             if (ogPreviews.length > 0) {
                 messageEvent.event.ogPreviews = ogPreviews;
-                localUpdates.setUnconfirmedOgPreviews(
-                    messageContext,
-                    messageEvent.event.messageId,
+                localUpdates.setUnconfirmedPreviews(messageContext, messageEvent.event.messageId, {
                     ogPreviews,
-                );
+                });
             }
+        }
+
+        // A new message in a chat (or thread) with queued messages waits behind them, so that they
+        // go in the order they were written (#10591). It's queued once #postSendMessage, which
+        // shows it a moment later, has done so.
+        if (!retrying && this.#waitsBehindQueued(messageContext, message.content)) {
+            await new Promise((resolve) => window.setTimeout(resolve, 0));
+            this.#queueMessage(messageContext, messageEvent, mentioned, acceptedRules);
+            void this.#offlineSendQueue?.flush();
+            return CommonResponses.offline();
         }
 
         const canRetry = canRetryMessage(message.content);
@@ -5280,7 +7383,7 @@ export class OpenChat {
         );
         const ledger = this.#extractLedgerFromContent(message.content);
 
-        const messageRecipients = this.#rtcMessageRecipients(chat.id);
+        const messageRecipients = rtcMessageRecipients(chat.id);
 
         const sendMessagePromise: Promise<SendMessageResponse> = new Promise((resolve) => {
             this.#inflightMessagePromises.set(messageId, resolve);
@@ -5299,13 +7402,20 @@ export class OpenChat {
                 })
                 .subscribe({
                     onResult: (response) => {
-                        // The chat may have moved since the message began being sent
-                        const latestChatId = this.#latestChatId(chatId);
+                        // the chat's update brought it while this was on its way (it resolved
+                        // this send already, #addServerEventsToStores): it's delivered, whatever
+                        // comes back now. A late failure showed a delivered message failed.
+                        if (
+                            response !== "accepted" &&
+                            deliveredBeforeAnswer(
+                                !this.#inflightMessagePromises.has(messageId),
+                                response[0],
+                            )
+                        ) {
+                            return;
+                        }
                         if (response === "accepted") {
-                            localUpdates.markUnconfirmedAccepted(
-                                { chatId: latestChatId, threadRootMessageIndex },
-                                messageId,
-                            );
+                            localUpdates.markUnconfirmedAccepted(messageContext, messageId);
 
                             if (!isTransfer(message.content)) {
                                 rtcConnectionsManager.sendMessage(messageRecipients, {
@@ -5321,13 +7431,42 @@ export class OpenChat {
                         this.#inflightMessagePromises.delete(messageId);
                         const [resp, msg] = response;
                         if (resp.kind === "success" || resp.kind === "transfer_success") {
+                            this.#onlineTransportFailures.delete(messageId);
                             const event = mergeSendMessageResponse(msg, resp);
+                            const visit = eventsVisitFor(chat.id, threadRootMessageIndex);
                             this.#addServerEventsToStores(
-                                latestChatId,
+                                visit,
+                                chat.id,
                                 [event],
                                 threadRootMessageIndex,
                                 [],
                             );
+                            if (messagePreviewsPromise !== undefined) {
+                                void this.#addConfirmedMessagePreviews(
+                                    visit,
+                                    event.index,
+                                    messagePreviewsPromise,
+                                );
+                            }
+                        } else if (resp.kind === "offline") {
+                            // The agent didn't try: the device is offline. It used to stay as
+                            // sending until the unconfirmed message timed out, and vanish.
+                            this.#onSendMessageUnsent(
+                                { kind: "response", response: resp },
+                                messageContext,
+                                messageEvent,
+                                canRetry,
+                                mentioned,
+                                acceptedRules,
+                            );
+                        } else if (
+                            resp.kind === "error" &&
+                            retrying &&
+                            resp.code === ErrorCode.MessageIdAlreadyExists
+                        ) {
+                            // Sent again, but it had gone the first time (the reply was lost):
+                            // delivered, not failed. The chat's next update brings it.
+                            this.#onResentMessageDelivered(messageContext, messageEvent);
                         } else if (resp.kind === "error") {
                             const pinNumberFailure = pinNumberFailureFromError(resp);
                             if (pinNumberFailure !== undefined) {
@@ -5335,30 +7474,80 @@ export class OpenChat {
                             } else if (resp.code === ErrorCode.ChatRulesNotAccepted) {
                                 localUpdates.updateChatRulesAccepted(chat.id, false);
                             } else if (resp.code === ErrorCode.CommunityRulesNotAccepted) {
-                                this.#markCommunityRulesAcceptedLocally(false);
+                                const communityId = selectedCommunitySummaryStore.value?.id;
+                                if (communityId !== undefined) {
+                                    localUpdates.updateCommunityRulesAccepted(communityId, false);
+                                }
+                            }
+
+                            const refusal = rulesRefusal(resp);
+                            // the version it carried (or, carrying none, the one recorded as it
+                            // started) is no longer the one to accept
+                            if (refusal !== undefined) {
+                                const refused = acceptedRules ?? acceptedAtStart;
+                                rulesAcceptedInSessionStore.update((s) =>
+                                    withoutRefusedRules(s, refusal, chatId, refused),
+                                );
                             }
 
                             this.#onSendMessageFailure(
-                                latestChatId,
+                                chatId,
                                 msg.messageId,
                                 threadRootMessageIndex,
                                 messageEvent,
                                 canRetry,
                                 resp,
                             );
+
+                            if (
+                                refusal !== undefined &&
+                                canRetry &&
+                                resendsOnceRulesAccepted(rulesRefused)
+                            ) {
+                                this.#rulesRefusedFailures.set(messageId, {
+                                    context: messageContext,
+                                    mentioned,
+                                });
+                            }
+                            if (
+                                refusal !== undefined &&
+                                promptsForRefusedRules(rulesRefused, refusal, canRetry)
+                            ) {
+                                // shown failed meanwhile, which it stays if the user declines,
+                                // unless it's the text of the composer it emptied, which goes
+                                // back into it (#10900)
+                                void this.#promptForRulesAndResend(
+                                    chat,
+                                    messageContext,
+                                    messageEvent.event,
+                                    mentioned,
+                                    refusal,
+                                    !retrying &&
+                                        (draftAfterSend === "clear" ||
+                                            draftAfterSend === "keep_payment"),
+                                );
+                            }
                         }
 
                         resolve(resp);
                     },
-                    onError: () => {
-                        this.#inflightMessagePromises.delete(messageId);
-                        this.#onSendMessageFailure(
-                            this.#latestChatId(chatId),
-                            messageId,
-                            threadRootMessageIndex,
+                    onError: (error) => {
+                        // delivered already (see onResult): not failed, however it ended
+                        const settledAlready = !this.#inflightMessagePromises.delete(messageId);
+                        if (deliveredBeforeAnswer(settledAlready, "thrown")) return;
+                        this.#onSendMessageUnsent(
+                            {
+                                kind: "thrown",
+                                error,
+                                accepted:
+                                    localUpdates.isUnconfirmed(messageContext, messageId) &&
+                                    !localUpdates.isPendingAcceptance(messageContext, messageId),
+                            },
+                            messageContext,
                             messageEvent,
                             canRetry,
-                            undefined,
+                            mentioned,
+                            acceptedRules,
                         );
 
                         return resolve(CommonResponses.failure());
@@ -5392,15 +7581,238 @@ export class OpenChat {
                     trackEvent("replied_to_message");
                 }
 
-                if (acceptedRules?.chat !== undefined) {
-                    localUpdates.updateChatRulesAccepted(chat.id, true);
+                // Sent again, it took the time it went: the failed messages written after it are
+                // kept after it, rather than showing above it (the new UIs)
+                if (failedCopy !== undefined && keepsLaterMessagesBelow(rulesRefused)) {
+                    this.#keepLocalMessagesAfter(
+                        messageContext,
+                        failedCopy.timestamp,
+                        resp.timestamp,
+                    );
                 }
-                if (acceptedRules?.community !== undefined) {
-                    this.#markCommunityRulesAcceptedLocally(true);
+                // The rules accepted with it, the chat's other messages refused for them go again
+                if (acceptedRules !== undefined && resendsOnceRulesAccepted(rulesRefused)) {
+                    void this.#resendRulesRefused(chat);
+                }
+                if (acceptedRules !== undefined) {
+                    void this.#updateRulesAgreed({
+                        kind: "forget",
+                        chatKey: chatIdentifierToString(chat.id),
+                        communityId: chat.id.kind === "channel" ? chat.id.communityId : undefined,
+                    });
                 }
             }
             return resp;
         });
+    }
+
+    // The context's failed (and queued) messages written after a message sent again at the end, put
+    // after it (reorderAfterResent), which takes the lowest of their places: it changes in place,
+    // and they're returned, to be stored
+    #reorderAfterResent(
+        context: MessageContext,
+        resent: EventWrapper<Message>,
+        writtenAt: bigint,
+    ): EventWrapper<Message>[] {
+        const placed = reorderAfterResent(
+            resent,
+            localUpdates
+                .failedMessagesForContext(context)
+                .filter((e) => e.event.messageId !== resent.event.messageId),
+            writtenAt,
+        );
+        resent.index = placed.resent.index;
+        resent.timestamp = placed.resent.timestamp;
+        resent.event.messageIndex = placed.resent.event.messageIndex;
+        return placed.kept;
+    }
+
+    // Keeps these failed (or queued) messages on the device as they now are
+    #recordFailedMessages(context: MessageContext, events: EventWrapper<Message>[]) {
+        for (const event of events) {
+            void this.#worker.send({
+                kind: "recordFailedMessage",
+                chatId: context.chatId,
+                event,
+                threadRootMessageIndex: context.threadRootMessageIndex,
+                queued: localUpdates.queuedSendExtras(context, event.event.messageId),
+            });
+        }
+    }
+
+    // The context's failed (and queued) messages written after `writtenAt`, which a message written
+    // then and sent again was confirmed at `confirmedAt`, retimed to just after it (keptAfterResent),
+    // on the device too
+    #keepLocalMessagesAfter(context: MessageContext, writtenAt: bigint, confirmedAt: bigint) {
+        const kept = keptAfterResent(
+            localUpdates.failedMessagesForContext(context),
+            writtenAt,
+            confirmedAt,
+        );
+        if (kept.length === 0) return;
+        localUpdates.replaceFailedMessages(context, kept);
+        this.#recordFailedMessages(context, kept);
+    }
+
+    /**
+     * Sends the chat's messages refused for the rules again, now the user has accepted them on
+     * another send: the cause is gone. The oldest written first, one after another, each once,
+     * with no prompt (the rules are accepted). Those that failed for another reason keep their
+     * Retry, as do these if refused again.
+     */
+    async #resendRulesRefused(chat: ChatSummary): Promise<void> {
+        const key = chatIdentifierToString(chat.id);
+        if (this.#rulesRefusedResends.has(key)) return;
+        this.#rulesRefusedResends.add(key);
+        const sent = new Set<bigint>();
+        try {
+            for (;;) {
+                const failed = [];
+                for (const [messageId, refused] of this.#rulesRefusedFailures) {
+                    if (!chatIdentifiersEqual(refused.context.chatId, chat.id)) continue;
+                    const event = localUpdates
+                        .failedMessagesForContext(refused.context)
+                        .find((e) => e.event.messageId === messageId);
+                    if (event === undefined) {
+                        // deleted, or sent meanwhile
+                        this.#rulesRefusedFailures.delete(messageId);
+                        continue;
+                    }
+                    if (localUpdates.isQueued(refused.context, messageId)) continue;
+                    failed.push({
+                        messageId,
+                        timestamp: event.timestamp,
+                        index: event.index,
+                        event,
+                        ...refused,
+                    });
+                }
+                const next = nextRulesRefusedResend(failed, sent);
+                if (next === undefined) return;
+                sent.add(next.messageId);
+                this.#rulesRefusedFailures.delete(next.messageId);
+                await this.#resendFailed(
+                    chat,
+                    next.context,
+                    next.event.event,
+                    next.mentioned,
+                    "asked",
+                );
+            }
+        } finally {
+            this.#rulesRefusedResends.delete(key);
+        }
+    }
+
+    // The previews of the OpenChat messages that a message links to, which the agent otherwise fills
+    // in only for the messages it loads. Undefined if they couldn't be looked up.
+    async #lookUpMessagePreviews(
+        chat: ChatSummary,
+        threadRootMessageIndex: number | undefined,
+        event: EventWrapper<Message>,
+    ): Promise<RehydratedMessagePreview[] | undefined> {
+        try {
+            const rehydrated = await this.#worker.send({
+                kind: "rehydrateMessage",
+                chatId: chat.id,
+                // without the previews it has, which would come back unchanged if none were found
+                message: { ...event, event: { ...event.event, messagePreviews: [] } },
+                threadRootMessageIndex,
+                latestKnownUpdate: chat.lastUpdated,
+            });
+            return rehydrated.event.messagePreviews;
+        } catch (err) {
+            console.warn("Unable to load the messages a message links to", err);
+            return undefined;
+        }
+    }
+
+    // Looks up the previews of the OpenChat messages that a message being sent links to, and shows
+    // them on it while it's unconfirmed
+    async #loadMessagePreviews(
+        chat: ChatSummary,
+        messageContext: MessageContext,
+        messageEvent: EventWrapper<Message>,
+    ): Promise<RehydratedMessagePreview[]> {
+        const messagePreviews =
+            (await this.#lookUpMessagePreviews(
+                chat,
+                messageContext.threadRootMessageIndex,
+                messageEvent,
+            )) ?? [];
+        if (messagePreviews.length > 0) {
+            localUpdates.setUnconfirmedPreviews(messageContext, messageEvent.event.messageId, {
+                messagePreviews,
+            });
+        }
+        return messagePreviews;
+    }
+
+    // The confirmed message is made from the one the worker was given, which has no message
+    // previews, so they're added to it once both are in, whichever comes first
+    async #addConfirmedMessagePreviews(
+        visit: EventsVisit | undefined,
+        eventIndex: number,
+        messagePreviewsPromise: Promise<RehydratedMessagePreview[]>,
+    ): Promise<void> {
+        const messagePreviews = await messagePreviewsPromise;
+        if (messagePreviews.length === 0) return;
+        visit?.updateEvents((events) =>
+            events.map((e) =>
+                e.index === eventIndex && e.event.kind === "message"
+                    ? { ...e, event: { ...e.event, messagePreviews } }
+                    : e,
+            ),
+        );
+    }
+
+    // An edit can change which messages a message links to, and so its message previews: those of
+    // the messages it still links to stay, the rest go, and any it now links to are looked up
+    #refreshEditedMessagePreviews(
+        chat: ChatSummary,
+        messageContext: MessageContext,
+        editingEvent: EventWrapper<Message>,
+        edited: Message,
+    ): UndoLocalUpdate {
+        const urls = linkedMessageUrls(edited.content);
+        if (sameUrls(urls, linkedMessageUrls(editingEvent.event.content))) {
+            return () => {};
+        }
+        const kept = editingEvent.event.messagePreviews.filter((p) => urls.includes(p.url));
+        const refresh = { undo: localUpdates.setEditedMessagePreviews(edited.messageId, kept) };
+        if (kept.length < urls.length) {
+            void this.#lookUpEditedMessagePreviews(
+                chat,
+                messageContext,
+                editingEvent,
+                edited,
+                refresh,
+            );
+        }
+        return () => refresh.undo();
+    }
+
+    async #lookUpEditedMessagePreviews(
+        chat: ChatSummary,
+        messageContext: MessageContext,
+        editingEvent: EventWrapper<Message>,
+        edited: Message,
+        refresh: { undo: UndoLocalUpdate },
+    ): Promise<void> {
+        const messagePreviews = await this.#lookUpMessagePreviews(
+            chat,
+            messageContext.threadRootMessageIndex,
+            { ...editingEvent, event: edited },
+        );
+        // Not if the edit has since been refused, or edited again to link to other messages
+        const current = localUpdates.editedContent(edited.messageId);
+        if (
+            messagePreviews !== undefined &&
+            current !== undefined &&
+            sameUrls(linkedMessageUrls(current), linkedMessageUrls(edited.content))
+        ) {
+            refresh.undo = localUpdates.setEditedMessagePreviews(edited.messageId, messagePreviews);
+        }
     }
 
     #extractLedgerFromContent(content: MessageContent): string | undefined {
@@ -5410,7 +7822,7 @@ export class OpenChat {
                 return content.transfer.ledger;
 
             case "prize_content":
-                return content.token;
+                return content.ledger;
 
             case "p2p_swap_content":
             case "p2p_swap_content_initial":
@@ -5495,27 +7907,269 @@ export class OpenChat {
         return false;
     }
 
-    #rulesNeedAccepting(): boolean {
-        const chatRules = selectedChatRulesStore.value;
-        const chat = selectedChatSummaryStore.value;
-        if (chat === undefined || chatRules === undefined) {
-            return false;
+    // Those loads of the selected chat's and community's details which are for the given chat and
+    // haven't yet put its details in the stores
+    #selectedDetailsLoading(chatId: ChatIdentifier): Promise<boolean | undefined>[] {
+        const loading: Promise<boolean | undefined>[] = [];
+        const chatLoad = this.#chatDetailsLoad;
+        if (
+            chatId.kind !== "direct_chat" &&
+            chatLoad !== undefined &&
+            chatIdentifiersEqual(chatLoad.chatId, chatId) &&
+            !chatIdentifiersEqual(selectedServerChatStore.value?.chatId, chatId)
+        ) {
+            loading.push(chatLoad.loaded);
         }
+        const communityLoad = this.#communityDetailsLoad;
+        if (
+            chatId.kind === "channel" &&
+            communityLoad?.communityId.communityId === chatId.communityId &&
+            selectedServerCommunityStore.value?.communityId.communityId !== chatId.communityId
+        ) {
+            loading.push(communityLoad.loaded);
+        }
+        return loading;
+    }
 
-        const communityRules = selectedCommunityRulesStore.value;
-        const community = selectedCommunitySummaryStore.value;
+    #rulesNeedAccepting(chatId: ChatIdentifier): boolean {
+        // The chat's rules aren't known until its details load, but its community's may be (when
+        // the chat is in the community already selected), so each is checked on its own
+        const atSend = this.#rulesAtSend(chatId);
+        if (atSend === undefined) return false;
 
         console.debug(
             "RULES: rulesNeedAccepting",
-            chatRules.enabled,
-            chat.membership?.rulesAccepted,
-            communityRules?.enabled,
-            community?.membership?.rulesAccepted,
+            atSend.chat.rules?.enabled,
+            atSend.chat.accepted,
+            atSend.community.rules?.enabled,
+            atSend.community.accepted,
         );
 
-        return (
-            (chatRules.enabled && !(chat.membership?.rulesAccepted ?? false)) ||
-            ((communityRules?.enabled ?? false) && !(community?.membership?.rulesAccepted ?? false))
+        return rulesNeedAccepting(atSend.chat, atSend.community);
+    }
+
+    // The selected chat's rules and its community's as a send to `chatId` finds them: whether its
+    // membership says they're accepted, and the version accepted in this session. None if the
+    // selected chat, whose rules are the ones known, isn't the chat sent to.
+    #rulesAtSend(
+        chatId: ChatIdentifier,
+    ): { chat: RulesAcceptedAtSend; community: RulesAcceptedAtSend } | undefined {
+        const chat = selectedChatSummaryStore.value;
+        if (chat === undefined || !chatIdentifiersEqual(chat.id, chatId)) return undefined;
+        const community = selectedCommunitySummaryStore.value;
+        const accepted = rulesAcceptedFor(rulesAcceptedInSessionStore.value, chatId);
+        return {
+            chat: {
+                rules: selectedChatRulesStore.value,
+                accepted: chat.membership?.rulesAccepted ?? false,
+                acceptedVersion: accepted.chat,
+                synced: syncedSinceRules(chat, selectedServerChatStore.value),
+            },
+            community: {
+                rules: selectedCommunityRulesStore.value,
+                accepted: community?.membership?.rulesAccepted ?? false,
+                acceptedVersion: accepted.community,
+                synced: syncedSinceRules(community, selectedServerCommunityStore.value),
+            },
+        };
+    }
+
+    /**
+     * A send refused because the user hasn't accepted the chat's or its community's rules, which
+     * the client took to be accepted: they were changed to need accepting again since it last
+     * synced, so what it holds of them is out of date too. Their latest are loaded from the
+     * canister, then the failed message is sent again in its place, which asks the user to accept
+     * them first as any send that needs them does (one prompt for every send waiting on it).
+     * Declined, or the latest rules couldn't be loaded (offline, say), or the user has moved to
+     * another chat, or the message was sent again meanwhile (Retry) or queued for the connection
+     * (the offline queue sends it), it's left as it is. Declined, a message sent from the composer
+     * (`fromComposer`, which it emptied) goes back into it if it can (`#rulesDeclinedBackToDraft`).
+     */
+    #promptForRulesAndResend(
+        chat: ChatSummary,
+        messageContext: MessageContext,
+        failed: Message,
+        mentioned: User[],
+        refusal: RulesRefusal,
+        fromComposer: boolean,
+    ): Promise<void> {
+        const key = chatIdentifierToString(messageContext.chatId);
+        const refusals = this.#rulesRefusals.get(key) ?? new Set<Promise<void>>();
+        this.#rulesRefusals.set(key, refusals);
+        const settled = this.#askForRulesAndResend(
+            chat,
+            messageContext,
+            failed,
+            mentioned,
+            refusal,
+            fromComposer,
+        ).finally(() => {
+            refusals.delete(settled);
+            if (refusals.size === 0 && this.#rulesRefusals.get(key) === refusals) {
+                this.#rulesRefusals.delete(key);
+            }
+        });
+        refusals.add(settled);
+        return settled;
+    }
+
+    // Whether any of the chat's sends refused for the rules were being asked for and sent again
+    // (#promptForRulesAndResend), once they've all settled
+    async #rulesRefusalsSettled(chatId: ChatIdentifier): Promise<boolean> {
+        const refusals = this.#rulesRefusals.get(chatIdentifierToString(chatId));
+        if (refusals === undefined || refusals.size === 0) return false;
+        while (refusals.size > 0) {
+            await Promise.allSettled([...refusals]);
+        }
+        return true;
+    }
+
+    async #askForRulesAndResend(
+        chat: ChatSummary,
+        messageContext: MessageContext,
+        failed: Message,
+        mentioned: User[],
+        refusal: RulesRefusal,
+        fromComposer: boolean,
+    ): Promise<void> {
+        const { chatId } = messageContext;
+        // one load for the chat's refusals that arrive together (several photos, the queue's)
+        const key = chatIdentifierToString(chatId);
+        const loading = this.#latestRulesLoads.get(key) ?? this.#loadLatestRules(chatId, refusal);
+        this.#latestRulesLoads.set(key, loading);
+        let loaded: boolean;
+        try {
+            loaded = await loading;
+        } finally {
+            if (this.#latestRulesLoads.get(key) === loading) this.#latestRulesLoads.delete(key);
+        }
+        if (!loaded) return;
+        if (!this.#rulesNeedAccepting(chatId)) return;
+        if (!resendsRefusedMessage(this.#failedCopy(messageContext, failed.messageId))) return;
+        // "asked": asked once; refused again, it stays failed rather than asking again
+        await this.#resendFailed(
+            chat,
+            messageContext,
+            failed,
+            mentioned,
+            "asked",
+            fromComposer
+                ? {
+                      posted: () => {},
+                      rulesDeclined: () => this.#rulesDeclinedBackToDraft(messageContext, failed),
+                  }
+                : undefined,
+        );
+    }
+
+    // A message sent from the composer, which the chat refused for the rules and the user then
+    // turned down, goes back into the composer, out of the chat, as a send turned down before it
+    // went stays there (#10900): its text and reply (`draftForRulesDeclined`), which the composer
+    // open there takes as it is (`draftRestoredStore`). Not if the draft has something in it since,
+    // or it isn't text: it stays failed, with its Retry.
+    #rulesDeclinedBackToDraft(context: MessageContext, failed: Message) {
+        if (this.#failedCopy(context, failed.messageId) !== "failed") return;
+        const draft = draftForRulesDeclined(localUpdates.draftMessages.value.get(context), failed);
+        if (draft === undefined) return;
+        this.#rulesRefusedFailures.delete(failed.messageId);
+        void this.deleteFailedMessage(
+            context.chatId,
+            failed.messageId,
+            context.threadRootMessageIndex,
+        );
+        localUpdates.draftMessages.setTextContent(context, draft.textContent);
+        localUpdates.draftMessages.setReplyingTo(context, draft.replyingTo);
+        draftRestoredStore.update((last) => ({
+            context,
+            text: draft.textContent,
+            key: (last?.key ?? 0) + 1,
+        }));
+    }
+
+    // The selected chat's (or its community's) details, rules included, brought up to date by the
+    // canister whatever the summary says of when they last changed: the summary is out of date too.
+    // Whether they were: not if the canister couldn't be asked, or the user has moved on.
+    async #loadLatestRules(chatId: ChatIdentifier, refusal: RulesRefusal): Promise<boolean> {
+        switch (refusal) {
+            case "chat": {
+                const serverChat = selectedServerChatSummaryStore.value;
+                if (serverChat === undefined || !chatIdentifiersEqual(serverChat.id, chatId)) {
+                    return false;
+                }
+                return this.#loadChatDetails(selectedChatFor(chatId), serverChat, true);
+            }
+            case "community": {
+                const community = selectedCommunitySummaryStore.value;
+                if (
+                    chatId.kind !== "channel" ||
+                    community === undefined ||
+                    community.id.communityId !== chatId.communityId
+                ) {
+                    return false;
+                }
+                return this.#loadCommunityDetails(community, true);
+            }
+        }
+    }
+
+    // Makes `change` to the rules agreed to on joining in the user's cache on the device (the agent
+    // reads and writes them in one transaction, so another tab's aren't written over, and drops
+    // those older than 30 days), and keeps what they are then. One after another, so the latest
+    // answer is the one kept. If the cache can't be reached the change is made here, for the
+    // session at least.
+    #updateRulesAgreed(change: RulesAgreedChange): Promise<void> {
+        this.#rulesAgreedPending += 1;
+        this.#rulesAgreedUpdates = this.#rulesAgreedUpdates.then(async () => {
+            const now = Date.now();
+            try {
+                rulesAgreedOnJoiningStore.set(
+                    await this.#worker.send({ kind: "updateRulesAgreedOnJoining", change, now }),
+                );
+            } catch (err) {
+                console.warn("Unable to update the rules agreed to on joining", change.kind, err);
+                rulesAgreedOnJoiningStore.set(
+                    applyRulesAgreedChange(rulesAgreedOnJoiningStore.value, change, now),
+                );
+            } finally {
+                this.#rulesAgreedPending -= 1;
+            }
+        });
+        return this.#rulesAgreedUpdates;
+    }
+
+    // What the selected chat's send accepts because the user accepted its rules (and its
+    // community's) in this session at their current versions, if that covers every set still to
+    // be accepted: a send gone with them that the chat's membership doesn't show yet
+    #rulesAcceptedInSession(chatId: ChatIdentifier): AcceptedRules | undefined {
+        const atSend = this.#rulesAtSend(chatId);
+        return atSend === undefined
+            ? undefined
+            : rulesAcceptedEarlier(atSend.chat, atSend.community);
+    }
+
+    // What the selected chat's send accepts because the user agreed to its rules (and its
+    // community's) as they joined, if that covers every set still to be accepted: one accepted by a
+    // send in this session is done (the community's, from another of its channels)
+    #rulesAgreedOnJoining(chatId: ChatIdentifier): AcceptedRules | undefined {
+        const agreed = rulesAgreedOnJoiningStore.value;
+        if (agreed.chats.size === 0 && agreed.communities.size === 0) return undefined;
+        const atSend = this.#rulesAtSend(chatId);
+        if (atSend === undefined) return undefined;
+        const community = selectedCommunitySummaryStore.value;
+        return rulesAgreedOnJoining(
+            {
+                rules: atSend.chat.rules,
+                accepted: rulesAcceptedNow(atSend.chat) || acceptedInSession(atSend.chat),
+                agreedOnJoining: agreed.chats.get(chatIdentifierToString(chatId))?.text,
+            },
+            {
+                rules: atSend.community.rules,
+                accepted: rulesAcceptedNow(atSend.community) || acceptedInSession(atSend.community),
+                agreedOnJoining:
+                    community !== undefined
+                        ? agreed.communities.get(community.id.communityId)?.text
+                        : undefined,
+            },
         );
     }
 
@@ -5529,13 +8183,6 @@ export class OpenChat {
         const communityRulesText = communityRulesEnabled ? communityRules?.text : "";
         const lineBreak = chatRulesEnabled && communityRulesEnabled ? "\n" : "";
         return chatRulesText + lineBreak + communityRulesText;
-    }
-
-    #markCommunityRulesAcceptedLocally(rulesAccepted: boolean) {
-        const selectedCommunityId = selectedCommunitySummaryStore.value?.id;
-        if (selectedCommunityId !== undefined) {
-            localUpdates.updateCommunityRulesAccepted(selectedCommunityId, rulesAccepted);
-        }
     }
 
     eventExpiry(chat: ChatSummary, timestamp: number): number | undefined {
@@ -5553,6 +8200,37 @@ export class OpenChat {
         forwarded: boolean = false,
         messageIdIfRetrying?: bigint,
         ogPreviewsPromise?: Promise<OgPreview[]>,
+        hooks?: SendHooks,
+        // refused for the rules, what it does (`RulesRefusedSend`): the old UIs leave it failed
+        rulesRefused: RulesRefusedSend = "fail",
+    ): Promise<SendMessageResponse> {
+        // A forwarded message isn't the chat's draft, which is left for the user to carry on with
+        return this.#sendWithContent(
+            messageContext,
+            content,
+            blockLevelMarkdown,
+            mentioned,
+            forwarded,
+            messageIdIfRetrying,
+            ogPreviewsPromise,
+            hooks,
+            forwarded ? "keep" : "clear",
+            rulesRefused,
+        );
+    }
+
+    // replies to the draft's reply unless the draft is kept
+    async #sendWithContent(
+        messageContext: MessageContext,
+        content: MessageContent,
+        blockLevelMarkdown: boolean,
+        mentioned: User[],
+        forwarded: boolean,
+        messageIdIfRetrying: bigint | undefined,
+        ogPreviewsPromise: Promise<OgPreview[]> | undefined,
+        hooks: SendHooks | undefined,
+        draftAfterSend: DraftAfterSend,
+        rulesRefused: RulesRefusedSend = "fail",
     ): Promise<SendMessageResponse> {
         const { chatId, threadRootMessageIndex } = messageContext;
         const chat = allChatsStore.value.get(chatId);
@@ -5560,7 +8238,10 @@ export class OpenChat {
             return Promise.resolve(CommonResponses.failure());
         }
 
-        const draftMessage = localUpdates.draftMessages.value.get(messageContext);
+        const draftMessage =
+            draftAfterSend === "keep"
+                ? undefined
+                : localUpdates.draftMessages.value.get(messageContext);
         const timestamp = Date.now();
         const msg = {
             timestamp: BigInt(timestamp),
@@ -5581,7 +8262,215 @@ export class OpenChat {
             mentioned,
             messageIdIfRetrying !== undefined,
             ogPreviewsPromise,
+            hooks,
+            // the old UIs (which leave one refused for the rules failed) clear a payment with the rest
+            draftAfterSend === "clear" && rulesRefused !== "fail" && !isTransfer(content)
+                ? "keep_payment"
+                : draftAfterSend,
+            undefined,
+            rulesRefused,
         );
+    }
+
+    // the chats and threads with a send from the composer not yet posted or refused
+    #sendsBeingPosted = new Set<string>();
+
+    /**
+     * Sends what the composer holds (its text, and an attachment it captions) and settles as soon as
+     * the message shows in the chat, or is refused before that: the rules turned down, the PIN
+     * prompt dismissed, the user throttled. A second send from the same chat or thread while one is
+     * on its way is `busy`. Never rejects. Those mentioned as @username in the text are mentioned,
+     * along with those picked from the mention picker (`mentioned`). Refused for the rules once it
+     * shows, it does what `rulesRefused` says (`RulesRefusedSend`): the old UIs leave it failed.
+     * A payment from the new UIs settles on the backend's answer, and one that certainly wasn't
+     * made is put back in the draft (`SendMessageOutcome`).
+     */
+    async sendMessage(
+        messageContext: MessageContext,
+        textContent: string | undefined,
+        blockLevelMarkdown: boolean,
+        attachment: AttachmentContent | undefined,
+        mentioned: User[] = [],
+        rulesRefused: RulesRefusedSend = "fail",
+    ): Promise<SendMessageOutcome> {
+        const paying =
+            attachment !== undefined && isTransfer(attachment) && rulesRefused !== "fail";
+        const draft = paying ? localUpdates.draftMessages.value.get(messageContext) : undefined;
+        const send = async (hooks: SendHooks) => {
+            const expanded = await this.#expandTypedMentions(
+                messageContext,
+                textContent,
+                mentioned,
+            );
+            return this.#sendWithContent(
+                messageContext,
+                this.#getMessageContent(expanded.text, attachment),
+                blockLevelMarkdown,
+                expanded.mentioned,
+                false,
+                undefined,
+                this.#fetchOgPreviews(expanded.text),
+                hooks,
+                "clear",
+                rulesRefused,
+            );
+        };
+        const outcome = await this.#postOnce(messageContext, send, paying ? "paid" : "shown");
+        if (draft !== undefined && (outcome.kind === "pin_failed" || outcome.kind === "failed")) {
+            this.#restoreDraft(messageContext, draft);
+        }
+        return outcome;
+    }
+
+    // A draft that posting its message cleared, put back, but for what the user has put in since.
+    // Its text goes to the composer open there too (`draftRestoredStore`), which read the draft as
+    // it opened: one opened again while the message was on its way started empty.
+    #restoreDraft(context: MessageContext, draft: DraftMessage) {
+        const now = localUpdates.draftMessages.value.get(context);
+        if (now?.attachment !== undefined || now?.editingEvent !== undefined) return;
+        const text = now?.textContent ?? draft.textContent;
+        localUpdates.draftMessages.setAttachment(context, draft.attachment);
+        localUpdates.draftMessages.setTextContent(context, text);
+        localUpdates.draftMessages.setReplyingTo(context, now?.replyingTo ?? draft.replyingTo);
+        draftRestoredStore.update((last) => ({
+            context,
+            text: text ?? "",
+            key: (last?.key ?? 0) + 1,
+        }));
+    }
+
+    /**
+     * Sends text from outside the composer (a link shared from the wallet or a chat's invite) to
+     * a chat that may not be the selected one, mentioning those typed in it as @username who are
+     * members, and settles as `sendMessage` does. The chat's draft is left as it was, so it replies
+     * to nothing.
+     */
+    shareText(messageContext: MessageContext, text: string): Promise<SendMessageOutcome> {
+        return this.#postOnce(messageContext, async (hooks) => {
+            const expanded = await this.#expandTypedMentionsIn(messageContext, text);
+            return this.#sendWithContent(
+                messageContext,
+                { kind: "text_content", text: expanded.text },
+                false,
+                expanded.mentioned,
+                false,
+                undefined,
+                this.#fetchOgPreviews(expanded.text),
+                hooks,
+                "keep",
+            );
+        });
+    }
+
+    /**
+     * Sends a message whose content a builder made (a poll, a Meme Fighter meme), replying to the
+     * draft's reply, and settles as `sendMessage` does: once it shows in the chat, or when it's
+     * refused before that. Content that can't be kept as failed with Retry (a poll) settles on the
+     * backend's answer instead, so a refusal reaches the builder, which still holds it (#10707).
+     * The rest of the draft (its text, a payment staged) is left as it was. Only the new UIs send
+     * this way, so one refused for the rules asks for them (`RulesRefusedSend`).
+     */
+    sendContent(
+        messageContext: MessageContext,
+        content: MessageContent,
+    ): Promise<SendMessageOutcome> {
+        return this.#postOnce(
+            messageContext,
+            async (hooks) =>
+                this.#sendWithContent(
+                    messageContext,
+                    content,
+                    false,
+                    [],
+                    false,
+                    undefined,
+                    undefined,
+                    hooks,
+                    "clear_reply",
+                    "prompt",
+                ),
+            canRetryMessage(content) ? "shown" : "answered",
+        );
+    }
+
+    // One send at a time from a chat or thread (a second is `busy`), settled as soon as the message
+    // shows in the chat (`shown`), or once the backend has answered (`answered`, and `paid`, which
+    // tells a payment that may have been made from one that wasn't), or when it's refused before
+    // that. Never rejects.
+    async #postOnce(
+        messageContext: MessageContext,
+        send: (hooks: SendHooks) => Promise<SendMessageResponse>,
+        settleWhen: "shown" | "answered" | "paid" = "shown",
+    ): Promise<SendMessageOutcome> {
+        const key = messageContextToString(messageContext);
+        if (this.#sendsBeingPosted.has(key)) return { kind: "busy" };
+        this.#sendsBeingPosted.add(key);
+        try {
+            return await new Promise<SendMessageOutcome>((settle) => {
+                let rulesDeclined = false;
+                let posted = false;
+                // Only a PIN refused, the wallet's approval refused, or an offline device, means
+                // for certain that a payment sent wasn't made: a group makes the transfer before it
+                // posts the message
+                const failed = (resp?: SendMessageResponse): SendMessageOutcome =>
+                    settleWhen !== "paid" || !posted || resp?.kind === "offline"
+                        ? { kind: "failed" }
+                        : resp?.kind === "error" && pinNumberFailureFromError(resp) !== undefined
+                          ? { kind: "pin_failed" }
+                          : resp?.kind === "error" && isPaymentNotApproved(resp)
+                            ? { kind: "failed" }
+                            : { kind: "payment_unconfirmed" };
+                send({
+                    posted: () => {
+                        posted = true;
+                        if (settleWhen === "shown") settle({ kind: "posted" });
+                    },
+                    rulesDeclined: () => (rulesDeclined = true),
+                }).then(
+                    // settled already if it was shown and that was enough; otherwise it was
+                    // delivered, or refused before posting or by the backend
+                    (resp) =>
+                        settle(
+                            resp.kind === "success" || resp.kind === "transfer_success"
+                                ? { kind: "posted" }
+                                : resp.kind === "message_throttled"
+                                  ? { kind: "throttled" }
+                                  : rulesDeclined
+                                    ? { kind: "rules_declined" }
+                                    : failed(resp),
+                        ),
+                    (err) => {
+                        // the user dismissed the PIN prompt
+                        if (err === "cancelled") return settle({ kind: "pin_cancelled" });
+                        this.logError("Unable to send a message", err);
+                        settle(failed());
+                    },
+                );
+            });
+        } finally {
+            this.#sendsBeingPosted.delete(key);
+        }
+    }
+
+    /**
+     * Sends a voice message recorded in the composer (its bytes, in the recorder's mime type), as
+     * `sendMessage` sends an attachment: replying to the draft's reply, settling once it shows in
+     * the chat. A recording that can't be read as audio fails. Only the new UIs send this way, so
+     * one refused for the rules asks for them (`RulesRefusedSend`).
+     */
+    async sendVoiceMessage(
+        messageContext: MessageContext,
+        data: ArrayBuffer,
+        mimeType: string,
+    ): Promise<SendMessageOutcome> {
+        let content: AudioContent;
+        try {
+            content = await audioContent(data, mimeType);
+        } catch (err) {
+            console.warn("Unable to read a voice message", err);
+            return { kind: "failed" };
+        }
+        return this.sendMessage(messageContext, undefined, false, content, [], "prompt");
     }
 
     #throttleSendMessage(): boolean {
@@ -5602,7 +8491,7 @@ export class OpenChat {
             mentioned,
             false,
             undefined,
-            fetchOgPreviews(extractEnabledLinks(textContent), import.meta.env.OC_PREVIEW_PROXY_URL),
+            this.#fetchOgPreviews(textContent),
         );
     }
 
@@ -5614,6 +8503,261 @@ export class OpenChat {
             return { kind: "text_content", text: text ?? "" };
         }
         return { ...captioned, caption: text };
+    }
+
+    // A send which didn't get through. Without a connection, and with `queueOfflineSends`, the
+    // message is queued, to go once the app is back online; otherwise it failed, as before.
+    #onSendMessageUnsent(
+        failure: SendFailure,
+        context: MessageContext,
+        event: EventWrapper<Message>,
+        canRetry: boolean,
+        mentioned: User[],
+        acceptedRules: AcceptedRules | undefined,
+    ) {
+        const { chatId, threadRootMessageIndex } = context;
+        const messageId = event.event.messageId;
+        const isOffline = offline();
+        if (
+            this.#offlineSendQueue !== undefined &&
+            canQueueMessage(event.event.content) &&
+            sendFailureCause(failure, isOffline) === "connectivity"
+        ) {
+            // One the IC had taken (`accepted`) before the connection went is queued too: it may
+            // still be refused, or expire, and then no update would ever bring it. Sent again
+            // under its own id, it either goes, or is refused as already there, which counts as
+            // delivered (#onResentMessageDelivered), quietly (#10591).
+            // a request that got no response while the app says it's online; the agent's own
+            // offline answer, or anything while offline, is an offline spell
+            const waitingForOnline = isOffline || failure.kind === "response";
+            const counts = countsAsOnlineFailure(
+                waitingForOnline,
+                this.#cameOnlineAt === undefined ? Infinity : Date.now() - this.#cameOnlineAt,
+            );
+            const failures = waitingForOnline
+                ? 0
+                : (this.#onlineTransportFailures.get(messageId) ?? 0) + (counts ? 1 : 0);
+            if (staysQueued(waitingForOnline, failures)) {
+                if (failures > 0) {
+                    this.#onlineTransportFailures.set(messageId, failures);
+                } else {
+                    this.#onlineTransportFailures.delete(messageId);
+                }
+                console.debug("Message queued until the app is online", messageId, failure);
+                this.#queueMessage(context, event, mentioned, acceptedRules);
+                this.#offlineSendQueue.queued();
+                return;
+            }
+            // Never getting through while online: failed, with Retry
+            this.#onlineTransportFailures.delete(messageId);
+        }
+        this.#onSendMessageFailure(
+            chatId,
+            messageId,
+            threadRootMessageIndex,
+            event,
+            canRetry,
+            failure.kind === "response" ? failure.response : undefined,
+        );
+    }
+
+    // Queues a message the user sent: kept with the failed ones, marked queued, with whom it
+    // mentions and the rules accepted for it, on the device too, so a reload keeps them (#10811)
+    #queueMessage(
+        context: MessageContext,
+        event: EventWrapper<Message>,
+        mentioned: User[],
+        acceptedRules: AcceptedRules | undefined,
+    ) {
+        const extras = { mentioned, acceptedRules };
+        localUpdates.addQueuedMessage(context, event, extras);
+        messagesRead.removeUnconfirmedMessage(context, event.event.messageId);
+        void this.#worker.send({
+            kind: "recordFailedMessage",
+            chatId: context.chatId,
+            event,
+            threadRootMessageIndex: context.threadRootMessageIndex,
+            queued: extras,
+        });
+    }
+
+    // Whether a new message must wait behind the chat's (or thread's) queued messages: one that
+    // can be queued, where some are queued or one is being sent again
+    #waitsBehindQueued(context: MessageContext, content: MessageContent): boolean {
+        if (this.#offlineSendQueue === undefined || !canQueueMessage(content)) return false;
+        return (
+            (localUpdates.queuedMessages.value.get(context)?.size ?? 0) > 0 ||
+            this.#resendsInFlight.has(messageContextToString(context))
+        );
+    }
+
+    // A message sent again that the backend already had: the failed copy goes, from the device
+    // too, with no failure shown. The chat's next update brings the message.
+    #onResentMessageDelivered(context: MessageContext, event: EventWrapper<Message>) {
+        const messageId = event.event.messageId;
+        localUpdates.deleteUnconfirmed(context, messageId);
+        // Left there, it would hide one of the others' later messages from the unread count. It
+        // isn't marked read: the index it got isn't known, and a guess could mark others' (#10760).
+        messagesRead.removeUnconfirmedMessage(context, messageId);
+        localUpdates.deleteFailedMessage(context, messageId);
+        this.#onlineTransportFailures.delete(messageId);
+        void this.#worker.send({
+            kind: "deleteFailedMessage",
+            chatId: context.chatId,
+            messageId,
+            threadRootMessageIndex: context.threadRootMessageIndex,
+        });
+    }
+
+    // The index of the latest event the backend has confirmed in a chat or thread, from the
+    // chat's summary (the server's, without the messages on their way)
+    #latestConfirmedEventIndex(context: MessageContext): number | undefined {
+        const chat = allServerChatsStore.value.get(context.chatId);
+        if (chat === undefined) return undefined;
+        if (context.threadRootMessageIndex === undefined) return chat.latestEventIndex;
+        return chat.membership.latestThreads.find(
+            (t) => t.threadRootMessageIndex === context.threadRootMessageIndex,
+        )?.latestEventIndex;
+    }
+
+    // Sends a queued message again (`OfflineSendQueue`), under its own id: `queued` if it's
+    // still waiting for the connection, `throttled` if the send throttle held it back (still
+    // queued, untouched)
+    async #resendQueued({ context, messageId }: QueuedSend): Promise<ResendOutcome> {
+        const event = localUpdates
+            .failedMessagesForContext(context)
+            .find((e) => e.event.messageId === messageId);
+        if (event === undefined || !localUpdates.isQueued(context, messageId)) return "sent";
+        const chat = allChatsStore.value.get(context.chatId);
+        const extras = localUpdates.queuedSendExtras(context, messageId);
+        if (chat === undefined) {
+            // the chats aren't in yet (a start-up): it waits for them, tried again in a while.
+            // Once they are, a chat that isn't among them has gone (left, deleted, blocked): the
+            // message shows failed, for the user to delete, rather than waiting for ever.
+            if (!chatsInitialisedStore.value) return "queued";
+            this.#queuedMessageFailed(context, event);
+            return "sent";
+        }
+        // Another of the chat's sends was refused for rules changed since: this one waits until
+        // that's settled (their latest loaded, asked for, and that message sent again), so the
+        // chat's messages still go in the order they were written, then goes with that answer.
+        // Accepted, they no longer need accepting; declined, or not loaded, it shows failed, or
+        // stays queued while offline, rather than going with rules the chat no longer takes.
+        const waitedForRules = await this.#rulesRefusalsSettled(context.chatId);
+        if (waitedForRules) {
+            // deleted meanwhile
+            if (!localUpdates.isQueued(context, messageId)) return "sent";
+            if (
+                this.#rulesNeedAccepting(context.chatId) &&
+                this.#rulesAcceptedInSession(context.chatId) === undefined
+            ) {
+                if (offline()) return "queued";
+                // failed for the rules: sent by itself once they're accepted
+                this.#rulesRefusedFailures.set(messageId, {
+                    context,
+                    mentioned: extras?.mentioned ?? [],
+                });
+                this.#queuedMessageFailed(context, event);
+                return "sent";
+            }
+        }
+        // The rules accepted for it, kept on the device with it; without those (it was queued
+        // where none were needed, or kept by a version that didn't keep them), rules the user
+        // accepted in this session, or agreed to as they joined the chat (the new UIs' "Agree and
+        // join"), still count
+        let acceptedRules = extras?.acceptedRules;
+        if (
+            !waitedForRules &&
+            acceptedRules === undefined &&
+            this.#rulesNeedAccepting(context.chatId)
+        ) {
+            if (
+                this.#rulesAgreedPending > 0 &&
+                this.#rulesAcceptedInSession(context.chatId) === undefined
+            ) {
+                await this.#rulesAgreedUpdates;
+            }
+            acceptedRules =
+                this.#rulesAcceptedInSession(context.chatId) ??
+                this.#rulesAgreedOnJoining(context.chatId);
+            // deleted meanwhile
+            if (!localUpdates.isQueued(context, messageId)) return "sent";
+        }
+        // Rules to accept, with none accepted for it: it shows
+        // failed, for the user to send it with Retry, which asks for the rules, rather than being
+        // asked out of the blue when the connection is back
+        if (
+            !waitedForRules &&
+            acceptedRules === undefined &&
+            this.#rulesNeedAccepting(context.chatId)
+        ) {
+            this.#queuedMessageFailed(context, event);
+            return "sent";
+        }
+        const msg = event.event;
+        const timestamp = Date.now();
+        // the rules accepted before, unless they've been asked for again since
+        const sentWithRules = waitedForRules ? undefined : acceptedRules;
+        const key = messageContextToString(context);
+        this.#resendsInFlight.set(key, (this.#resendsInFlight.get(key) ?? 0) + 1);
+        try {
+            const resp = await this.#sendMessageCommon(
+                chat,
+                context,
+                {
+                    timestamp: BigInt(timestamp),
+                    expiresAt:
+                        context.threadRootMessageIndex === undefined
+                            ? this.eventExpiry(chat, timestamp)
+                            : undefined,
+                    messageId,
+                    sender: currentUserIdStore.value,
+                    content: msg.content,
+                    repliesTo: msg.repliesTo,
+                    forwarded: msg.forwarded,
+                    blockLevelMarkdown: msg.blockLevelMarkdown,
+                    ogPreviews: [],
+                },
+                extras?.mentioned ?? [],
+                true,
+                msg.ogPreviews.length > 0 ? Promise.resolve(msg.ogPreviews) : undefined,
+                undefined,
+                "clear",
+                sentWithRules,
+                // only the new UIs queue: refused for rules changed since, it asks for them
+                "prompt",
+            );
+            if (resp.kind === "message_throttled") {
+                // nothing was sent, nor changed: it stays queued, to go with what it was sent with
+                // this time. Not the rules accepted before if they've been asked for again since:
+                // the next try would go with those, out of date, and be refused (#10599)
+                if (extras !== undefined && extras.acceptedRules !== sentWithRules) {
+                    this.#queueMessage(context, event, extras.mentioned, sentWithRules);
+                }
+                return "throttled";
+            }
+        } finally {
+            const left = (this.#resendsInFlight.get(key) ?? 1) - 1;
+            if (left > 0) {
+                this.#resendsInFlight.set(key, left);
+            } else {
+                this.#resendsInFlight.delete(key);
+            }
+        }
+        return localUpdates.isQueued(context, messageId) ? "queued" : "sent";
+    }
+
+    // A queued message which can't be sent on its own shows failed instead, with Retry
+    #queuedMessageFailed(context: MessageContext, event: EventWrapper<Message>) {
+        localUpdates.unqueue(context, event.event.messageId);
+        this.#onlineTransportFailures.delete(event.event.messageId);
+        void this.#worker.send({
+            kind: "recordFailedMessage",
+            chatId: context.chatId,
+            event,
+            threadRootMessageIndex: context.threadRootMessageIndex,
+            queued: undefined,
+        });
     }
 
     #onSendMessageFailure(
@@ -5643,6 +8787,7 @@ export class OpenChat {
         chat: ChatSummary,
         messageEvent: EventWrapper<Message>,
         threadRootMessageIndex: number | undefined,
+        draftAfterSend: DraftAfterSend,
     ) {
         const context = { chatId: chat.id, threadRootMessageIndex };
         publish("sendingMessage", context);
@@ -5670,7 +8815,27 @@ export class OpenChat {
                     messagesRead.markReadUpTo(context, messageEvent.event.messageIndex - 1);
                 }
 
-                localUpdates.draftMessages.delete(context);
+                // The user may have typed into the draft while a forwarded message waited to be sent
+                switch (draftAfterSend) {
+                    case "clear":
+                        localUpdates.draftMessages.delete(context);
+                        break;
+                    case "clear_reply":
+                        if (localUpdates.draftMessages.value.get(context)?.replyingTo) {
+                            localUpdates.draftMessages.setReplyingTo(context, undefined);
+                        }
+                        break;
+                    case "keep_payment": {
+                        const staged = localUpdates.draftMessages.value.get(context)?.attachment;
+                        localUpdates.draftMessages.delete(context);
+                        if (staged !== undefined && isTransfer(staged)) {
+                            localUpdates.draftMessages.setAttachment(context, staged);
+                        }
+                        break;
+                    }
+                    case "keep":
+                        break;
+                }
             });
             publish("sentMessage", { context, event: messageEvent });
         }, 0);
@@ -5718,6 +8883,18 @@ export class OpenChat {
         });
     }
 
+    /**
+     * Marks every channel of the community read, whichever scope is showing: the community scope's
+     * chats (chatsInScope, whose spec pins that they are its channels only).
+     */
+    markAllReadForCommunity(id: CommunityIdentifier) {
+        withPausedStores(() => {
+            chatsInScope({ kind: "community", id }, allChatsStore.value, new ChatSet()).forEach(
+                (chat) => messagesRead.markAllRead(chat),
+            );
+        });
+    }
+
     getDisplayDate = getDisplayDate;
     calculateMediaDimensions = calculateMediaDimensions;
     dataToBlobUrl = dataToBlobUrl;
@@ -5725,11 +8902,12 @@ export class OpenChat {
     setSoftDisabled = setSoftDisabled;
     gaTrack = gaTrack;
 
-    async editMessageWithAttachment(
+    // An edit only changes the text: a text message's text, or the caption of an image, video,
+    // audio, file or gif. A file pasted or dropped while editing isn't part of the edit.
+    async editMessage(
         messageContext: MessageContext,
         textContent: string | undefined,
         blockLevelMarkdown: boolean,
-        attachment: AttachmentContent | undefined,
         editingEvent: EventWrapper<Message>,
     ): Promise<boolean> {
         const chat = chatSummariesStore.value.get(messageContext.chatId);
@@ -5738,12 +8916,16 @@ export class OpenChat {
             return Promise.resolve(false);
         }
 
-        if (textContent || attachment) {
-            const captioned =
-                attachment ??
-                (isCaptionedContent(editingEvent.event.content)
-                    ? editingEvent.event.content
-                    : undefined);
+        const captioned = isCaptionedContent(editingEvent.event.content)
+            ? editingEvent.event.content
+            : undefined;
+
+        if (textContent || captioned) {
+            // The edit is done with: the draft goes back to what the user was writing before it.
+            // (Done before looking up those mentioned, else a message sent meanwhile would be
+            // taken as another edit.)
+            localUpdates.draftMessages.endEditing(messageContext);
+            textContent = (await this.#expandTypedMentions(messageContext, textContent, [])).text;
 
             const msg: Message = {
                 ...editingEvent.event,
@@ -5756,15 +8938,17 @@ export class OpenChat {
 
             // Apply content update to local state immediately — don't block on og preview fetch.
             const undo = localUpdates.markMessageContentEdited(msg, updatedBlockLevelMarkdown);
-            localUpdates.draftMessages.delete(messageContext);
+            const undoMessagePreviews = this.#refreshEditedMessagePreviews(
+                chat,
+                messageContext,
+                editingEvent,
+                msg,
+            );
 
             const newAchievement = !achievementsStore.value.has("edited_message");
 
             // Fetch og previews in the background; content change is already visible in the UI.
-            const ogPreviews = await fetchOgPreviews(
-                extractEnabledLinks(textContent),
-                import.meta.env.OC_PREVIEW_PROXY_URL,
-            );
+            const ogPreviews = await this.#fetchOgPreviews(textContent);
             msg.ogPreviews = ogPreviews;
             const undoOgPreviews = localUpdates.setEditedOgPreviews(msg.messageId, ogPreviews);
 
@@ -5781,6 +8965,7 @@ export class OpenChat {
                     if (resp.kind !== "success") {
                         undo();
                         undoOgPreviews();
+                        undoMessagePreviews();
                         return false;
                     }
                     return true;
@@ -5788,6 +8973,7 @@ export class OpenChat {
                 .catch(() => {
                     undo();
                     undoOgPreviews();
+                    undoMessagePreviews();
                     return false;
                 });
         }
@@ -5839,8 +9025,8 @@ export class OpenChat {
      * latest message, a video call starting or ending, and the selected chat's new messages.
      *
      * A group or channel is refreshed on its own, with one query. A direct chat's summary comes
-     * only from the User canister, and being added to a channel changes User canister state too,
-     * so those, and a refresh that can't be done on its own, run a full updates pass instead.
+     * only from the user's canister, and being added to a channel changes its state too, so those,
+     * and a refresh that can't be done on its own, run a full updates pass instead.
      */
     notificationReceived(notification: Notification): void {
         const chatId = notification.chatId;
@@ -5888,7 +9074,7 @@ export class OpenChat {
                 latestKnownUpdate: serverChat.lastUpdated,
             })
             .then((m) => {
-                this.#handleEventsResponse(serverChat, undefined, {
+                this.#handleEventsResponse(selectedChatFor(serverChat.id), serverChat, undefined, {
                     events: [m],
                     expiredEventRanges: [],
                     latestEventIndex: undefined,
@@ -5897,10 +9083,7 @@ export class OpenChat {
     }
 
     expandDeletedMessages(messageIndexes: Set<number>): void {
-        // A new set each time: consumers (TimelineGrouper) memoise by identity
-        selectedChatExpandedDeletedMessageStore.update(
-            (set) => new Set([...set, ...messageIndexes]),
-        );
+        expandDeletedMessages(messageIndexes);
     }
 
     remoteUserToggledReaction(
@@ -5925,7 +9108,7 @@ export class OpenChat {
      * We *may* be able to conclude that the user meets the gate purely through
      * reference to the user data in which case we don't need to do anything else
      */
-    doesUserMeetAccessGates(gates: AccessGate[]): boolean {
+    #doesUserMeetAccessGates(gates: AccessGate[]): boolean {
         return gates.every((g) => this.doesUserMeetAccessGate(g));
     }
 
@@ -5960,7 +9143,7 @@ export class OpenChat {
         }
     }
 
-    gatePreprocessingRequired(gates: AccessGate[]): boolean {
+    #gatePreprocessingRequired(gates: AccessGate[]): boolean {
         return this.#getAllPreprocessLeafGates(gates).length > 0;
     }
 
@@ -5987,18 +9170,8 @@ export class OpenChat {
         const gates: EnhancedAccessGate[] = [];
         const community =
             chat.kind === "channel" ? this.getCommunityForChannel(chat.id) : undefined;
-        if (
-            community !== undefined &&
-            community.gateConfig.gate.kind !== "no_gate" &&
-            (community.membership.role === ROLE_NONE || community.membership.lapsed) &&
-            (!community.isInvited || !excludeInvited)
-        ) {
-            gates.push({
-                level: "community",
-                expiry: community.gateConfig.expiry,
-                collectionName: community.name,
-                ...community.gateConfig.gate,
-            });
+        if (community !== undefined && isPreviewingCommunity(community)) {
+            gates.push(...this.accessGatesForCommunity(community, excludeInvited));
         }
         if (
             chat.gateConfig.gate.kind !== "no_gate" &&
@@ -6013,6 +9186,30 @@ export class OpenChat {
             });
         }
         return gates;
+    }
+
+    /**
+     * The gates joining a community asks for: its own, if it has one. With `excludeInvited`, none
+     * for someone it has invited (an invitation bypasses them).
+     */
+    accessGatesForCommunity(
+        community: CommunitySummary,
+        excludeInvited: boolean = false,
+    ): EnhancedAccessGate[] {
+        if (
+            community.gateConfig.gate.kind === "no_gate" ||
+            (community.isInvited && excludeInvited)
+        ) {
+            return [];
+        }
+        return [
+            {
+                level: "community",
+                expiry: community.gateConfig.expiry,
+                collectionName: community.name,
+                ...community.gateConfig.gate,
+            },
+        ];
     }
 
     #handleWebRtcMessage(msg: WebRtcMessage): void {
@@ -6093,9 +9290,19 @@ export class OpenChat {
             case "remote_user_sent_message":
                 this.#remoteUserSentMessage(fromChatId, msg, events, threadRootMessageIndex);
                 break;
-            case "remote_user_read_message":
-                unconfirmedReadByThem.add(BigInt(msg.messageId));
+            case "remote_user_read_message": {
+                // receipts come in for the selected chat only, whose messages are the events
+                const chat = selectedChatSummaryStore.value;
+                const messageId = BigInt(msg.messageId);
+                const receipt =
+                    chat?.kind === "direct_chat"
+                        ? unconfirmedReadReceipt(chat, events, messageId)
+                        : undefined;
+                if (receipt !== undefined) {
+                    unconfirmedReadByThem.add(messageId, receipt);
+                }
                 break;
+            }
         }
     }
 
@@ -6127,10 +9334,7 @@ export class OpenChat {
     }
 
     checkUsername(username: string, isBot: boolean): Promise<CheckUsernameResponse> {
-        return this.#worker.send({ kind: "checkUsername", username, isBot }).then((resp) => {
-            console.log("Resp: ", resp);
-            return resp;
-        });
+        return this.#worker.send({ kind: "checkUsername", username, isBot });
     }
 
     // `pageIndex` picks which page of `maxResults` users to return, starting from 0
@@ -6383,8 +9587,12 @@ export class OpenChat {
         return querystringReferralCodeStore.value ?? undefined;
     }
 
-    captureReferralCode(): boolean {
-        const code = this.#extractReferralCodeFromPath();
+    /**
+     * Keeps the referral code in the URL's `ref`, or `code` when given (the `ref` of an invite link
+     * a native app was opened with, before the URL has it), for a sign-up to send. Whether it kept
+     * a new one.
+     */
+    captureReferralCode(code: string | undefined = this.#extractReferralCodeFromPath()): boolean {
         let captured = false;
         // A referral code is the referrer's user id; anything else (a username typed into the
         // link) would fail Principal.fromText the moment we looked the referrer up
@@ -6471,7 +9679,140 @@ export class OpenChat {
             });
     }
 
+    // referral codes the backend turned down: they're never sent again
+    #refusedReferralCodes = new Set<string>();
+    // a passkey was made for the sign-up in progress; another would leave the person two
+    #passkeyMadeForSignUp = false;
+    // the sign-up's passkey identity has no OpenChat identity: its load (#loadIdentity) didn't get
+    // that far, or couldn't make one. The sign-up's next try loads it again (#10580)
+    #signUpWithoutOpenChatIdentity = false;
+
+    /**
+     * Makes the account: a passkey first, unless the identity signed in already has no account
+     * (signed in some other way, or the passkey made on an earlier try), then the user. The
+     * referral code set (setReferralCode) goes with it, unless it was turned down before. No
+     * account is made unless the person has agreed to the terms (`termsAccepted`): ticked the old
+     * forms' box, or sent the new web UI's form, which says that creating an account is agreeing
+     * to them. Either way the user index records the current terms as accepted with the account.
+     * `signal` gives the sign-up up before the account is asked for; once asked for, it's made.
+     * An `avatar` is uploaded once the account is made, without holding the sign-up up: an upload
+     * that fails leaves the account without a photo, and the sign-up still a success.
+     */
+    async signUp(
+        username: string,
+        email: string | undefined,
+        termsAccepted: boolean,
+        signal?: AbortSignal,
+        avatar?: SignUpAvatar,
+    ): Promise<SignUpOutcome> {
+        // the forms only offer sign-up once the terms are agreed to (the old ones' box ticked, the
+        // new web UI's form sent under its notice); this is the backstop
+        if (!termsAccepted) return { kind: "failed", reason: i18nKey("unexpectedError") };
+        selectedAuthProviderStore.set(AuthProvider.PASSKEY);
+        // a passkey already made for this sign-up isn't made again
+        let passkeyMadeThisTry = false;
+        if (identityStateStore.value.kind !== "registering" && !this.#passkeyMadeForSignUp) {
+            try {
+                await (this.isNativeApp()
+                    ? this.signUpWithAndroidWebAuthn(true, username)
+                    : this.signUpWithWebAuthn(true, username));
+                this.#passkeyMadeForSignUp = true;
+                passkeyMadeThisTry = true;
+            } catch (err) {
+                // the passkey was made and its identity was being loaded when it failed
+                if (identityStateStore.value.kind === "loading_user") {
+                    this.#passkeyMadeForSignUp = true;
+                    // failed before it had an OpenChat identity (setAuthIdentity on a busy
+                    // replica): the next try loads it again, rather than registering on the
+                    // worker's anonymous agent (#9635). The web passkey's load says so itself
+                    // (`registering`); the Android one's doesn't
+                    if (this.#ocIdentityPrincipal === undefined) {
+                        this.#signUpWithoutOpenChatIdentity = true;
+                    }
+                    this.logError("Unable to load the signed-up identity", err);
+                    return { kind: "failed", reason: i18nKey("unexpectedError") };
+                }
+                // the passkey prompt dismissed: the person changed their mind. The native app's
+                // passkey errors are all taken as that, as before
+                if (this.isNativeApp() || passkeyPromptDismissed(err)) return { kind: "cancelled" };
+                // the browser couldn't make the passkey (or its sign-in failed before loading)
+                console.warn("Unable to make the sign-up's passkey", err);
+                return { kind: "failed", reason: i18nKey("unexpectedError") };
+            }
+        }
+        if (signal?.aborted) return { kind: "cancelled" };
+        // the passkey's identity has no account (registering), or it's still loading the user,
+        // after a failed load, which registerUser can still make the account for; signed out
+        // instead (anonymous: no OpenChat identity for the passkey), there's nothing to make it for
+        const state = identityStateStore.value.kind;
+        if (state !== "registering" && !(this.#passkeyMadeForSignUp && state === "loading_user")) {
+            return { kind: "failed", reason: i18nKey("unexpectedError") };
+        }
+        // the passkey's OpenChat identity, which its load couldn't make (#10580): this try says so,
+        // and the next makes it again with the same passkey
+        switch (signUpOpenChatIdentity(!this.#signUpWithoutOpenChatIdentity, passkeyMadeThisTry)) {
+            case "failed":
+                return { kind: "failed", reason: i18nKey("unexpectedError") };
+            case "make_again":
+                if (!(await this.#loadSignUpIdentityAgain())) {
+                    return { kind: "failed", reason: i18nKey("unexpectedError") };
+                }
+                if (signal?.aborted) return { kind: "cancelled" };
+        }
+        // a code turned down before is never sent again
+        const code = this.#referralCode;
+        if (code !== undefined && this.#refusedReferralCodes.has(code)) this.clearReferralCode();
+        const sent = this.#referralCode;
+        const resp = await this.registerUser(username, email);
+        if (sent !== undefined && referralCodeRefused(resp.kind)) {
+            this.#refusedReferralCodes.add(sent);
+        }
+        if (resp.kind === "success") {
+            this.#passkeyMadeForSignUp = false;
+            this.onRegisteredUser(createdUserFrom(username, resp));
+            if (avatar !== undefined) void this.#uploadSignUpAvatar(avatar);
+            return { kind: "success" };
+        }
+        if (referralCodeRefused(resp.kind)) {
+            return { kind: "referral_refused", reason: i18nKey("register.referralCodeInvalid") };
+        }
+        return {
+            kind: "failed",
+            reason: i18nKey(registerFailureKey(resp.kind) ?? "unexpectedError"),
+        };
+    }
+
+    // Loads the sign-up's passkey identity again, from the delegation stored when the passkey was
+    // made, so its OpenChat identity is made with that passkey's credential: whether it now has one
+    async #loadSignUpIdentityAgain(): Promise<boolean> {
+        try {
+            const stored = await this.#authIdentityStorage.getKeyAndChain();
+            if (stored === undefined) return false;
+            await this.#loadedAuthenticationIdentity(stored, AuthProvider.PASSKEY, true);
+        } catch (err) {
+            this.logError("Unable to load the signed-up identity again", err);
+            return false;
+        }
+        return !this.#signUpWithoutOpenChatIdentity && this.#ocIdentityPrincipal !== undefined;
+    }
+
+    // the new account's photo: the person can set another later, so a failure is only logged
+    async #uploadSignUpAvatar(avatar: SignUpAvatar): Promise<void> {
+        try {
+            const blobId = await this.setUserAvatar(avatar.data, avatar.url);
+            if (blobId === undefined) console.warn("Unable to upload the new account's avatar");
+        } catch (err) {
+            console.warn("Unable to upload the new account's avatar", err);
+        }
+    }
+
     registerUser(username: string, email: string | undefined): Promise<RegisterUserResponse> {
+        // Without an OpenChat identity the worker's agent is anonymous and can't sign the request.
+        // The sign-in that got here is already signing out (see openChatIdentityOrSignOut), but a
+        // sign-up flow can call this before the navigation lands (#9635).
+        if (this.#ocIdentityPrincipal === undefined) {
+            return Promise.resolve({ kind: "internal_error" });
+        }
         return this.#worker
             .send({
                 kind: "registerUser",
@@ -6511,13 +9852,7 @@ export class OpenChat {
                         userCreatedStore.set(true);
                         currentUserStore.set(user);
                         this.#setDiamondStatus(user.diamondStatus);
-                        this.getPublicProfile(user.userId).subscribe({
-                            onResult: (profile) => {
-                                if (profile !== undefined) {
-                                    currentUserProfileStore.set(profile);
-                                }
-                            },
-                        });
+                        this.#loadCurrentUserProfile(user.userId);
                     }
                     if (!resolved) {
                         // we want to resolve the promise with the first response from the stream so that
@@ -6551,6 +9886,16 @@ export class OpenChat {
                 const webhook = webhooks?.get(userId);
                 if (webhook !== undefined) {
                     return webhook.name;
+                }
+                if (
+                    isDeletedWebhook(
+                        userId,
+                        webhooks,
+                        webhookUserIdsStore.value,
+                        selectedServerChatStore.value !== undefined,
+                    )
+                ) {
+                    return this.config.i18nFormatter("webhook.deleted");
                 }
             }
         }
@@ -6606,12 +9951,27 @@ export class OpenChat {
         return this.#worker.send({ kind: "fcmTokenExists", fcmToken });
     }
 
-    addFcmToken(fcmToken: string, onResponseError?: (error: string | null) => void): Promise<void> {
-        return this.#worker.send({ kind: "addFcmToken", fcmToken, onResponseError });
+    // Registered once the app is online, with retries: offline the call can only fail, and
+    // nothing would make it again until the next login
+    addFcmToken(fcmToken: string): Promise<void> {
+        return this.#registerPushWhenOnline(() =>
+            this.#worker.send({ kind: "addFcmToken", fcmToken }),
+        );
     }
 
     removeFcmToken(fcmToken: string): Promise<void> {
         return this.#worker.send({ kind: "removeFcmToken", fcmToken });
+    }
+
+    // Registered once the app is online, as `addFcmToken` is
+    addApnsDevice(device: ApnsDevice): Promise<void> {
+        return this.#registerPushWhenOnline(() =>
+            this.#worker.send({ kind: "addApnsDevice", device }),
+        );
+    }
+
+    removeApnsDevice(device: ApnsDevice): Promise<void> {
+        return this.#worker.send({ kind: "removeApnsDevice", device });
     }
 
     inviteUsers(
@@ -6766,7 +10126,52 @@ export class OpenChat {
             });
     }
 
-    registerProposalVote(
+    /**
+     * Votes on the proposal in `content`, recording the vote in `proposalVotesStore` while it is in flight
+     * and once it succeeds, and clearing it if it fails so the user can try again
+     */
+    async voteOnProposal(
+        chatId: ChatIdentifier,
+        messageIndex: number,
+        messageId: bigint,
+        content: ProposalContent,
+        adopt: boolean,
+    ): Promise<ProposalVoteOutcome> {
+        if (
+            (chatId.kind !== "group_chat" && chatId.kind !== "channel") ||
+            content.myVote !== undefined ||
+            proposalVotesStore.has(messageId)
+        ) {
+            return { kind: "skipped" };
+        }
+
+        const { governanceCanisterId, proposal } = content;
+        const isNns = proposal.kind === "nns";
+        proposalVotesStore.insert(messageId, adopt ? "adopting" : "rejecting");
+
+        const outcome = proposalVoteResult(
+            await this.#registerProposalVote(
+                chatId,
+                messageIndex,
+                governanceCanisterId,
+                proposal.id,
+                isNns,
+                adopt,
+            ),
+        );
+
+        if (outcome.kind === "voted") {
+            proposalVotesStore.insert(messageId, adopt ? "adopted" : "rejected");
+            this.#getProposalVoteDetails(messageId, governanceCanisterId, proposal.id, isNns).catch(
+                (err) => this.#logger.error("Unable to refresh the proposal tally", err),
+            );
+        } else {
+            proposalVotesStore.delete(messageId);
+        }
+        return outcome;
+    }
+
+    #registerProposalVote(
         chatId: MultiUserChatIdentifier,
         messageIndex: number,
         governanceCanisterId: string,
@@ -6787,7 +10192,7 @@ export class OpenChat {
             .catch(CommonResponses.failure);
     }
 
-    getProposalVoteDetails(
+    #getProposalVoteDetails(
         messageId: bigint,
         governanceCanisterId: string,
         proposalId: bigint,
@@ -6829,11 +10234,45 @@ export class OpenChat {
     searchGroups(searchTerm: string, maxResults = 10): Promise<GroupSearchResponse> {
         return this.#worker.send({
             kind: "searchGroups",
-            searchTerm,
+            searchTerm: searchTermToSend(searchTerm),
             flags: appStoreBuild
                 ? moderationFlagsEnabledStore.value & ModerationFlags.UnderReview
                 : moderationFlagsEnabledStore.value,
             maxResults,
+        });
+    }
+
+    /**
+     * The chat list's search on OpenChat for a term (any leading "@" dropped by the caller): up to
+     * ten people, ten bots that take direct chats and, with `groups`, ten public groups
+     * (`searchGroups`), each kind arriving on its own (`chatListSearchResults` waits for them all).
+     * An empty term asks the backend nothing; a search that fails finds nothing of its kind.
+     */
+    searchChatList(term: string, { groups = false }: { groups?: boolean } = {}): ChatListSearch {
+        return runChatListSearch(term, {
+            groups: groups
+                ? async (t) => {
+                      const response = await this.searchGroups(t, CHAT_LIST_SEARCH_MAX);
+                      return response.kind === "success" ? response.matches : [];
+                  }
+                : undefined,
+            users: (t) => this.searchUsers(t, CHAT_LIST_SEARCH_MAX),
+            bots: async (t) => {
+                // the user's own direct chat as the location asks for the bots that take direct
+                // chats (there's no such chat)
+                const location: DirectChatIdentifier = {
+                    kind: "direct_chat",
+                    userId: currentUserIdStore.value,
+                };
+                const response = await this.exploreBots(
+                    t,
+                    0,
+                    CHAT_LIST_SEARCH_MAX,
+                    location,
+                    false,
+                );
+                return response.kind === "success" ? response.matches : [];
+            },
         });
     }
 
@@ -6851,7 +10290,7 @@ export class OpenChat {
         }
         return this.#worker.send({
             kind: "exploreBots",
-            searchTerm,
+            searchTerm: searchTermToSend(searchTerm),
             pageIndex,
             pageSize,
             location,
@@ -6869,7 +10308,7 @@ export class OpenChat {
         return this.#worker
             .send({
                 kind: "exploreCommunities",
-                searchTerm,
+                searchTerm: searchTermToSend(searchTerm),
                 pageIndex,
                 pageSize,
                 flags: appStoreBuild ? flags & ModerationFlags.UnderReview : flags,
@@ -6895,7 +10334,7 @@ export class OpenChat {
             .send({
                 kind: "exploreChannels",
                 id,
-                searchTerm,
+                searchTerm: searchTermToSend(searchTerm),
                 pageIndex,
                 pageSize,
             })
@@ -6960,9 +10399,15 @@ export class OpenChat {
         }
     }
 
-    refreshAccountBalance(ledger: string, allowCached: boolean = false): Promise<bigint> {
+    // Resolves with the balance, or undefined if it couldn't be refreshed (eg. offline). Never rejects,
+    // and a failure leaves the cached balance as it was.
+    refreshAccountBalance(
+        ledger: string,
+        allowCached: boolean = false,
+    ): Promise<bigint | undefined> {
         const user = currentUserStore.value;
-        if (user === undefined) {
+        // The anonymous user has no wallet, and its id isn't a principal
+        if (user === undefined || user.userId === ANON_USER_ID) {
             return Promise.resolve(0n);
         }
 
@@ -6980,7 +10425,7 @@ export class OpenChat {
             return existingPromise;
         }
 
-        const promise: Promise<bigint> = new Promise((resolve) => {
+        const promise: Promise<bigint | undefined> = new Promise((resolve) => {
             this.#refreshBalanceSemaphore
                 .execute(() => {
                     // Race the request against a timeout - without it, a worker request which
@@ -7005,7 +10450,10 @@ export class OpenChat {
                             ),
                         ),
                     ])
-                        .catch(() => 0n)
+                        .catch((err) => {
+                            console.warn(`Couldn't refresh the balance of ${ledger}`, err);
+                            return undefined;
+                        })
                         .finally(() => this.#inflightBalanceRefreshPromises.delete(ledger));
                 })
                 .then(resolve);
@@ -7048,7 +10496,7 @@ export class OpenChat {
                 })),
             )
             .then(async (outcomes) => {
-                // Each refresh resolves, falling back to 0 if it fails or times out
+                // Each refresh resolves, to undefined if it fails or times out
                 const ledgers = new Set(funds.map((f) => f.ledger));
                 await Promise.all([...ledgers].map((ledger) => this.refreshAccountBalance(ledger)));
                 return outcomes;
@@ -7099,6 +10547,16 @@ export class OpenChat {
         }
     }
 
+    // Finishes off any swap the user made straight from their wallet which they left part way
+    // through, withdrawing to their wallet anything the DEX still holds for them
+    async #recoverUnfinishedTokenSwaps(): Promise<void> {
+        try {
+            await this.#worker.send({ kind: "recoverUnfinishedTokenSwaps" });
+        } catch (err) {
+            this.#logger.error("Failed to recover unfinished token swaps", err);
+        }
+    }
+
     refreshTranslationsBalance(): Promise<bigint> {
         return this.#worker
             .send({
@@ -7123,14 +10581,28 @@ export class OpenChat {
             .then(async (resp) => {
                 if (resp.kind === "success") {
                     const userIds = userIdsFromTransactions(resp.transactions);
-                    await this.getMissingUsers(userIds);
+                    const users = await this.getMissingUsers(userIds);
+                    // A transfer made before the other user was migrated to a MultiUser canister
+                    // names them by their earlier id, which the UserIndex maps to their latest
+                    const latest = (id: string | undefined) =>
+                        id === undefined ? undefined : (users.migratedUserIds?.get(id) ?? id);
+                    if (users.migratedUserIds !== undefined) {
+                        resp.transactions = resp.transactions.map((t) => ({
+                            ...t,
+                            from: latest(t.from),
+                            to: latest(t.to),
+                        }));
+                    }
                 }
                 return resp;
             })
             .catch(() => ({ kind: "failure" }));
     }
 
-    async threadPreviews(threadsByChat: ChatMap<ThreadSyncDetails[]>): Promise<ThreadPreview[]> {
+    /** The previews of the threads followed in each chat; undefined if they couldn't be loaded. */
+    async threadPreviews(
+        threadsByChat: ChatMap<ThreadSyncDetails[]>,
+    ): Promise<ThreadPreview[] | undefined> {
         const request: ChatMap<[ThreadSyncDetails[], bigint | undefined]> = threadsByChat.reduce(
             (map, [chatId, threads]) => {
                 if (chatId.kind === "group_chat" || chatId.kind === "channel") {
@@ -7155,9 +10627,120 @@ export class OpenChat {
                 const { userIds, webhooks } = this.userIdsFromEvents(events);
                 this.getMissingUsers(userIds);
                 userStore.addWebhookIds([...webhooks]);
+                void this.getBridgedUsers(bridgedUserIdsFromEvents(events));
                 return threads;
             })
-            .catch(() => []);
+            .catch((err) => {
+                console.warn("Unable to load thread previews", err);
+                return undefined;
+            });
+    }
+
+    // Fetches the profiles of the bridged accounts which haven't been fetched, or not recently.
+    // One the UserIndex doesn't have yet, eg. as the message reached the chat first, or which
+    // couldn't be fetched, is tried again shortly.
+    // So the chat list can show who the chats' relayed latest messages are from
+    #getLatestMessagesBridgedUsers(chats: ChatSummary[]): void {
+        void this.getBridgedUsers(bridgedUserIdsFromLatestMessages(chats));
+    }
+
+    async getBridgedUsers(ids: BridgedUserId[], retry = true): Promise<void> {
+        const now = Date.now();
+        const toFetch = ids.filter((id) => {
+            const key = bridgedUserKey(id)!;
+            const fetchedAt = this.#bridgedUsersFetchedAt.get(key);
+            return (
+                !this.#bridgedUsersInFlight.has(key) &&
+                (fetchedAt === undefined || now - fetchedAt > BRIDGED_USER_MAX_AGE)
+            );
+        });
+        if (toFetch.length === 0) return;
+
+        const keys = toFetch.map((id) => bridgedUserKey(id)!);
+        keys.forEach((key) => this.#bridgedUsersInFlight.add(key));
+        const users = await this.#worker
+            .send({ kind: "getBridgedUsers", ids: toFetch })
+            .catch(() => [] as BridgedUserSummary[])
+            .finally(() => keys.forEach((key) => this.#bridgedUsersInFlight.delete(key)));
+
+        const fetched = new Set<string>();
+        if (users.length > 0) {
+            bridgedUsersStore.update((map) => {
+                for (const u of users) {
+                    const key = bridgedUserKey(bridgedUserId(u.user))!;
+                    map.set(key, u);
+                    fetched.add(key);
+                    this.#bridgedUsersFetchedAt.set(key, now);
+                }
+                return map;
+            });
+        }
+
+        const missing = toFetch.filter((id) => !fetched.has(bridgedUserKey(id)!));
+        if (retry && missing.length > 0) {
+            window.setTimeout(
+                () => void this.getBridgedUsers(missing, false),
+                BRIDGED_USER_RETRY_DELAY,
+            );
+        }
+
+        if (users.some((u) => u.linkedUserId === currentUserIdStore.value)) {
+            this.#markLoadedOwnMessagesRead();
+        }
+
+        // Those who linked the accounts of the selected chat's relayed messages can now be looked up
+        // among its members, if they aren't held
+        if (
+            users.some(
+                (u) =>
+                    u.linkedUserId !== undefined &&
+                    this.#usersSeenInChat.bridgedUsers.has(bridgedUserKey(bridgedUserId(u.user))!),
+            )
+        ) {
+            this.#lookupMembersSeen();
+        }
+
+        // A linked account's messages are shown as its OpenChat user's
+        await this.getMissingUsers(users.flatMap((u) => u.linkedUserId ?? []));
+    }
+
+    // A one-time code for the user to pass to the platform's bridge bot, to link their account there
+    startBridgedUserLink(platform: BridgePlatform): Promise<BridgedUserLinkCode | OCError> {
+        return this.#worker.send({ kind: "startBridgedUserLink", platform });
+    }
+
+    async unlinkBridgedUser(id: BridgedUserId): Promise<Success | OCError> {
+        const resp = await this.#worker.send({ kind: "unlinkBridgedUser", id });
+        if (resp.kind === "success") {
+            const key = bridgedUserKey(id)!;
+            bridgedUsersStore.update((map) => {
+                const summary = map.get(key);
+                if (summary !== undefined) {
+                    map.set(key, { ...summary, linkedUserId: undefined });
+                }
+                return map;
+            });
+        }
+        return resp;
+    }
+
+    // The accounts the user has linked to themself. They go in the store too, so the user's messages
+    // from a newly linked account show as theirs, and are read, straight away.
+    async getLinkedBridgedUsers(): Promise<BridgedUserSummary[]> {
+        const users = await this.#worker.send({ kind: "getLinkedBridgedUsers" });
+        const now = Date.now();
+        bridgedUsersStore.update((map) => {
+            for (const u of users) {
+                const key = bridgedUserKey(bridgedUserId(u.user))!;
+                map.set(key, u);
+                this.#bridgedUsersFetchedAt.set(key, now);
+            }
+            return map;
+        });
+        if (users.length > 0) {
+            this.#markLoadedOwnMessagesRead();
+        }
+        return users;
     }
 
     getMissingUsers(userIds: Iterable<string>): Promise<UsersResponse> {
@@ -7198,17 +10781,12 @@ export class OpenChat {
             })
             .then((resp) => {
                 const deletedUsers = [...resp.deletedUserIds].map(deletedUser);
-                // Users requested by an id from before they were migrated to a MultiUser canister
-                // are returned under their latest id, but are still looked up by the earlier one
-                if (resp.migratedUserIds !== undefined) {
-                    userStore.addMigratedUserIds(resp.migratedUserIds);
-                }
                 userStore.addMany([...resp.users, ...deletedUsers]);
                 if (resp.serverTimestamp !== undefined) {
                     // If we went to the server, all users not returned are still up to date, so we mark them as such
                     const usersReturned = new Set<string>(resp.users.map((u) => u.userId));
                     const allOtherUsers = userArgs.userGroups.flatMap((g) =>
-                        g.users.filter((u) => !usersReturned.has(userStore.latestUserId(u))),
+                        g.users.filter((u) => !usersReturned.has(u)),
                     );
                     userStore.setUpdated(allOtherUsers, resp.serverTimestamp);
                 }
@@ -7223,12 +10801,16 @@ export class OpenChat {
     }
 
     getUser(userId: string, allowStale = false): Promise<UserSummary | undefined> {
-        // Via getUsers, which adds the user to the store, including under the id they were asked
-        // for if that's one from before they were migrated to a MultiUser canister
+        // Via getUsers, which adds the user to the store. A user asked for by an id they had
+        // before being migrated to a MultiUser canister, eg. from an old link, is returned under
+        // their latest id.
         return this.getUsers(
             { userGroups: [{ users: [userId], updatedSince: BigInt(0) }] },
             allowStale,
-        ).then((resp) => resp.users.find((u) => u.userId === userStore.latestUserId(userId)));
+        ).then((resp) => {
+            const latestUserId = resp.migratedUserIds?.get(userId) ?? userId;
+            return resp.users.find((u) => u.userId === latestUserId);
+        });
     }
 
     getUserStatus(userId: string, now: number): Promise<UserStatus> {
@@ -7262,7 +10844,100 @@ export class OpenChat {
         return this.#worker.stream({ kind: "getPublicProfile", userId });
     }
 
-    setUsername(userId: string, username: string): Promise<SetUsernameResponse> {
+    /**
+     * Loads the current user's profile into currentUserProfileStore again, so a change made on
+     * another device shows (the profile is otherwise loaded once, at sign-in). Only the live
+     * profile counts: the cached one may be older than the store, and so may a live one asked for
+     * before a change here (a save, an image) wrote the store.
+     */
+    refreshCurrentUserProfile(): void {
+        if (anonUserStore.value || get(offlineStore)) return;
+        const writes = this.#currentUserProfileWrites;
+        this.getPublicProfile(currentUserIdStore.value).subscribe({
+            onResult: (profile, final) => {
+                if (!final || profile === undefined) return;
+                if (writes !== this.#currentUserProfileWrites) return;
+                currentUserProfileStore.set(profile);
+            },
+        });
+    }
+
+    #updateCurrentUserProfile(update: (profile: PublicProfile) => PublicProfile): void {
+        this.#currentUserProfileWrites++;
+        currentUserProfileStore.update(update);
+    }
+
+    #loadCurrentUserProfile(userId: string): void {
+        this.getPublicProfile(userId).subscribe({
+            onResult: (profile) => {
+                if (profile !== undefined) {
+                    currentUserProfileStore.set(profile);
+                }
+            },
+        });
+    }
+
+    /**
+     * Saves the profile fields that differ from `original`, in parallel. A field the backend rejects keeps its
+     * unsaved value and carries the reason to show under it. Each saved field is written to
+     * currentUserProfileStore.
+     */
+    async saveProfile(
+        original: PublicProfile,
+        candidate: PublicProfile,
+    ): Promise<SaveProfileOutcome> {
+        const outcome: SaveProfileOutcome = { profile: original, errors: {} };
+        if (anonUserStore.value) return outcome;
+
+        const userId = currentUserIdStore.value;
+        const changes = profileChanges(original, candidate);
+        const save = async (
+            field: "username" | "displayName" | "bio",
+            send: () => Promise<ProfileFieldResult>,
+        ) => {
+            try {
+                const result = await send();
+                switch (result.kind) {
+                    case "saved":
+                        outcome.profile = { ...outcome.profile, [field]: candidate[field] };
+                        this.#updateCurrentUserProfile((profile) => ({
+                            ...profile,
+                            [field]: candidate[field],
+                        }));
+                        break;
+                    case "rejected":
+                        outcome.errors[field] = result.message;
+                        break;
+                    case "failed":
+                        outcome.failure = i18nKey("unableToSaveUserProfile");
+                        break;
+                    default:
+                        result satisfies never;
+                }
+            } catch (err) {
+                outcome.failure = i18nKey("unableToSaveUserProfile");
+                this.logError(`Unable to save ${field}: `, err);
+            }
+        };
+
+        await Promise.all([
+            changes.username &&
+                save("username", async () =>
+                    usernameResult(await this.#setUsername(userId, candidate.username)),
+                ),
+            changes.displayName &&
+                save("displayName", async () =>
+                    displayNameResult(await this.#setDisplayName(userId, candidate.displayName)),
+                ),
+            changes.bio &&
+                save("bio", async () =>
+                    bioResult(await this.#worker.send({ kind: "setBio", bio: candidate.bio })),
+                ),
+        ]);
+        return outcome;
+    }
+
+    #setUsername(userId: string, username: string): Promise<SetUsernameResponse> {
         return this.#worker.send({ kind: "setUsername", userId, username }).then((resp) => {
             if (resp === "success") {
                 currentUserStore.set({
@@ -7275,7 +10950,7 @@ export class OpenChat {
         });
     }
 
-    setDisplayName(
+    #setDisplayName(
         userId: string,
         displayName: string | undefined,
     ): Promise<SetDisplayNameResponse> {
@@ -7316,10 +10991,6 @@ export class OpenChat {
         });
     }
 
-    setBio(bio: string): Promise<SetBioResponse> {
-        return this.#worker.send({ kind: "setBio", bio });
-    }
-
     getBio(userId?: string): Promise<string> {
         return this.#worker.send({ kind: "getBio", userId });
     }
@@ -7328,7 +10999,68 @@ export class OpenChat {
         return Promise.resolve(undefined);
     }
 
-    async withdrawCryptocurrency(
+    /**
+     * Sends a withdrawal from the user's wallet, prompting for their PIN if they have one, and refreshes
+     * the ledger's balance once it has gone. An address which is the account of a user id in a MultiUser
+     * canister is refused without sending anything: no one can sign for it, so anything sent there is
+     * lost, and since a withdrawal goes straight to the ledger nothing on the backend checks it.
+     */
+    async withdraw(withdrawal: Withdrawal): Promise<WithdrawOutcome> {
+        if (isAccountOfMultiUserCanisterUserId(withdrawal.to)) {
+            return { kind: "failed", message: i18nKey("cryptoAccount.sendToUserId") };
+        }
+
+        let outcome: WithdrawOutcome;
+        try {
+            const resp = await this.#sendWithdrawal(withdrawal);
+            outcome = withdrawResult(resp, withdrawal.symbol);
+            if (outcome.kind === "failed") {
+                this.logMessage(`Unable to withdraw ${withdrawal.symbol}`, resp);
+            }
+        } catch (err) {
+            // the user dismissed the PIN prompt
+            if (err === "cancelled") return { kind: "cancelled" };
+            this.logError(`Unable to withdraw ${withdrawal.symbol}`, err);
+            return withdrawFailed(withdrawal.symbol);
+        }
+
+        if (outcome.kind === "sent") {
+            this.refreshAccountBalance(withdrawal.ledger);
+        }
+        return outcome;
+    }
+
+    #sendWithdrawal({
+        ledger,
+        symbol,
+        route,
+        to,
+        amount,
+        fee,
+    }: Withdrawal): Promise<
+        WithdrawCryptocurrencyResponse | WithdrawBtcResponse | WithdrawSolResponse
+    > {
+        switch (route.kind) {
+            case "ledger":
+                return this.#withdrawCryptocurrency({
+                    kind: "pending",
+                    ledger,
+                    token: symbol,
+                    to,
+                    amountE8s: amount,
+                    feeE8s: fee,
+                    createdAtNanos: BigInt(Date.now()) * 1_000_000n,
+                });
+            case "btc":
+                return this.#withdrawBtc(to, amount);
+            case "sol":
+                return this.#withdrawSol(to, amount);
+            case "one_sec":
+                return this.#withdrawViaOneSec(ledger, symbol, route.chain, to, amount);
+        }
+    }
+
+    async #withdrawCryptocurrency(
         domain: PendingCryptocurrencyWithdrawal,
     ): Promise<WithdrawCryptocurrencyResponse> {
         let pin: string | undefined = undefined;
@@ -7355,6 +11087,7 @@ export class OpenChat {
         messageIndexes: number[],
     ): Promise<EventsResponse<Message>> {
         const serverChat = allServerChatsStore.value.get(chatId);
+        const visit = eventsVisitFor(chatId, threadRootMessageIndex);
 
         try {
             const resp = await this.#worker
@@ -7370,7 +11103,7 @@ export class OpenChat {
                 .catch(CommonResponses.failure);
 
             if (isSuccessfulEventsResponse(resp)) {
-                await this.#updateUserStoreFromEvents(chatId, resp.events);
+                await this.#updateUserStoreFromEvents(visit, chatId, resp.events);
             }
             return resp;
         } catch {
@@ -7378,81 +11111,123 @@ export class OpenChat {
         }
     }
 
-    getInviteCode(id: GroupChatIdentifier | CommunityIdentifier): Promise<InviteCodeResponse> {
-        return this.#worker.send({ kind: "getInviteCode", id }).catch(CommonResponses.failure);
+    /** The current invite link of a group or community, loaded from the backend if it is private */
+    async getInviteLink(collection: MultiUserChat | CommunitySummary): Promise<InviteLinkOutcome> {
+        const id = this.#inviteCodeId(collection);
+        if (id === undefined) return this.#codelessInviteLink(collection);
+        const resp = await this.#worker
+            .send({ kind: "getInviteCode", id })
+            .catch(CommonResponses.failure);
+        return inviteCodeResult(resp, "invite.errorGettingLink");
     }
 
-    enableInviteCode(
-        id: GroupChatIdentifier | CommunityIdentifier,
-    ): Promise<EnableInviteCodeResponse> {
-        return this.#worker.send({ kind: "enableInviteCode", id }).catch(CommonResponses.failure);
+    async setInviteLinkEnabled(
+        collection: MultiUserChat | CommunitySummary,
+        enabled: boolean,
+    ): Promise<InviteLinkOutcome> {
+        const id = this.#inviteCodeId(collection);
+        if (id === undefined) return this.#codelessInviteLink(collection);
+        if (enabled) {
+            const resp = await this.#worker
+                .send({ kind: "enableInviteCode", id })
+                .catch(CommonResponses.failure);
+            return inviteCodeResult(resp, "invite.errorEnablingLink");
+        }
+        const resp = await this.#worker
+            .send({ kind: "disableInviteCode", id })
+            .catch(CommonResponses.failure);
+        return disableInviteCodeResult(resp);
     }
 
-    disableInviteCode(
-        id: GroupChatIdentifier | CommunityIdentifier,
-    ): Promise<DisableInviteCodeResponse> {
-        return this.#worker.send({ kind: "disableInviteCode", id }).catch(CommonResponses.failure);
+    /** Replaces the invite code, so links shared with the old one stop working */
+    async resetInviteLink(
+        collection: MultiUserChat | CommunitySummary,
+    ): Promise<InviteLinkOutcome> {
+        const id = this.#inviteCodeId(collection);
+        if (id === undefined) return this.#codelessInviteLink(collection);
+        const resp = await this.#worker
+            .send({ kind: "resetInviteCode", id })
+            .catch(CommonResponses.failure);
+        return inviteCodeResult(resp, "invite.errorResettingLink");
     }
 
-    resetInviteCode(
-        id: GroupChatIdentifier | CommunityIdentifier,
-    ): Promise<ResetInviteCodeResponse> {
-        return this.#worker.send({ kind: "resetInviteCode", id }).catch(CommonResponses.failure);
+    // Only private groups and communities have an invite code
+    #inviteCodeId(
+        collection: MultiUserChat | CommunitySummary,
+    ): GroupChatIdentifier | CommunityIdentifier | undefined {
+        if (collection.public || collection.id.kind === "channel") return undefined;
+        return collection.id;
     }
 
-    updateGroup(
-        chatId: MultiUserChatIdentifier,
-        name?: string,
-        desc?: string,
-        rules?: UpdatedRules,
-        permissions?: OptionalChatPermissions,
-        avatar?: Uint8Array,
-        eventsTimeToLive?: OptionUpdate<bigint>,
-        gateConfig?: AccessGateConfig,
-        isPublic?: boolean,
-        messagesVisibleToNonMembers?: boolean,
-        externalUrl?: string,
-    ): Promise<UpdateGroupResponse> {
-        return this.#worker
-            .send({
+    #codelessInviteLink(collection: MultiUserChat | CommunitySummary): InviteLink {
+        return collection.public ? { kind: "public" } : { kind: "none" };
+    }
+
+    /**
+     * Saves the changes the user has made to a group, sending only the fields that differ. A change the
+     * user has to confirm (see `GroupChangeConfirmation`) and hasn't is returned for them to confirm
+     * before anything is sent.
+     */
+    async updateGroup(
+        original: CandidateGroupChat,
+        candidate: CandidateGroupChat,
+        confirmed: GroupChangeConfirmation[] = [],
+    ): Promise<UpdateGroupOutcome> {
+        const changes = groupChanges(original, candidate);
+        if (Object.keys(changes).length === 0) return { kind: "unchanged" };
+
+        const confirmation = groupChangeConfirmationNeeded(original, changes, confirmed);
+        if (confirmation !== undefined) return { kind: "needs_confirmation", confirmation };
+
+        const chatId = candidate.id;
+        let resp: UpdateGroupResponse;
+        try {
+            resp = await this.#worker.send({
                 kind: "updateGroup",
                 chatId,
-                name,
-                desc,
-                rules,
-                permissions,
-                avatar,
-                eventsTimeToLive,
-                gateConfig,
-                isPublic,
-                messagesVisibleToNonMembers,
-                externalUrl,
-            })
-            .then((resp) => {
-                if (resp.kind === "success") {
-                    localUpdates.updateChatProperties(
-                        chatId,
-                        name,
-                        desc,
-                        permissions,
-                        gateConfig,
-                        eventsTimeToLive,
-                        isPublic,
-                    );
+                name: changes.name,
+                desc: changes.description,
+                rules: changes.rules,
+                permissions: changes.permissions,
+                avatar: changes.avatar,
+                eventsTimeToLive: changes.eventsTimeToLive,
+                gateConfig: changes.gateConfig,
+                isPublic: changes.isPublic,
+                messagesVisibleToNonMembers: changes.messagesVisibleToNonMembers,
+                externalUrl: changes.externalUrl,
+            });
+        } catch (err) {
+            this.logError("Unable to update group", err);
+            resp = { kind: "failure" };
+        }
 
-                    if (rules !== undefined && resp.rulesVersion !== undefined) {
-                        localUpdates.updateChatRules(chatId, {
-                            text: rules.text,
-                            enabled: rules.enabled,
-                            version: resp.rulesVersion,
-                        });
-                    }
-                } else {
-                    this.#logger.error("Update group rules failed: ", resp.kind);
-                }
-                return resp;
-            })
-            .catch(() => ({ kind: "failure" }));
+        if (resp.kind === "success") {
+            localUpdates.updateChatProperties(
+                chatId,
+                changes.name,
+                changes.description,
+                changes.permissions,
+                changes.gateConfig,
+                changes.eventsTimeToLive,
+                changes.isPublic,
+            );
+
+            if (changes.rules !== undefined && resp.rulesVersion !== undefined) {
+                localUpdates.updateChatRules(chatId, {
+                    text: changes.rules.text,
+                    enabled: changes.rules.enabled,
+                    version: resp.rulesVersion,
+                });
+                // saving them accepts them for the user who did (#10900)
+                const version = resp.rulesVersion;
+                rulesAcceptedInSessionStore.update((s) =>
+                    withRulesAccepted(s, chatId, { chat: version, community: undefined }),
+                );
+            }
+        } else {
+            this.logMessage("Unable to update group", resp);
+        }
+        return groupUpdateResult(resp, candidate.level);
     }
 
     #isMultiUserChat(chat: ChatSummary): chat is MultiUserChat {
@@ -7468,32 +11243,90 @@ export class OpenChat {
         );
     }
 
-    createGroupChat(candidate: CandidateGroupChat): Promise<CreateGroupResponse> {
-        return this.#worker.send({ kind: "createGroupChat", candidate }).then((resp) => {
-            if (resp.kind === "success") {
-                const group = groupChatFromCandidate(resp.canisterId, candidate);
-                localUpdates.addChat(group);
+    // Creates a group, then invites `invitees` to it, and adds the community's members `toAdd` to a
+    // new channel
+    async createGroup(
+        candidate: CandidateGroupChat,
+        invitees: string[],
+        toAdd: string[] = [],
+    ): Promise<CreateGroupOutcome> {
+        let resp: CreateGroupResponse;
+        try {
+            resp = await this.#worker.send({ kind: "createGroupChat", candidate });
+        } catch (err) {
+            this.logError("Unable to create group", err);
+            return { kind: "failed", message: i18nKey("groupCreationFailed") };
+        }
+        if (resp.kind !== "success") {
+            this.logMessage("Unable to create group", resp);
+            return { kind: "failed", message: groupCreationFailure(resp, candidate.level) };
+        }
+
+        const chatId = resp.canisterId;
+        const communityMemberCount =
+            chatId.kind === "channel"
+                ? communitiesStore.value.get({ kind: "community", communityId: chatId.communityId })
+                      ?.memberCount
+                : undefined;
+        localUpdates.addChat(groupChatFromCandidate(resp, candidate, communityMemberCount));
+
+        if (invitees.length > 0) {
+            const invited = await this.inviteUsers(chatId, invitees).catch((err) => {
+                this.logError("Unable to invite users to a new group", err);
+                return false;
+            });
+            if (!invited) {
+                return {
+                    kind: "created_without_invites",
+                    chatId,
+                    message: i18nKey("group.inviteUsersFailed", undefined, candidate.level, true),
+                };
             }
-            return resp;
-        });
+        }
+        if (chatId.kind === "channel" && toAdd.length > 0) {
+            const added = await this.addMembersToChannel(chatId, toAdd);
+            if (added.kind !== "success") {
+                this.logMessage("Unable to add members to a new channel", added);
+                return {
+                    kind: "created_without_invites",
+                    chatId,
+                    message: i18nKey(
+                        added.kind === "add_to_channel_partial_success"
+                            ? "group.addMembersPartialSuccess"
+                            : "group.addMembersFailed",
+                    ),
+                };
+            }
+        }
+        return { kind: "created", chatId };
     }
 
     markThreadSummaryUpdated(threadRootMessageId: bigint, summary: Partial<ThreadSummary>): void {
         localUpdates.markThreadSummaryUpdated(threadRootMessageId, summary);
     }
 
-    freezeCommunity(id: CommunityIdentifier, reason: string | undefined): Promise<boolean> {
-        return this.#worker
-            .send({ kind: "freezeCommunity", id, reason })
-            .then((resp) => resp === "success")
-            .catch(() => false);
+    // frozen or unfrozen, the community (and so its channels' composers) shows it straight away,
+    // not at the next sync, as a group's freeze does
+    async freezeCommunity(id: CommunityIdentifier, reason: string | undefined): Promise<boolean> {
+        try {
+            const resp = await this.#worker.send({ kind: "freezeCommunity", id, reason });
+            if (resp !== "success") return false;
+            localUpdates.updateCommunityFrozen(id, true);
+            return true;
+        } catch {
+            return false;
+        }
     }
 
-    unfreezeCommunity(id: CommunityIdentifier): Promise<boolean> {
-        return this.#worker
-            .send({ kind: "unfreezeCommunity", id })
-            .then((resp) => resp === "success")
-            .catch(() => false);
+    async unfreezeCommunity(id: CommunityIdentifier): Promise<boolean> {
+        try {
+            const resp = await this.#worker.send({ kind: "unfreezeCommunity", id });
+            if (resp !== "success") return false;
+            localUpdates.updateCommunityFrozen(id, false);
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     freezeGroup(chatId: GroupChatIdentifier, reason: string | undefined): Promise<boolean> {
@@ -7645,13 +11478,6 @@ export class OpenChat {
             .catch(() => false);
     }
 
-    setUserUpgradeConcurrency(value: number): Promise<boolean> {
-        return this.#worker
-            .send({ kind: "setUserUpgradeConcurrency", value })
-            .then((resp) => resp === "success")
-            .catch(() => false);
-    }
-
     // Platform operators only
     createMultiUserCanister(
         localUserIndexCanisterId: string,
@@ -7659,40 +11485,6 @@ export class OpenChat {
         return this.#worker
             .send({ kind: "createMultiUserCanister", localUserIndexCanisterId })
             .catch((err) => ({ kind: "internal_error", error: String(err) }));
-    }
-
-    // Platform operators only
-    setMultiUserCanistersEnabled(enabled: boolean): Promise<boolean> {
-        return this.#worker
-            .send({ kind: "setMultiUserCanistersEnabled", enabled })
-            .catch(() => false);
-    }
-
-    // Platform operators only. Queues users in canisters of their own to be migrated to MultiUser
-    // canisters
-    migrateUsers(users: UsersToMigrate): Promise<MigrateUsersResponse> {
-        return this.#worker
-            .send({ kind: "migrateUsers", users })
-            .catch((err) => ({ kind: "error", code: -1, message: String(err) }));
-    }
-
-    // Platform operators only
-    setUserMigrationConcurrency(value: number): Promise<boolean> {
-        return this.#worker.send({ kind: "setUserMigrationConcurrency", value }).catch(() => false);
-    }
-
-    // Platform operators only
-    userMigration(userId: string): Promise<UserMigrationResponse> {
-        return this.#worker
-            .send({ kind: "userMigration", userId })
-            .catch((err) => ({ kind: "error", code: -1, message: String(err) }));
-    }
-
-    // Platform operators only
-    cancelUserMigration(userId: string, multiUserCanisterId: string): Promise<Success | OCError> {
-        return this.#worker
-            .send({ kind: "cancelUserMigration", userId, multiUserCanisterId })
-            .catch((err) => ({ kind: "error", code: -1, message: String(err) }));
     }
 
     markLocalGroupIndexFull(canisterId: string, full: boolean): Promise<boolean> {
@@ -7764,7 +11556,7 @@ export class OpenChat {
             }
         } else {
             localUpdates.updateChatFrozen(chatId, frozen);
-            this.#addServerEventsToStores(chatId, [event], undefined, []);
+            this.#addServerEventsToStores(selectedChatFor(chatId), chatId, [event], undefined, []);
         }
     }
 
@@ -7782,6 +11574,9 @@ export class OpenChat {
                     userIds.add(sender);
                 }
                 userIds.add(chat.latestMessage.event.sender);
+            }
+            // whoever the latest message mentions, a DM's too, so the lists can name them
+            if (chat.latestMessage?.event !== undefined) {
                 this.extractUserIdsFromMentions(
                     getContentAsFormattedText(
                         (k) => k,
@@ -7857,6 +11652,34 @@ export class OpenChat {
         }
     }
 
+    // Puts the avatar a chats answer carries on the current user, if they're in the user store.
+    // Whether they were.
+    #applyOwnAvatar(avatarId: NonNullable<UpdatesResult["avatarId"]>): boolean {
+        const currentUser = userStore.get(currentUserIdStore.value);
+        if (currentUser === undefined) return false;
+        const blobReference =
+            avatarId === "set_to_none"
+                ? undefined
+                : {
+                      canisterId: currentUserIdStore.value,
+                      blobId: avatarId.value,
+                  };
+        const user = {
+            ...currentUser,
+            blobReference,
+            blobData: undefined,
+            // the new avatar's (rehydrated below), or none once it's removed: the old
+            // one's url stayed until a reload
+            blobUrl: buildUserAvatarUrl(
+                this.config.blobUrlPattern,
+                currentUser.userId,
+                blobReference?.blobId,
+            ),
+        };
+        userStore.addUser(this.#rehydrateDataContent(user, "avatar"));
+        return true;
+    }
+
     async #handleChatsResponse(
         updateRegistryTask: Promise<void> | undefined,
         initialLoad: boolean,
@@ -7877,6 +11700,7 @@ export class OpenChat {
             .concat(chatsResponse.communitiesAddedUpdated.flatMap((c) => c.channels));
 
         const { userIds, webhooks } = this.#userIdsFromChatSummaries(chatsAddedUpdated);
+        this.#getLatestMessagesBridgedUsers(chatsAddedUpdated);
         if (chatsResponse.referrals !== undefined) {
             for (const userId of chatsResponse.referrals.map((r) => r.userId)) {
                 userIds.add(userId);
@@ -7886,22 +11710,27 @@ export class OpenChat {
             userIds.add(currentUserIdStore.value);
         }
 
-        await this.getMissingUsers(userIds);
-
-        // The direct chats the worker found had been moved onto the other user's new id, after they
-        // were migrated to a MultiUser canister, rather than deleted
-        const movedChats = new Map<string, DirectChatIdentifier>(
-            [...chatsResponse.directChatsMoved].map(([from, to]) => [
-                from,
-                { kind: "direct_chat", userId: to },
-            ]),
+        // In the new trees the first chats don't wait long on the network for their users
+        const { arrived: usersArrived } = await this.#foldUsers.load(
+            userIds,
+            initialLoad,
+            anonUserStore.value ? undefined : currentUserIdStore.value,
         );
 
         // Held so the fold's answer can be compared with it: see `answerTouchesChat`
         const selectedBeforeFold = selectedServerChatSummaryStore.value;
+        // Only a selected chat the list held before the fold can have been taken away by it. One
+        // the route names that the list doesn't hold yet (a DM whose user is being looked up, a
+        // group being previewed) is still being set up by setSelectedChat (#10557)
+        const selectedIdBeforeFold = selectedChatIdStore.value;
+        const selectedHeldBeforeFold =
+            selectedIdBeforeFold !== undefined &&
+            chatSummariesStore.value.has(selectedIdBeforeFold);
+        let kept: ChannelSummary | undefined;
 
         withPausedStores(() => {
             this.#updateReadUpToStore(chatsAddedUpdated);
+            chatsAddedUpdated.forEach((c) => localUpdates.unfollowedThreadsSynced(c));
 
             if (chatsResponse.blockedUsers !== undefined) {
                 userStore.setBlockedUsers(chatsResponse.blockedUsers);
@@ -7930,6 +11759,8 @@ export class OpenChat {
                         community?.membership !== undefined &&
                         localUpdates.isPreviewingCommunity(community.id)
                     ) {
+                        // a join's chats update can be in before its reply
+                        kept ??= this.#keepOpenChannel(community);
                         localUpdates.removeCommunityPreview(community.id);
                     }
                 }
@@ -7952,46 +11783,14 @@ export class OpenChat {
                 }
             }
 
-            // What's held for a moved chat under its old id goes with it, as the worker moves what
-            // it has cached: the placeholder for a chat created under the old id and moved before
-            // the server was asked for it, anything the user was writing in it, and any messages
-            // which failed to send. The user is known by the old id too, which their messages
-            // from before the move still refer to them by.
-            if (movedChats.size > 0) {
-                userStore.addMigratedUserIds(chatsResponse.directChatsMoved);
-            }
-            for (const [userId, movedTo] of movedChats) {
-                const chatId: DirectChatIdentifier = { kind: "direct_chat", userId };
-                localUpdates.removeUninitialisedDirectChat(chatId);
-                localUpdates.draftMessages.moveChat(chatId, movedTo);
-                localUpdates.moveFailedMessages(chatId, movedTo);
-                localUpdates.moveUnconfirmed(chatId, movedTo);
-                this.#recordMovedDirectChat(userId, movedTo);
-            }
-
-            if (chatsResponse.avatarId !== undefined) {
-                const currentUser = userStore.get(currentUserIdStore.value);
-                const blobReference =
-                    chatsResponse.avatarId === "set_to_none"
-                        ? undefined
-                        : {
-                              canisterId: currentUserIdStore.value,
-                              blobId: chatsResponse.avatarId.value,
-                          };
-                if (currentUser) {
-                    const user = {
-                        ...currentUser,
-                        blobReference,
-                        blobData: undefined,
-                        blobUrl: buildUserAvatarUrl(
-                            this.config.blobUrlPattern,
-                            currentUser.userId,
-                            currentUser.blobReference?.blobId,
-                        ),
-                    };
-
-                    userStore.addUser(this.#rehydrateDataContent(user, "avatar"));
-                }
+            const avatarId = chatsResponse.avatarId;
+            if (avatarId !== undefined && !this.#applyOwnAvatar(avatarId)) {
+                // The current user hasn't loaded yet (the first chats can show before they do):
+                // the avatar goes on them once they have
+                const userId = currentUserIdStore.value;
+                usersArrived.then(() => {
+                    if (currentUserIdStore.value === userId) this.#applyOwnAvatar(avatarId);
+                });
             }
 
             if (chatsResponse.pinNumberSettings !== undefined) {
@@ -8019,31 +11818,20 @@ export class OpenChat {
                 chatsResponse.premiumItems,
             );
         });
+        if (kept !== undefined && isPreviewing(kept)) void this.#loadKeptChannel(kept);
+
+        // An archived chat that has unread messages comes out of the archive, whatever the scope.
+        // Only the chats in this answer can have gained any
+        unarchiveChatsWithUnread(
+            chatsAddedUpdated.map((chat) => chat.id),
+            this.#unarchiving,
+            (chatIds) => this.unarchiveChats(chatIds),
+        );
 
         const selectedChatId = selectedChatIdStore.value;
         if (selectedChatId !== undefined) {
             if (chatSummariesStore.value.get(selectedChatId) === undefined) {
-                const movedTo =
-                    selectedChatId.kind === "direct_chat"
-                        ? movedChats.get(selectedChatId.userId)
-                        : undefined;
-                if (movedTo !== undefined) {
-                    // The chat is open, so follow it onto the other user's new id, in place of
-                    // the old id in the history, keeping to the message it was at
-                    const route = routeStore.value;
-                    publish("navigateTo", {
-                        url: routeForMovedDirectChat(
-                            chatListScopeStore.value.kind,
-                            movedTo,
-                            route.kind === "global_chat_selected_route"
-                                ? route.messageIndex
-                                : undefined,
-                        ),
-                        intent: "auto",
-                    });
-                } else {
-                    publish("selectedChatInvalid");
-                }
+                if (selectedHeldBeforeFold) publish("selectedChatInvalid");
             } else {
                 const updatedEvents =
                     ChatMap.fromMap(chatsResponse.updatedEvents).get(selectedChatId) ?? [];
@@ -8065,7 +11853,7 @@ export class OpenChat {
                     // needed here, so only when the details held are not this chat's latest.
                     const serverChat = selectedServerChatSummaryStore.value;
                     if (serverChat !== undefined && this.#chatDetailsBehind(serverChat)) {
-                        this.#loadChatDetails(serverChat);
+                        this.#loadChatDetails(selectedChatFor(serverChat.id), serverChat);
                     }
                     // Still published: the timeline answers it by loading any new messages it
                     // is missing, and does nothing if there are none, so a load that failed
@@ -8117,9 +11905,10 @@ export class OpenChat {
                 // them queries every token too
                 window.setTimeout(
                     () =>
-                        this.refreshBalancesInSeries().finally(() =>
-                            this.#movePreviousWalletFunds(),
-                        ),
+                        this.refreshBalancesInSeries().finally(() => {
+                            this.#movePreviousWalletFunds();
+                            this.#recoverUnfinishedTokenSwaps();
+                        }),
                     1000,
                 );
             }
@@ -8136,6 +11925,9 @@ export class OpenChat {
         }
         if (chatsResponse.oneSecAddress !== undefined) {
             oneSecAddress.set(chatsResponse.oneSecAddress);
+        }
+        if (chatsResponse.solanaAddress !== undefined) {
+            solanaAddress.set(chatsResponse.solanaAddress);
         }
     }
 
@@ -8169,6 +11961,15 @@ export class OpenChat {
                 }
                 return map;
             });
+            // the read receipts these DMs now confirm, selected or not, are no longer needed
+            unconfirmedReadByThem.deleteMany(
+                readByThemNowConfirmed(
+                    directChatsAddedUpdated,
+                    directChatsRemoved,
+                    eventsStore.value,
+                    unconfirmedReadByThem.value,
+                ),
+            );
         }
         if (groupsAddedUpdated.length > 0 || groupsRemoved.length > 0) {
             serverGroupChatsStore.update((map) => {
@@ -8179,6 +11980,18 @@ export class OpenChat {
                     map.delete({ kind: "group_chat", groupId: id });
                 }
                 return map;
+            });
+        }
+        // Left elsewhere, or removed or blocked: the rules accepted there are asked for afresh
+        if (groupsRemoved.length > 0 || communitiesRemoved.length > 0) {
+            rulesAcceptedInSessionStore.update((s) => {
+                for (const groupId of groupsRemoved) {
+                    s = withoutChat(s, { kind: "group_chat", groupId });
+                }
+                for (const communityId of communitiesRemoved) {
+                    s = withoutCommunity(s, communityId);
+                }
+                return s;
             });
         }
         if (communitiesAddedUpdated.length > 0 || communitiesRemoved.length > 0) {
@@ -8273,23 +12086,62 @@ export class OpenChat {
         });
     }
 
+    // The user whose initial load has just folded in, once the stores derived from it have settled
+    // (as for `chatsInitialisedStore`), unless the chats have started afresh meanwhile. Only a
+    // snapshot of the current session gets this far (`SyncPuller.seed`).
+    #chatsLoadedFor(userId: string, generation: number): void {
+        tick().then(() => {
+            if (generation === this.#syncPuller.generation) chatsLoadedForUserStore.set(userId);
+        });
+    }
+
+    /**
+     * Resolves once the user's chats (and the bots installed) hold what the server has, not only
+     * what was cached when the app last ran: for as long as the server can't be reached, not at all.
+     */
+    whenChatsCaughtUp(): Promise<void> {
+        return this.#userCatchUp.whenCaughtUp();
+    }
+
     // Runs one pass of the updates loop in the worker. On an initial load the worker answers
     // with a snapshot of its cache which seeds the sync cursor; everything after that reaches
     // the UI by pulling (see SyncPuller), so the pass itself resolves nothing.
     async #loadChats() {
-        const initialLoad = !chatsInitialisedStore.value;
+        // Without a cursor (a new session, or one `#resetChatsSession` started) the puller ignores
+        // every head, so only an initial load's snapshot can bring the chats in
+        const initialLoad = !chatsInitialisedStore.value || this.#syncPuller.cursor === undefined;
 
         const updateRegistryTask = initialLoad ? this.#updateRegistry() : undefined;
         // Taken before the load starts: if the identity changes while it is in flight, the
         // snapshot it delivers belongs to the old session and the puller drops it
         const generation = this.#syncPuller.generation;
+        // The session's first pass, or the first to start since the app came back, catches up
+        // with what happened while it was away. Taken at the start: a pass already in flight
+        // when the app came back may have read the chats before the change it is waiting for.
+        const catchUpPass = this.#catchUp.startPass(initialLoad);
+        const userPass = this.#userCatchUp.startPass(initialLoad || !this.#userCatchUp.caughtUp);
+        let userReached = true;
 
         return new Promise<void>((resolve) => {
             // The stream ends without waiting for an async onResult, so the pass is only done
             // once the snapshot it delivered has been folded. Otherwise the poller would count
             // it finished, and could start the next, while the fold is still running.
             let folding: Promise<void> = Promise.resolve();
-            const done = () => folding.then(resolve);
+            const done = () =>
+                folding.then(() => {
+                    resolve();
+                    // The pass announced its head before it ended, so what it changed is
+                    // folded once the puller settles
+                    if (catchUpPass !== undefined) {
+                        this.#syncPuller.settled().then(() => {
+                            this.#catchUp.settle(catchUpPass);
+                            publish("chatsCaughtUp");
+                        });
+                    }
+                    if (userPass !== undefined && userReached) {
+                        this.#syncPuller.settled().then(() => this.#userCatchUp.settle(userPass));
+                    }
+                });
             this.#worker
                 .stream({
                     kind: "getUpdates",
@@ -8297,25 +12149,34 @@ export class OpenChat {
                 })
                 .subscribe({
                     onResult: (snapshot) => {
+                        if (snapshot === "user_not_reached") userReached = false;
                         folding = folding
                             .then(async () => {
-                                if (snapshot !== undefined) {
+                                if (snapshot !== undefined && snapshot !== "user_not_reached") {
                                     await this.#syncPuller.seed(
                                         snapshot,
-                                        (updates) =>
-                                            this.#handleChatsResponse(
+                                        async (updates) => {
+                                            await this.#handleChatsResponse(
                                                 updateRegistryTask,
                                                 initialLoad,
                                                 updates,
-                                            ),
+                                            );
+                                            if (initialLoad) {
+                                                this.#chatsLoadedFor(snapshot.userId, generation);
+                                            }
+                                        },
                                         generation,
                                     );
                                 }
                                 latestSuccessfulUpdatesLoop.set(Date.now());
                             })
-                            .catch((err) => console.warn("Failed to fold the chats snapshot", err));
+                            .catch((err) => {
+                                userReached = false;
+                                console.warn("Failed to fold the chats snapshot", err);
+                            });
                     },
                     onError: (err) => {
+                        userReached = false;
                         console.warn("getUpdates threw an error: ", err);
                         done();
                     },
@@ -8393,62 +12254,132 @@ export class OpenChat {
                     );
                 }
 
-                // If the latest message in a chat is sent by the current user, then we know they must have read up to
-                // that message, so we mark the chat as read up to that message if it isn't already. This happens when a
-                // user sends a message on one device then looks at OpenChat on another.
-                const latestMessage = chat.latestMessage?.event;
-                if (
-                    latestMessage !== undefined &&
-                    latestMessage.sender === currentUserIdStore.value &&
-                    (chat.membership?.readByMeUpTo ?? -1) < latestMessage.messageIndex &&
-                    !localUpdates.isUnconfirmed({ chatId: chat.id }, latestMessage.messageId)
-                ) {
-                    messagesRead.markReadUpTo({ chatId: chat.id }, latestMessage.messageIndex);
-                }
+                this.#markReadIfLatestMessageOwn(chat);
             }
         });
     }
 
-    #validMouseEvent(e: MouseEvent) {
-        return e instanceof MouseEvent && e.isTrusted && e.type === "click";
+    // If the latest message in a chat is the current user's, then we know they must have read up to
+    // that message, so we mark the chat as read up to that message if it isn't already. This
+    // happens when a user sends a message on one device then looks at OpenChat on another, or sends
+    // it from an account they've linked on another platform, eg. Telegram.
+    #markReadIfLatestMessageOwn(chat: ChatSummary): void {
+        const latestMessage = chat.latestMessage?.event;
+        if (
+            latestMessage !== undefined &&
+            !isPreviewing(chat) &&
+            isOwnMessage(latestMessage, currentUserIdStore.value, bridgedUsersStore.value) &&
+            (chat.membership?.readByMeUpTo ?? -1) < latestMessage.messageIndex &&
+            !localUpdates.isUnconfirmed({ chatId: chat.id }, latestMessage.messageId)
+        ) {
+            messagesRead.markReadUpTo({ chatId: chat.id }, latestMessage.messageIndex);
+        }
     }
 
-    claimPrize(
+    // The user's messages relayed from an account they've linked are read, like those they send.
+    // But the link only becomes known once the account's profile has been fetched, which can be
+    // after the messages have loaded, so they're marked read again then.
+    #markLoadedOwnMessagesRead(): void {
+        const myUserId = currentUserIdStore.value;
+        const bridgedUsers = bridgedUsersStore.value;
+        const markRead = (context: MessageContext, events: EventWrapper<ChatEvent>[]) => {
+            for (const e of events) {
+                if (e.event.kind === "message") {
+                    this.#markReadIfOwn(context, e.event, myUserId, bridgedUsers);
+                }
+            }
+        };
+        withPausedStores(() => {
+            const chatVisit = currentChatVisit();
+            if (chatVisit !== undefined) {
+                markRead({ chatId: chatVisit.chatId }, serverEventsStore.value);
+            }
+            const threadVisit = currentThreadVisit();
+            if (threadVisit !== undefined) {
+                const { chatId, threadRootMessageIndex } = threadVisit;
+                markRead({ chatId, threadRootMessageIndex }, serverThreadEventsStore.value);
+            }
+            allChatsStore.value.forEach((chat) => this.#markReadIfLatestMessageOwn(chat));
+        });
+    }
+
+    // The current user's messages are read, including those relayed from an account they've
+    // linked. Not in a chat they're only previewing, which has no read state on the server to sync
+    // with, so it would be sent again every time.
+    #markReadIfOwn(
+        context: MessageContext,
+        message: Message,
+        myUserId: string,
+        bridgedUsers: Map<string, BridgedUserSummary>,
+    ): void {
+        if (
+            isOwnMessage(message, myUserId, bridgedUsers) &&
+            !messagesRead.isRead(context, message.messageIndex, message.messageId) &&
+            !this.isPreviewing(context.chatId)
+        ) {
+            messagesRead.markMessageRead(context, message.messageIndex, message.messageId);
+        }
+    }
+
+    async claimPrize(
         chatId: MultiUserChatIdentifier,
         messageId: bigint,
         e: MouseEvent,
-        signInProof: string | undefined,
-    ): Promise<boolean> {
-        if (!this.#validMouseEvent(e)) {
-            return Promise.resolve(false);
-        }
+    ): Promise<ClaimPrizeOutcome> {
+        const failed: ClaimPrizeOutcome = {
+            kind: "failed",
+            message: i18nKey("prizes.claimFailed"),
+        };
+        if (!isTrustedClick(e)) return failed;
 
-        return this.#worker
-            .send({ kind: "claimPrize", chatId, messageId, signInProof })
-            .then((resp) => {
-                if (resp.kind !== "success") {
-                    return false;
-                } else {
-                    localUpdates.markPrizeClaimed(messageId);
-                    return true;
-                }
-            })
-            .catch(() => false);
+        try {
+            const resp = await this.#worker.send({ kind: "claimPrize", chatId, messageId });
+            if (resp.kind !== "success") {
+                return { kind: "failed", message: claimPrizeFailedMessage(resp) };
+            }
+            localUpdates.markPrizeClaimed(messageId);
+            return { kind: "success" };
+        } catch {
+            return failed;
+        }
     }
 
-    // `token1` and `token1Amount` are what accepting the swap costs, as the swap's message has them
+    // Accepting pays the amount in the swap's message, in the token as the registry has it, and
+    // only when the offer is one that can be accepted (`swapPayment`) and, as far as this client
+    // knows, is still open (`swapClosed`): looked at again once the PIN is given, as it may have
+    // been taken or cancelled, or have run out, while the PIN was asked for
     async acceptP2PSwap(
         chatId: ChatIdentifier,
         threadRootMessageIndex: number | undefined,
         messageId: bigint,
-        token1: TokenInfo,
-        token1Amount: bigint,
+        content: P2PSwapContent | P2PSwapContentInitial,
         fromAccount?: string,
     ): Promise<AcceptP2PSwapResponse> {
+        const payment = swapPayment(content, cryptoLookup.value);
+        if (payment === undefined) {
+            return { kind: "internal_error", text: "Swap offer can't be accepted" };
+        }
+        const { token1, token1Amount } = payment;
+
+        const refusal = (): AcceptP2PSwapResponse | undefined => {
+            const current =
+                findMessageById(messageId, eventsStore.value) ??
+                findMessageById(messageId, threadEventsStore.value);
+            const code = swapClosed(current?.event.content ?? content, Date.now());
+            return code === undefined ? undefined : { kind: "error", code, message: undefined };
+        };
+
+        // an earlier accept's wrong PIN isn't why this one fails
+        pinNumberFailureStore.set(undefined);
+        let refused = refusal();
+        if (refused !== undefined) return refused;
+
         let pin: string | undefined = undefined;
 
         if (pinNumberRequiredStore.value) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+            refused = refusal();
+            if (refused !== undefined) return refused;
         }
 
         const undo = localUpdates.setP2PSwapStatus(messageId, {
@@ -8526,7 +12457,7 @@ export class OpenChat {
             });
     }
 
-    joinVideoCall(chatId: ChatIdentifier, messageId: bigint): Promise<JoinVideoCallResponse> {
+    #joinVideoCall(chatId: ChatIdentifier, messageId: bigint): Promise<JoinVideoCallResponse> {
         const newAchievement = !achievementsStore.value.has("joined_call");
 
         return this.#worker.send({
@@ -8637,10 +12568,10 @@ export class OpenChat {
         });
     }
 
-    // When the current user is migrated to a MultiUser canister, they get a new user id. The session
-    // (the user client, the chats and everything else keyed by user id) was built for the old one,
-    // so rather than swap the id out from under it, we have the app restart under the new one.
-    // Returns whether the id has changed.
+    // The current user's id changes if their account is deleted and a new one created on the same
+    // principal. The session (the user client, the chats and everything else keyed by user id) was
+    // built for the old one, so rather than swap the id out from under it, we have the app restart
+    // under the new one. Returns whether the id has changed.
     #currentUserIdChanged(userId: string): boolean {
         const currentUserId = currentUserStore.value.userId;
         if (currentUserId === ANON_USER_ID || currentUserId === userId) return false;
@@ -8753,15 +12684,10 @@ export class OpenChat {
         expectedPriceE8s: bigint,
         fromAccount?: string,
     ): Promise<PayForDiamondMembershipResponse> {
-        // A user who holds their own funds approves the payment from their wallet, which is only
-        // approved once their PIN is checked. A user alone in their canister approves nothing, and
-        // neither does a payment from another account.
+        // The user approves the payment from their wallet, which is only approved once their PIN
+        // is checked. A payment from another account approves nothing.
         let pin: string | undefined = undefined;
-        if (
-            pinNumberRequiredStore.value &&
-            fromAccount === undefined &&
-            isMultiUserCanisterUser(currentUserIdStore.value)
-        ) {
+        if (pinNumberRequiredStore.value && fromAccount === undefined) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
         }
 
@@ -8832,12 +12758,16 @@ export class OpenChat {
             });
     }
 
+    /**
+     * Reports a message to the platform's moderators, and deletes it if asked. A report of child
+     * sexual content is treated as a classifier's detection: the auto-sanction applies at once.
+     */
     reportMessage(
         chatId: ChatIdentifier,
         threadRootMessageIndex: number | undefined,
         messageId: bigint,
         deleteMessage: boolean,
-        csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         return this.#worker
             .send({
@@ -8846,7 +12776,8 @@ export class OpenChat {
                 threadRootMessageIndex,
                 messageId,
                 deleteMessage,
-                csam,
+                csam: isCsamReport(reason),
+                reason,
             })
             .catch(() => false);
     }
@@ -8860,20 +12791,10 @@ export class OpenChat {
             .catch(() => false);
     }
 
-    updateMarketMakerConfig(
-        config: UpdateMarketMakerConfigArgs,
-    ): Promise<UpdateMarketMakerConfigResponse> {
-        return this.#worker.send({ kind: "updateMarketMakerConfig", ...config });
-    }
-
     displayName(user?: UserSummary): string {
         return user !== undefined
             ? `${user?.displayName ?? user?.username}`
             : this.config.i18nFormatter("unknownUser");
-    }
-
-    hasModerationFlag(flags: number, flag: ModerationFlag): boolean {
-        return hasFlag(flags, flag);
     }
 
     proposeSetOpenAIApiKey(
@@ -9027,106 +12948,174 @@ export class OpenChat {
             .catch(() => undefined);
     }
 
-    setModerationFlags(flags: number): Promise<number> {
+    async setModerationFlags(flags: number): Promise<number> {
         const previousValue = moderationFlagsEnabledStore.value;
         currentUserStore.set({
             ...currentUserStore.value,
             moderationFlagsEnabled: flags,
         });
 
-        return this.#worker
+        const saved = await this.#worker
             .send({
                 kind: "setModerationFlags",
                 flags,
             })
-            .then((resp) => (resp === "success" ? flags : previousValue))
-            .catch(() => {
-                currentUserStore.set({
-                    ...currentUserStore.value,
-                    moderationFlagsEnabled: previousValue,
-                });
-                return previousValue;
-            });
+            .catch(() => false);
+        if (saved) return flags;
+
+        currentUserStore.set({
+            ...currentUserStore.value,
+            moderationFlagsEnabled: previousValue,
+        });
+        return previousValue;
     }
 
+    /**
+     * Tips a message, prompting for the user's PIN if they have one. The tip shows on the message
+     * straight away and is taken off again if it fails. The ledger's balance is refreshed once it
+     * has gone.
+     */
     async tipMessage(
         messageContext: MessageContext,
-        messageId: bigint,
+        message: Message,
         transfer: PendingCryptocurrencyTransfer,
-        currentTip: bigint,
-    ): Promise<TipMessageResponse> {
+    ): Promise<TipOutcome> {
         const chat = chatSummariesStore.value.get(messageContext.chatId);
-        if (chat === undefined) {
-            return Promise.resolve({ kind: "failure" });
-        }
+        if (chat === undefined) return tipResult({ kind: "failure" });
 
         let pin: string | undefined = undefined;
-
         if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+            try {
+                pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+            } catch {
+                // the user dismissed the PIN prompt
+                return { kind: "cancelled" };
+            }
         }
 
         const userId = currentUserIdStore.value;
-        const totalTip = transfer.amountE8s + currentTip;
+        const totalTip = transfer.amountE8s + currentTip(message, transfer.ledger, userId);
         const decimals = cryptoLookup.value.get(transfer.ledger)?.decimals ?? 0;
-        const undo = localUpdates.markTip(messageId, transfer.ledger, userId, totalTip);
+        const undo = localUpdates.markTip(message.messageId, transfer.ledger, userId, totalTip);
 
-        return this.#worker
-            .send({
+        let resp: TipMessageResponse;
+        try {
+            resp = await this.#worker.send({
                 kind: "tipMessage",
                 messageContext,
-                messageId,
+                messageId: message.messageId,
                 transfer,
                 decimals,
                 pin,
                 username: currentUserStore.value.username,
                 displayName: currentUserStore.value.displayName,
                 newAchievement: !achievementsStore.value.has("tipped_message"),
-            })
-            .then((resp) => {
-                if (resp.kind !== "success") {
-                    undo();
-
-                    if (resp.kind === "error") {
-                        const pinNumberFailure = pinNumberFailureFromError(resp);
-                        if (pinNumberFailure !== undefined) {
-                            pinNumberFailureStore.set(pinNumberFailure);
-                        }
-                    }
-                }
-
-                return resp;
-            })
-            .catch((_) => {
-                undo();
-                return { kind: "failure" };
             });
+        } catch (err) {
+            this.logError("Unable to tip message", err);
+            resp = { kind: "failure" };
+        }
+
+        if (resp.kind === "success") {
+            this.refreshAccountBalance(transfer.ledger, false);
+        } else {
+            undo();
+            if (resp.kind === "error") {
+                const pinNumberFailure = pinNumberFailureFromError(resp);
+                if (pinNumberFailure !== undefined) {
+                    pinNumberFailureStore.set(pinNumberFailure);
+                }
+            }
+        }
+        return tipResult(resp);
     }
 
-    loadSavedCryptoAccounts(): Promise<NamedAccount[]> {
-        return this.#worker
-            .send({
-                kind: "loadSavedCryptoAccounts",
-            })
-            .catch(() => []);
+    /**
+     * Sends tokens to a user in a message, prompting for the user's PIN if they have one. The
+     * ledger's balance is refreshed once the transfer has gone.
+     */
+    async sendCryptoTransfer(
+        messageContext: MessageContext,
+        transfer: PendingCryptocurrencyTransfer,
+        caption: string,
+    ): Promise<CryptoTransferOutcome> {
+        const content: CryptocurrencyContent = {
+            kind: "crypto_content",
+            caption: caption === "" ? undefined : caption,
+            transfer,
+        };
+        let resp: SendMessageResponse;
+        try {
+            resp = await this.sendMessageWithContent(messageContext, content, false);
+        } catch (err) {
+            // the user dismissed the PIN prompt
+            if (err === "cancelled") return { kind: "cancelled" };
+            this.logError("Unable to send a crypto transfer", err);
+            resp = CommonResponses.failure();
+        }
+        // not sent, the device being offline: the new UIs say so (see #sendMessageCommon)
+        if (resp.kind === "offline" && this.#offlineSendQueue !== undefined) {
+            return { kind: "failed", message: i18nKey("offlineError") };
+        }
+        return cryptoTransferResult(resp);
     }
 
-    saveCryptoAccount(namedAccount: NamedAccount): Promise<SaveCryptoAccountResponse> {
-        return this.#worker
+    /**
+     * Loads the user's saved accounts into `namedAccountsStore`. If they fail to load, it's kept as
+     * it was and nothing is returned.
+     */
+    async loadSavedCryptoAccounts(): Promise<NamedAccount[] | undefined> {
+        // a save or delete made while this was loading isn't in what it brings back: load again,
+        // so the store gets the whole list with it
+        const version = this.#namedAccountsVersion;
+        try {
+            const accounts = await this.#worker.send({ kind: "loadSavedCryptoAccounts" });
+            if (version !== this.#namedAccountsVersion) return this.loadSavedCryptoAccounts();
+            namedAccountsStore.set(accounts);
+            namedAccountsLoadedStore.set(true);
+            return accounts;
+        } catch {
+            return undefined;
+        }
+    }
+
+    // bumped by each save and delete, so that a load which started before one doesn't undo it
+    #namedAccountsVersion = 0;
+
+    /**
+     * Saves an account to the user's address book, and once it's stored, to `namedAccountsStore`:
+     * saving one already saved renames it.
+     */
+    async saveCryptoAccount(namedAccount: NamedAccount): Promise<SaveCryptoAccountResponse> {
+        const resp: SaveCryptoAccountResponse = await this.#worker
             .send({
                 kind: "saveCryptoAccount",
-                namedAccount,
+                namedAccount: { ...namedAccount, name: savedAccountName(namedAccount.name) },
             })
             .catch(() => ({ kind: "failure" }));
+        if (resp.kind === "success") {
+            this.#namedAccountsVersion++;
+            namedAccountsStore.set(withSavedAccount(namedAccountsStore.value, namedAccount));
+        }
+        return resp;
     }
 
-    deleteCryptoAccount(account: string): Promise<DeleteCryptoAccountResponse> {
-        return this.#worker
+    /**
+     * Deletes the saved accounts with this name (the canister ignores case), from the address book
+     * and, once it has gone, from `namedAccountsStore`.
+     */
+    async deleteCryptoAccount(name: string): Promise<DeleteCryptoAccountResponse> {
+        const resp: DeleteCryptoAccountResponse = await this.#worker
             .send({
                 kind: "deleteCryptoAccount",
-                account,
+                name: savedAccountName(name),
             })
             .catch(() => ({ kind: "failure" }));
+        if (resp.kind === "success") {
+            this.#namedAccountsVersion++;
+            namedAccountsStore.set(withoutAccountsNamed(namedAccountsStore.value, name));
+        }
+        return resp;
     }
 
     async #updateRegistry(): Promise<void> {
@@ -9188,6 +13177,7 @@ export class OpenChat {
                             this.#evmContractAddresses = registry.tokenDetails.flatMap(
                                 (t) => t.evmContractAddresses,
                             );
+                            swapProvidersStore.set(registry.swapProviders);
                         }
 
                         // make sure we only resolve once so that we don't end up waiting for the downstream fetch
@@ -9207,10 +13197,26 @@ export class OpenChat {
     #updateExchangeRates(): Promise<void> {
         return this.#worker
             .send({ kind: "exchangeRates" })
-            .then((exchangeRates) =>
-                exchangeRatesLookupStore.set(new Map(Object.entries(exchangeRates))),
-            )
-            .catch(() => undefined);
+            .then((prices) => {
+                // undefined if the prices couldn't be loaded, in which case the last ones are kept
+                if (prices !== undefined) {
+                    exchangeRatesLookupStore.set(new Map(Object.entries(prices.exchangeRates)));
+                    cashtagCoinsStore.set(new Map(Object.entries(prices.coins)));
+                    priceSourcesStore.set(new Map(Object.entries(prices.sources)));
+                }
+            })
+            .catch(() => undefined)
+            .finally(() => exchangeRatesTriedStore.set(true));
+    }
+
+    // A token's or coin's prices over the last 7 days, for its price chart. Undefined if they couldn't
+    // be loaded
+    async getPriceHistory(subject: PriceSubject): Promise<PriceHistory | undefined> {
+        try {
+            return await this.#worker.send({ kind: "priceHistory", subject });
+        } catch {
+            return undefined;
+        }
     }
 
     async refreshBalancesInSeries() {
@@ -9306,36 +13312,82 @@ export class OpenChat {
         }
     }
 
-    submitProposal(governanceCanisterId: string, proposal: CandidateProposal): Promise<boolean> {
+    /**
+     * Makes a proposal to an SNS, prompting for the user's PIN if they have one. The ProposalsBot is
+     * approved to take the proposal's fee, and the canister that takes the payment the proposal's
+     * execution needs, if any, is approved to take that. Nothing is submitted unless every approval
+     * succeeds. Once it is submitted, not hearing how it went is `unconfirmed`, not a failure: each
+     * call pays again, so making it again without looking for the first could pay for two.
+     */
+    async makeProposal(
+        governanceCanisterId: string,
+        proposal: CandidateProposal,
+        executionPayment?: ProposalExecutionPayment,
+    ): Promise<MakeProposalOutcome> {
         const nervousSystem = this.tryGetNervousSystem(governanceCanisterId);
         if (nervousSystem === undefined) {
-            this.#logger.error(
-                "Cannot find NervousSystemDetails for governanceCanisterId",
+            this.logError(
+                "Cannot find the nervous system to make a proposal to",
                 governanceCanisterId,
             );
-            return Promise.resolve(false);
+            return proposalFailed();
+        }
+        const { ledger, symbol, transferFee } = nervousSystem.token;
+
+        const approvals: { spender: string; amount: bigint; expiresIn: bigint }[] = [
+            {
+                spender: this.config.proposalBotCanister,
+                amount: proposalFee(nervousSystem),
+                expiresIn: BigInt(APPROVAL_VALIDITY_MS),
+            },
+        ];
+        if (executionPayment !== undefined) {
+            approvals.push({
+                spender:
+                    executionPayment.kind === "token_listing"
+                        ? this.config.registryCanister
+                        : this.config.userIndexCanister,
+                amount: executionPaymentAmount(executionPayment, transferFee),
+                expiresIn: PROPOSAL_EXECUTION_WINDOW,
+            });
         }
 
-        return this.#worker
-            .send({
+        try {
+            const pin = await this.#promptForPinIfRequired();
+            for (const { spender, amount, expiresIn } of approvals) {
+                const resp = await this.#approveTransfer(spender, ledger, amount, expiresIn, pin);
+                if (resp.kind !== "success") {
+                    return { kind: "failed", message: i18nKey("proposal.maker.approvalError") };
+                }
+            }
+        } catch (err) {
+            // the user dismissed the PIN prompt
+            if (err === "cancelled") return { kind: "cancelled" };
+            this.logError("Unable to approve the payments for a proposal", err);
+            return proposalFailed();
+        }
+
+        let resp: SubmitProposalResponse;
+        try {
+            resp = await this.#worker.send({
                 kind: "submitProposal",
                 currentUserId: currentUserIdStore.value,
                 governanceCanisterId,
                 proposal,
-                ledger: nervousSystem.token.ledger,
-                token: nervousSystem.token.symbol,
+                ledger,
+                token: symbol,
                 proposalRejectionFee: nervousSystem.proposalRejectionFee,
-                transactionFee: nervousSystem.token.transferFee,
-            })
-            .then((resp) => {
-                if (resp.kind === "success" || resp.kind === "retrying") {
-                    return true;
-                }
-
-                this.#logger.error("Failed to submit proposal", resp);
-                return false;
-            })
-            .catch(() => false);
+                transactionFee: transferFee,
+            });
+        } catch (err) {
+            // it may have reached the ProposalsBot, which may have taken the fee
+            this.logError("Unable to submit proposal", err);
+            return proposalUnconfirmed();
+        }
+        if (resp.kind !== "success" && resp.kind !== "retrying") {
+            this.logError("Failed to submit proposal", resp);
+        }
+        return submitProposalResult(resp);
     }
 
     refreshSwappableTokens(): Promise<Set<string>> {
@@ -9362,26 +13414,139 @@ export class OpenChat {
         });
     }
 
-    getTokenSwapQuotes(
-        inputTokenLedger: string,
-        outputTokenLedger: string,
+    /**
+     * Quotes swapping `amountIn` from the user's wallet, fees included, on each DEX the wallet swaps
+     * with. `onQuotes` is told of every DEX's quote as each comes in, starting with all of them being
+     * asked. Resolves with the best quote once they're all in.
+     */
+    async getSwapQuotes(
+        ledgerIn: string,
+        ledgerOut: string,
         amountIn: bigint,
-    ): Promise<[DexId, bigint][]> {
-        return this.#worker.send({
-            kind: "getTokenSwapQuotes",
-            inputTokenLedger,
-            outputTokenLedger,
+        onQuotes?: (quotes: [DexId, DexQuote][]) => void,
+    ): Promise<SwapQuoteOutcome> {
+        const tokenIn = cryptoLookup.value.get(ledgerIn)!;
+        const tokenOut = cryptoLookup.value.get(ledgerOut)!;
+        const quotes: [DexId, DexQuote][] = swapProvidersStore.value.map((dex) => [
+            dex,
+            { kind: "quoting" },
+        ]);
+        onQuotes?.([...quotes]);
+
+        await Promise.all(
+            quotes.map(async ([dex], i) => {
+                let quote: DexQuote;
+                try {
+                    // What the DEX pulls is less the fees for approving it and for its pull, and its
+                    // quote is what reaches the wallet, after the fee for sending it there
+                    quote = await this.#worker.send({
+                        kind: "getTokenSwapQuote",
+                        dex,
+                        inputTokenLedger: ledgerIn,
+                        outputTokenLedger: ledgerOut,
+                        amountIn: amountIn - 2n * tokenIn.transferFee,
+                        outputTokenFee: tokenOut.transferFee,
+                    });
+                } catch (err) {
+                    this.logError(`Error getting a ${dex} quote to swap ${tokenIn.symbol}`, err);
+                    quote = { kind: "failed" };
+                }
+                quotes[i] = [dex, quote];
+                onQuotes?.([...quotes]);
+            }),
+        );
+
+        const rates = exchangeRatesLookupStore.value;
+        return swapQuoteResult(
+            tokenIn,
+            tokenOut,
             amountIn,
-        });
+            quotes,
+            (ledger) => rates.get(ledger)?.toUSD,
+        );
     }
 
+    /**
+     * Swaps the quoted amount straight from the user's wallet, provided the wallet still holds it and
+     * the output is at least 98% of the quote (`swapMinimumOut`: the slippage is fixed, #10827). A
+     * quote with a value warning is only swapped once the user has confirmed it. `onStep` is told of each step of the swap as it starts (see
+     * `SwapFromWalletStep`). Both balances are refreshed once the swap has been sent.
+     */
     async swapTokens(
+        quote: SwapQuote,
+        warningConfirmed: boolean,
+        onStep?: (step: SwapFromWalletStep) => void,
+    ): Promise<SwapOutcome> {
+        if (quote.valueWarning !== undefined && !warningConfirmed) {
+            return { kind: "failed", message: i18nKey("tokenSwap.confirmUnderstanding") };
+        }
+
+        // The output balance before the swap, to tell when its output has reached the wallet
+        const [balance, balanceOut] = await Promise.all([
+            this.refreshAccountBalance(quote.ledgerIn),
+            this.refreshAccountBalance(quote.ledgerOut),
+        ]);
+        if (balance === undefined) {
+            return { kind: "failed", message: swapError };
+        }
+        if (balance < quote.amountIn) {
+            return { kind: "insufficient_funds", message: swapInsufficientFunds };
+        }
+
+        let outcome: SwapOutcome;
+        try {
+            const resp = await this.#swapTokens(
+                random128(),
+                quote.ledgerIn,
+                quote.ledgerOut,
+                quote.amountIn,
+                swapMinimumOut(quote.amountOut),
+                quote.dex,
+                onStep,
+            );
+            outcome = swapResult(resp);
+            if (outcome.kind !== "swapped") {
+                this.logMessage("Unable to swap tokens", resp);
+            }
+        } catch (err) {
+            // the user dismissed the PIN prompt
+            if (err === "cancelled") return { kind: "cancelled" };
+            this.logError("Unable to swap tokens", err);
+            outcome = { kind: "failed", message: swapUnconfirmed };
+        }
+
+        this.refreshAccountBalance(quote.ledgerIn);
+        this.#refreshSwapOutput(
+            quote.ledgerOut,
+            outcome.kind === "swapped" ? balanceOut : undefined,
+        ).catch((err) => this.logError("Unable to refresh a balance after a swap", err));
+        return outcome;
+    }
+
+    // Each DEX pays the output of a swap out of a queue, so it can reach the wallet a few seconds after
+    // the swap is reported done. Given the balance before a successful swap, this keeps refreshing
+    // until the balance has gone up, so the user doesn't see their input gone and no output.
+    async #refreshSwapOutput(ledger: string, balanceBefore: bigint | undefined): Promise<void> {
+        for (let check = 1; check <= SWAP_OUTPUT_CHECKS; check++) {
+            if (check > 1) {
+                await new Promise((resolve) => setTimeout(resolve, SWAP_OUTPUT_CHECK_INTERVAL_MS));
+            }
+            const balance = await this.refreshAccountBalance(ledger);
+            if (balanceBefore === undefined || (balance !== undefined && balance > balanceBefore))
+                return;
+        }
+    }
+
+    // Swaps tokens straight from the user's wallet, asking for the user's PIN first if they have set
+    // one. `onStep` is told of each step of the swap as it starts (see `SwapFromWalletStep`).
+    async #swapTokens(
         swapId: bigint,
         inputTokenLedger: string,
         outputTokenLedger: string,
         amountIn: bigint,
         minAmountOut: bigint,
         dex: DexId,
+        onStep?: (step: SwapFromWalletStep) => void,
     ): Promise<SwapTokensResponse> {
         let pin: string | undefined = undefined;
 
@@ -9391,34 +13556,38 @@ export class OpenChat {
 
         const lookup = cryptoLookup.value;
 
-        return this.#worker
-            .send({
-                kind: "swapTokens",
-                swapId,
-                inputTokenDetails: lookup.get(inputTokenLedger)!,
-                outputTokenDetails: lookup.get(outputTokenLedger)!,
-                amountIn,
-                minAmountOut,
-                dex,
-                pin,
-            })
-            .then((resp) => {
-                if (resp.kind === "error") {
-                    const pinNumberFailure = pinNumberFailureFromError(resp);
-                    if (pinNumberFailure !== undefined) {
-                        pinNumberFailureStore.set(pinNumberFailure);
-                    }
-                }
-
-                return resp;
-            });
-    }
-
-    tokenSwapStatus(swapId: bigint): Promise<TokenSwapStatusResponse> {
-        return this.#worker.send({
-            kind: "tokenSwapStatus",
-            swapId,
+        const resp = await new Promise<SwapTokensResponse>((resolve, reject) => {
+            this.#worker
+                .stream({
+                    kind: "swapTokens",
+                    swapId,
+                    inputTokenDetails: lookup.get(inputTokenLedger)!,
+                    outputTokenDetails: lookup.get(outputTokenLedger)!,
+                    amountIn,
+                    minAmountOut,
+                    dex,
+                    pin,
+                })
+                .subscribe({
+                    onResult: (value) => {
+                        if (value.kind === "swap_step") {
+                            onStep?.(value);
+                        } else {
+                            resolve(value);
+                        }
+                    },
+                    onError: reject,
+                });
         });
+
+        if (resp.kind === "error") {
+            const pinNumberFailure = pinNumberFailureFromError(resp);
+            if (pinNumberFailure !== undefined) {
+                pinNumberFailureStore.set(pinNumberFailure);
+            }
+        }
+
+        return resp;
     }
 
     cachedLocalUserIndexForCommunity(communityId: string): string | undefined {
@@ -9519,7 +13688,7 @@ export class OpenChat {
         }
     }
 
-    async ringOtherUsers(chatId: ChatIdentifier, messageId: bigint, callType: VideoCallType) {
+    #ringOtherUsers(chatId: ChatIdentifier, messageId: bigint, callType: VideoCallType) {
         this.#sendVideoCallUsersWebRtcMessage(
             {
                 kind: "remote_video_call_started",
@@ -9732,7 +13901,61 @@ export class OpenChat {
         });
     }
 
-    getVideoChatAccessToken(
+    /**
+     * Starts a call of the given type in the chat, or joins the one running there. `enterRoom`
+     * enters the call's room. Once it has, a join is recorded, or a new call rings the chat's
+     * other users.
+     */
+    async startOrJoinVideoCall(
+        chatId: ChatIdentifier,
+        callType: VideoCallType,
+        join: boolean,
+        enterRoom: (room: VideoCallRoom) => Promise<void>,
+    ): Promise<VideoCallOutcome> {
+        const accessType: AccessTokenType = join
+            ? { kind: "join_video_call", chatId }
+            : { kind: "start_video_call", callType, chatId };
+
+        try {
+            const access = await this.#getVideoChatAccessToken(chatId, accessType);
+            const room: VideoCallRoom = {
+                token: access.token,
+                roomName: access.roomName,
+                messageId: BigInt(access.messageId),
+                callType,
+                joining: access.joining,
+            };
+            await enterRoom(room);
+            // only a new call rings, and only once the caller is in it
+            if (room.joining) {
+                await this.#recordCallJoined(chatId, room.messageId, callType);
+            } else {
+                this.#ringOtherUsers(chatId, room.messageId, callType);
+            }
+            return { kind: "joined" };
+        } catch (err) {
+            if (err instanceof NoMeetingToJoin) return { kind: "no_meeting" };
+            console.error("Unable to start video call: ", err);
+            return { kind: "failed", message: i18nKey("videoCall.callFailed") };
+        }
+    }
+
+    // A broadcast's audience joins hidden, so it is not on stage
+    async #recordCallJoined(chatId: ChatIdentifier, messageId: bigint, callType: VideoCallType) {
+        switch (chatId.kind) {
+            case "direct_chat":
+                await this.#joinVideoCall(chatId, messageId);
+                break;
+            default:
+                await this.setVideoCallPresence(
+                    chatId,
+                    messageId,
+                    callType === "broadcast" ? "hidden" : "default",
+                );
+        }
+    }
+
+    async #getVideoChatAccessToken(
         chatId: ChatIdentifier,
         accessTokenType: AccessTokenType,
     ): Promise<{ token: string; roomName: string; messageId: bigint; joining: boolean }> {
@@ -9740,24 +13963,68 @@ export class OpenChat {
         if (chat === undefined) {
             throw new Error(`Unknown chat: ${chatId}`);
         }
-
-        return this.#getLocalUserIndex(chat).then((localUserIndex) => {
-            return this.#worker
-                .send({
-                    kind: "getAccessToken",
-                    chatId,
-                    accessTokenType,
-                    localUserIndex,
-                })
-                .then((token) => {
-                    if (token === undefined) {
-                        throw new Error("Didn't get an access token");
-                    }
-                    console.log("TOKEN: ", token);
-                    return token;
-                })
-                .then((token) => this.#getRoomAccessToken(token));
+        const localUserIndex = await this.#getLocalUserIndex(chat);
+        const token = await this.#worker.send({
+            kind: "getAccessToken",
+            chatId,
+            accessTokenType,
+            localUserIndex,
         });
+        if (token === undefined) {
+            throw new Error("Didn't get an access token");
+        }
+        return this.#getRoomAccessToken(token);
+    }
+
+    // Games in messages, through the MiniApp service. Where there's no service, nothing's live, and
+    // a game's card shows only what's stored in its chat.
+
+    /** Follows a game's card, which has come into view, so it's shown live in `miniAppCardsStore` */
+    followMiniApp(game: MiniAppGame): void {
+        this.#miniApps?.follow(game);
+    }
+
+    joinMiniApp(game: MiniAppGame): Promise<MiniAppOutcome> {
+        return this.#miniApps?.join(game) ?? Promise.resolve(noMiniAppService());
+    }
+
+    leaveMiniApp(game: MiniAppGame): Promise<MiniAppOutcome> {
+        return this.#miniApps?.leave(game) ?? Promise.resolve(noMiniAppService());
+    }
+
+    /** Opens a game as its app is shown, after which `listener` hears its state and the user's role */
+    openMiniApp(game: MiniAppGame, listener: MiniAppGameListener): Promise<MiniAppOpenOutcome> {
+        return this.#miniApps?.open(game, listener) ?? Promise.resolve(noMiniAppService());
+    }
+
+    closeMiniApp(game: MiniAppGame, listener: MiniAppGameListener): void {
+        this.#miniApps?.close(game, listener);
+    }
+
+    miniAppPlayerToken(game: MiniAppGame): Promise<string | undefined> {
+        return this.#miniApps?.playerToken(game) ?? Promise.resolve(undefined);
+    }
+
+    startMiniApp(game: MiniAppGame): Promise<MiniAppStartOutcome> {
+        return this.#miniApps?.start(game) ?? Promise.resolve(noMiniAppService());
+    }
+
+    // The MiniApp service's token for a chat, which says the user can see it, and whether they're a
+    // member. Undefined if OpenChat won't issue one, eg. the chat's private and the user's left it.
+    async #miniAppChatToken(chatId: MultiUserChatIdentifier): Promise<string | undefined> {
+        const chat = allChatsStore.value.get(chatId);
+        if (chat === undefined || anonUserStore.value) return undefined;
+        try {
+            const localUserIndex = await this.#getLocalUserIndex(chat);
+            return await this.#worker.send({
+                kind: "getAccessToken",
+                accessTokenType: { kind: "mini_app_chat", chatId },
+                localUserIndex,
+            });
+        } catch (err) {
+            console.warn("Couldn't get a token for the chat's games", err);
+            return undefined;
+        }
     }
 
     #translationToken: { token: string; expiresAt: number } | undefined;
@@ -9866,6 +14133,34 @@ export class OpenChat {
         });
     }
 
+    // The user's SOL deposit address is checked once when it's loaded, which credits SOL sent to it
+    // since the user's last visit, then every minute (every 5 in the background) for an hour after
+    // the user is shown it, since SOL sent from an exchange can take a while to arrive. Each check
+    // calls Alchemy, unlike the BTC checks, which query the Bitcoin canister, so it isn't watched
+    // for longer.
+    #startSolBalanceUpdateJob() {
+        this.#solAddressUnsub?.();
+        this.#solAddressUnsub = solanaAddress.subscribe((addr) => {
+            // store subscribers cannot return a cleanup, so stop the previous poller explicitly
+            this.#solBalancePoller?.stop();
+            this.#solBalancePoller = undefined;
+            if (addr !== undefined) {
+                let checked = false;
+                this.#solBalancePoller = new Poller(
+                    async () => {
+                        if (!checked || Date.now() < this.#solDepositWatchedUntil) {
+                            checked = true;
+                            await this.#updateSolBalance(addr);
+                        }
+                    },
+                    ONE_MINUTE_MILLIS,
+                    5 * ONE_MINUTE_MILLIS,
+                    true,
+                );
+            }
+        });
+    }
+
     #oneSecEnableForwarding(userId: string, evmAddress: string) {
         return this.#worker.send({
             kind: "oneSecEnableForwarding",
@@ -9922,6 +14217,27 @@ export class OpenChat {
         return address;
     }
 
+    // The address the deposit view shows the user, which is watched for deposits from then on for a
+    // while (see `#startSolBalanceUpdateJob`)
+    async getSolAddress(): Promise<string> {
+        this.#solDepositWatchedUntil = Date.now() + ONE_HOUR;
+        const storeValue = get(solanaAddress);
+        if (storeValue !== undefined) {
+            return Promise.resolve(storeValue);
+        }
+        if (this.#getSolAddressPromise !== undefined) {
+            return this.#getSolAddressPromise;
+        }
+        this.#getSolAddressPromise = this.#worker.send({
+            kind: "generateSolAddress",
+        });
+        const address = await this.#getSolAddressPromise.finally(
+            () => (this.#getSolAddressPromise = undefined),
+        );
+        solanaAddress.set(address);
+        return address;
+    }
+
     async getOneSecAddress(): Promise<string> {
         const storeValue = get(oneSecAddress);
         if (storeValue !== undefined) {
@@ -9940,7 +14256,7 @@ export class OpenChat {
         return address;
     }
 
-    async withdrawBtc(address: string, amount: bigint): Promise<WithdrawBtcResponse> {
+    async #withdrawBtc(address: string, amount: bigint): Promise<WithdrawBtcResponse> {
         let pin: string | undefined = undefined;
 
         if (pinNumberRequiredStore.value) {
@@ -9963,7 +14279,30 @@ export class OpenChat {
         return response;
     }
 
-    async withdrawViaOneSec(
+    async #withdrawSol(address: string, amount: bigint): Promise<WithdrawSolResponse> {
+        let pin: string | undefined = undefined;
+
+        if (pinNumberRequiredStore.value) {
+            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+        }
+
+        const response = await this.#worker.send({
+            kind: "withdrawSol",
+            address,
+            amount,
+            pin,
+        });
+
+        if (response.kind === "error") {
+            const pinNumberFailure = pinNumberFailureFromError(response);
+            if (pinNumberFailure !== undefined) {
+                pinNumberFailureStore.set(pinNumberFailure);
+            }
+        }
+        return response;
+    }
+
+    async #withdrawViaOneSec(
         ledger: string,
         tokenSymbol: string,
         chain: EvmChain,
@@ -10007,6 +14346,33 @@ export class OpenChat {
         return this.#worker.send({
             kind: "ckbtcMinterDepositInfo",
         });
+    }
+
+    // Asks the user's canister to have the ckSOL minter credit the SOL sent to the user's deposit
+    // address, once the address holds the minter's minimum. The canister pays the minter for each
+    // request, so the balance is checked first. The minter sweeps the address, then mints a minute
+    // or two later. Until the sweep the address still holds the deposit, but asking again meanwhile
+    // costs nothing, as the minter returns the deposit already in flight.
+    async #updateSolBalance(address: string): Promise<void> {
+        const [balance, depositInfo] = await Promise.all([
+            getSolBalance(address),
+            this.getCksolMinterDepositInfo(),
+        ]);
+        if (balance >= depositInfo.minimumDepositAmount) {
+            await this.#worker.send({
+                kind: "updateSolBalance",
+            });
+        }
+    }
+
+    getCksolMinterDepositInfo(): Promise<CksolMinterDepositInfo> {
+        return this.#worker.send({
+            kind: "cksolMinterDepositInfo",
+        });
+    }
+
+    getCksolMinterWithdrawalInfo(): Promise<CksolMinterWithdrawalInfo> {
+        return this.#worker.send({ kind: "cksolMinterWithdrawalInfo" });
     }
 
     getCkbtcMinterWithdrawalInfo(amount: bigint): Promise<CkbtcMinterWithdrawalInfo> {
@@ -10065,7 +14431,28 @@ export class OpenChat {
         // in IndexedDb, it is valid for 30 days (the same as the other key delegations we use).
         const tempKey = await ECDSAKeyIdentity.generate();
 
+        if (assumeIdentity) await this.#rememberSignUpPasskey(tempKey, webAuthnIdentity);
         return this.#finaliseWebAuthnSignin(tempKey, () => webAuthnIdentity, assumeIdentity, true);
+    }
+
+    // The passkey a sign-up just made, kept until the account is made, so a reload before then can
+    // carry the sign-up on with it (#10596). It's kept with the principal of the delegation the
+    // sign-up stores, whose root is `delegationKey` (the temporary key the passkey signs for), as
+    // that's the principal the identity loads as. Without it the sign-up still goes on: only a
+    // reload would then be the end of it. Only the new trees (`resumeSignUpAfterReload`).
+    async #rememberSignUpPasskey(
+        delegationKey: SignIdentity,
+        webAuthnIdentity: WebAuthnIdentity,
+    ): Promise<void> {
+        if (!this.config.resumeSignUpAfterReload) return;
+        try {
+            await storeSignUpPasskey(this.#authIdentityStorage.storage, {
+                authPrincipal: delegationKey.getPrincipal().toString(),
+                credentialId: new Uint8Array(webAuthnIdentity.rawId),
+            });
+        } catch (err) {
+            console.warn("Couldn't store the sign-up's passkey", err);
+        }
     }
 
     async signUpWithAndroidWebAuthn(
@@ -10080,84 +14467,102 @@ export class OpenChat {
         // in IndexedDb, it is valid for 30 days (the same as the other key delegations we use).
         const tempKey = await ECDSAKeyIdentity.generate();
 
+        if (assumeIdentity) await this.#rememberSignUpPasskey(tempKey, webAuthnIdentity);
         return await this.#finaliseWebAuthnSignin(tempKey, () => webAuthnIdentity, assumeIdentity);
     }
 
-    async linkAccountsWithAndroidWebAuthn(accountLinkingCode: string): Promise<void> {
+    /**
+     * Links a new passkey on this device (the native app's, else the browser's) to the account
+     * whose linking code this is, and signs in with it: the code is checked, the passkey made for
+     * the account's username, the link finalised, then the identity loads. Resolves undefined once
+     * it's signed in, or how it stopped (`linkingCodeFailure`): a dismissed passkey prompt is a
+     * cancel, and the backend unreachable (offline, the worker gone) fails with the default reason.
+     * A failure once the identity is loading is the caller's (#signIn) to report.
+     */
+    async #signInWithLinkingCode(code: string): Promise<SignInOutcome | undefined> {
+        let tempKey: ECDSAKeyIdentity;
+        let verified: VerifyAccountLinkingCodeResponse;
         try {
-            // Also used as session key
-            const tempKey = await ECDSAKeyIdentity.generate();
+            // also the session's key
+            tempKey = await ECDSAKeyIdentity.generate();
+            verified = await this.verifyAccountLinkingCode(code.toUpperCase(), tempKey);
+        } catch (err) {
+            console.warn("Couldn't check the linking code: ", err);
+            return linkingCodeFailure(err);
+        }
+        if (verified.kind === "error") return linkingCodeFailure(verified);
 
-            // Verify code
-            const verificationRes = await this.verifyAccountLinkingCode(
-                accountLinkingCode,
-                tempKey,
-            );
-
-            // Error should be of type AccountLinkingError
-            if ("error" === verificationRes.kind) {
-                return Promise.reject(verificationRes);
+        let webAuthnIdentity: WebAuthnIdentity;
+        let webAuthnKey: WebAuthnKeyFull | undefined;
+        const cacheKey = (key: WebAuthnKeyFull) => {
+            webAuthnKey = key;
+            return this.#storeWebAuthnKeyInCache(key);
+        };
+        try {
+            if (this.isNativeApp()) {
+                webAuthnIdentity = await createAndroidWebAuthnPasskeyIdentity(
+                    verified.username,
+                    cacheKey,
+                );
+            } else {
+                const webAuthnOrigin = this.config.webAuthnOrigin;
+                if (webAuthnOrigin === undefined) throw new Error("WebAuthn origin not set");
+                webAuthnIdentity = await createWebAuthnIdentity(
+                    webAuthnOrigin,
+                    cacheKey,
+                    verified.username,
+                );
             }
+        } catch (err) {
+            console.warn("Couldn't make a passkey to link: ", err);
+            return linkingCodeFailure(err);
+        }
+        if (webAuthnKey === undefined) {
+            return linkingCodeFailure({ code: AndroidWebAuthnErrorCode.FailedToCacheWebAuthnKey });
+        }
 
-            // Create passkey
-            let cachedWebAuthnKey: WebAuthnKeyFull | undefined;
-            const webAuthnIdentity = await createAndroidWebAuthnPasskeyIdentity(
-                verificationRes.username,
-                (key) => {
-                    cachedWebAuthnKey = key;
-                    return this.#storeWebAuthnKeyInCache(key);
-                },
-            );
-
-            if (!cachedWebAuthnKey) {
-                return Promise.reject({
-                    code: AndroidWebAuthnErrorCode.FailedToCacheWebAuthnKey,
-                    msg: "failed to cache webauthn key",
-                });
-            }
-
-            // Finalise linking and get the delegated identity
-            await this.finaliseAccountLinkingWithCode(
+        let linked: FinaliseAccountLinkingResponse;
+        try {
+            linked = await this.finaliseAccountLinkingWithCode(
                 tempKey,
                 webAuthnIdentity.getPrincipal().toString(),
                 webAuthnIdentity.getPublicKey().toDer(),
-                cachedWebAuthnKey,
+                webAuthnKey,
             );
-
-            await this.#finaliseWebAuthnSignin(tempKey, () => webAuthnIdentity, true);
-
-            return Promise.resolve();
-        } catch (e) {
-            if (typeof e === "object") {
-                // Either android webauthn error, or account linking error
-                return Promise.reject(e);
-            }
-
-            // Unknown error!
-            console.error(e);
-            return Promise.reject({
-                kind: "error",
-                code: ErrorCode.Unknown,
-                msg: e ? e.toString() : undefined,
-            });
+        } catch (err) {
+            console.warn("Couldn't link the passkey: ", err);
+            return linkingCodeFailure(err);
         }
+        if (linked.kind === "error") return linkingCodeFailure(linked);
+
+        await this.#finaliseWebAuthnSignin(tempKey, () => webAuthnIdentity, true);
+        return undefined;
     }
 
     async signInWithWebAuthn() {
+        await this.#signInWithAnyWebAuthnIdentity(true);
+    }
+
+    // The user picks which of their passkeys to use
+    #signInWithAnyWebAuthnIdentity(
+        assumeIdentity: boolean,
+    ): Promise<[ECDSAKeyIdentity, DelegationChain, WebAuthnKey]> {
         const webAuthnOrigin = this.config.webAuthnOrigin;
         if (webAuthnOrigin === undefined) throw new Error("WebAuthn origin not set");
 
         const webAuthnIdentity = new MultiWebAuthnIdentity(webAuthnOrigin, (credentialId) =>
             this.lookupWebAuthnPubKey(credentialId),
         );
-        await this.#finaliseWebAuthnSignin(
+        return this.#finaliseWebAuthnSignin(
             webAuthnIdentity,
             () => webAuthnIdentity.innerIdentity(),
-            true,
+            assumeIdentity,
         );
     }
 
-    async signInWithAndroidWebAuthn(): Promise<[ECDSAKeyIdentity, DelegationChain, WebAuthnKey]> {
+    async signInWithAndroidWebAuthn(
+        assumeIdentity: boolean = true,
+    ): Promise<[ECDSAKeyIdentity, DelegationChain, WebAuthnKey]> {
         const webAuthnIdentity = new AndroidWebAuthnPasskeyIdentity((credentialId) =>
             this.lookupWebAuthnPubKey(credentialId),
         );
@@ -10165,8 +14570,24 @@ export class OpenChat {
         return await this.#finaliseWebAuthnSignin(
             webAuthnIdentity,
             () => webAuthnIdentity.identity(),
-            true,
+            assumeIdentity,
         );
+    }
+
+    /**
+     * The passkey sign-in this session was made with, as kept since: its key and delegation, and
+     * the passkey's key. Undefined when the session signed in another way, or nothing is kept.
+     */
+    async sessionPasskeySignIn(): Promise<
+        { key: ECDSAKeyIdentity; delegation: DelegationChain; webAuthnKey: WebAuthnKey } | undefined
+    > {
+        const stored = await this.#authIdentityStorage.getKeyAndChain();
+        if (stored === undefined) return undefined;
+        // a session has a passkey's key only when a passkey made it. Not told by the kept
+        // delegation: a sign-up's is from a temporary key, standing in for the new passkey
+        const webAuthnKey =
+            this.#webAuthnKey ?? (await this.#worker.send({ kind: "currentUserWebAuthnKey" }));
+        return webAuthnKey === undefined ? undefined : { ...stored, webAuthnKey };
     }
 
     async reSignInWithCurrentWebAuthnIdentity(): Promise<
@@ -10254,7 +14675,10 @@ export class OpenChat {
         });
     }
 
-    getSignInProof(identityKey: ECDSAKeyIdentity, delegation: DelegationChain): Promise<string> {
+    getSignInProof(
+        identityKey: ECDSAKeyIdentity,
+        delegation: DelegationChain,
+    ): Promise<string | undefined> {
         return this.#worker.send({
             kind: "getSignInProof",
             identityKey: identityKey.getKeyPair(),
@@ -10262,9 +14686,13 @@ export class OpenChat {
         });
     }
 
+    // `assumeIdentity`: whether the browser the link is followed in takes the identity it signs in
+    // (handleMagicLink), as a sign-in does. A link asked for to confirm something leaves no
+    // session for that page to take, so following it in this browser leaves this session as it is.
     async generateMagicLink(
         email: string,
         sessionKey: ECDSAKeyIdentity,
+        assumeIdentity = true,
     ): Promise<GenerateMagicLinkResponse> {
         const sessionKeyDer = toDer(sessionKey);
 
@@ -10282,7 +14710,7 @@ export class OpenChat {
                     }) as GenerateMagicLinkResponse,
             );
 
-        if (resp.kind === "success") {
+        if (resp.kind === "success" && assumeIdentity) {
             await storeEmailSignInSession(this.#authIdentityStorage.storage, {
                 key: sessionKey,
                 email,
@@ -10307,6 +14735,258 @@ export class OpenChat {
         this.#worker.send({ kind: "markAchievementsSeen" }).catch((err) => {
             console.error("markAchievementsSeen", err);
         });
+    }
+
+    /**
+     * Emails a sign-in link and, once it's sent, checks every second whether it has been followed;
+     * followed (on any device), this browser takes the identity it signs in. `signal` gives the
+     * request up: before the link is sent, nothing is waited for; after, `signedIn` settles
+     * cancelled and the checking stops.
+     */
+    async requestEmailSignIn(email: string, signal?: AbortSignal): Promise<EmailSignInRequest> {
+        selectedAuthProviderStore.set(AuthProvider.EMAIL);
+        const resp = await this.#requestEmailLink(email, SIGN_IN_BY_EMAIL, signal);
+        if (resp.kind !== "sent") return resp;
+        const signedIn = resp.followed.then(
+            (followed): SignInOutcome =>
+                followed === undefined
+                    ? { kind: "cancelled" }
+                    : signInOutcome(identityStateStore.value),
+        );
+        return { kind: "sent", code: resp.code, signedIn };
+    }
+
+    /**
+     * Emails a link to sign in again with (ReAuthMethod) and, once it's sent, waits for it to be
+     * followed, as requestEmailSignIn, without taking the identity it signs in. A check for the
+     * link that fails is reported to `onCheckFailed` (the old trees show
+     * `identity.failure.pollingError`) and the checking goes on, so the link still works.
+     */
+    async requestEmailReAuthentication(
+        email: string,
+        signal?: AbortSignal,
+        onCheckFailed?: () => void,
+    ): Promise<EmailReAuthRequest> {
+        const resp = await this.#requestEmailLink(email, REAUTH_BY_EMAIL, signal, onCheckFailed);
+        if (resp.kind !== "sent") return resp;
+        const reAuthenticated = resp.followed.then(
+            (followed): Promise<ReAuthOutcome> | ReAuthOutcome =>
+                followed === undefined
+                    ? { kind: "cancelled" }
+                    : this.reAuthenticate(
+                          { kind: "identity", provider: AuthProvider.EMAIL, ...followed },
+                          signal,
+                      ),
+        );
+        return { kind: "sent", code: resp.code, reAuthenticated };
+    }
+
+    /**
+     * Emails a link to an address to add as a way to sign in and, once it's sent, waits for it to
+     * be followed, as requestEmailReAuthentication. `followed` settles with the sign-in the link
+     * made, for linking to the account (logic/auth/identityLinking), or undefined once it's given
+     * up. This browser never takes that identity.
+     */
+    async requestEmailLinkToLink(
+        email: string,
+        signal?: AbortSignal,
+        onCheckFailed?: () => void,
+    ): Promise<EmailLinkToLinkRequest> {
+        return this.#requestEmailLink(email, REAUTH_BY_EMAIL, signal, onCheckFailed);
+    }
+
+    /**
+     * Emails a sign-in link and checks every second whether it has been followed. `followed`
+     * settles with the identity it signs in (taken by this browser only for `"take"`), or
+     * undefined once `signal` gives it up. A failed check goes to `onCheckFailed` and the checking
+     * goes on.
+     */
+    async #requestEmailLink(
+        email: string,
+        link: EmailLink,
+        signal?: AbortSignal,
+        onCheckFailed?: () => void,
+    ): Promise<
+        | { kind: "sent"; code: string; followed: Promise<EmailLinkFollowed> }
+        | { kind: "failed"; reason: ResourceKey }
+        | { kind: "cancelled" }
+    > {
+        const sessionKey = await ECDSAKeyIdentity.generate();
+        let resp: GenerateMagicLinkResponse | { kind: "unexpected_error" };
+        try {
+            resp = await this.generateMagicLink(email, sessionKey, link.identity === "take");
+        } catch (err) {
+            console.warn("generateMagicLink error", err);
+            resp = { kind: "unexpected_error" };
+        }
+        if (signal?.aborted) return { kind: "cancelled" };
+        if (resp.kind !== "success") {
+            if (resp.kind === "failed_to_send_email") {
+                console.debug("generateMagicLink failed_to_send_email", resp.error);
+            }
+            return { kind: "failed", reason: emailLinkFailure(resp.kind) };
+        }
+        this.gaTrack("generated_magic_signin_link", link.category);
+        const { userKey, expiration } = resp;
+
+        const followed = new Promise<EmailLinkFollowed>((resolve) => {
+            let waiting = true;
+            const done = (outcome: EmailLinkFollowed) => {
+                if (!waiting) return;
+                waiting = false;
+                poller.stop();
+                resolve(outcome);
+            };
+            const checkFailed = () => {
+                if (waiting) onCheckFailed?.();
+            };
+            const poller = new Poller(
+                async () => {
+                    if (!waiting) return;
+                    try {
+                        const r = await this.getSignInWithEmailDelegation(
+                            email,
+                            userKey,
+                            sessionKey,
+                            expiration,
+                            link.identity === "take",
+                        );
+                        if (r.kind === "success") {
+                            this.gaTrack("received_email_signin_delegation", link.category);
+                            done({ key: r.key, delegation: r.delegation });
+                        } else if (r.kind === "error") {
+                            console.debug("getSignInWithEmailDelegation error", r.error);
+                            checkFailed();
+                        }
+                    } catch (err) {
+                        console.warn("getSignInWithEmailDelegation error", err);
+                        checkFailed();
+                    }
+                },
+                1000,
+                1000,
+            );
+            signal?.addEventListener("abort", () => done(undefined), { once: true });
+        });
+        return { kind: "sent", code: resp.code, followed };
+    }
+
+    /**
+     * Signs the user in again to prove it's them, without changing who's signed in. Never succeeds
+     * with an identity that isn't theirs: the one they're signed in with or one linked to their
+     * account (isOwnPrincipal). Deleting the account relies on this check alone. `signal` gives it
+     * up. It doesn't reject: anything that goes wrong is `failed`.
+     */
+    async reAuthenticate(method: ReAuthMethod, signal?: AbortSignal): Promise<ReAuthOutcome> {
+        const failed: ReAuthOutcome = {
+            kind: "failed",
+            reason: i18nKey("identity.failure.loginApprover"),
+        };
+        try {
+            const identity = await this.#reAuthIdentity(method);
+            if (signal?.aborted) return { kind: "cancelled" };
+            if (identity === "failed") return failed;
+            const { key, delegation } = identity;
+            const principal = DelegationIdentity.fromDelegation(key, delegation)
+                .getPrincipal()
+                .toString();
+            const own = await isOwnPrincipal(principal, this.AuthPrincipal, async () =>
+                (await this.getAuthenticationPrincipals()).map((p) => p.principal),
+            );
+            if (!own) {
+                return { kind: "failed", reason: i18nKey("identity.failure.signInNotLinked") };
+            }
+            const signInProofJwt = await this.getSignInProof(key, delegation);
+            if (signal?.aborted) return { kind: "cancelled" };
+            return {
+                kind: "success",
+                provider: identity.provider,
+                key,
+                delegation,
+                signInProofJwt,
+            };
+        } catch (err) {
+            if (signal?.aborted) return { kind: "cancelled" };
+            // the browser's passkey prompt dismissed: still `failed` (the old trees say so), but
+            // marked, so the new web UI can take it as given up
+            if (passkeyPromptDismissed(err)) return { ...failed, dismissed: true };
+            console.error("Unable to sign in again: ", err);
+            return failed;
+        }
+    }
+
+    /**
+     * The ways to offer for signing in again: those linked to the user's account. Empty if they
+     * can't be looked up, which offers them all, as reAuthenticate checks what's used regardless.
+     */
+    async reAuthProviders(): Promise<Set<AuthProvider>> {
+        try {
+            return linkedSignInProviders(await this.getAuthenticationPrincipals(), {
+                webAuthn: "PublicKeyCredential" in window,
+                native: this.isNativeApp(),
+            });
+        } catch (err) {
+            console.warn("Unable to look up the linked sign-in methods", err);
+            return new Set();
+        }
+    }
+
+    // The identity a ReAuthMethod signs in, without taking it
+    async #reAuthIdentity(method: ReAuthMethod): Promise<ReAuthIdentity | "failed"> {
+        switch (method.kind) {
+            case "identity":
+                return method;
+            case "passkey": {
+                // any passkey linked to the account, whichever way this session signed in
+                const [key, delegation] = await (this.isNativeApp()
+                    ? this.signInWithAndroidWebAuthn(false)
+                    : this.#signInWithAnyWebAuthnIdentity(false));
+                return { provider: AuthProvider.PASSKEY, key, delegation };
+            }
+            case "session_passkey": {
+                const [key, delegation] = await this.reSignInWithCurrentWebAuthnIdentity();
+                return { provider: AuthProvider.PASSKEY, key, delegation };
+            }
+            case "wallet": {
+                const resp = await this.signInWithWallet(
+                    method.token,
+                    method.address,
+                    method.signature,
+                    false,
+                );
+                return resp.kind === "success"
+                    ? { provider: signInProvider(method), ...resp }
+                    : "failed";
+            }
+            case "auth_client": {
+                // Internet Identity or NFID, in a window of their own: a new key, kept in memory
+                const provider = signInProvider(method);
+                const key = await ECDSAKeyIdentity.generate();
+                const storage = new InMemoryAuthClientStorage();
+                const authClient = await AuthClient.create({ storage, identity: key });
+                return new Promise((resolve) => {
+                    authClient.login({
+                        ...this.getAuthClientOptions(provider),
+                        onSuccess: async () => {
+                            const delegation = await storage.get("delegation");
+                            resolve(
+                                delegation
+                                    ? {
+                                          provider,
+                                          key,
+                                          delegation: DelegationChain.fromJSON(delegation),
+                                      }
+                                    : "failed",
+                            );
+                        },
+                        onError: (err) => {
+                            console.log("Failed to log into approver: ", err);
+                            resolve("failed");
+                        },
+                    });
+                });
+            }
+        }
     }
 
     async handleMagicLink(qs: string): Promise<HandleMagicLinkResponse> {
@@ -10498,7 +15178,13 @@ export class OpenChat {
         }
     }
 
-    async setSelectedCommunity(id: CommunityIdentifier): Promise<boolean> {
+    setSelectedCommunity(id: CommunityIdentifier): Promise<boolean> {
+        const selected = this.#selectCommunity(id);
+        this.#communitySelection = { id, settled: selected.catch(() => undefined) };
+        return selected;
+    }
+
+    async #selectCommunity(id: CommunityIdentifier): Promise<boolean> {
         let community = communitiesStore.value.get(id);
         let preview = false;
         if (community !== undefined && communityRestricted(community)) {
@@ -10506,6 +15192,12 @@ export class OpenChat {
             return false;
         }
         if (community === undefined) {
+            // a community id from a hand-typed URL may not be a principal, and the lookup would throw
+            if (!isPrincipalValid(id.communityId)) {
+                publish("noAccess");
+                return false;
+            }
+
             // if we don't have the community it means we're not a member and we need to look it up
             if (querystringCodeStore.value) {
                 await this.setCommunityInvite({ id, code: querystringCodeStore.value });
@@ -10529,6 +15221,7 @@ export class OpenChat {
                 resp.membership.index = nextCommunityIndexStore.value;
                 community = resp;
                 localUpdates.addCommunityPreview(community);
+                this.#getLatestMessagesBridgedUsers(community.channels);
                 preview = true;
             } else {
                 // if we get here it means we're not a member of the community and we can't look it up
@@ -10540,76 +15233,42 @@ export class OpenChat {
 
         if (community !== undefined) {
             lastSelectedCommunityIdStore.set(community.id);
-            this.#loadCommunityDetails(community);
+            this.#startCommunityDetailsLoad(community);
         }
 
         return preview;
     }
 
-    #selectLastSelectedChat(): boolean {
-        const scope = chatListScopeStore.value;
-        const mostRecentId = lastSelectedChatByScopeStore.value.get(scope);
-        const mostRecentChat = mostRecentId
-            ? chatSummariesStore.value.get(mostRecentId)
-            : undefined;
-        if (mostRecentChat !== undefined) {
-            publish("navigateTo", {
-                url: routeForChatIdentifier(scope.kind, mostRecentChat.id),
-                intent: "auto",
-            });
-            return true;
-        }
-        return false;
-    }
-
-    #selectFirstChat(): boolean {
-        const first = [...chatSummariesListStore.value.values()].find(
-            (c) => !c.membership.archived,
-        );
-        if (first !== undefined) {
-            publish("navigateTo", {
-                url: routeForChatIdentifier(chatListScopeStore.value.kind, first.id),
-                intent: "auto",
-            });
-            return true;
-        }
-        return false;
-    }
-
-    #selectLastSelectedCommunity(): boolean {
-        const mostRecentId = lastSelectedCommunityIdStore.value;
-        const mostRecentCommunity = mostRecentId
-            ? communitiesStore.value.get(mostRecentId)
-            : undefined;
-        if (mostRecentCommunity !== undefined) {
-            publish("navigateTo", {
-                url: `/community/${mostRecentCommunity.id.communityId}`,
-            });
-            return true;
-        }
-        return false;
-    }
-
-    #selectFirstCommunity(): boolean {
-        const first = sortedCommunitiesStore.value?.find((c) => !c.membership.archived);
-        if (first !== undefined) {
-            publish("navigateTo", { url: `/community/${first.id.communityId}` });
-            return true;
-        }
-        return false;
-    }
-
     selectDefaultCommunity(): boolean {
-        if (!this.#selectLastSelectedCommunity()) {
-            return this.#selectFirstCommunity();
+        const community = defaultCommunity(
+            lastSelectedCommunityIdStore.value,
+            (id) => communitiesStore.value.get(id),
+            sortedCommunitiesStore.value ?? [],
+        );
+        if (community !== undefined) {
+            publish("navigateTo", { url: `/community/${community.id.communityId}` });
+            return true;
         }
-        return true;
+        return false;
     }
 
-    selectDefaultChat(desktopOnly: boolean = true): boolean {
-        if (!desktopOnly || !get(mobileWidth)) {
-            if (!this.#selectLastSelectedChat()) {
-                return this.#selectFirstChat();
+    /**
+     * Opens the scope's default chat (the last opened, else the first), unless the layout is
+     * `narrow` (one column, as a phone's), where the list stays showing. Whether it opened one.
+     */
+    selectDefaultChat(narrow: boolean): boolean {
+        if (!narrow) {
+            const scope = chatListScopeStore.value;
+            const chat = defaultChat(
+                chatSummariesListStore.value,
+                lastSelectedChatByScopeStore.value.get(scope),
+            );
+            if (chat !== undefined) {
+                publish("navigateTo", {
+                    url: routeForChatIdentifier(scope.kind, chat.id),
+                    intent: "auto",
+                });
+                return true;
             }
         }
         return false;
@@ -10618,7 +15277,11 @@ export class OpenChat {
     importToCommunity(
         groupId: GroupChatIdentifier,
         communityId: CommunityIdentifier,
-    ): Promise<ChannelIdentifier | undefined> {
+    ): Promise<GroupMoveOutcome> {
+        const failed: GroupMoveOutcome = {
+            kind: "failed",
+            message: i18nKey("communities.errors.importFailed"),
+        };
         const group = chatSummariesStore.value.get(groupId);
         return this.#worker
             .send({
@@ -10633,13 +15296,14 @@ export class OpenChat {
                             ...group,
                             id: resp.channelId,
                             kind: "channel",
+                            level: "channel",
                         } as ChannelSummary);
                     }
-                    return resp.channelId;
+                    return { kind: "success", channelId: resp.channelId } as const;
                 }
-                return undefined;
+                return failed;
             })
-            .catch(() => undefined);
+            .catch(() => failed);
     }
 
     submitProofOfUniquePersonhood(
@@ -10671,7 +15335,74 @@ export class OpenChat {
             });
     }
 
+    /**
+     * Join a community. Like `joinGroup`, gates that can't be checked from the user's own data come
+     * back as `needs_gate_evaluation`, and the caller calls again with the result. Rejects if the
+     * user cancels the PIN prompt for a payment.
+     */
     async joinCommunity(
+        community: CommunitySummary,
+        gateCheck?: GateCheckSucceeded,
+        agreedRules?: RulesToAccept,
+    ): Promise<JoinOutcome> {
+        if (anonUserStore.value) {
+            this.updateIdentityState({
+                kind: "logging_in",
+                postLogin: { kind: "join_community", community },
+            });
+            return { kind: "skipped" };
+        }
+
+        // We may have got here by replaying a join captured before login, in which case we may
+        // already be a member
+        if (this.#inCommunity(community)) {
+            return { kind: "skipped" };
+        }
+
+        if (gateCheck === undefined) {
+            const gates = this.accessGatesForCommunity(community, true);
+            if (!this.#doesUserMeetAccessGates(gates) && this.#gatePreprocessingRequired(gates)) {
+                return { kind: "needs_gate_evaluation", gates };
+            }
+        }
+
+        const resp = await this.#sendJoinCommunity(
+            community,
+            gateCheck?.credentials ?? [],
+            gateCheck?.paymentApprovals ?? new Map(),
+            gateCheck?.compositeGateIndex,
+        );
+        if (resp.kind === "success") {
+            this.#communityJoined(community.id, agreedRules);
+            return resp;
+        }
+        if (resp.kind === "gate_check_failed") {
+            // With no gates to show the user would see nothing, so report a plain failure
+            const gates = this.accessGatesForCommunity(community);
+            if (gates.length > 0) {
+                return { kind: "gate_check_failed", gates, reason: resp.reason };
+            }
+        }
+        return { kind: "failed", message: i18nKey("communities.errors.joinFailed") };
+    }
+
+    // the user is now in the community: its gate's approvals were used, and the rules they agreed
+    // to are recorded
+    #communityJoined(id: CommunityIdentifier, agreedRules: RulesToAccept | undefined): void {
+        this.#gateApprovalsUsed(id.communityId);
+        this.#dropPreviewOrigin(id);
+        // a new membership (after being removed, say): its rules are asked for afresh
+        rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
+        if (agreedRules?.community !== undefined) {
+            void this.#updateRulesAgreed({
+                kind: "agreed",
+                chat: undefined,
+                community: { id: id.communityId, text: agreedRules.community.text },
+            });
+        }
+    }
+
+    async #sendJoinCommunity(
         community: CommunitySummary,
         credentials: string[],
         paymentApprovals: PaymentGateApprovals,
@@ -10691,21 +15422,8 @@ export class OpenChat {
             })
             .then((resp) => {
                 if (resp.kind === "success") {
-                    // Make the community appear at the top of the list
-                    resp.community.membership.index = nextCommunityIndexStore.value;
                     resp.community.avatar = community.avatar;
-                    localUpdates.addCommunity(resp.community);
-                    this.#loadCommunityDetails(resp.community);
-                    withPausedStores(() => {
-                        resp.community.channels.forEach((c) => {
-                            if (c.latestMessage) {
-                                messagesRead.markReadUpTo(
-                                    { chatId: c.id },
-                                    c.latestMessage.event.messageIndex,
-                                );
-                            }
-                        });
-                    });
+                    this.#addJoinedCommunity(resp.community);
                 } else {
                     if (resp.kind === "gate_check_failed") {
                         return resp;
@@ -10715,6 +15433,55 @@ export class OpenChat {
                 return CommonResponses.success();
             })
             .catch(() => CommonResponses.failure());
+    }
+
+    #addJoinedCommunity(joined: CommunitySummary): void {
+        // Make the community appear at the top of the list
+        joined.membership.index = nextCommunityIndexStore.value;
+        const open = this.#keepOpenChannel(joined);
+        localUpdates.addCommunity(joined);
+        this.#loadCommunityDetails(joined);
+        joined.channels.forEach((c) => this.#miniApps?.joinedChat(c.id));
+        withPausedStores(() => {
+            joined.channels.forEach((c) => {
+                if (c.latestMessage) {
+                    messagesRead.markReadUpTo({ chatId: c.id }, c.latestMessage.event.messageIndex);
+                }
+            });
+        });
+        if (open !== undefined) void this.#loadKeptChannel(open);
+    }
+
+    // Joining a community drops its preview, and its channels with it. The backend returns only
+    // those the user is now in, so the open one is held as a preview of its own: one they aren't
+    // in (its gate is locked, say) for as long as they aren't, one they are until the next chats
+    // update brings it
+    #keepOpenChannel(joined: CommunitySummary): ChannelSummary | undefined {
+        const id = selectedChatIdStore.value;
+        if (id?.kind !== "channel" || id.communityId !== joined.id.communityId) return undefined;
+        const channel =
+            joined.channels.find((c) => chatIdentifiersEqual(c.id, id)) ??
+            allServerChatsStore.value.get(id);
+        if (channel?.kind !== "channel") return undefined;
+        this.#addGroupPreview(channel);
+        return channel;
+    }
+
+    // Events load up to the latest the summary knows of: one held from before the join is fetched
+    // again, as a preview whose messages were hidden isn't kept up to date (#refreshOpenPreview)
+    async #loadKeptChannel(kept: ChannelSummary): Promise<void> {
+        if (isPreviewing(kept)) await this.previewChat(kept.id);
+        const visit = selectedChatFor(kept.id);
+        const channel = allServerChatsStore.value.get(kept.id);
+        if (visit === undefined || channel === undefined) return;
+        this.#loadChatDetails(visit, channel);
+        if (this.maskChatMessages(channel)) return;
+        if (eventIndexesLoaded(kept.id).length === 0) {
+            this.loadPreviousMessages(kept.id, undefined, true);
+        } else {
+            // the timeline loads what's newer than it has, keeping its place
+            publish("chatUpdated", { chatId: kept.id, threadRootMessageIndex: undefined });
+        }
     }
 
     deleteCommunity(id: CommunityIdentifier): Promise<boolean> {
@@ -10748,6 +15515,12 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind !== "success") {
                     undo?.();
+                } else {
+                    void this.#updateRulesAgreed({
+                        kind: "forget_community",
+                        communityId: id.communityId,
+                    });
+                    rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
                 }
                 return resp.kind === "success";
             })
@@ -10757,35 +15530,52 @@ export class OpenChat {
             });
     }
 
-    createCommunity(
-        candidate: CommunitySummary,
-        rules: Rules,
+    // Creates a community with the given channels, then invites `invitees` to it
+    async createCommunity(
+        { community: candidate, rules }: CommunityAndRules,
         defaultChannels: string[],
-    ): Promise<CreateCommunityResponse> {
-        return this.#worker
-            .send({
+        invitees: string[],
+    ): Promise<CreateCommunityOutcome> {
+        let resp: CreateCommunityResponse;
+        try {
+            resp = await this.#worker.send({
                 kind: "createCommunity",
                 community: candidate,
                 rules,
                 defaultChannels,
                 defaultChannelRules: defaultChatRules("channel"),
-            })
-            .then((resp) => {
-                if (resp.kind === "success") {
-                    localUpdates.addCommunity({
-                        ...candidate,
-                        id: {
-                            kind: "community",
-                            communityId: resp.id,
-                        },
-                        channels: resp.channels.map(([id, name]) => newDefaultChannel(id, name)),
-                    });
-                }
-                return resp;
-            })
-            .catch(() => ({
-                kind: "failure",
-            }));
+            });
+        } catch (err) {
+            this.logError("Unable to create community", err);
+            resp = { kind: "failure" };
+        }
+        if (resp.kind !== "success") {
+            this.logMessage("Unable to create community", resp);
+            return { kind: "failed", message: communityCreationFailure(resp) };
+        }
+
+        const id: CommunityIdentifier = { kind: "community", communityId: resp.id };
+        localUpdates.addCommunity({
+            ...candidate,
+            id,
+            channels: resp.channels.map(([id, name]) => newDefaultChannel(id, name)),
+            localUserIndex: resp.localUserIndex,
+        });
+
+        if (invitees.length > 0) {
+            const invited = await this.inviteUsers(id, invitees).catch((err) => {
+                this.logError("Unable to invite users to a new community", err);
+                return false;
+            });
+            if (!invited) {
+                return {
+                    kind: "created_without_invites",
+                    id,
+                    message: i18nKey("group.inviteUsersFailed", undefined, "community", true),
+                };
+            }
+        }
+        return { kind: "created", id };
     }
 
     addToFavourites(chatId: ChatIdentifier): Promise<boolean> {
@@ -10824,53 +15614,64 @@ export class OpenChat {
             });
     }
 
-    saveCommunity(
-        community: CommunitySummary,
-        name: string | undefined,
-        description: string | undefined,
-        rules: UpdatedRules | undefined,
-        permissions: CommunityPermissions | undefined,
-        avatar: Uint8Array | undefined,
-        banner: Uint8Array | undefined,
-        gateConfig: AccessGateConfig | undefined,
-        isPublic: boolean | undefined,
-        primaryLanguage: string | undefined,
-    ): Promise<boolean> {
-        return this.#worker
-            .send({
+    /**
+     * Saves the changes the user has made to a community, sending only the fields that differ. A
+     * change the user has to confirm (see `GroupChangeConfirmation`) and hasn't is returned for them
+     * to confirm before anything is sent.
+     */
+    async updateCommunity(
+        original: CommunityAndRules,
+        candidate: CommunityAndRules,
+        confirmed: GroupChangeConfirmation[] = [],
+    ): Promise<UpdateCommunityOutcome> {
+        const changes = communityChanges(original, candidate);
+        if (Object.keys(changes).length === 0) return { kind: "unchanged" };
+
+        const confirmation = communityChangeConfirmationNeeded(
+            original.community,
+            changes,
+            confirmed,
+        );
+        if (confirmation !== undefined) return { kind: "needs_confirmation", confirmation };
+
+        const community = candidate.community;
+        let resp: UpdateCommunityResponse;
+        try {
+            resp = await this.#worker.send({
                 kind: "updateCommunity",
                 communityId: community.id.communityId,
-                name,
-                description,
-                rules,
-                permissions,
-                avatar,
-                banner,
-                gateConfig,
-                isPublic,
-                primaryLanguage,
-            })
-            .then((resp) => {
-                if (resp.kind === "success") {
-                    localUpdates.addCommunity(community);
-                    if (rules !== undefined && resp.rulesVersion !== undefined) {
-                        localUpdates.updateCommunityRules(community.id, {
-                            text: rules.text,
-                            enabled: rules.enabled,
-                            version: resp.rulesVersion,
-                        });
-                    }
-                    return true;
-                }
-                return false;
-            })
-            .catch(() => false);
+                ...changes,
+            });
+        } catch (err) {
+            this.logError("Unable to update community", err);
+            resp = CommonResponses.unknownError(undefined);
+        }
+
+        if (resp.kind === "success") {
+            localUpdates.addCommunity(community);
+            if (changes.rules !== undefined && resp.rulesVersion !== undefined) {
+                localUpdates.updateCommunityRules(community.id, {
+                    text: changes.rules.text,
+                    enabled: changes.rules.enabled,
+                    version: resp.rulesVersion,
+                });
+                // saving them accepts them for the user who did (#10900)
+                const version = resp.rulesVersion;
+                rulesAcceptedInSessionStore.update((s) =>
+                    withCommunityRulesAccepted(s, community.id.communityId, version),
+                );
+            }
+        } else {
+            this.logMessage("Unable to update community", resp);
+        }
+        return communityUpdateResult(resp);
     }
 
-    convertGroupToCommunity(
-        group: GroupChatSummary,
-        rules: Rules,
-    ): Promise<ChannelIdentifier | undefined> {
+    convertGroupToCommunity(group: GroupChatSummary, rules: Rules): Promise<GroupMoveOutcome> {
+        const failed: GroupMoveOutcome = {
+            kind: "failed",
+            message: i18nKey("communities.errors.convertFailed"),
+        };
         return this.#worker
             .send({
                 kind: "convertGroupToCommunity",
@@ -10878,8 +15679,12 @@ export class OpenChat {
                 historyVisible: group.historyVisible,
                 rules,
             })
-            .then((resp) => (resp.kind === "success" ? resp.id : undefined))
-            .catch(() => undefined);
+            .then((resp) =>
+                resp.kind === "success"
+                    ? ({ kind: "success", channelId: resp.id } as const)
+                    : failed,
+            )
+            .catch(() => failed);
     }
 
     deleteUserGroup(id: CommunityIdentifier, userGroup: UserGroupDetails): Promise<boolean> {
@@ -10902,7 +15707,34 @@ export class OpenChat {
             });
     }
 
-    createUserGroup(
+    /**
+     * Creates a user group (no `original`) or renames and edits the members of `original`, from the
+     * name and members the user picked. An update sends only the members added and removed, and the
+     * original's member set (the store's) is never changed.
+     */
+    async saveUserGroup(
+        id: CommunityIdentifier,
+        original: UserGroupDetails | undefined,
+        name: string,
+        memberIds: string[],
+    ): Promise<UserGroupSaveOutcome> {
+        const userGroup: UserGroupDetails = {
+            kind: "user_group",
+            id: original?.id ?? -1,
+            name,
+            members: new Set(memberIds),
+        };
+        if (original === undefined) {
+            return userGroupSaveOutcome(await this.#createUserGroup(id, userGroup), true);
+        }
+        const { toAdd, toRemove } = userGroupMemberChanges(original.members, memberIds);
+        return userGroupSaveOutcome(
+            await this.#updateUserGroup(id, userGroup, toAdd, toRemove),
+            false,
+        );
+    }
+
+    #createUserGroup(
         id: CommunityIdentifier,
         userGroup: UserGroupDetails,
     ): Promise<CreateUserGroupResponse> {
@@ -10931,7 +15763,7 @@ export class OpenChat {
         });
     }
 
-    updateUserGroup(
+    #updateUserGroup(
         id: CommunityIdentifier,
         userGroup: UserGroupDetails,
         toAdd: Set<string>,
@@ -11022,7 +15854,7 @@ export class OpenChat {
         });
     }
 
-    promptForPinIfRequired(): Promise<string | undefined> {
+    #promptForPinIfRequired(): Promise<string | undefined> {
         return pinNumberRequiredStore.value
             ? this.#promptForCurrentPin("pinNumber.enterPinInfo")
             : Promise.resolve(undefined);
@@ -11046,10 +15878,40 @@ export class OpenChat {
         });
     }
 
-    #promptForRuleAcceptance(): Promise<AcceptedRules | undefined> {
-        return new Promise((resolve, _) => {
-            captureRulesAcceptanceStore.set({
+    // The rules prompt showing, if one is: the chat it asks about, its answer, and declining it
+    #rulesPrompt:
+        | {
+              chatId: ChatIdentifier;
+              answer: Promise<AcceptedRules | undefined>;
+              decline: () => void;
+          }
+        | undefined;
+
+    /**
+     * Asks the user to accept the selected chat's rules (and its community's), one prompt at a time.
+     * A send that needs them accepted while they're being asked about in the same chat (another
+     * send, a Retry, the resend after a send refused for the rules) waits for that answer, rather
+     * than replacing the prompt and leaving the first send waiting forever. One showing for another
+     * chat is declined first.
+     */
+    #promptForRuleAcceptance(chatId: ChatIdentifier): Promise<AcceptedRules | undefined> {
+        const showing = this.#rulesPrompt;
+        if (showing !== undefined) {
+            if (chatIdentifiersEqual(showing.chatId, chatId)) {
+                return showing.answer;
+            }
+            showing.decline();
+        }
+        let decline = () => {};
+        const answer = new Promise<AcceptedRules | undefined>((resolve) => {
+            let answered = false;
+            const request = {
                 resolve: (accepted: boolean) => {
+                    if (answered) return;
+                    answered = true;
+                    if (this.#rulesPrompt?.answer === answer) {
+                        this.#rulesPrompt = undefined;
+                    }
                     let acceptedRules: AcceptedRules | undefined = undefined;
 
                     if (accepted) {
@@ -11070,8 +15932,12 @@ export class OpenChat {
                     captureRulesAcceptanceStore.set(undefined);
                     resolve(acceptedRules);
                 },
-            });
+            };
+            decline = () => request.resolve(false);
+            captureRulesAcceptanceStore.set(request);
         });
+        this.#rulesPrompt = { chatId, answer, decline };
+        return answer;
     }
 
     getStreak(userId: string | undefined) {
@@ -11085,7 +15951,7 @@ export class OpenChat {
                 endpoint,
             })
             .catch((err) => {
-                this.#logger.error("Failed to get the bot definition", endpoint, err);
+                this.#logger.error("Failed to get the bot definition", err, endpoint);
                 return {
                     kind: "bot_definition_failure",
                     error: err,
@@ -11163,6 +16029,30 @@ export class OpenChat {
                 undo();
                 return false;
             });
+    }
+
+    /**
+     * Registers a webhook (no `original`), or sends the name and avatar changes to `original`;
+     * nothing when there are none.
+     */
+    async saveWebhook(
+        chatId: MultiUserChatIdentifier,
+        original: WebhookDetails | undefined,
+        name: string,
+        avatarUrl: string | undefined,
+    ): Promise<WebhookSaveOutcome> {
+        if (original === undefined) {
+            const webhook = await this.registerWebhook(chatId, name, avatarUrl);
+            return webhook === undefined
+                ? { kind: "failed", message: webhookFailure("register") }
+                : { kind: "registered", webhook };
+        }
+        const changes = webhookChanges(original, name, avatarUrl);
+        if (changes === undefined) return { kind: "unchanged" };
+        const updated = await this.updateWebhook(chatId, original, changes.name, changes.avatar);
+        return updated
+            ? { kind: "updated" }
+            : { kind: "failed", message: webhookFailure("update") };
     }
 
     regenerateWebhook(chatId: MultiUserChatIdentifier, id: string): Promise<string | undefined> {
@@ -11259,9 +16149,8 @@ export class OpenChat {
                 amount.kind === "decimal" &&
                 amount.value !== null
             ) {
-                const tokenDetails = [...cryptoLookup.value.values()].find(
-                    (t) => t.symbol.toLowerCase() === token.value?.toLocaleLowerCase(),
-                );
+                const tokenDetails =
+                    token.value !== undefined ? walletTokenBySymbol(token.value) : undefined;
                 if (tokenDetails !== undefined) {
                     ev.ledger = tokenDetails.ledger;
                     ev.amount = this.validateTokenInput(
@@ -11378,6 +16267,7 @@ export class OpenChat {
         botId: string,
         grantedPermissions: GrantedBotPermissions,
     ): Promise<boolean> {
+        const undo = this.#installBotLocally(id, botId, grantedPermissions);
         return this.#worker
             .send({
                 kind: "updateInstalledBot",
@@ -11385,7 +16275,12 @@ export class OpenChat {
                 botId,
                 grantedPermissions,
             })
+            .then((updated) => {
+                if (!updated) undo();
+                return updated;
+            })
             .catch((err) => {
+                undo();
                 this.#logger.error("Error adding bot to group or community", err);
                 return false;
             });
@@ -11398,7 +16293,10 @@ export class OpenChat {
             case "group_chat":
                 return localUpdates.removeBotFromChat(id, botId);
             case "direct_chat":
-                return localUpdates.removeDirectChatBot(botId);
+                return this.#undoDirectChatRemoval(
+                    { kind: "direct_chat", userId: botId },
+                    localUpdates.removeDirectChatBot(botId),
+                );
         }
     }
 
@@ -11482,6 +16380,23 @@ export class OpenChat {
         return () => localUpdates.deleteUnconfirmed(context, msgId);
     }
 
+    /**
+     * Whether an answer's message is the command's, whose placeholder has gone. A chat update which
+     * brings the message removes it: eg. one the bot posted before answering. The answer isn't
+     * shown then, or it'd be added again, as a message which never arrives. The placeholder also
+     * goes after 90 seconds, and an answer slower than that then waits for the message too.
+     */
+    #placeholderGone(scope: BotActionScope, messageId: bigint): boolean {
+        return (
+            scope.kind === "chat_scope" &&
+            messageId === scope.messageId &&
+            !localUpdates.isUnconfirmed(
+                { chatId: scope.chatId, threadRootMessageIndex: scope.threadRootMessageIndex },
+                messageId,
+            )
+        );
+    }
+
     executeBotCommand(
         scope: BotActionScope,
         bot: BotCommandInstance,
@@ -11537,7 +16452,7 @@ export class OpenChat {
                                         botId: bot.id,
                                         commandName: bot.command.name,
                                     });
-                                } else {
+                                } else if (!this.#placeholderGone(scope, resp.message.messageId)) {
                                     this.sendPlaceholderBotMessage(
                                         scope,
                                         botContext === undefined
@@ -11566,6 +16481,44 @@ export class OpenChat {
             case "internal_bot":
                 return this.executeInternalBotCommand(scope, bot);
         }
+    }
+
+    /**
+     * Sends what the user typed in a direct chat with a bot as that bot's direct-message command:
+     * the user's message shows in the chat at once, the draft is cleared and the command runs (its
+     * reply, or its failure, arrives as for any command). `no_direct_command`: the chat isn't with a
+     * bot the client knows, or the bot takes no direct messages, so nothing was sent. Never rejects.
+     */
+    sendDirectBotMessage(
+        messageContext: MessageContext,
+        text: string,
+        blockLevelMarkdown: boolean,
+    ): DirectBotMessageOutcome {
+        const chat = allChatsStore.value.get(messageContext.chatId);
+        const botId = chat === undefined ? undefined : this.directChatWithBot(chat);
+        const bot = botId === undefined ? undefined : botState.externalBots.get(botId);
+        const command = bot === undefined ? undefined : directMessageCommandInstance(bot, text);
+        if (command === undefined) return { kind: "no_direct_command" };
+
+        const userMessageId = random64();
+        const scope: BotActionScope = {
+            kind: "chat_scope",
+            chatId: messageContext.chatId,
+            threadRootMessageIndex: messageContext.threadRootMessageIndex,
+            messageId: random64(),
+            userMessageId,
+        };
+        this.sendPlaceholderBotMessage(
+            scope,
+            undefined,
+            { kind: "text_content", text },
+            userMessageId,
+            currentUserIdStore.value,
+            blockLevelMarkdown,
+        );
+        void this.executeBotCommand(scope, command, true);
+        localUpdates.draftMessages.delete(messageContext);
+        return { kind: "sent" };
     }
 
     contentTypeSupportsEdit(contentType: MessageContent["kind"]): boolean {
@@ -11609,6 +16562,19 @@ export class OpenChat {
         return this.#worker.send({ kind: "chitLeaderboard" });
     }
 
+    /**
+     * The user's CHIT events from `from` (ms epoch) until now, oldest first, all of them (the CHIT
+     * calendar's history). Rejects if a page fails to load: a part of the history isn't it.
+     */
+    chitHistory(from: bigint): Promise<ChitEvent[]> {
+        // a day ahead: an event just made carries the canister's time, which may be ahead of ours
+        const to = BigInt(Date.now() + ONE_DAY);
+        return allChitEvents(
+            async (skip, max) =>
+                (await this.#worker.send(newestFirstChitEvents(from, to, skip, max))).events,
+        );
+    }
+
     chitEvents(req: ChitEventsRequest): Promise<ChitEventsResponse> {
         return this.#worker.send(req).catch((err) => {
             this.logError("Failed to load chit events", err);
@@ -11620,24 +16586,12 @@ export class OpenChat {
     }
 
     #authProviderFromAuthPrincipal(principal: AuthenticationPrincipal): AuthProvider {
-        if (principal.originatingCanister === WEBAUTHN_ORIGINATING_CANISTER) {
-            return AuthProvider.PASSKEY;
-        } else if (principal.originatingCanister === this.config.signInWithEthereumCanister) {
-            return AuthProvider.ETH;
-        } else if (principal.originatingCanister === this.config.signInWithSolanaCanister) {
-            return AuthProvider.SOL;
-        } else if (principal.originatingCanister === this.config.signInWithEmailCanister) {
-            return AuthProvider.EMAIL;
-        } else if (
-            principal.originatingCanister === import.meta.env.OC_INTERNET_IDENTITY_CANISTER_ID
-        ) {
-            if (principal.isIIPrincipal) {
-                return AuthProvider.II;
-            } else {
-                return AuthProvider.NFID;
-            }
-        }
-        return AuthProvider.II;
+        return linkedPrincipalProvider(principal, {
+            ethereum: this.config.signInWithEthereumCanister,
+            solana: this.config.signInWithSolanaCanister,
+            email: this.config.signInWithEmailCanister,
+            internetIdentity: import.meta.env.OC_INTERNET_IDENTITY_CANISTER_ID,
+        });
     }
 
     createAccountLinkingCode(): Promise<AccountLinkingCode | undefined> {
@@ -11662,7 +16616,7 @@ export class OpenChat {
         principal: string,
         publicKey: Uint8Array,
         webAuthnKey?: WebAuthnKeyFull,
-    ): Promise<DelegationIdentity> {
+    ): Promise<FinaliseAccountLinkingResponse> {
         return this.#worker.send({
             kind: "finaliseAccountLinkingWithCode",
             tempKey: tempKey.getKeyPair(),
@@ -11672,22 +16626,32 @@ export class OpenChat {
         });
     }
 
-    getAuthenticationPrincipals(): Promise<LinkedAuthenticationPrincipal[]> {
-        return this.#worker
-            .send({
-                kind: "getAuthenticationPrincipals",
-            })
-            .then((principals) =>
-                Promise.all(
-                    principals.map(async (p) => ({
-                        ...p,
-                        provider: this.#authProviderFromAuthPrincipal(p),
-                        passkeyProvider: p.webAuthnKey
-                            ? await passkeyProviderName(p.webAuthnKey.aaguid)
-                            : undefined,
-                    })),
-                ),
-            );
+    async getAuthenticationPrincipals(): Promise<LinkedAuthenticationPrincipal[]> {
+        const principals = await this.#worker.send({ kind: "getAuthenticationPrincipals" });
+        // the passkey this session signed in with, which the backend can't tell from the others;
+        // best effort: without it the list is still the list (reAuthenticate depends on it)
+        const currentCredentialId = principals.some((p) => p.webAuthnKey !== undefined)
+            ? await this.#currentWebAuthnCredentialId()
+            : undefined;
+        return Promise.all(
+            markCurrentSignIn(principals, currentCredentialId).map(async (p) => ({
+                ...p,
+                provider: this.#authProviderFromAuthPrincipal(p),
+                passkeyProvider: p.webAuthnKey
+                    ? await passkeyProviderName(p.webAuthnKey.aaguid)
+                    : undefined,
+            })),
+        );
+    }
+
+    async #currentWebAuthnCredentialId(): Promise<Uint8Array | undefined> {
+        if (this.#webAuthnKey !== undefined) return this.#webAuthnKey.credentialId;
+        try {
+            return (await this.#worker.send({ kind: "currentUserWebAuthnKey" }))?.credentialId;
+        } catch (err) {
+            console.warn("Unable to tell which passkey this session signed in with", err);
+            return undefined;
+        }
     }
 
     getLinkedIIPrincipal(): Promise<string | undefined> {
@@ -11729,6 +16693,7 @@ export class OpenChat {
         initiatorWebAuthnKey: WebAuthnKey | undefined,
         approverKey: ECDSAKeyIdentity,
         approverDelegation: DelegationChain,
+        approverWebAuthnKey?: WebAuthnKey,
     ): Promise<LinkIdentitiesResponse> {
         return this.#worker.send({
             kind: "linkIdentities",
@@ -11738,6 +16703,7 @@ export class OpenChat {
             initiatorWebAuthnKey,
             approverKey: approverKey.getKeyPair(),
             approverDelegation: approverDelegation.toJSON(),
+            approverWebAuthnKey,
         });
     }
 
@@ -11749,31 +16715,17 @@ export class OpenChat {
     }
 
     removeTokenFromWallet(ledger: string) {
-        const config = { ...walletConfigStore.value };
-        if (config.kind === "manual_wallet") {
-            if (config.tokens.delete(ledger)) {
-                return this.setWalletConfig(config);
-            }
+        const config = walletConfigWithoutToken(walletConfigStore.value, ledger);
+        if (config !== undefined) {
+            return this.setWalletConfig(config);
         }
     }
 
-    setsAreEqual<T>(a: Set<T>, b: Set<T>): boolean {
-        if (a.size !== b.size) return false;
-        for (const item of a) {
-            if (!b.has(item)) {
-                return false;
-            }
+    addTokenToWallet(ledger: string) {
+        const config = walletConfigWithToken(walletConfigStore.value, ledger);
+        if (config !== undefined) {
+            return this.setWalletConfig(config);
         }
-        return true;
-    }
-
-    walletConfigChanged(a: WalletConfig, b: WalletConfig): boolean {
-        if (a.kind !== b.kind) return true;
-        if (a.kind === "auto_wallet" && b.kind === "auto_wallet")
-            return a.minDollarValue !== b.minDollarValue;
-        if (a.kind === "manual_wallet" && b.kind === "manual_wallet")
-            return !this.setsAreEqual(a.tokens, b.tokens);
-        return false;
     }
 
     setWalletConfig(config: WalletConfig): Promise<boolean> {
@@ -11788,23 +16740,6 @@ export class OpenChat {
                 undo();
                 return false;
             });
-    }
-
-    withdrawFromIcpSwap(
-        userId: string,
-        swapId: bigint,
-        inputToken: boolean,
-        amount: bigint | undefined,
-        fee: bigint | undefined,
-    ): Promise<boolean> {
-        return this.#worker.send({
-            kind: "withdrawFromIcpSwap",
-            userId,
-            swapId,
-            inputToken,
-            amount,
-            fee,
-        });
     }
 
     isEventKindHidden = isEventKindHidden;
@@ -11839,14 +16774,6 @@ export class OpenChat {
                     icHost: this.config.icUrl ?? window.location.origin,
                 };
             });
-    }
-
-    streakInsurancePrice(daysInsured: number, additionalDays: number): bigint {
-        let total = 0n;
-        for (let i = 0; i < additionalDays; i++) {
-            total += 2n ** BigInt(daysInsured + i) * 100_000_000n;
-        }
-        return total;
     }
 
     setPremiumItemCost(item: PremiumItem, chitCost: number): Promise<void> {
@@ -12017,6 +16944,18 @@ export class OpenChat {
     setCallPushEnabled(enabled: boolean): Promise<Success | OCError> {
         return this.#worker.send({ kind: "setCallPushEnabled", enabled });
     }
+
+    setMiniAppServicePrincipal(principal: string): Promise<Success | OCError> {
+        return this.#worker.send({ kind: "setMiniAppServicePrincipal", principal });
+    }
+
+    setAlchemyApiKey(apiKey: string | undefined): Promise<Success | OCError> {
+        return this.#worker.send({ kind: "setAlchemyApiKey", apiKey });
+    }
+
+    setBridgeBot(platform: BridgePlatform, botId: string | undefined): Promise<Success | OCError> {
+        return this.#worker.send({ kind: "setBridgeBot", platform, botId });
+    }
     dailyPuzzleRegenerateToday(gameId: string | undefined): Promise<Success | OCError> {
         return this.#worker.send({ kind: "dailyPuzzleRegenerateToday", gameId });
     }
@@ -12143,6 +17082,11 @@ export class OpenChat {
         additionalDays: number,
         expectedPrice: bigint,
     ): Promise<PayForStreakInsuranceResponse> {
+        // the backend refuses it, but only after the CHAT approval has spent its fee
+        if (currentStreak(chitStateStore.value, Date.now()) === 0) {
+            return { kind: "error", code: ErrorCode.NoActiveStreak, message: undefined };
+        }
+
         let pin: string | undefined = undefined;
         if (pinNumberRequiredStore.value) {
             pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
@@ -12163,6 +17107,11 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind === "success") {
                     localUpdates.updateStreakInsurance(local);
+                } else if (resp.kind === "error") {
+                    const pinNumberFailure = pinNumberFailureFromError(resp);
+                    if (pinNumberFailure !== undefined) {
+                        pinNumberFailureStore.set(pinNumberFailure);
+                    }
                 }
                 return resp;
             })
@@ -12202,11 +17151,9 @@ export class OpenChat {
             chatId,
         });
 
-        if (chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
-            this.#updateServerEventsStore(chatId, (events) =>
-                updateExistingMessages(events, updatedMessages),
-            );
-        }
+        selectedChatFor(chatId)?.updateEvents((events) =>
+            updateExistingMessages(events, updatedMessages),
+        );
     }
 
     async initialiseNotifications(): Promise<boolean> {
@@ -12571,17 +17518,13 @@ export class OpenChat {
         withPausedStores(() => {
             routeStore.set(p);
             pathContextStore.set(ctx);
+            routerNavigationStore.update((n) => n + 1);
             notFoundStore.set(false);
         });
     }
 
     #modifyFilteredProposals(fn: (fp: FilteredProposals) => void) {
-        filteredProposalsStore.update((fp) => {
-            if (fp !== undefined) {
-                fn(fp);
-                return fp;
-            }
-        });
+        currentChatVisit()?.updateFilteredProposals(fn);
     }
 
     toggleProposalFilterMessageExpansion(messageId: bigint, expand: boolean) {
@@ -12645,29 +17588,6 @@ export class OpenChat {
         });
     }
 
-    chatMatchesSearch(search: string, chat: ChatSummary): boolean {
-        if (chat.kind === "group_chat" || chat.kind === "channel") {
-            return (
-                chat.name.toLowerCase().indexOf(search) >= 0 ||
-                chat.description.toLowerCase().indexOf(search) >= 0
-            );
-        }
-
-        if (chat.kind === "direct_chat") {
-            const user = allUsersStore.value.get(chat.them.userId);
-            if (user !== undefined) {
-                return (
-                    user.username.toLowerCase().indexOf(search) >= 0 ||
-                    (user.displayName !== undefined &&
-                        user.displayName.toLowerCase().indexOf(search) >= 0)
-                );
-            } else {
-                return false;
-            }
-        }
-        return false;
-    }
-
     createCandidateGroup(level: Level, embeddedContent: boolean): CandidateGroupChat | undefined {
         if (level === "channel" && chatListScopeStore.value.kind !== "community") {
             return;
@@ -12704,55 +17624,6 @@ export class OpenChat {
         };
     }
 
-    groupCreationErrorMessage(resp: CreateGroupResponse, level: Level): ResourceKey | undefined {
-        if (resp.kind === "success") return undefined;
-        if (resp.kind === "offline") return i18nKey("offlineError");
-        if (resp.kind === "error") {
-            if (resp.code === ErrorCode.NameTooShort) return i18nKey("groupNameTooShort");
-            if (resp.code === ErrorCode.NameTooLong) return i18nKey("groupNameTooLong");
-            if (resp.code === ErrorCode.NameReserved) return i18nKey("groupNameReserved");
-            if (resp.code === ErrorCode.DescriptionTooLong) return i18nKey("groupDescTooLong");
-            if (resp.code === ErrorCode.NameTaken && level === "group")
-                return i18nKey("groupAlreadyExists");
-            if (resp.code === ErrorCode.NameTaken) return i18nKey("channelAlreadyExists");
-            if (resp.code === ErrorCode.AvatarTooBig) return i18nKey("groupAvatarTooBig");
-            if (resp.code === ErrorCode.MaxGroupsCreated) return i18nKey("maxGroupsCreated");
-            if (resp.code === ErrorCode.Throttled) return i18nKey("groupCreationFailed");
-            if (resp.code === ErrorCode.RulesTooShort) return i18nKey("groupRulesTooShort");
-            if (resp.code === ErrorCode.RulesTooLong) return i18nKey("groupRulesTooLong");
-            if (resp.code === ErrorCode.InitiatorSuspended) return i18nKey("userSuspended");
-            if (resp.code === ErrorCode.NotDiamondMember)
-                return i18nKey("unauthorizedToCreatePublicGroup");
-            if (resp.code === ErrorCode.InvalidAccessGate) return i18nKey("access.gateInvalid");
-        }
-        return i18nKey("groupCreationFailed");
-    }
-
-    extractDimensionsFromMessageContent(content: MessageContent): Dimensions | undefined {
-        if (content.kind === "image_content") {
-            return {
-                width: content.width,
-                height: content.height,
-            };
-        } else if (content.kind === "video_content") {
-            return {
-                width: content.width,
-                height: content.height,
-            };
-        } else if (content.kind === "meme_fighter_content") {
-            return {
-                width: content.width,
-                height: content.height,
-            };
-        } else if (content.kind === "giphy_content") {
-            return mobileWidth.value
-                ? { width: content.mobile.width, height: content.mobile.height }
-                : { width: content.desktop.width, height: content.desktop.height };
-        }
-
-        return undefined;
-    }
-
     updateBlockedUsernamePatterns(pattern: string, add: boolean): Promise<void> {
         return this.#worker.send({
             kind: "updateBlockedUsernamePatterns",
@@ -12766,19 +17637,6 @@ type UserIndexMetrics = {
     oc_public_key: string;
 };
 
-function jwtExpiryMs(token: string): number | undefined {
-    const parts = token.split(".");
-    if (parts.length < 2) return undefined;
-    try {
-        const payload = JSON.parse(
-            new TextDecoder().decode(
-                Uint8Array.from(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")), (c) =>
-                    c.charCodeAt(0),
-                ),
-            ),
-        );
-        return typeof payload.exp === "number" ? payload.exp * 1000 : undefined;
-    } catch {
-        return undefined;
-    }
+function noMiniAppService(): { kind: "failed"; message: ResourceKey } {
+    return { kind: "failed", message: i18nKey("bots.miniApp.refusals.unreachable") };
 }

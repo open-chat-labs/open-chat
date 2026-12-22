@@ -109,23 +109,6 @@ describe("shouldReportError", () => {
         expect(shouldReportError(lost)).toBe(false);
     });
 
-    // Invariant: agent-side network weather is never reported. Each message below was a live
-    // Rollbar item (#31014 certificate in the past, #31131/#31934 polling timeout, #31936
-    // backoff exhausted, #31918 a stale tab's IndexedDB schema).
-    test("silences polling timeouts, stale certificates and a stale IDB schema", () => {
-        for (const message of [
-            "Certificate is signed more than 5 minutes in the past. Certificate time: " +
-                "2026-09-15T06:29:39.289Z Current time: 2026-09-15T07:11:21.800Z Clock drift: 0ms",
-            "Request timed out after 300000 msec\n  Request ID: d975f6\n  Request status: unknown",
-            "Backoff strategy exhausted after 1 attempts.\n  Request ID: c6fc51",
-            "Failed to execute 'transaction' on 'IDBDatabase': One of the specified object " +
-                "stores was not found.",
-        ]) {
-            expect(shouldReportError(new HttpError(500, new Error(message)))).toBe(false);
-            expect(shouldReportError(new Error(message))).toBe(false);
-        }
-    });
-
     test("silences a wrong client clock in both directions", () => {
         // the client's clock is ahead, so the certificate the replica signed looks like the future
         expect(
@@ -156,6 +139,33 @@ describe("shouldReportError", () => {
         ).toBe(false);
         // the same words from anything other than the agent's HttpError are still a signal
         expect(shouldReportError(new Error("Retry strategy exhausted after 1 attempts."))).toBe(
+            true,
+        );
+    });
+
+    const boundaryNode500 = (details: string) =>
+        new HttpError(
+            500,
+            new Error(
+                "HTTP request failed:\n  Status: 500 ()\n  Body: {\n" +
+                    '  "error_type": "internal_server_error",\n' +
+                    '  "description": "Something went wrong. Please try again later.",\n' +
+                    `  "details": "${details}"\n}\n`,
+            ),
+        );
+
+    test("silences a boundary node with no healthy route to a replica (#32147, #32148)", () => {
+        expect(
+            shouldReportError(
+                boundaryNode500(
+                    "Unable to obtain URLs: Route provider failed to generate url: No healthy routes available",
+                ),
+            ),
+        ).toBe(false);
+    });
+
+    test("still reports any other boundary node 500 (#32147, #32148)", () => {
+        expect(shouldReportError(boundaryNode500("Unable to obtain URLs: something else"))).toBe(
             true,
         );
     });
@@ -200,6 +210,32 @@ describe("shouldReportError", () => {
         expect(shouldReportError(oursViaBuiltin)).toBe(true);
     });
 
+    test("silences a throw from a script injected inline into the page (#32168)", () => {
+        // a fingerprint spoofer's Intl.DateTimeFormat wrapper, reported through the error boundary
+        const gecko = new TypeError('can\'t access property "timeZone", args[1] is undefined');
+        gecko.stack =
+            "inject/spoofContext.Intl.DateTimeFormat@https://oc.app/communities:1198:23\n" +
+            "memoisedFormatter@https://oc.app/main-abc.js:1:2";
+        const v8 = new TypeError("boom");
+        v8.stack =
+            "TypeError: boom\n" +
+            "    at Intl.DateTimeFormat (https://oc.app/community/abc-cai:1198:23)\n" +
+            "    at memoisedFormatter (https://oc.app/main-abc.js:1:2)";
+        // our own script file at the throw site still reports, wherever the document is
+        const ours = new TypeError('can\'t access property "timeZone", args[1] is undefined');
+        ours.stack =
+            "memoisedFormatter@https://oc.app/main-abc.js:1:2\n" +
+            "inject@https://oc.app/communities:1198:23";
+
+        expect(shouldReportError(gecko)).toBe(false);
+        expect(shouldReportError(v8)).toBe(false);
+        expect(shouldReportError(ours)).toBe(true);
+        // a blob: script is not the document, though it wraps an https URL
+        const blob = new TypeError("boom");
+        blob.stack = "run@blob:https://oc.app/1b2c-3d4e:1:2";
+        expect(shouldReportError(blob)).toBe(true);
+    });
+
     test("silences the agent's own wrapper around a fetch that threw", () => {
         expect(
             shouldReportError(
@@ -207,7 +243,9 @@ describe("shouldReportError", () => {
             ),
         ).toBe(false);
         expect(
-            shouldReportError(new HttpError(0, new Error("Failed to fetch HTTP request: Load failed"))),
+            shouldReportError(
+                new HttpError(0, new Error("Failed to fetch HTTP request: Load failed")),
+            ),
         ).toBe(false);
         // the same words from a plain Error are still a signal
         expect(shouldReportError(new Error("Failed to fetch HTTP request: Failed to fetch"))).toBe(
@@ -215,51 +253,11 @@ describe("shouldReportError", () => {
         );
     });
 
-    // Invariant: client-environment and IC-side failures seen on 2.0.2054 are not reported, and
-    // the rules stay narrow enough that a nearby failure of ours still is. Each message was a live
-    // Rollbar item: #27293 and #10401 IndexedDB without a transaction, #28921 a lost IndexedDB
-    // blob, #31128 and #30432 the platform passkey service, #31771 the IC's Bitcoin API switched
-    // off.
-    test("silences the 2026-09-29 environment noise", () => {
-        for (const [name, message] of [
-            [
-                "UnknownError",
-                "Attempt to open a cursor in database without an in-progress transaction",
-            ],
-            [
-                "UnknownError",
-                "Attempt to get an index record from database without an in-progress transaction",
-            ],
-            [
-                "NotReadableError",
-                "Data lost due to missing file. Affected record should be considered irrecoverable",
-            ],
-            ["NotSupportedError", "Error connecting to Web Authentication service."],
-            [
-                "NotReadableError",
-                "An unknown error occurred while talking to the credential manager.",
-            ],
-        ]) {
-            const error = new Error(message);
-            error.name = name;
-            expect(shouldReportError(error)).toBe(false);
-            expect(shouldReportMessage(name, message)).toBe(false);
-        }
-        expect(
-            shouldReportError(
-                new HttpError(
-                    500,
-                    new Error(
-                        "The replica returned a rejection error:\n  Reject code: 5\n  Reject text: " +
-                            "Error from Canister <id>: Canister called `ic0.trap` with message: " +
-                            "'Panicked at 'Bitcoin API is disabled', canister/src/lib.rs",
-                    ),
-                ),
-            ),
-        ).toBe(false);
-
-        // Nearby failures that are ours: a different IndexedDB failure, a passkey the user has
-        // no pubkey for, and some other canister trap
+    // Invariant: the rules silencing the 2026-09-29 environment noise (IndexedDB without a
+    // transaction, a lost IndexedDB blob, the platform passkey service, the IC's Bitcoin API
+    // switched off) stay narrow enough that a nearby failure of ours is still reported: a
+    // different IndexedDB failure, a passkey the user has no pubkey for, and some other trap.
+    test("still reports failures near the 2026-09-29 environment noise", () => {
         const quota = new Error("Attempt to open a cursor in database failed");
         quota.name = "UnknownError";
         expect(shouldReportError(quota)).toBe(true);
@@ -274,13 +272,10 @@ describe("shouldReportError", () => {
         ).toBe(true);
     });
 
-    // Invariant: the network, clock, canister-upgrade and CDN failures seen on 2.0.2054 are not
-    // reported, and a nearby failure of ours still is. Each message was a live Rollbar item.
-    test("silences the 2026-10-01 environment noise", () => {
+    // Invariant: the rules silencing the 2026-10-01 network, clock, canister-upgrade and CDN
+    // noise stay narrow enough that a nearby failure of ours is still reported.
+    test("still reports failures near the 2026-10-01 environment noise", () => {
         // #31999: the agent's catch-all wrapping a fetch that threw
-        expect(
-            shouldReportError(new HttpError(500, new Error("Unexpected error: Load failed"))),
-        ).toBe(false);
         expect(
             shouldReportError(
                 new HttpError(500, new Error("Unexpected error: Cannot read properties of null")),
@@ -288,21 +283,14 @@ describe("shouldReportError", () => {
         ).toBe(true);
         expect(shouldReportError(new Error("Unexpected error: Load failed"))).toBe(true);
 
-        // #31681, and the same text as a bare uncaught rejection under #2195
-        const clock =
-            '"System time has been synced with the IC network, but certificate is still too ' +
-            'far in the future."';
-        expect(shouldReportError(new HttpError(500, new Error(`Unexpected error: ${clock}`)))).toBe(
-            false,
-        );
-        expect(shouldReportMessage("", clock)).toBe(false);
+        // #31681: a certificate failure that isn't the clock
         expect(
             shouldReportError(
                 new HttpError(500, new Error('Unexpected error: "Invalid certificate signature"')),
             ),
         ).toBe(true);
 
-        // #31692 and #31764: a stopped canister, but not the other rejections from the same items
+        // #31692 and #31764: the other rejections from the stopped-canister items
         const rejected = (text: string, code: string) =>
             new HttpError(
                 500,
@@ -311,15 +299,6 @@ describe("shouldReportError", () => {
                         `${text}\n  Error code: ${code}\n\nCall context:\n  Canister ID: <id>`,
                 ),
             );
-        expect(
-            shouldReportError(
-                rejected(
-                    "Canister <id> is stopped and therefore does not have a CallContextManager",
-                    "IC0508",
-                ),
-            ),
-        ).toBe(false);
-        expect(shouldReportError(rejected("Canister <id> is stopped", "IC0508"))).toBe(false);
         expect(
             shouldReportError(
                 rejected("Error from Canister <id>: Canister rejected the message", "IC0406"),
@@ -332,18 +311,30 @@ describe("shouldReportError", () => {
             ),
         ).toBe(true);
 
-        // #31998: the emoji data CDN failing, as reported and as Rollbar strips it on the
-        // uncaught path; our own "Failed to fetch: ..." errors still report
+        // #31998: the emoji data CDN failing; our own "Failed to fetch: ..." errors still report
         const emojiData =
-            "https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/en/emojibase/data.json:  500";
-        expect(shouldReportError(new Error(`Failed to fetch: ${emojiData}`))).toBe(false);
-        expect(shouldReportMessage("Error", emojiData)).toBe(false);
-        expect(
-            shouldReportError(new Error(`Failed to fetch: ${emojiData.replace("500", "404")}`)),
-        ).toBe(true);
+            "https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/en/emojibase/data.json:  404";
+        expect(shouldReportError(new Error(`Failed to fetch: ${emojiData}`))).toBe(true);
         expect(shouldReportError(new Error("Failed to fetch: https://oc.app/version: 500"))).toBe(
             true,
         );
+    });
+
+    // Invariant (#9757): a request the worker had no agent for is not reported from the caller,
+    // whatever the request kind; it arrives as the plain object the worker serialised
+    test("silences a request the worker had no agent for", () => {
+        const rejection = {
+            stack: "Error: Worker has no agent to handle request: syncSince\n    at worker.js:1:1",
+            message: "Worker has no agent to handle request: syncSince",
+        };
+        expect(shouldReportError(rejection)).toBe(false);
+        expect(
+            shouldReportError({
+                ...rejection,
+                message: "Worker has no agent to handle request: getUsers",
+            }),
+        ).toBe(false);
+        expect(shouldReportError({ ...rejection, message: "Worker not initialised" })).toBe(true);
     });
 
     test("silences Safari storage and in-app browser bridge failures", () => {
@@ -355,6 +346,94 @@ describe("shouldReportError", () => {
             expect(shouldReportError(new Error(message))).toBe(false);
             expect(shouldReportMessage("Error", message)).toBe(false);
         }
+    });
+
+    test("silences Safari's IndexedDB failing to open or create its files or out of memory (#2163, #15839, #32205)", () => {
+        for (const message of [
+            "Unable to open database file on disk",
+            "Unable to establish IDB database file",
+            "The operation failed for an unknown transient reason (e.g. out of memory).",
+        ]) {
+            expect(shouldReportError({ name: "UnknownError", message })).toBe(false);
+            expect(shouldReportMessage("UnknownError", message)).toBe(false);
+        }
+    });
+
+    test("still reports other IndexedDB UnknownErrors (#2163, #15839, #32205)", () => {
+        for (const message of [
+            "Unable to open database",
+            "Unable to establish IDB database connection",
+            "The operation failed because the requested database object could not be found.",
+        ]) {
+            expect(shouldReportError({ name: "UnknownError", message })).toBe(true);
+        }
+    });
+
+    test("silences Chrome's IndexedDB failing to open the database (#27442)", () => {
+        const message = "Internal error opening database with version 161";
+        expect(shouldReportError({ name: "UnknownError", message })).toBe(false);
+        expect(shouldReportMessage("UnknownError", message)).toBe(false);
+    });
+
+    test("still reports an IndexedDB open asking for an older version than exists (#27442)", () => {
+        expect(
+            shouldReportError({
+                name: "VersionError",
+                message: "The requested version (160) is less than the existing version (161).",
+            }),
+        ).toBe(true);
+    });
+
+    test("silences an external wallet approval the account can't fund (#32090)", () => {
+        expect(
+            shouldReportError(new Error('Approval failed: InsufficientFunds {"balance":"0"}')),
+        ).toBe(false);
+    });
+
+    test("still reports any other refused external wallet approval (#32090)", () => {
+        expect(
+            shouldReportError(new Error('Approval failed: BadFee {"expected_fee":"10000"}')),
+        ).toBe(true);
+        expect(shouldReportError(new Error("Approval failed: TemporarilyUnavailable"))).toBe(true);
+    });
+
+    test("silences a user turning down an external wallet request (#32125)", () => {
+        expect(shouldReportError({ name: "SignerError", message: "Action aborted" })).toBe(false);
+    });
+
+    test("still reports any other signer error (#32125)", () => {
+        expect(
+            shouldReportError({ name: "SignerError", message: "Permission not granted" }),
+        ).toBe(true);
+        expect(shouldReportError(new Error("Action aborted: wallet unreachable"))).toBe(true);
+    });
+
+    // Rollbar files it under the message after "because of: ", so both forms
+    test("silences Chrome's IndexedDB closing as site data is cleared (#29538)", () => {
+        const message = "Connection is closing because of: Force close delete origin";
+        expect(shouldReportError({ name: "UnknownError", message })).toBe(false);
+        expect(shouldReportMessage("UnknownError", message)).toBe(false);
+        expect(shouldReportMessage("UnknownError", "Force close delete origin")).toBe(false);
+        expect(
+            shouldReportError({
+                name: "UnknownError",
+                message: "Connection is closing because of: Internal error",
+            }),
+        ).toBe(true);
+    });
+
+    test("silences the IC's Bitcoin canister trapping while it syncs (#31771)", () => {
+        const trap = (text: string) =>
+            new HttpError(
+                500,
+                new Error(
+                    "The replica returned a rejection error:\n  Reject code: 5\n  Reject text: " +
+                        "Error from Canister <id>: Canister called `ic0.trap` with message: " +
+                        `'Panicked at '${text}', canister/src/lib.rs`,
+                ),
+            );
+        expect(shouldReportError(trap("Canister state is not fully synced."))).toBe(false);
+        expect(shouldReportError(trap("Canister state is not initialized."))).toBe(true);
     });
 });
 

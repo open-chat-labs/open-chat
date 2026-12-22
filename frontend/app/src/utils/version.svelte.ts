@@ -1,4 +1,3 @@
-
 /**
  * This a class that will perform version checks and handle the state of and native downloads
  * Note that this will only do anything for native. The update mechanism is different for web.
@@ -6,12 +5,12 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { Poller, Version, type OTAUpdateStrategy } from "@client";
-import { isAndroidTauriApp } from "@shared";
+import { otaStrategy, Poller, Version, type OTAUpdateStrategy } from "@client";
+import { isAndroidTauriApp, isIosTauriApp } from "@shared";
 
 const VERSION_INTERVAL = 60 * 1000;
 
-type VersionState =
+export type VersionState =
     | { kind: "unknown" }
     | { kind: "up_to_date" }
     | { kind: "failed_update"; available: Version; error: unknown }
@@ -34,7 +33,7 @@ type VersionState =
 export class VersionChecker {
     #clientVersion = Version.parse(import.meta.env.OC_WEBSITE_VERSION);
     #versionState = $state<VersionState>({ kind: "unknown" });
-    #strategy: OTAUpdateStrategy = import.meta.env.OC_OTA_UPDATES;
+    #strategy: OTAUpdateStrategy = otaStrategy(import.meta.env.OC_OTA_UPDATES);
     // stop() can land while download_update is still awaiting, and the finally
     // below would then start a fresh poller that nothing is left to stop.
     #stopped = false;
@@ -46,8 +45,8 @@ export class VersionChecker {
 
     #startPoller(immediate: boolean) {
         if (this.#stopped) return;
-        // this should only operate if we are in the android app and the ota strategy is not set to none
-        if (!isAndroidTauriApp() || this.#strategy === "none") {
+        // this should only operate in the native apps and when the ota strategy is not set to none
+        if (!(isAndroidTauriApp() || isIosTauriApp()) || this.#strategy === "none") {
             this.#versionState = { kind: "up_to_date" };
             return;
         }
@@ -56,7 +55,10 @@ export class VersionChecker {
 
     #checkVersion() {
         return this.#getServerVersion().then(async (sv) => {
-            if (sv === undefined) return;
+            // stop() can land while the shell is asked for the server's version. A stopped
+            // checker downloads nothing: its owner is gone, or has built another checker (v3
+            // mobile's Retry), and two would then download at once.
+            if (sv === undefined || this.#stopped) return;
 
             if (this.#clientVersion.canUpdateTo(sv, this.#strategy)) {
                 this.#poller?.stop();
@@ -78,7 +80,7 @@ export class VersionChecker {
                         }
                     });
 
-                    console.log("About to tell the android shell to update itself");
+                    console.log("About to tell the native shell to update itself");
                     const updated = await invoke?.("plugin:oc|download_update");
                     if (!updated) {
                         this.#versionState = {

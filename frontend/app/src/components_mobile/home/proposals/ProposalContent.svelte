@@ -8,6 +8,7 @@
         ColourVars,
         Column,
         CommonButton2,
+        IconButton,
         Row,
         Sheet,
         Subtitle,
@@ -18,25 +19,26 @@
         type OpenChat,
         type ProposalContent,
         ProposalDecisionStatus,
-        type RegisterProposalVoteResponse,
-        currentUserIdStore,
         proposalTopicsStore,
+        proposalVotesStore,
     } from "@client";
-    import { ErrorCode, isMultiUserCanisterUser, type ReadonlyMap } from "@shared";
+    import { type NeuronVoteFailureMessage, type ReadonlyMap } from "@shared";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import ChevronRight from "svelte-material-icons/ChevronRight.svelte";
     import Alert from "svelte-material-icons/ShieldAlert.svelte";
     import InfoSlabBoxOut from "svelte-material-icons/InformationOutline.svelte";
     import AccountMultiple from "svelte-material-icons/AccountMultipleOutline.svelte";
+    import CopyIcon from "svelte-material-icons/ContentCopy.svelte";
     import { i18nKey } from "../../../i18n/i18n";
     import { NamedNeurons } from "../../../stores/namedNeurons";
-    import { proposalVotes } from "../../../stores/proposalVotes";
     import { now } from "../../../stores/time";
     import { toastStore } from "../../../stores/toast";
     import { round2 } from "../../../utils/math";
-    import Translatable from "../../Translatable.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import { copyToClipboard } from "../../../utils/urls";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
+    import { proposalPayload } from "@src/logic/conversation/proposalVote";
     import ProposalVoteButton from "./ProposalVoteButton.svelte";
     import ProposalVotingProgress from "./ProposalVotingProgress.svelte";
     import ProposalStatusLabel from "./ProposalStatusLabel.svelte";
@@ -64,20 +66,20 @@
     }: Props = $props();
 
     const client = getContext<OpenChat>("client");
-    const EMPTY_MOTION_PAYLOAD = "# Motion Proposal:\n## Motion Text:\n\n";
 
     const dashboardUrl = "https://dashboard.internetcomputer.org";
     let showNeuronInfo = $state(false);
+    let neuronVoteFailures = $state<NeuronVoteFailureMessage[] | undefined>();
     let rootCanister = $derived(
         client.tryGetNervousSystem(content.governanceCanisterId)?.rootCanisterId ?? "",
     );
     let isNns = $derived(content.proposal.kind === "nns");
     let voteStatus = $derived(
-        $proposalVotes.get(messageId) ??
+        $proposalVotesStore.get(messageId) ??
             (content.myVote !== undefined ? (content.myVote ? "adopted" : "rejected") : undefined),
     );
     let proposal = $derived(content.proposal);
-    let statusColour: Record<ProposalDecisionStatus, string> = {
+    const statusColour: Record<ProposalDecisionStatus, string> = {
         0: ColourVars.surfaceDisabled, // unspecified
         1: ColourVars.validationError, // failed
         2: ColourVars.validationWarning, // open
@@ -90,21 +92,15 @@
             ? `${dashboardUrl}/proposal/${proposal.id}`
             : `${dashboardUrl}/sns/${rootCanister}/proposal/${proposal.id}`,
     );
-    let proposerUrl = $derived(
-        isNns
-            ? `${dashboardUrl}/neuron/${proposal.proposer}`
-            : `${dashboardUrl}/sns/${rootCanister}/neuron/${proposal.proposer}`,
-    );
+    let proposerUrl = $derived(neuronUrl(proposal.proposer));
     let adoptPercent = $derived(round2((100 * proposal.tally.yes) / proposal.tally.total));
     let rejectPercent = $derived(round2((100 * proposal.tally.no) / proposal.tally.total));
     let votingEnded = $derived(proposal.deadline <= $now);
     let disable = $derived(readonly || reply || votingEnded);
     let votingDisabled = $derived(voteStatus !== undefined || disable);
     let typeValue = $derived(getProposalTopicLabel(content, $proposalTopicsStore));
-    let payload = $derived(content.proposal.payloadTextRendering);
-    let payloadEmpty = $derived(
-        payload === undefined || payload === EMPTY_MOTION_PAYLOAD || payload.length === 0,
-    );
+    let payload = $derived(proposalPayload(content));
+    let payloadEmpty = $derived(payload === undefined);
 
     // Certain SNS proposal actions are considered "critical" and use higher
     // voting thresholds. Keep this list in sync with the SNS governance
@@ -123,77 +119,55 @@
 
     let showDetails = $state(false);
 
-    function noEligibleNeuronsMessage(): string {
-        // Users in a MultiUser canister vote with the neurons hot-keyed to their own principal,
-        // everyone else with those hot-keyed to their User canister, ie. their user id
-        return isMultiUserCanisterUser($currentUserIdStore)
-            ? $_("proposal.noEligibleNeuronsPrincipalMessage", {
-                  values: { principal: client.OcIdentityPrincipal },
-              })
-            : $_("proposal.noEligibleNeuronsMessage", {
-                  values: { userId: $currentUserIdStore },
-              });
+    // Users vote with the neurons hot-keyed to their own principal
+    let votingHotkey = $derived(client.OcIdentityPrincipal);
+
+    function copyVotingHotkey() {
+        copyToClipboard(votingHotkey).then((success) => {
+            // Close the sheet, otherwise it hides the toast
+            showNeuronInfo = false;
+            if (success) {
+                toastStore.showSuccessToast(i18nKey("votingHotkeyCopiedToClipboard"));
+            } else {
+                toastStore.showFailureToast(
+                    i18nKey("failedToCopyToClipboard", { account: votingHotkey }),
+                );
+            }
+        });
     }
 
-    function onVote(adopt: boolean) {
-        if (votingDisabled || (chatId.kind !== "group_chat" && chatId.kind !== "channel")) {
-            return;
+    async function onVote(adopt: boolean) {
+        if (votingDisabled) return;
+
+        const outcome = await client.voteOnProposal(chatId, messageIndex, messageId, content, adopt);
+        switch (outcome.kind) {
+            case "voted":
+            case "skipped":
+                break;
+            case "no_eligible_neurons":
+                showNeuronInfo = true;
+                break;
+            case "neuron_votes_failed":
+                neuronVoteFailures = outcome.failures;
+                break;
+            case "failed":
+                toastStore.showFailureToast(outcome.message);
+                break;
+            default:
+                outcome satisfies never;
         }
-
-        const mId = messageId;
-        proposalVotes.insert(mId, adopt ? "adopting" : "rejecting");
-
-        let success = false;
-        client
-            .registerProposalVote(
-                chatId,
-                messageIndex,
-                content.governanceCanisterId,
-                proposal.id,
-                isNns,
-                adopt,
-            )
-            .then((resp) => {
-                if (resp.kind === "success") {
-                    success = true;
-                    proposalVotes.insert(mId, adopt ? "adopted" : "rejected");
-                    client.getProposalVoteDetails(
-                        messageId,
-                        content.governanceCanisterId,
-                        proposal.id,
-                        isNns,
-                    );
-                } else if (resp.kind === "error" && resp.code === ErrorCode.NoEligibleNeurons) {
-                    showNeuronInfo = true;
-                } else {
-                    const err = registerProposalVoteErrorMessage(resp);
-                    if (err) toastStore.showFailureToast(i18nKey("proposal." + err));
-                }
-            })
-            .catch((err) => {
-                client.logError("Unable to vote on proposal", err);
-                toastStore.showFailureToast(i18nKey("proposal.voteFailed"));
-            })
-            .finally(() => {
-                if (!success) {
-                    proposalVotes.delete(mId);
-                }
-            });
-    }
-
-    function registerProposalVoteErrorMessage(
-        resp: RegisterProposalVoteResponse,
-    ): string | undefined {
-        if (resp.kind === "error" && resp.code === ErrorCode.NoChange) return "alreadyVoted";
-        if (resp.kind === "error" && resp.code === ErrorCode.ProposalNotAcceptingVotes)
-            return "proposalNotAcceptingVotes";
-        return "voteFailed";
     }
 
     function expand() {
         if (collapsed) {
             onExpandMessage?.();
         }
+    }
+
+    function neuronUrl(neuronId: string): string {
+        return isNns
+            ? `${dashboardUrl}/neuron/${neuronId}`
+            : `${dashboardUrl}/sns/${rootCanister}/neuron/${neuronId}`;
     }
 
     function renderNeuronId(neuronId: string): string {
@@ -513,7 +487,57 @@
                 <Translatable resourceKey={i18nKey("proposal.noEligibleNeurons")} />
             </Title>
             <Body colour="textSecondary">
-                <Markdown inline={true} text={noEligibleNeuronsMessage()} />
+                <Markdown inline={true} text={$_("proposal.noEligibleNeuronsPrincipalIntro")} />
+            </Body>
+            <Column gap="xs">
+                <Body colour="textSecondary">
+                    <Translatable resourceKey={i18nKey("proposal.noEligibleNeuronsPrincipalLabel")} />
+                </Body>
+                <Row gap="sm" crossAxisAlignment="center">
+                    <Body>{votingHotkey}</Body>
+                    <IconButton size="md" onclick={copyVotingHotkey}>
+                        {#snippet icon(color)}
+                            <CopyIcon {color} title={$_("copyToClipboard")} />
+                        {/snippet}
+                    </IconButton>
+                </Row>
+            </Column>
+            <Body colour="textSecondary">
+                <Markdown inline={true} text={$_("proposal.noEligibleNeuronsMoreInfo")} />
+            </Body>
+        </Column>
+    </Sheet>
+{/if}
+
+{#if neuronVoteFailures !== undefined}
+    <Sheet onDismiss={() => (neuronVoteFailures = undefined)}>
+        <Column gap="xl" padding={["md", "xl", "huge"]}>
+            <Title fontWeight={"bold"}>
+                <Translatable resourceKey={i18nKey("proposal.neuronVotesFailed")} />
+            </Title>
+            <Body colour="textSecondary">
+                <Translatable resourceKey={i18nKey("proposal.neuronVotesFailedIntro")} />
+            </Body>
+            <Column gap="lg">
+                {#each neuronVoteFailures as { neuronId, reason } (neuronId)}
+                    <Column gap="xs">
+                        <Body fontWeight="semi-bold">
+                            <a
+                                target="_blank"
+                                rel="noreferrer"
+                                href={neuronUrl(neuronId)}
+                                style:color={ColourVars.primary}>
+                                {renderNeuronId(neuronId)}
+                            </a>
+                        </Body>
+                        <Body colour="textSecondary">
+                            <Translatable resourceKey={reason} />
+                        </Body>
+                    </Column>
+                {/each}
+            </Column>
+            <Body colour="textSecondary">
+                <Markdown inline={true} text={$_("proposal.noEligibleNeuronsMoreInfo")} />
             </Body>
         </Column>
     </Sheet>

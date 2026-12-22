@@ -1,3 +1,4 @@
+use crate::StorageIndexEvent;
 use crate::guards::caller_is_openchat_user;
 use crate::model::pending_payments_queue::{PendingPayment, PendingPaymentReason};
 use crate::timer_job_types::{RecurringDiamondMembershipPayment, TimerJob};
@@ -17,10 +18,10 @@ use local_user_index_canister::{DiamondMembershipPaymentReceived, UserIndexEvent
 use oc_error_codes::OCErrorCode;
 use rand::RngExt;
 use serde::Serialize;
-use storage_index_canister::add_or_update_users::UserConfig;
+use storage_index_canister::UserConfig;
 use tracing::error;
 use types::icrc2::TransferFromError;
-use types::{CLAIM_TYPE_DIAMOND_MEMBERSHIP, DiamondMembershipPlanDuration, ICP, UserId};
+use types::{CLAIM_TYPE_DIAMOND_MEMBERSHIP, DiamondMembershipPlanDuration, DiamondMembershipProofClaims, ICP, UserId};
 use user_index_canister::pay_for_diamond_membership::{Response::*, *};
 
 #[update(guard = "caller_is_openchat_user", msgpack = true)]
@@ -47,26 +48,28 @@ pub(crate) async fn pay_for_diamond_membership_impl(args: Args, user_id: UserId,
         _ => unreachable!(),
     };
 
-    let c2c_args = user_canister::c2c_charge_user_account::Args {
+    let c2c_args = multi_user_canister::c2c_charge_user_account::Args {
         user_id,
         ledger_canister_id: args.ledger,
         amount: ICP::from_e8s(args.expected_price_e8s - fee as u64),
         // Renewals are taken long after the user last approved anything, so they always come from
-        // the user's own wallet - `from_account` only funds the payment the user is making now. For
-        // a user in a MultiUser canister, who holds their own funds, that needs a standing approval.
+        // the user's own wallet - `from_account` only funds the payment the user is making now. A
+        // user holds their own funds, so that needs a standing approval.
         from_account: manual_payment.then_some(args.from_account).flatten(),
     };
 
-    let response = match user_canister_c2c_client::c2c_charge_user_account(user_id.canister_id(), &c2c_args).await {
+    let response = match multi_user_canister_c2c_client::c2c_charge_user_account(user_id.canister_id(), &c2c_args).await {
         Ok(result) => match result {
-            user_canister::c2c_charge_user_account::Response::Success(block_index) => {
+            multi_user_canister::c2c_charge_user_account::Response::Success(block_index) => {
                 mutate_state(|state| process_charge(args, user_id, block_index, manual_payment, state))
             }
-            user_canister::c2c_charge_user_account::Response::TransferError(error) => process_error(error),
-            user_canister::c2c_charge_user_account::Response::TransferErrorV2(error) => process_error_v2(error),
-            user_canister::c2c_charge_user_account::Response::TransferFromError(error) => process_transfer_from_error(error),
-            user_canister::c2c_charge_user_account::Response::InternalError(error) => InternalError(error),
-            user_canister::c2c_charge_user_account::Response::Error(error) => Error(error),
+            multi_user_canister::c2c_charge_user_account::Response::TransferError(error) => process_error(error),
+            multi_user_canister::c2c_charge_user_account::Response::TransferErrorV2(error) => process_error_v2(error),
+            multi_user_canister::c2c_charge_user_account::Response::TransferFromError(error) => {
+                process_transfer_from_error(error)
+            }
+            multi_user_canister::c2c_charge_user_account::Response::InternalError(error) => InternalError(error),
+            multi_user_canister::c2c_charge_user_account::Response::Error(error) => Error(error),
         },
         Err(error) => Error(error.into()),
     };
@@ -169,11 +172,11 @@ fn process_charge(
             None,
         );
 
-        if let Some(user) = state.data.users.get_by_user_id(&user_id) {
-            state.data.storage_index_user_sync_queue.push(UserConfig {
-                user_id: user.principal,
+        if let Some(principal) = state.data.users.get_by_user_id(&user_id).map(|u| u.principal) {
+            state.push_event_to_storage_index(StorageIndexEvent::AddOrUpdateUser(UserConfig {
+                user_id: principal,
                 byte_limit: ONE_GB,
-            });
+            }));
         }
 
         if recurring {
@@ -209,6 +212,7 @@ fn process_charge(
             recipient_account,
             memo: state.env.rng().random(),
             reason,
+            from_subaccount: None,
         };
         state.queue_payment(treasury_payment);
 
@@ -234,7 +238,14 @@ fn process_charge(
                 .push((token_symbol.to_string(), args.expected_price_e8s as u128));
         }
 
-        let claims = Claims::new(now + HOUR_IN_MS, CLAIM_TYPE_DIAMOND_MEMBERSHIP.to_string(), result.clone());
+        let claims = Claims::new(
+            now + HOUR_IN_MS,
+            CLAIM_TYPE_DIAMOND_MEMBERSHIP.to_string(),
+            DiamondMembershipProofClaims {
+                user_id,
+                details: result.clone(),
+            },
+        );
         let proof_jwt =
             sign_and_encode_token(state.data.oc_key_pair.secret_key_der(), claims, state.env.rng()).unwrap_or_default();
 

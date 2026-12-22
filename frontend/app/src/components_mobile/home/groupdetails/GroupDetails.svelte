@@ -1,4 +1,8 @@
 <script lang="ts">
+    import {
+        chatDetailsPermissions,
+        chatRulesText,
+    } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { i18nKey } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { activeVideoCall } from "@src/stores/video";
@@ -20,10 +24,13 @@
     import {
         allUsersStore,
         anonUserStore,
+        candidateGroupFromChat,
         chatIdentifiersEqual,
         communitiesStore,
+        currentUserIdStore,
         defaultChatRules,
         favouritesStore,
+        groupDescription,
         isDiamondStore,
         publish,
         ROLE_OWNER,
@@ -45,11 +52,11 @@
     import Exit from "svelte-material-icons/Logout.svelte";
     import Share from "svelte-material-icons/ShareVariantOutline.svelte";
     import Edit from "svelte-material-icons/SquareEditOutline.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import AccessGateSummary from "../AccessGateSummary.svelte";
     import ImportToCommunity from "../communities/Import.svelte";
-    import { updateGroupState } from "../createOrUpdateGroup/group.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import { updateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import BotsSummary from "../membership/BotsSummary.svelte";
     import MembersSummary from "../membership/MembersSummary.svelte";
     import Separator from "../Separator.svelte";
@@ -84,16 +91,16 @@
             $activeVideoCall !== undefined &&
             chatIdentifiersEqual($activeVideoCall.chatId, chat.id),
     );
-    let canEdit = $derived(!$anonUserStore && client.canEditGroupDetails(chat.id));
+    let permissions = $derived(
+        chatDetailsPermissions(client, chat, $selectedCommunitySummaryStore, $anonUserStore),
+    );
+    let canEdit = $derived(permissions.canEdit);
     let canStartVideoCalls = $derived(!$anonUserStore && client.canStartVideoCalls(chat.id));
     let rules = $derived($selectedChatRulesStore ?? defaultChatRules(chat.level));
     let avatarUrl = $derived(client.groupAvatarUrl(chat, $selectedCommunitySummaryStore));
     let busy = $state(false);
-    let canSend = $derived(client.canSendMessage(chat.id, "any"));
     let combinedRulesText = $derived(
-        canSend
-            ? client.combineRulesText($selectedChatRulesStore, $selectedCommunityRulesStore)
-            : "",
+        chatRulesText(client, chat, $selectedChatRulesStore, $selectedCommunityRulesStore),
     );
 
     function toggleFavourites() {
@@ -139,30 +146,7 @@
 
     function editGroup() {
         if (canEdit) {
-            updateGroupState.initialise({
-                id: chat.id,
-                kind: "candidate_group_chat",
-                name: chat.name,
-                description: chat.description,
-                historyVisible: chat.historyVisible,
-                public: chat.public,
-                frozen: chat.frozen,
-                members: [],
-                permissions: structuredClone(chat.permissions),
-                rules: { ...rules, newVersion: false },
-                avatar: {
-                    blobReference: chat.blobReference,
-                    blobUrl: chat.blobUrl,
-                    blobData: chat.blobData,
-                },
-                gateConfig: structuredClone(chat.gateConfig),
-                level: chat.level,
-                membership: chat.membership,
-                eventsTTL: chat.eventsTTL,
-                messagesVisibleToNonMembers: chat.messagesVisibleToNonMembers,
-                externalUrl: chat.kind === "channel" ? chat.externalUrl : undefined,
-                verified: chat.kind === "group_chat" ? chat.verified : false,
-            });
+            updateGroupState.initialise(candidateGroupFromChat(chat, rules));
             publish("updateGroup");
         }
     }
@@ -308,7 +292,7 @@
 
                 <ReadMore>
                     <Body fontWeight={"light"}>
-                        <Markdown inline={false} text={chat.description} />
+                        <Markdown inline={false} text={groupDescription(chat, $currentUserIdStore)} />
                     </Body>
                 </ReadMore>
             </Container>
@@ -400,7 +384,7 @@
             </Container>
         {/if}
 
-        {#if !$anonUserStore && client.canDeleteGroup(chat.id)}
+        {#if permissions.canDelete}
             <Separator />
 
             <Container gap={"lg"} direction={"vertical"} padding={["zero", "md"]}>

@@ -10,7 +10,7 @@
     import { getContext, onMount } from "svelte";
     import { i18nKey } from "../../../i18n/i18n";
     import { toastStore } from "../../../stores/toast";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -33,12 +33,12 @@
         importing = true;
         client
             .importToCommunity(groupId, selected.id)
-            .then((channelId) => {
-                if (channelId === undefined) {
-                    toastStore.showFailureToast(i18nKey("communities.errors.importFailed"));
+            .then((outcome) => {
+                if (outcome.kind === "failed") {
+                    toastStore.showFailureToast(outcome.message);
                 } else {
                     onCancel();
-                    publish("successfulImport", channelId);
+                    publish("successfulImport", outcome.channelId);
                 }
             })
             .finally(() => (importing = false));

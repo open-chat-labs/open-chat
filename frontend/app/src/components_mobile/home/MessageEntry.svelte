@@ -1,9 +1,9 @@
 <script lang="ts">
-    import type RichTextEditor from "@shared_components/RichTextEditor.svelte";
+    import type RichTextEditor from "@src/core/richText/RichTextEditor.svelte";
     import {
         loadRichTextEditor,
         richTextEditorIfLoaded,
-    } from "@shared_components/richTextEditorLoader";
+    } from "@src/core/richText/richTextEditorLoader";
     import { keyboard } from "@src/stores/keyboard.svelte";
     import { isIosTauriApp } from "@shared";
     import { trackedEffect } from "@src/utils/effects.svelte";
@@ -16,13 +16,12 @@
     import { BodySmall, ColourVars, Container, IconButton, Row } from "component-lib";
     import type {
         AttachmentContent,
-        BotActionScope,
         ChatSummary,
         EnhancedReplyContext,
         EventWrapper,
-        ExternalBot,
         Message,
         MessageContext,
+        MessagePermission,
         OpenChat,
         SelectedEmoji,
         User,
@@ -31,24 +30,33 @@
         allUsersStore,
         anonUserStore,
         botState,
-        currentUserIdStore,
-        directMessageCommandInstance,
+        externalWalletPayment,
         localUpdates,
         messageContextsEqual,
-        random64,
+        messagePermissionsForSelectedChatStore,
+        messagePermissionsList,
         screenWidth,
         ScreenWidth,
         selectedChatMembersStore,
+        selectedChatRecipientStore,
         selectedCommunitySummaryStore,
         selectedCommunityUserGroupsStore,
         SIGNER_WALLETS,
+        threadPermissionsForSelectedChatStore,
         throttleDeadline,
-        userGroupMentionRegex,
-        userIdMentionRegex,
         videoProcessingProgress,
         type CreatedUser,
+        type SendMessageOutcome,
     } from "@client";
     import { getContext, onMount, tick, untrack } from "svelte";
+    import {
+        editStartText,
+        entryBlock,
+        entryBlockBanner,
+        entryPlaceholder,
+        entryTakesText,
+        TypingNotifier,
+    } from "@src/logic/composer/composer";
     import { _ } from "svelte-i18n";
     import Alert from "svelte-material-icons/Alert.svelte";
     import Camera from "svelte-material-icons/CameraOutline.svelte";
@@ -58,6 +66,7 @@
     import PlusCircle from "svelte-material-icons/PlusCircleOutline.svelte";
     import StickerEmoji from "svelte-material-icons/StickerEmoji.svelte";
     import { i18nKey, interpolate } from "../../i18n/i18n";
+    import { clearsEntry } from "@src/utils/sendFromEntry";
     import { enterSend } from "../../stores/settings";
     import { snowing } from "../../stores/snow";
     import AlertBoxModal from "../AlertBoxModal.svelte";
@@ -65,7 +74,7 @@
     import CommandSelector from "../bots/CommandSelector.svelte";
     import Send from "../icons/Send.svelte";
     import Progress from "../Progress.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import AudioAttacher from "./AudioAttacher.svelte";
     import CustomMessageTrigger from "./CustomMessageTrigger.svelte";
     import DraftMediaMessage from "./DraftMediaMessage.svelte";
@@ -101,7 +110,10 @@
         onStartTyping: () => void;
         onStopTyping: () => void;
         onCancelEdit: () => void;
-        onSendMessage: (args: [string | undefined, User[], boolean]) => void;
+        // a send returns its outcome, which the entry waits for; an edit doesn't wait
+        onSendMessage: (
+            args: [string | undefined, User[], boolean],
+        ) => Promise<SendMessageOutcome> | "nothing_sent";
         onClearAttachment: () => void;
         onTokenTransfer: (args: { ledger?: string; amount?: bigint }) => void;
         onCreatePrizeMessage?: () => void;
@@ -139,10 +151,13 @@
         onCancelReply,
     }: Props = $props();
 
-    const USER_TYPING_EVENT_MIN_INTERVAL_MS = 1000; // 1 second
-    const MARK_TYPING_STOPPED_INTERVAL_MS = 5000; // 5 seconds
 
     let editor = $state<RichTextEditor>();
+    // tells the others the reader is typing (at most once a second) and when they've stopped
+    const typing = new TypingNotifier(
+        () => onStartTyping(),
+        () => onStopTyping(),
+    );
     // The editor is its own chunk (see richTextEditorLoader). Normally already
     // warm; the placeholder is only visible on direct-to-chat entry while the
     // chunk is in flight. A tap on the placeholder focuses the editor once it
@@ -174,10 +189,8 @@
         return () => observer.disconnect();
     });
     let activeStream: MediaStream | undefined = $state(undefined);
-    let audioMimeType = client.audioRecordingMimeType();
+    const audioMimeType = client.audioRecordingMimeType();
     let previousEditingEvent: EventWrapper<Message> | undefined = $state();
-    let lastTypingUpdate: number = 0;
-    let typingTimer: number | undefined = undefined;
     let audioSupported: boolean = $state("mediaDevices" in navigator);
     let showCommandSelector: boolean = $state(false);
     let containsMarkdown = $state(false);
@@ -273,7 +286,11 @@
 
         // Only push history state if attachment options are showing, or pop state
         // if the options are not showing.
-        inputTrayMode === "attachments" ? pushExpandedHistoryState() : popExpandedHistoryState();
+        if (inputTrayMode === "attachments") {
+            pushExpandedHistoryState();
+        } else {
+            popExpandedHistoryState();
+        }
     }
 
     function showKeyboard() {
@@ -367,7 +384,7 @@
         // keyboard overlaps some of the UI content.
         keyboard.disableViewportResize();
         return () => {
-            window.clearTimeout(typingTimer);
+            typing.cancel();
             // Enable kb resizing again if it was enabled.
             if (wasViewportResizeEnabled) keyboard.enableViewportResize();
         };
@@ -394,7 +411,7 @@
         const inputContent = editor?.getMarkdown() ?? "";
         syncDraft(inputContent);
         triggerCommandSelector(inputContent);
-        triggerTypingTimer();
+        typing.input(inputContent);
     }
 
     // Putting content into the editor doesn't call onInput (it isn't the user typing), so the
@@ -434,45 +451,10 @@
         }
     }
 
-    function triggerTypingTimer() {
-        requestAnimationFrame(() => {
-            const now = Date.now();
-            if (now - lastTypingUpdate > USER_TYPING_EVENT_MIN_INTERVAL_MS) {
-                lastTypingUpdate = now;
-                onStartTyping();
-            }
-            if (typingTimer !== undefined) {
-                window.clearTimeout(typingTimer);
-            }
 
-            typingTimer = window.setTimeout(onStopTyping, MARK_TYPING_STOPPED_INTERVAL_MS);
-        });
-    }
-
-    function sendADirectBotMessage(bot: ExternalBot) {
+    function sendADirectBotMessage() {
         const txt = editor?.getMarkdown() ?? "";
-        const userMessageId = random64();
-        const botMessageId = random64();
-
-        const commandInstance = directMessageCommandInstance(bot, txt);
-        if (commandInstance !== undefined) {
-            const scope: BotActionScope = {
-                kind: "chat_scope",
-                chatId: messageContext.chatId,
-                threadRootMessageIndex: messageContext.threadRootMessageIndex,
-                messageId: botMessageId,
-                userMessageId,
-            };
-            client.sendPlaceholderBotMessage(
-                scope,
-                undefined,
-                { kind: "text_content", text: txt },
-                userMessageId,
-                $currentUserIdStore,
-                containsMarkdown,
-            );
-            client.executeBotCommand(scope, commandInstance, true);
-            localUpdates.draftMessages.delete(messageContext);
+        if (client.sendDirectBotMessage(messageContext, txt, containsMarkdown).kind === "sent") {
             afterSendMessage();
         } else {
             showDirectBotChatWarning = true;
@@ -483,7 +465,7 @@
         if (e.key === "Enter" && !e.shiftKey) {
             if (directBot) {
                 if (!showCommandSelector && !messageIsEmpty) {
-                    sendADirectBotMessage(directBot);
+                    sendADirectBotMessage();
                 } else if (!commandSent && botState.selectedCommand === undefined) {
                     showDirectBotChatWarning = true;
                 }
@@ -500,54 +482,6 @@
         }
     }
 
-    function formatUserMentions(text: string): string {
-        return text.replace(userIdMentionRegex, (match, p1) => {
-            const u = $allUsersStore.get(p1);
-            if (u?.username !== undefined) {
-                const username = u.username;
-                return `@${username}`;
-            }
-            return match;
-        });
-    }
-
-    function formatUserGroupMentions(text: string): string {
-        return text.replace(userGroupMentionRegex, (match, p1) => {
-            const u = $selectedCommunityUserGroupsStore.get(Number(p1));
-            if (u !== undefined) {
-                return `@${u.name}`;
-            }
-            return match;
-        });
-    }
-
-    // replace anything of the form @username with @UserId(xyz) or @UserGroup(abc) where
-    // xyz is the userId or abc is the user group id
-    // if we can't find the user or user group just leave it as is
-    function expandMentions(text: string): [string | undefined, User[], boolean] {
-        let mentionedMap = new Map<string, User>();
-        let expandedText = text.replace(/@(\w+)/g, (match, p1) => {
-            const userOrGroup = client.lookupUserForMention(p1, false);
-            if (userOrGroup !== undefined) {
-                switch (userOrGroup.kind) {
-                    case "user_group":
-                        return `@UserGroup(${userOrGroup.id})`;
-                    case "everyone":
-                        return "@everyone";
-                    default:
-                        mentionedMap.set(userOrGroup.userId, userOrGroup);
-                        return `@UserId(${userOrGroup.userId})`;
-                }
-            } else {
-                return match;
-            }
-        });
-
-        let mentioned = Array.from(mentionedMap, ([_, user]) => user);
-
-        return [expandedText, mentioned, containsMarkdown];
-    }
-
     function parseCommands(txt: string): boolean {
         if (/snow|xmas|christmas|noel/.test(txt)) {
             $snowing = true;
@@ -559,51 +493,10 @@
     // wallet as `fromWallet`. The wallet has not yet approved anything - the approval waits for
     // the send, whose tap is the one that consumes it. Each kind knows what the ledger will
     // charge against the allowance (`amount` + `fees`) and how to absorb the approved account
-    // into the content once it is granted.
+    // into the content once it is granted (`externalWalletPayment`).
     let externalWalletDraft = $derived.by(() => {
-        const draft = attachment;
-        if (draft === undefined) return undefined;
-
-        let details;
-        switch (draft.kind) {
-            case "crypto_content":
-            case "prize_content_initial": {
-                const transfer = draft.transfer;
-                if (transfer.kind !== "pending" || transfer.fromAccount !== undefined)
-                    return undefined;
-                details = {
-                    fromWallet: transfer.fromWallet,
-                    ledger: transfer.ledger,
-                    amount: transfer.amountE8s,
-                    fees: transfer.feeE8s,
-                    approved: (fromAccount: string): AttachmentContent => ({
-                        ...draft,
-                        transfer: { ...transfer, fromWallet: undefined, fromAccount },
-                    }),
-                };
-                break;
-            }
-            case "p2p_swap_content_initial": {
-                if (draft.fromAccount !== undefined) return undefined;
-                details = {
-                    fromWallet: draft.fromWallet,
-                    ledger: draft.token0.ledger,
-                    amount: draft.token0Amount,
-                    // The escrowed amount funds the swap's outbound transfer as well, so the
-                    // ledger charges the offer's amount plus two fees against the allowance
-                    fees: draft.token0.fee * 2n,
-                    approved: (fromAccount: string): AttachmentContent => ({
-                        ...draft,
-                        fromWallet: undefined,
-                        fromAccount,
-                    }),
-                };
-                break;
-            }
-            default:
-                return undefined;
-        }
-
+        const details = externalWalletPayment(attachment);
+        if (details === undefined) return undefined;
         const wallet = SIGNER_WALLETS.find((w) => w.id === details.fromWallet);
         if (wallet === undefined) return undefined;
         return { ...details, wallet };
@@ -611,8 +504,11 @@
     let walletApproval = $state<ExternalWalletApproval | undefined>();
     let approvingTransfer = $state(false);
 
+    // set while a send waits for its message to show in the chat (the rules or a PIN asked for)
+    let sending = $state(false);
+
     function sendMessage() {
-        if (showCommandSelector || messageIsEmpty || approvingTransfer) return;
+        if (showCommandSelector || messageIsEmpty || approvingTransfer || sending) return;
 
         const draft = externalWalletDraft;
         if (draft !== undefined) {
@@ -643,21 +539,19 @@
         }
     }
 
-    function completeSend() {
+    async function completeSend() {
         const txt = editor?.getMarkdown() ?? "";
 
         if (!parseCommands(txt)) {
-            const [text, mentioned, blockLevelMarkdown] = expandMentions(txt);
-            // Mentions picked from the mention picker are stored as nodes within the editor and
-            // are already in the `@UserId(xyz)` form, so `expandMentions` misses them - collect
-            // them from the editor itself
-            const mentionedUserIds = new Set(mentioned.map((u) => u.userId));
-            for (const user of editor?.getMentionedUsers() ?? []) {
-                if (!mentionedUserIds.has(user.userId)) {
-                    mentioned.push(user);
-                }
-            }
-            onSendMessage([text, mentioned, blockLevelMarkdown]);
+            // The client mentions those typed as @username. Mentions picked from the mention picker
+            // are stored as nodes within the editor and are already in the `@UserId(xyz)` form, so
+            // they're collected from the editor itself
+            const mentioned = editor?.getMentionedUsers() ?? [];
+            const result = onSendMessage([txt, mentioned, containsMarkdown]);
+            // refused before it was sent (rules turned down, PIN dismissed, throttled): the text stays
+            if (!(await clearsEntry(result, (busy) => (sending = busy)))) return;
+            // anything typed while it was being sent (those mentioned being looked up) stays
+            if ((editor?.getMarkdown() ?? "") !== txt) return;
         }
 
         afterSendMessage();
@@ -667,7 +561,7 @@
         editor?.clear();
         syncDraft("");
 
-        onStopTyping();
+        typing.stopped();
 
         // After sending a message we must force a new textbox instance to be created, otherwise on iPhone the
         // predictive text doesn't notice the text has been cleared so the suggestions don't make sense.
@@ -683,17 +577,50 @@
     );
     let textboxEmpty = $derived((textContent?.trim() ?? "").length === 0);
     let messageIsEmpty = $derived(textboxEmpty && attachment === undefined);
-    let canSendAny = $derived(!$anonUserStore && client.canSendMessage(chat.id, mode));
-    let permittedMessages = $derived(client.permittedMessages(chat.id, mode));
+    // the selected chat's (or its thread's) permissions: they follow the chat, the current user
+    // and a DM's other user being suspended or un-suspended
+    let permitted = $derived(
+        mode === "thread"
+            ? $threadPermissionsForSelectedChatStore
+            : $messagePermissionsForSelectedChatStore,
+    );
+    let canSendAny = $derived(!$anonUserStore && permitted.size > 0);
+    let permittedMessages = $derived(
+        new Map<MessagePermission, boolean>(
+            messagePermissionsList.map((p) => [p, permitted.has(p)]),
+        ),
+    );
     let canEnterText = $derived(
-        (permittedMessages.get("text") ?? false) ||
-            editingEvent !== undefined ||
-            attachment !== undefined,
+        entryTakesText({
+            textPermitted: permittedMessages.get("text") ?? false,
+            editing: editingEvent !== undefined,
+            attached: attachment !== undefined,
+        }),
     );
     let canAddImageOrVideo = $derived(
         permittedMessages.get("image") || permittedMessages.get("video"),
     );
     let frozen = $derived(client.isChatOrCommunityFrozen(chat, $selectedCommunitySummaryStore));
+    // what stands in for the entry when the reader can't send (shared with the other trees). A
+    // chat's footer isn't shown to a suspended account; a thread's is, as it always was
+    let block = $derived(
+        entryBlock({
+            suspended: false,
+            frozen,
+            blocked,
+            recipientSuspended:
+                chat.kind === "direct_chat" &&
+                $selectedChatRecipientStore?.userId === chat.them.userId &&
+                $selectedChatRecipientStore.suspended,
+            previewing: preview,
+            lapsed,
+            direct: chat.kind === "direct_chat",
+            externalContent,
+            anonymous: $anonUserStore,
+            canSend: canSendAny,
+            thread: mode === "thread",
+        }),
+    );
 
     $effect(() => {
         if (editor) {
@@ -702,17 +629,13 @@
                 lastMarkdown = editor.getMarkdown();
             }
             if (editingEvent && editingEvent.index !== previousEditingEvent?.index) {
-                if (editingEvent.event.content.kind === "text_content") {
-                    setEditorContent(
-                        editor,
-                        formatUserGroupMentions(
-                            formatUserMentions(
-                                client.stripLinkDisabledMarker(editingEvent.event.content.text),
-                            ),
-                        ),
-                    );
-                } else if ("caption" in editingEvent.event.content) {
-                    setEditorContent(editor, editingEvent.event.content.caption ?? "");
+                const startText = editStartText(
+                    editingEvent.event.content,
+                    $allUsersStore,
+                    $selectedCommunityUserGroupsStore,
+                );
+                if (startText !== undefined) {
+                    setEditorContent(editor, startText);
                 }
                 previousEditingEvent = editingEvent;
             } else {
@@ -746,13 +669,11 @@
     });
 
     let placeholder = $derived(
-        !canEnterText
-            ? i18nKey("sendTextDisabled")
-            : attachment !== undefined
-              ? i18nKey("enterCaption")
-              : directChatBotId
-                ? i18nKey("bots.direct.placeholder")
-                : i18nKey("enterMessage"),
+        entryPlaceholder({
+            canEnterText,
+            attached: attachment !== undefined,
+            directBot: directChatBotId !== undefined,
+        }),
     );
 </script>
 
@@ -791,27 +712,30 @@
         crossAxisAlignment={activeStream !== undefined ? "center" : "end"}
         background={ColourVars.chatBackground}
         padding={["zero", "md", inputTrayMode !== "closed" ? "sm" : "zero"]}>
-        {#if frozen}
+        {#if block?.kind === "frozen"}
             <div class="frozen">
                 <Translatable resourceKey={i18nKey("chatFrozen")} />
             </div>
-        {:else if blocked}
+        {:else if block?.kind === "blocked"}
             <div class="blocked">
                 <Translatable resourceKey={i18nKey("userIsBlocked")} />
             </div>
-        {:else if (preview || lapsed) && chat.kind !== "direct_chat"}
-            <PreviewFooter {lapsed} {chat} />
-        {:else if externalContent}
+        {:else if block?.kind === "preview" && chat.kind !== "direct_chat"}
+            <PreviewFooter lapsed={block.lapsed} {chat} />
+        {:else if block?.kind === "external"}
             <Row crossAxisAlignment={"center"} gap={"md"}>
                 <Alert size={"1.5rem"} color={"var(--validation-warning)"} />
                 <BodySmall colour={"textSecondary"}>
                     <Translatable resourceKey={i18nKey("externalContent.disclaimer")} />
                 </BodySmall>
             </Row>
-        {:else if !canSendAny}
+        {:else if block?.kind === "recipient_suspended"}
             <div class="disabled">
-                <Translatable
-                    resourceKey={i18nKey(mode === "thread" ? "readOnlyThread" : "readOnlyChat")} />
+                <Translatable resourceKey={i18nKey("recipientSuspended")} />
+            </div>
+        {:else if block?.kind === "anonymous" || block?.kind === "read_only"}
+            <div class="disabled">
+                <Translatable resourceKey={i18nKey(entryBlockBanner(block).key)} />
             </div>
         {:else if $throttleDeadline > 0}
             <ThrottleCountdown deadline={$throttleDeadline} />
@@ -953,7 +877,7 @@
                                 </IconButton>
 
                                 {#if messageIsEmpty && canAddImageOrVideo}
-                                    <FileAttacher {messageContext} {onFileSelected}>
+                                    <FileAttacher {messageContext}>
                                         {#snippet children(onClick)}
                                             <IconButton
                                                 onclick={onClick}
@@ -1039,7 +963,6 @@
                 {onCreatePrizeMessage}
                 {onCreateP2PSwapMessage}
                 {onMakeMeme}
-                {onFileSelected}
                 {messageContext}
                 open={true} />
         {/if}

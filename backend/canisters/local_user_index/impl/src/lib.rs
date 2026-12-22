@@ -1,38 +1,39 @@
 use crate::model::community_event_batch::CommunityEventBatch;
 use crate::model::daily_puzzle_engine::{DailyPuzzleEngine, DailyPuzzleEngineMetrics};
-use crate::model::daily_puzzle_result_batch::DailyPuzzleResultBatch;
+use crate::model::daily_puzzle_event_batch::DailyPuzzleEventBatch;
 use crate::model::game_chit_credit::{GameChitCreditRetryQueue, new_retry_queue};
 use crate::model::group_event_batch::GroupEventBatch;
+use crate::model::group_index_event_batch::GroupIndexEventBatch;
 use crate::model::local_community_map::LocalCommunityMap;
 use crate::model::local_group_map::LocalGroupMap;
 use crate::model::local_multi_user_canister_map::LocalMultiUserCanisterMap;
 use crate::model::media_scan_job_log::MediaScanJobLog;
 use crate::model::moderation_queue::ModerationQueue;
-use crate::model::old_local_group_index::{OldLocalGroupIndex, OldLocalGroupIndexMetrics};
 use crate::model::premium_items::PremiumItems;
-use crate::model::recent_joins::RecentJoins;
 use crate::model::referral_codes::{ReferralCodes, ReferralTypeMetrics};
 use crate::model::registry_tokens::RegistryTokens;
 use crate::model::top_up_leaderboards::TopUpLeaderboards;
 use crate::model::user_event_batch::UserEventBatch;
 use crate::model::user_index_event_batch::UserIndexEventBatch;
-use crate::model::users_to_migrate::{UserToCloseOut, UserToImport, UsersToMigrate};
 use crate::model::web_push_subscriptions::WebPushSubscriptions;
 use candid::Principal;
 use canister_state_macros::canister_state;
 use community_canister::LocalIndexEvent as CommunityEvent;
 use constants::{MINUTE_IN_MS, MULTI_USER_CANISTER_MIN_CYCLES_BALANCE};
 use ct_codecs::{Base64UrlSafeNoPadding, Encoder};
+use daily_puzzle_canister::LocalIndexEvent as DailyPuzzleEvent;
 use event_store_producer::{EventStoreClient, EventStoreClientBuilder, EventStoreClientInfo};
 use event_store_producer_cdk_runtime::CdkRuntime;
 use event_store_utils::EventDeduper;
-use fire_and_forget_handler::FireAndForgetHandler;
 use group_canister::LocalIndexEvent as GroupEvent;
+use group_index_canister::LocalIndexEvent as GroupIndexEvent;
 use jwt::{Claims, sign_and_encode_token, sign_bytes, verify_and_decode};
 use local_user_index_canister::{ChildCanisterType, GlobalUser};
 use model::bots_map::BotsMap;
 use model::global_user_map::GlobalUserMap;
 use model::local_user_map::LocalUserMap;
+use multi_user_canister::LocalUserIndexEvent as UserEvent;
+use oc_error_codes::OCErrorCode;
 use p256_key_pair::P256KeyPair;
 use proof_of_unique_personhood::verify_proof_of_unique_personhood;
 use rand::Rng;
@@ -40,22 +41,23 @@ use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
 use stable_memory_map::UserIdsKeyPrefix;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::time::Duration;
 use timer_job_queues::{BatchedTimerJobQueue, GroupedTimerJobQueue};
 use tracing::{error, info};
 use types::{
-    BotDataEncoding, BotEventPayload, BotEventWrapper, BotNotification, BotNotificationEnvelope, BuildVersion,
-    CLAIM_TYPE_DECLINE_VIDEO_CALL, CLAIM_TYPE_DIAMOND_MEMBERSHIP, CallDismissalKind, CanisterId, ChannelLatestMessageIndex,
-    Chat, ChatId, ChildCanisterWasms, CommunityCanisterChannelSummary, CommunityCanisterCommunitySummary, CommunityId, Cycles,
-    CyclesTopUp, DailyPuzzleResult, DeclineVideoCallClaims, DiamondMembershipDetails, DirectCallDismissedNotification, FcmData,
-    GroupCallDismissedNotification, IdempotentEnvelope, MediaScanConfig, MessageContentInitial, MessageId, Milliseconds,
-    ModerationReferralConfig, Notification, NotificationEnvelope, ReferralType, TimestampMillis, Timestamped, UserId,
+    BotDataEncoding, BotEventPayload, BotEventWrapper, BotNotification, BotNotificationEnvelope, BridgePlatform, BridgedUserId,
+    BuildVersion, CLAIM_TYPE_DECLINE_VIDEO_CALL, CLAIM_TYPE_DIAMOND_MEMBERSHIP, CallDismissalKind, CanisterId,
+    ChannelLatestMessageIndex, Chat, ChatId, ChildCanisterWasms, CommunityCanisterChannelSummary,
+    CommunityCanisterCommunitySummary, CommunityId, Cycles, CyclesTopUp, DailyPuzzleResult, DeclineVideoCallClaims,
+    DiamondMembershipProofClaims, DirectCallDismissedNotification, FcmData, GroupCallDismissedNotification, IdempotentEnvelope,
+    MediaScanConfig, MessageContentInitial, MessageId, Milliseconds, ModerationReferralConfig, Notification,
+    NotificationEnvelope, OCResult, ReferralType, TextContent, TimestampMillis, Timestamped, User, UserId,
     UserNotificationEnvelope, UserNotificationPayload, VerifiedCredentialGateArgs,
 };
-use user_canister::LocalUserIndexEvent as UserEvent;
 use user_ids_set::UserIdsSet;
 use user_index_canister::LocalUserIndexEvent as UserIndexEvent;
+use utils::apns_device_store::ApnsDeviceStore;
 use utils::canister;
 use utils::canister::{
     CanistersRequiringUpgrade, ChunkedWasmToInstall, FailedUpgradeCount, VersionedWasmToInstall, WasmToInstall,
@@ -66,6 +68,7 @@ use utils::fcm_token_store::FcmTokenStore;
 use utils::idempotency_checker::IdempotencyChecker;
 use utils::iterator_extensions::IteratorExtensions;
 use utils::migrated_user_ids::MigratedUserIds;
+use utils::text_validation::validate_username;
 
 mod bots;
 mod call_push;
@@ -74,6 +77,7 @@ mod guards;
 mod jobs;
 mod lifecycle;
 mod memory;
+mod mini_app;
 mod model;
 mod no_inline_anchor;
 mod queries;
@@ -86,9 +90,10 @@ const MULTI_USER_UPGRADE_CONCURRENCY: usize = 1;
 // this plus one top up, and is topped up by half this at a time.
 fn child_min_cycles_balance(canister_type: ChildCanisterType) -> Cycles {
     match canister_type {
-        ChildCanisterType::User => utils::cycles::USER_CANISTER_MIN_CYCLES_BALANCE, // 0.3T
         ChildCanisterType::Group | ChildCanisterType::Community => utils::cycles::MIN_CYCLES_BALANCE, // 1T
-        ChildCanisterType::MultiUser => MULTI_USER_CANISTER_MIN_CYCLES_BALANCE,     // 10T
+        ChildCanisterType::MultiUser => MULTI_USER_CANISTER_MIN_CYCLES_BALANCE,                       // 10T
+        #[expect(deprecated)]
+        ChildCanisterType::User => utils::cycles::MIN_CYCLES_BALANCE,
     }
 }
 
@@ -160,12 +165,9 @@ impl RuntimeState {
                     self.data
                         .global_users
                         .insert_unique_person_proof(user_id, unique_person_proof);
-                } else if let Ok(claims) = verify_and_decode::<DiamondMembershipDetails>(
-                    jwt,
-                    self.data.oc_key_pair.public_key_pem(),
-                    CLAIM_TYPE_DIAMOND_MEMBERSHIP,
-                ) {
-                    let expires_at = claims.custom().expires_at;
+                } else if let Some(expires_at) =
+                    diamond_expiry_from_proof(jwt, self.data.oc_key_pair.public_key_pem(), user_id, now)
+                {
                     user_details.diamond_membership_expires_at = Some(expires_at);
                     self.data.global_users.set_diamond_membership_expiry_date(user_id, expires_at);
                 }
@@ -190,11 +192,6 @@ impl RuntimeState {
         self.data.notifications_index_canister_id == caller
     }
 
-    pub fn is_caller_local_user_canister(&self) -> bool {
-        let caller = self.env.caller();
-        self.data.local_users.contains(&caller.into())
-    }
-
     pub fn is_caller_local_multi_user_canister(&self) -> bool {
         let caller = self.env.caller();
         self.data.local_multi_user_canisters.contains(&caller)
@@ -212,8 +209,7 @@ impl RuntimeState {
 
     pub fn is_caller_local_child_canister(&self) -> bool {
         let caller = self.env.caller();
-        self.data.local_users.contains(&caller.into())
-            || self.data.local_groups.contains(&caller.into())
+        self.data.local_groups.contains(&caller.into())
             || self.data.local_communities.contains(&caller.into())
             || self.data.local_multi_user_canisters.contains(&caller)
     }
@@ -221,8 +217,6 @@ impl RuntimeState {
     pub fn child_canister_type(&self, canister_id: CanisterId) -> Option<ChildCanisterType> {
         if self.data.local_multi_user_canisters.contains(&canister_id) {
             Some(ChildCanisterType::MultiUser)
-        } else if self.data.local_users.contains(&canister_id.into()) {
-            Some(ChildCanisterType::User)
         } else if self.data.local_groups.contains(&canister_id.into()) {
             Some(ChildCanisterType::Group)
         } else if self.data.local_communities.contains(&canister_id.into()) {
@@ -235,10 +229,9 @@ impl RuntimeState {
     // The cycles top ups of one of this canister's children, or None if it isn't one
     pub fn child_canister_cycle_top_ups(&self, canister_id: CanisterId) -> Option<&[CyclesTopUp]> {
         self.data
-            .local_users
+            .local_groups
             .get(&canister_id.into())
-            .map(|u| &u.cycle_top_ups)
-            .or_else(|| self.data.local_groups.get(&canister_id.into()).map(|g| &g.cycle_top_ups))
+            .map(|g| &g.cycle_top_ups)
             .or_else(|| self.data.local_communities.get(&canister_id.into()).map(|c| &c.cycle_top_ups))
             .or_else(|| {
                 self.data
@@ -277,6 +270,11 @@ impl RuntimeState {
         self.data.daily_puzzle_canister_id == Some(caller)
     }
 
+    pub fn is_caller_mini_app_service(&self) -> bool {
+        let caller = self.env.caller();
+        self.data.mini_app_service == Some(caller)
+    }
+
     pub fn is_caller_video_call_operator(&self) -> bool {
         let caller = self.env.caller();
         self.data.video_call_operators.contains(&caller)
@@ -284,17 +282,23 @@ impl RuntimeState {
 
     pub fn set_daily_puzzle_canister_id(&mut self, canister_id: CanisterId) {
         self.data.daily_puzzle_canister_id = Some(canister_id);
-        match self.data.daily_puzzle_results_queue.as_mut() {
+        match self.data.daily_puzzle_event_sync_queue.as_mut() {
             Some(queue) => queue.set_state(canister_id),
-            None => self.data.daily_puzzle_results_queue = Some(BatchedTimerJobQueue::new(canister_id, true)),
+            None => self.data.daily_puzzle_event_sync_queue = Some(BatchedTimerJobQueue::new(canister_id, true)),
         }
         info!(canister_id = %canister_id, "Daily puzzle canister id set");
         jobs::pull_daily_puzzle::pull_now();
     }
 
     pub fn push_daily_puzzle_result(&mut self, result: DailyPuzzleResult) {
-        if let Some(queue) = self.data.daily_puzzle_results_queue.as_mut() {
-            queue.push(result);
+        let now = self.env.now();
+        let idempotency_id = self.env.rng().next_u64();
+        if let Some(queue) = self.data.daily_puzzle_event_sync_queue.as_mut() {
+            queue.push(IdempotentEnvelope {
+                created_at: now,
+                idempotency_id,
+                value: DailyPuzzleEvent::ReportResult(result),
+            });
         } else {
             error!(number = result.number, user_id = %result.user_id, "Daily puzzle canister id not set, result dropped");
         }
@@ -326,11 +330,43 @@ impl RuntimeState {
         });
     }
 
+    pub fn push_event_to_group_index(&mut self, event: GroupIndexEvent, now: TimestampMillis) {
+        let idempotency_id = self.env.rng().next_u64();
+        let group_index_canister_id = self.data.group_index_canister_id;
+        self.data
+            .group_index_event_sync_queue
+            .get_or_insert_with(|| BatchedTimerJobQueue::new(group_index_canister_id, true))
+            .push(IdempotentEnvelope {
+                created_at: now,
+                idempotency_id,
+                value: event,
+            });
+    }
+
     // Whether this LocalUserIndex holds the user by their latest id, which, if they've been migrated to
-    // a MultiUser canister held by another LocalUserIndex, it doesn't, even while it still holds
-    // their old canister
+    // a MultiUser canister held by another LocalUserIndex, it doesn't
     pub fn holds_latest_id_of(&self, user_id: UserId) -> bool {
         self.data.local_users.contains(&self.data.migrated_user_ids.latest(user_id))
+    }
+
+    // A direct chat may name the user by an id they had before being migrated to a MultiUser canister,
+    // eg. a bot installed in their direct chats before then, which still knows them by it. Their old
+    // canister is uninstalled once they've been migrated, so the chat is named by their latest id.
+    // If another LocalUserIndex holds them by it, their new canister is on another subnet, where it
+    // can't be reached from here, so the caller is told they've moved, and their new id.
+    pub fn latest_chat(&self, chat: Chat) -> OCResult<Chat> {
+        if let Chat::Direct(chat_id) = chat {
+            let user_id = UserId::from(chat_id);
+            let latest_user_id = self.data.migrated_user_ids.latest(user_id);
+            if latest_user_id != user_id {
+                return if self.data.local_users.contains(&latest_user_id) {
+                    Ok(Chat::Direct(latest_user_id.into()))
+                } else {
+                    Err(OCErrorCode::UserMovedToNewSubnet.with_message(latest_user_id))
+                };
+            }
+        }
+        Ok(chat)
     }
 
     // Queues an event for the user, by their latest id if they've been migrated to a MultiUser canister.
@@ -353,85 +389,25 @@ impl RuntimeState {
         }
     }
 
-    // Tells the user of another user's new id
-    pub fn notify_user_of_migrated_user_id(
-        &mut self,
-        user_id: UserId,
-        old_user_id: UserId,
-        new_user_id: UserId,
-        now: TimestampMillis,
-    ) {
-        let latest_user_id = self.data.migrated_user_ids.latest(user_id);
-        let event = UserEvent::UserIdMigrated(Box::new(user_canister::UserIdMigrated {
-            old_user_id,
-            new_user_id,
-        }));
-
-        if self.data.local_users.contains(&latest_user_id) {
-            self.push_event_to_user(latest_user_id, event, now);
-        } else {
-            // The user isn't held here. If they've been migrated to a canister on another
-            // LocalUserIndex, the notice is sent on to them there
-            let envelope = IdempotentEnvelope {
+    // Queues an event for a MultiUser canister itself rather than for one of its users. The queue pairs
+    // each event with a user, so it is sent under the canister's own id.
+    pub fn push_event_to_multi_user_canister(&mut self, canister_id: CanisterId, event: UserEvent, now: TimestampMillis) {
+        self.data.user_events_queue.push(
+            canister_id,
+            IdempotentEnvelope {
                 created_at: now,
                 idempotency_id: self.env.rng().next_u64(),
-                value: (latest_user_id, event),
-            };
-            self.push_events_queued_for_migrated_user(user_id, vec![envelope]);
-        }
+                value: (canister_id.into(), event),
+            },
+        );
     }
 
-    // Moves the events queued for a migrated user's old canister onto their latest id. If a batch of
-    // them is being sent, they are left to be moved after it, once it fails (see `UserEventBatch`), so
-    // that they stay in order.
-    pub fn move_events_queued_for_migrated_user(&mut self, old_user_id: UserId) {
-        let canister_id = old_user_id.canister_id();
-        if old_user_id.index() == 0 && !self.data.user_events_queue.is_in_progress(&canister_id) {
-            let events = self.data.user_events_queue.take(&canister_id);
-            self.push_events_queued_for_migrated_user(old_user_id, events);
-        }
-    }
-
-    // Sends events which were queued for a migrated user's old canister on to their latest id, in
-    // order. If this LocalUserIndex doesn't hold them by that id, the events go via the UserIndex to
-    // the one which does.
-    pub fn push_events_queued_for_migrated_user(
-        &mut self,
-        old_user_id: UserId,
-        events: Vec<IdempotentEnvelope<(UserId, UserEvent)>>,
-    ) {
-        let new_user_id = self.data.migrated_user_ids.latest(old_user_id);
-        if events.is_empty() || new_user_id == old_user_id {
+    // Events for a group this LocalUserIndex doesn't hold, eg. one which has been deleted, are
+    // dropped, since they could never be delivered
+    pub fn push_event_to_group(&mut self, canister_id: CanisterId, event: GroupEvent, now: TimestampMillis) {
+        if !self.data.local_groups.contains(&canister_id.into()) {
             return;
         }
-        let now = self.env.now();
-        if self.data.local_users.contains(&new_user_id) {
-            // Stamped with the current time, since the MultiUser canister ignores any event from here
-            // older than the latest it has had from here, and these may have been created before
-            // events already sent to it
-            let events = events
-                .into_iter()
-                .map(|event| IdempotentEnvelope {
-                    created_at: now,
-                    idempotency_id: event.idempotency_id,
-                    value: (new_user_id, event.value.1),
-                })
-                .collect();
-            self.data.user_events_queue.push_many(new_user_id.canister_id(), events);
-        } else {
-            for event in events {
-                self.push_event_to_user_index(
-                    UserIndexEvent::EventForMigratedUser(Box::new(user_index_canister::EventForMigratedUser {
-                        user_id: new_user_id,
-                        event: ByteBuf::from(msgpack::serialize_then_unwrap(&event.value.1)),
-                    })),
-                    now,
-                );
-            }
-        }
-    }
-
-    pub fn push_event_to_group(&mut self, canister_id: CanisterId, event: GroupEvent, now: TimestampMillis) {
         self.data.group_event_sync_queue.push(
             canister_id,
             IdempotentEnvelope {
@@ -442,7 +418,12 @@ impl RuntimeState {
         );
     }
 
+    // Events for a community this LocalUserIndex doesn't hold, eg. one which has been deleted, are
+    // dropped, since they could never be delivered
     pub fn push_event_to_community(&mut self, canister_id: CanisterId, event: CommunityEvent, now: TimestampMillis) {
+        if !self.data.local_communities.contains(&canister_id.into()) {
+            return;
+        }
         self.data.community_event_sync_queue.push(
             canister_id,
             IdempotentEnvelope {
@@ -453,14 +434,36 @@ impl RuntimeState {
         );
     }
 
-    pub fn push_oc_bot_message_to_user(&mut self, user_id: UserId, content: MessageContentInitial, now: TimestampMillis) {
+    // Sends the OpenChat bot's invitation to each invited user
+    pub fn push_invitation(
+        &mut self,
+        text: String,
+        invited_by: UserId,
+        invited_by_username: Option<String>,
+        invited_users: Vec<UserId>,
+    ) {
+        let now = self.env.now();
+        let (message, mentioned) = invitation_message(text, invited_by, invited_by_username);
+
+        for user_id in invited_users {
+            self.push_oc_bot_message_to_user(user_id, message.clone(), mentioned.clone(), now);
+        }
+    }
+
+    pub fn push_oc_bot_message_to_user(
+        &mut self,
+        user_id: UserId,
+        content: MessageContentInitial,
+        mentioned: Vec<User>,
+        now: TimestampMillis,
+    ) {
         if self.holds_latest_id_of(user_id) {
             self.push_event_to_user(
                 user_id,
-                UserEvent::OpenChatBotMessageV2(Box::new(user_canister::OpenChatBotMessageV2 {
+                UserEvent::OpenChatBotMessageV2(Box::new(multi_user_canister::OpenChatBotMessageV2 {
                     thread_root_message_id: None,
                     content,
-                    mentioned: Vec::new(),
+                    mentioned,
                 })),
                 now,
             );
@@ -470,7 +473,7 @@ impl RuntimeState {
                     user_id,
                     thread_root_message_id: None,
                     content,
-                    mentioned: Vec::new(),
+                    mentioned,
                 })),
                 now,
             );
@@ -522,13 +525,11 @@ impl RuntimeState {
         community_canister_timestamp: TimestampMillis,
         now: TimestampMillis,
     ) {
-        self.record_join(user_id, community_id.into(), now);
-
         let local_user_index_canister_id = self.env.canister_id();
         if self.holds_latest_id_of(user_id) {
             self.push_event_to_user(
                 user_id,
-                UserEvent::UserJoinedCommunityOrChannel(Box::new(user_canister::UserJoinedCommunityOrChannel {
+                UserEvent::UserJoinedCommunityOrChannel(Box::new(multi_user_canister::UserJoinedCommunityOrChannel {
                     community_id,
                     local_user_index_canister_id,
                     channels,
@@ -550,47 +551,6 @@ impl RuntimeState {
         }
     }
 
-    // Records that the user has joined the group or community, so that it can be told of their new id if
-    // they turn out to be being migrated (see `RecentJoins`). If their migration has been heard of
-    // already, while the join was in flight, it's told now.
-    pub fn record_join(&mut self, user_id: UserId, canister_id: CanisterId, now: TimestampMillis) {
-        let latest_user_id = self.data.migrated_user_ids.latest(user_id);
-        if latest_user_id != user_id {
-            self.notify_group_or_community_of_migrated_user_id(canister_id, user_id, latest_user_id, now);
-        } else {
-            self.data.recent_joins.push(user_id, canister_id, now);
-        }
-    }
-
-    // Tells the group or community, if this LocalUserIndex holds it, that the user has been migrated
-    pub fn notify_group_or_community_of_migrated_user_id(
-        &mut self,
-        canister_id: CanisterId,
-        old_user_id: UserId,
-        new_user_id: UserId,
-        now: TimestampMillis,
-    ) {
-        if self.data.local_groups.get(&canister_id.into()).is_some() {
-            self.push_event_to_group(
-                canister_id,
-                GroupEvent::UserIdMigrated(group_canister::UserIdMigrated {
-                    old_user_id,
-                    new_user_id,
-                }),
-                now,
-            );
-        } else if self.data.local_communities.get(&canister_id.into()).is_some() {
-            self.push_event_to_community(
-                canister_id,
-                CommunityEvent::UserIdMigrated(community_canister::UserIdMigrated {
-                    old_user_id,
-                    new_user_id,
-                }),
-                now,
-            );
-        }
-    }
-
     pub fn handle_notification(&mut self, notification: Notification, this_canister_id: CanisterId, now: TimestampMillis) {
         match notification {
             Notification::User(user_notification) => {
@@ -604,7 +564,8 @@ impl RuntimeState {
                     .into_iter()
                     .filter(|u| {
                         (self.data.web_push_subscriptions.any_for_user(u)
-                            || !self.data.fcm_token_store.get_for_user(u).is_empty())
+                            || !self.data.fcm_token_store.get_for_user(u).is_empty()
+                            || self.data.apns_device_store.has_any(u))
                             && !users_who_have_blocked_sender.contains(u)
                     })
                     .collect();
@@ -638,12 +599,13 @@ impl RuntimeState {
                 let notification_bytes = ByteBuf::from(msgpack::serialize_then_unwrap(&payload));
 
                 // A ring push carries a decline token signed for its one recipient (#9534), so
-                // each phone gets its own envelope. Recipients without a phone share one
-                // envelope with no token; the token never travels in a web push.
+                // each phone, Android or an iPhone that PushKit can ring, gets its own envelope.
+                // Recipients without a phone share one envelope with no token; the token never
+                // travels in a web push.
                 if let Some(call) = fcm_data.call.as_ref() {
-                    let (phones, others): (Vec<_>, Vec<_>) = filtered_recipients
-                        .into_iter()
-                        .partition(|u| !self.data.fcm_token_store.get_for_user(u).is_empty());
+                    let (phones, others): (Vec<_>, Vec<_>) = filtered_recipients.into_iter().partition(|u| {
+                        !self.data.fcm_token_store.get_for_user(u).is_empty() || self.data.apns_device_store.has_voip(u)
+                    });
                     let expiry = call.started + call_push::RING_WINDOW_MS;
                     let message_id = call.message_id;
                     for user_id in phones {
@@ -754,10 +716,14 @@ impl RuntimeState {
 
         let encodings: HashSet<BotDataEncoding> = recipients.values().cloned().collect();
 
+        // Included in the payload, so it must be the index the notification is about to be added at
+        let notification_index = self.data.notifications.next_event_index();
+
         let event_wrapper = BotEventWrapper {
             api_gateway: this_canister_id,
             event: bot_notification.event,
             timestamp: bot_notification.timestamp,
+            notification_index,
         };
 
         let event_map: HashMap<_, _> = encodings
@@ -802,7 +768,6 @@ impl RuntimeState {
 
     pub fn metrics(&self) -> Metrics {
         let now = self.env.now();
-        let user_upgrades_metrics = self.data.users_requiring_upgrade.metrics();
         let group_upgrades_metrics = self.data.groups_requiring_upgrade.metrics();
         let community_upgrades_metrics = self.data.communities_requiring_upgrade.metrics();
         let multi_user_upgrades_metrics = self.data.multi_users_requiring_upgrade.metrics();
@@ -824,17 +789,12 @@ impl RuntimeState {
             local_community_count: self.data.local_communities.len() as u64,
             local_multi_user_count: self.data.local_multi_user_canisters.len() as u64,
             global_user_count: self.data.global_users.len() as u64,
+            undated_user_count: self.data.global_users.undated_user_count() as u64,
             multi_user_canister_count: self.data.global_users.multi_user_canisters().len() as u64,
             bot_user_count: self.data.global_users.legacy_bots().len() as u64,
             oc_controlled_bots: self.data.global_users.oc_controlled_bots().iter().copied().collect(),
             platform_moderators: self.data.global_users.platform_moderators().len() as u32,
             platform_operators: self.data.global_users.platform_operators().len() as u32,
-            user_upgrades_completed: user_upgrades_metrics.completed,
-            user_upgrades_pending: user_upgrades_metrics.pending,
-            user_upgrades_in_progress: user_upgrades_metrics.in_progress,
-            user_wasm_version: self.data.child_canister_wasms.get(ChildCanisterType::User).wasm.version,
-            user_upgrade_concurrency: self.data.user_upgrade_concurrency,
-            max_concurrent_user_upgrades: self.data.max_concurrent_user_upgrades,
             group_upgrades_completed: group_upgrades_metrics.completed,
             group_upgrades_pending: group_upgrades_metrics.pending,
             group_upgrades_in_progress: group_upgrades_metrics.in_progress,
@@ -851,16 +811,11 @@ impl RuntimeState {
             multi_user_upgrades_pending: multi_user_upgrades_metrics.pending,
             multi_user_upgrades_in_progress: multi_user_upgrades_metrics.in_progress,
             multi_user_wasm_version: self.data.child_canister_wasms.get(ChildCanisterType::MultiUser).wasm.version,
-            multi_user_canisters_enabled: self.data.multi_user_canisters_enabled,
             migrated_user_ids: self.data.migrated_user_ids.len(),
             call_push_enabled: self.data.call_push_enabled,
-            user_versions: self
-                .data
-                .local_users
-                .iter_user_canisters()
-                .filter_map(|u| u.1.wasm_version)
-                .map(|v| v.to_string())
-                .count_per_value(),
+            bridge_bots: self.data.bridge_bots.clone(),
+            bridged_user_links: self.data.bridged_user_links.len(),
+            unlinkable_bridged_users: self.data.unlinkable_bridged_users.len(),
             group_versions: self
                 .data
                 .local_groups
@@ -879,31 +834,25 @@ impl RuntimeState {
                 .iter()
                 .map(|u| u.1.wasm_version.to_string())
                 .count_per_value(),
-            user_upgrades_failed: user_upgrades_metrics.failed,
             group_upgrades_failed: group_upgrades_metrics.failed,
             community_upgrades_failed: community_upgrades_metrics.failed,
             multi_user_upgrades_failed: multi_user_upgrades_metrics.failed,
-            recent_user_upgrades: user_upgrades_metrics.recently_competed,
             recent_group_upgrades: group_upgrades_metrics.recently_competed,
             recent_community_upgrades: community_upgrades_metrics.recently_competed,
             recent_multi_user_upgrades: multi_user_upgrades_metrics.recently_competed,
             user_events_queue_length: self.data.user_events_queue.len(),
             user_events_queue_in_progress: self.data.user_events_queue.in_progress(),
+            group_events_queue_length: self.data.group_event_sync_queue.len(),
+            community_events_queue_length: self.data.community_event_sync_queue.len(),
+            group_index_events_queue_length: self.data.group_index_event_sync_queue.as_ref().map_or(0, |q| q.len()),
             users_to_delete_queue_length: self.data.users_to_delete_queue.len(),
-            users_to_migrate_pending: self.data.users_to_migrate.pending(),
-            users_to_migrate_in_progress: self.data.users_to_migrate.in_progress(),
-            users_to_import_pending: self.data.users_to_import.pending(),
-            users_to_import_in_progress: self.data.users_to_import.in_progress(),
-            users_to_close_out_pending: self.data.users_to_close_out.pending(),
-            users_to_close_out_in_progress: self.data.users_to_close_out.in_progress(),
-            recent_joins: self.data.recent_joins.len(),
             chunk_store: crate::jobs::refresh_chunk_store::metrics(),
             cycles_refund_queue_length: self.data.cycles_refund_queue.len(),
             cycles_refunded_from_deleted_users: self.data.cycles_refunded_from_deleted_users,
             cycles_refunded_from_pool_canisters: self.data.cycles_refunded_from_pool_canisters,
             cycles_topped_up_for_refunds: self.data.cycles_topped_up_for_refunds,
-            old_local_group_index: self.data.old_local_group_index.as_ref().map(|old| old.metrics()),
             registry_tokens: self.data.registry_tokens.len(),
+            registry_burn_fees: self.data.registry_tokens.burn_fees().collect(),
             referral_codes: self.data.referral_codes.metrics(now),
             event_store_client_info,
             notification_pushers: self.data.notification_pushers.iter().copied().collect(),
@@ -911,9 +860,11 @@ impl RuntimeState {
             latest_notification_index: self.data.notifications.latest_event_index(),
             web_push_subscriptions: self.data.web_push_subscriptions.total(),
             fcm_token_count: self.data.fcm_token_store.len(),
+            apns_device_count: self.data.apns_device_store.len(),
             blocked_user_pairs: self.data.blocked_users.len() as u64,
             oc_secret_key_initialized: self.data.oc_key_pair.is_initialised(),
             openai_api_key_set: self.data.openai_api_key.is_some(),
+            alchemy_api_key_set: self.data.alchemy_api_key.is_some(),
             moderation_referral_config: self.data.moderation_referral_config.clone(),
             message_moderation_queue_len: self.data.message_moderation_queue.len() as u32,
             media_scanning_enabled: self.data.media_scan_config.enabled,
@@ -925,7 +876,7 @@ impl RuntimeState {
             daily_puzzle: DailyPuzzleMetrics {
                 canister_id: self.data.daily_puzzle_canister_id,
                 engine: self.data.daily_puzzle_engine.metrics(),
-                results_queue_len: self.data.daily_puzzle_results_queue.as_ref().map_or(0, |q| q.len()),
+                results_queue_len: self.data.daily_puzzle_event_sync_queue.as_ref().map_or(0, |q| q.len()),
                 chit_credit_retry_queue_len: self.data.game_chit_credit_retry_queue.len(),
             },
             bots: self
@@ -936,6 +887,7 @@ impl RuntimeState {
                     user_id: b.bot_id,
                     name: b.name.clone(),
                     commands: b.commands.iter().map(|c| c.name.clone()).collect(),
+                    data_encoding: b.data_encoding,
                 })
                 .collect(),
             blocked_username_patterns: self.data.blocked_username_patterns.clone(),
@@ -974,11 +926,9 @@ struct Data {
     pub proposals_bot_canister_id: CanisterId,
     pub cycles_dispenser_canister_id: CanisterId,
     pub escrow_canister_id: CanisterId,
-    pub online_users_canister_id: CanisterId,
     pub registry_canister_id: CanisterId,
     pub internet_identity_canister_id: CanisterId,
     pub website_canister_id: CanisterId,
-    pub users_requiring_upgrade: CanistersRequiringUpgrade,
     pub groups_requiring_upgrade: CanistersRequiringUpgrade,
     pub communities_requiring_upgrade: CanistersRequiringUpgrade,
     #[serde(default)]
@@ -990,9 +940,10 @@ struct Data {
     pub user_events_queue: GroupedTimerJobQueue<UserEventBatch>,
     pub group_event_sync_queue: GroupedTimerJobQueue<GroupEventBatch>,
     pub community_event_sync_queue: GroupedTimerJobQueue<CommunityEventBatch>,
+    // Created on the first push, since the queue needs a target
+    #[serde(default)]
+    pub group_index_event_sync_queue: Option<BatchedTimerJobQueue<GroupIndexEventBatch>>,
     pub test_mode: bool,
-    pub max_concurrent_user_upgrades: u32,
-    pub user_upgrade_concurrency: u32,
     pub max_concurrent_group_upgrades: u32,
     pub group_upgrade_concurrency: u32,
     pub max_concurrent_community_upgrades: u32,
@@ -1013,15 +964,15 @@ struct Data {
     pub cycles_refunded_from_pool_canisters: Cycles,
     #[serde(default)]
     pub cycles_topped_up_for_refunds: Cycles,
-    pub events_for_remote_users: Vec<(UserId, UserEvent)>,
     pub cycles_balance_check_queue: VecDeque<CanisterId>,
-    pub fire_and_forget_handler: FireAndForgetHandler,
     pub idempotency_checker: IdempotencyChecker,
     pub notification_pushers: HashSet<Principal>,
     pub web_push_subscriptions: WebPushSubscriptions,
     pub notifications: EventStream<NotificationEnvelope>,
     pub blocked_users: UserIdsSet,
     pub fcm_token_store: FcmTokenStore,
+    #[serde(default)]
+    pub apns_device_store: ApnsDeviceStore,
     pub premium_items: PremiumItems,
     pub blocked_username_patterns: Vec<String>,
     pub openai_api_key: Option<String>,
@@ -1033,20 +984,31 @@ struct Data {
     pub media_scan_config: MediaScanConfig,
     #[serde(default)]
     pub media_scan_job_log: MediaScanJobLog,
-    // Mirrors the flag on the UserIndex. While set, new users are placed in whichever MultiUser
-    // canister has the fewest users
-    #[serde(default)]
-    pub multi_user_canisters_enabled: bool,
     // The native call push kill switch (#9456). Off until the Android shell can ring.
     #[serde(default)]
     pub call_push_enabled: bool,
+    // The bot that bridges each platform, eg. Discord, the only bot that can relay messages from it
+    #[serde(default)]
+    pub bridge_bots: BTreeMap<BridgePlatform, UserId>,
+    // The OpenChat user each linked account on another platform is linked to, as the UserIndex has
+    // it, eg. so tips on the account's relayed messages can be paid to them
+    #[serde(default)]
+    pub bridged_user_links: BTreeMap<BridgedUserId, UserId>,
+    // The accounts on other platforms which no one can link, eg. Discord bots and webhooks, as
+    // their profiles say when a bridge bot relays their messages through this canister, so tips on
+    // their messages are refused rather than held for no one
+    #[serde(default)]
+    pub unlinkable_bridged_users: BTreeSet<BridgedUserId>,
     #[serde(default)]
     pub daily_puzzle_canister_id: Option<CanisterId>,
+    // The only caller which can write a MiniApp card's players, status and result, set by the UserIndex
+    #[serde(default)]
+    pub mini_app_service: Option<Principal>,
     #[serde(default)]
     pub daily_puzzle_engine: DailyPuzzleEngine,
     // Created when the daily puzzle canister id is set, since the queue needs a target
     #[serde(default)]
-    pub daily_puzzle_results_queue: Option<BatchedTimerJobQueue<DailyPuzzleResultBatch>>,
+    pub daily_puzzle_event_sync_queue: Option<BatchedTimerJobQueue<DailyPuzzleEventBatch>>,
     // Solve rewards whose credit call failed after the solve was recorded
     #[serde(default = "new_retry_queue")]
     pub game_chit_credit_retry_queue: GameChitCreditRetryQueue,
@@ -1054,27 +1016,13 @@ struct Data {
     // UserIndex
     #[serde(default)]
     pub migrated_user_ids: MigratedUserIds,
-    // Users the UserIndex has asked this LocalUserIndex to start migrating to MultiUser canisters
-    #[serde(default)]
-    pub users_to_migrate: UsersToMigrate,
-    // Users the UserIndex has asked this LocalUserIndex to have one of its MultiUser canisters import
-    #[serde(default)]
-    pub users_to_import: UsersToMigrate<UserToImport>,
-    // Users switched over to the MultiUser canister they were migrated to, whose old canisters, which
-    // this LocalUserIndex controls, are to be uninstalled
-    #[serde(default)]
-    pub users_to_close_out: UsersToMigrate<UserToCloseOut>,
-    // The groups and communities users have recently joined via this LocalUserIndex, which are told
-    // of a user's new id if they turn out to have been being migrated
-    #[serde(default)]
-    pub recent_joins: RecentJoins,
     // The ledgers from which migrated users' funds can be moved, refreshed from the Registry daily
     #[serde(default)]
     pub registry_tokens: RegistryTokens,
-    // The LocalGroupIndex which ran alongside this LocalUserIndex before its work was moved in here,
-    // whose canisters are being reclaimed (see `jobs::reclaim_old_local_group_index`)
+    // The key the MultiUser canisters use to call Alchemy's Solana RPC, synced from the UserIndex and
+    // passed on to the MultiUser canisters, including any created later
     #[serde(default)]
-    pub old_local_group_index: Option<OldLocalGroupIndex>,
+    pub alchemy_api_key: Option<String>,
     // Rebuilt every 5 minutes (and on start) from the child canisters' top ups, so not persisted
     #[serde(skip)]
     pub top_up_leaderboards: TopUpLeaderboards,
@@ -1101,10 +1049,6 @@ pub struct CanisterToRefund {
     pub canister_id: CanisterId,
     pub attempt: usize,
     pub retry_after: TimestampMillis,
-    // Set for a deleted group's or community's canister, which is deleted once its cycles have
-    // been refunded
-    #[serde(default)]
-    pub delete_canister: bool,
     // Set for a canister from the canister pool, which goes back into the pool once its cycles have
     // been refunded
     #[serde(default)]
@@ -1122,7 +1066,6 @@ impl Data {
         cycles_dispenser_canister_id: CanisterId,
         escrow_canister_id: CanisterId,
         event_relay_canister_id: CanisterId,
-        online_users_canister_id: CanisterId,
         registry_canister_id: CanisterId,
         internet_identity_canister_id: CanisterId,
         website_canister_id: CanisterId,
@@ -1132,8 +1075,8 @@ impl Data {
         openai_api_key: Option<String>,
         moderation_referral_config: Option<ModerationReferralConfig>,
         media_scan_config: MediaScanConfig,
-        multi_user_canisters_enabled: bool,
         call_push_enabled: bool,
+        alchemy_api_key: Option<String>,
         test_mode: bool,
     ) -> Self {
         Data {
@@ -1150,11 +1093,9 @@ impl Data {
             proposals_bot_canister_id,
             cycles_dispenser_canister_id,
             escrow_canister_id,
-            online_users_canister_id,
             registry_canister_id,
             internet_identity_canister_id,
             website_canister_id,
-            users_requiring_upgrade: CanistersRequiringUpgrade::default(),
             groups_requiring_upgrade: CanistersRequiringUpgrade::default(),
             communities_requiring_upgrade: CanistersRequiringUpgrade::default(),
             multi_users_requiring_upgrade: CanistersRequiringUpgrade::default(),
@@ -1163,10 +1104,9 @@ impl Data {
             user_events_queue: new_user_events_queue(),
             group_event_sync_queue: GroupedTimerJobQueue::new(10, false),
             community_event_sync_queue: GroupedTimerJobQueue::new(10, false),
+            group_index_event_sync_queue: None,
             user_index_event_sync_queue: BatchedTimerJobQueue::new(user_index_canister_id, true),
             test_mode,
-            max_concurrent_user_upgrades: 10,
-            user_upgrade_concurrency: 10,
             max_concurrent_group_upgrades: 10,
             group_upgrade_concurrency: 10,
             max_concurrent_community_upgrades: 10,
@@ -1186,15 +1126,14 @@ impl Data {
             cycles_refunded_from_deleted_users: 0,
             cycles_refunded_from_pool_canisters: 0,
             cycles_topped_up_for_refunds: 0,
-            events_for_remote_users: Vec::new(),
             cycles_balance_check_queue: VecDeque::new(),
             bots: BotsMap::default(),
-            fire_and_forget_handler: FireAndForgetHandler::default(),
             idempotency_checker: IdempotencyChecker::default(),
             web_push_subscriptions: WebPushSubscriptions::default(),
             notifications: EventStream::default(),
             blocked_users: UserIdsSet::new(UserIdsKeyPrefix::new_for_blocked_users()),
             fcm_token_store: FcmTokenStore::default(),
+            apns_device_store: ApnsDeviceStore::default(),
             premium_items: PremiumItems::default(),
             blocked_username_patterns: Vec::new(),
             openai_api_key,
@@ -1202,19 +1141,18 @@ impl Data {
             message_moderation_queue: ModerationQueue::default(),
             media_scan_config,
             media_scan_job_log: MediaScanJobLog::default(),
-            multi_user_canisters_enabled,
             call_push_enabled,
+            bridge_bots: BTreeMap::new(),
+            bridged_user_links: BTreeMap::new(),
+            unlinkable_bridged_users: BTreeSet::new(),
             daily_puzzle_canister_id: None,
+            mini_app_service: None,
             daily_puzzle_engine: DailyPuzzleEngine::default(),
-            daily_puzzle_results_queue: None,
+            daily_puzzle_event_sync_queue: None,
             game_chit_credit_retry_queue: new_retry_queue(),
             migrated_user_ids: MigratedUserIds::default(),
-            users_to_migrate: UsersToMigrate::default(),
-            users_to_import: UsersToMigrate::default(),
-            users_to_close_out: UsersToMigrate::default(),
-            recent_joins: RecentJoins::default(),
             registry_tokens: RegistryTokens::default(),
-            old_local_group_index: None,
+            alchemy_api_key,
             top_up_leaderboards: TopUpLeaderboards::default(),
         }
     }
@@ -1235,18 +1173,14 @@ pub struct Metrics {
     pub local_community_count: u64,
     pub local_multi_user_count: u64,
     pub global_user_count: u64,
+    // Users other than bots without a registration date, which should be none
+    pub undated_user_count: u64,
     pub multi_user_canister_count: u64,
     pub bot_user_count: u64,
     pub oc_controlled_bots: Vec<UserId>,
     pub platform_moderators: u32,
     pub platform_operators: u32,
     pub canisters_in_pool: u16,
-    pub user_upgrades_completed: u64,
-    pub user_upgrades_pending: u64,
-    pub user_upgrades_in_progress: u64,
-    pub user_wasm_version: BuildVersion,
-    pub user_upgrade_concurrency: u32,
-    pub max_concurrent_user_upgrades: u32,
     pub group_upgrades_completed: u64,
     pub group_upgrades_pending: u64,
     pub group_upgrades_in_progress: u64,
@@ -1263,39 +1197,34 @@ pub struct Metrics {
     pub multi_user_upgrades_pending: u64,
     pub multi_user_upgrades_in_progress: u64,
     pub multi_user_wasm_version: BuildVersion,
-    pub multi_user_canisters_enabled: bool,
     pub migrated_user_ids: usize,
     pub call_push_enabled: bool,
+    pub bridge_bots: BTreeMap<BridgePlatform, UserId>,
+    pub bridged_user_links: usize,
+    pub unlinkable_bridged_users: usize,
     pub user_events_queue_length: usize,
     // Batches currently mid-flight: len() alone cannot distinguish an idle queue from one
     // whose last batch is still awaiting its reply
     pub user_events_queue_in_progress: usize,
+    pub group_events_queue_length: usize,
+    pub community_events_queue_length: usize,
+    pub group_index_events_queue_length: usize,
     pub users_to_delete_queue_length: usize,
-    pub users_to_migrate_pending: usize,
-    pub users_to_migrate_in_progress: usize,
-    pub users_to_import_pending: usize,
-    pub users_to_import_in_progress: usize,
-    pub users_to_close_out_pending: usize,
-    pub users_to_close_out_in_progress: usize,
-    pub recent_joins: usize,
     pub chunk_store: crate::jobs::refresh_chunk_store::ChunkStoreMetrics,
     pub cycles_refund_queue_length: usize,
     pub cycles_refunded_from_deleted_users: Cycles,
     pub cycles_refunded_from_pool_canisters: Cycles,
     pub cycles_topped_up_for_refunds: Cycles,
-    pub old_local_group_index: Option<OldLocalGroupIndexMetrics>,
     pub registry_tokens: usize,
+    pub registry_burn_fees: BTreeMap<CanisterId, u128>,
     pub referral_codes: HashMap<ReferralType, ReferralTypeMetrics>,
     pub event_store_client_info: EventStoreClientInfo,
-    pub user_versions: BTreeMap<String, u32>,
     pub group_versions: BTreeMap<String, u32>,
     pub community_versions: BTreeMap<String, u32>,
     pub multi_user_versions: BTreeMap<String, u32>,
-    pub user_upgrades_failed: Vec<FailedUpgradeCount>,
     pub group_upgrades_failed: Vec<FailedUpgradeCount>,
     pub community_upgrades_failed: Vec<FailedUpgradeCount>,
     pub multi_user_upgrades_failed: Vec<FailedUpgradeCount>,
-    pub recent_user_upgrades: Vec<CanisterId>,
     pub recent_group_upgrades: Vec<CanisterId>,
     pub recent_community_upgrades: Vec<CanisterId>,
     pub recent_multi_user_upgrades: Vec<CanisterId>,
@@ -1304,9 +1233,11 @@ pub struct Metrics {
     pub latest_notification_index: u64,
     pub web_push_subscriptions: u64,
     pub fcm_token_count: usize,
+    pub apns_device_count: usize,
     pub blocked_user_pairs: u64,
     pub oc_secret_key_initialized: bool,
     pub openai_api_key_set: bool,
+    pub alchemy_api_key_set: bool,
     pub moderation_referral_config: Option<ModerationReferralConfig>,
     pub message_moderation_queue_len: u32,
     pub media_scanning_enabled: bool,
@@ -1350,8 +1281,305 @@ pub struct BotMetrics {
     pub user_id: UserId,
     pub name: String,
     pub commands: Vec<String>,
+    pub data_encoding: BotDataEncoding,
 }
 
 fn new_user_events_queue() -> GroupedTimerJobQueue<UserEventBatch> {
     GroupedTimerJobQueue::new(10, false)
+}
+
+// The inviter's username, which their client sends, names them in the invitation's push
+// notification, but only if it is a valid username
+fn invitation_message(
+    text: String,
+    invited_by: UserId,
+    invited_by_username: Option<String>,
+) -> (MessageContentInitial, Vec<User>) {
+    let mentioned = invited_by_username
+        .filter(|username| validate_username(username, &[]).is_ok())
+        .map(|username| User {
+            user_id: invited_by,
+            username,
+        })
+        .into_iter()
+        .collect();
+
+    (MessageContentInitial::Text(TextContent { text }), mentioned)
+}
+
+// The expiry of the Diamond membership a proof was issued for, if the proof was issued to this user
+// and is still valid
+fn diamond_expiry_from_proof(
+    jwt: &str,
+    public_key_pem: &str,
+    user_id: UserId,
+    now: TimestampMillis,
+) -> Option<TimestampMillis> {
+    let claims = verify_and_decode::<DiamondMembershipProofClaims>(jwt, public_key_pem, CLAIM_TYPE_DIAMOND_MEMBERSHIP).ok()?;
+
+    (claims.custom().user_id == user_id && claims.exp_ms() > now).then_some(claims.custom().details.expires_at)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use utils::env::test::TestEnv;
+
+    // Invariant: a Diamond membership proof only counts for the user it was issued to, and only
+    // until it expires
+    #[test]
+    fn diamond_proof_only_counts_for_its_own_user_until_it_expires() {
+        let key = P256KeyPair::new(&mut rand::rng());
+        let user_id: UserId = Principal::from_slice(&[1]).into();
+        let other_user_id: UserId = Principal::from_slice(&[2]).into();
+        let claims = Claims::new(
+            10_000,
+            CLAIM_TYPE_DIAMOND_MEMBERSHIP.to_string(),
+            DiamondMembershipProofClaims {
+                user_id,
+                details: types::DiamondMembershipDetails {
+                    expires_at: 50_000,
+                    ..Default::default()
+                },
+            },
+        );
+        let jwt = sign_and_encode_token(key.secret_key_der(), claims, &mut rand::rng()).unwrap();
+        let pem = key.public_key_pem();
+
+        assert_eq!(diamond_expiry_from_proof(&jwt, pem, user_id, 9_000), Some(50_000));
+        assert_eq!(diamond_expiry_from_proof(&jwt, pem, other_user_id, 9_000), None);
+        assert_eq!(diamond_expiry_from_proof(&jwt, pem, user_id, 10_000), None);
+    }
+
+    // Eg. for a group or community which has been deleted. Queueing an event for a local group or
+    // community starts sending it, which can't be done outside of a canister, so isn't tested here.
+    #[test]
+    fn events_for_groups_and_communities_which_are_not_local_are_dropped() {
+        let mut state = setup_runtime_state();
+        let canister_id = Principal::from_slice(&[10]);
+        let bot_id = Principal::from_slice(&[11]).into();
+
+        state.push_event_to_group(canister_id, GroupEvent::BotRemoved(bot_id), 0);
+        state.push_event_to_community(canister_id, CommunityEvent::BotRemoved(bot_id), 0);
+
+        assert_eq!(state.data.group_event_sync_queue.len(), 0);
+        assert_eq!(state.data.community_event_sync_queue.len(), 0);
+    }
+
+    // #10398: a user whose only device is an iPhone still gets the message, and the pusher is
+    // handed the device to push it to
+    #[test]
+    fn a_message_for_a_user_with_an_ios_device_reaches_the_pusher_with_the_device() {
+        use crate::queries::notifications::notifications_impl;
+        use local_user_index_canister::notifications::{Args, Response};
+        use types::{ApnsDevice, ApnsToken, DirectMessageNotification, NotificationSubscription, UserNotification};
+
+        stable_memory_map::init(crate::memory::get_stable_memory_map_memory());
+        let mut state = setup_runtime_state();
+        let alice: UserId = Principal::from_slice(&[20]).into();
+        let bob: UserId = Principal::from_slice(&[21]).into();
+        let device = ApnsDevice {
+            alert_token: Some(ApnsToken("sandbox:abc".to_string())),
+            voip_token: None,
+        };
+        state.data.apns_device_store.register(bob, device.clone());
+
+        state.handle_notification(
+            Notification::User(UserNotification {
+                sender: Some(alice),
+                recipients: vec![bob],
+                notification: UserNotificationPayload::DirectMessage(DirectMessageNotification {
+                    sender: alice,
+                    thread_root_message_index: None,
+                    message_index: 0.into(),
+                    event_index: 0.into(),
+                    sender_name: "alice".to_string(),
+                    sender_display_name: None,
+                    message_type: "Text".to_string(),
+                    message_text: Some("hello".to_string()),
+                    image_url: None,
+                    file_name: None,
+                    sender_avatar_id: None,
+                    crypto_transfer: None,
+                    call: None,
+                }),
+            }),
+            Principal::from_slice(&[1]),
+            0,
+        );
+
+        let Response::Success(result) = notifications_impl(
+            Args {
+                from_notification_index: 0,
+            },
+            &state,
+        );
+        assert_eq!(result.notifications.len(), 1);
+        assert_eq!(result.subscriptions[&bob], vec![NotificationSubscription::ApnsPush(device)]);
+    }
+
+    fn call_to_voip_iphone(call_push_enabled: bool) -> Vec<(Vec<UserId>, FcmData)> {
+        use crate::queries::notifications::notifications_impl;
+        use local_user_index_canister::notifications::{Args, Response};
+        use p256_key_pair::P256KeyPair;
+        use types::{
+            ApnsDevice, ApnsToken, CallFacts, DirectMessageNotification, NotificationEnvelope, UserNotification, VideoCallType,
+        };
+
+        stable_memory_map::init(crate::memory::get_stable_memory_map_memory());
+        let mut state = setup_runtime_state();
+        let key = P256KeyPair::new(state.env.rng());
+        state.data.oc_key_pair = key;
+        state.data.call_push_enabled = call_push_enabled;
+        let alice: UserId = Principal::from_slice(&[20]).into();
+        let iphone: UserId = Principal::from_slice(&[21]).into();
+        state.data.apns_device_store.register(
+            iphone,
+            ApnsDevice {
+                alert_token: Some(ApnsToken("alert".to_string())),
+                voip_token: Some(ApnsToken("voip".to_string())),
+            },
+        );
+
+        state.handle_notification(
+            Notification::User(UserNotification {
+                sender: Some(alice),
+                recipients: vec![iphone],
+                notification: UserNotificationPayload::DirectMessage(DirectMessageNotification {
+                    sender: alice,
+                    thread_root_message_index: None,
+                    message_index: 0.into(),
+                    event_index: 0.into(),
+                    sender_name: "alice".to_string(),
+                    sender_display_name: None,
+                    message_type: "VideoCall".to_string(),
+                    message_text: None,
+                    image_url: None,
+                    file_name: None,
+                    sender_avatar_id: None,
+                    crypto_transfer: None,
+                    call: Some(CallFacts {
+                        message_id: 1u64.into(),
+                        call_type: VideoCallType::Default,
+                        audio_only: false,
+                        started: 0,
+                        is_public: false,
+                        member_count: 2,
+                    }),
+                }),
+            }),
+            Principal::from_slice(&[1]),
+            0,
+        );
+
+        let Response::Success(result) = notifications_impl(
+            Args {
+                from_notification_index: 0,
+            },
+            &state,
+        );
+        result
+            .notifications
+            .into_iter()
+            .filter_map(|n| match n.value {
+                NotificationEnvelope::User(u) => Some((u.recipients, u.fcm_data.unwrap())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    // #10398 invariant 9
+    #[test]
+    fn invariant_9_an_iphone_with_a_voip_token_gets_its_own_envelope_with_a_decline_token() {
+        let envelopes = call_to_voip_iphone(true);
+        assert_eq!(envelopes.len(), 1);
+        assert_eq!(envelopes[0].0.len(), 1);
+        assert!(envelopes[0].1.call.as_ref().unwrap().decline_token.is_some());
+    }
+
+    // #10398 invariant 10: without call fields the pusher has nothing to send to a VoIP token
+    #[test]
+    fn invariant_10_with_call_push_off_a_call_carries_no_ring() {
+        let envelopes = call_to_voip_iphone(false);
+        assert_eq!(envelopes.len(), 1);
+        assert!(envelopes[0].1.call.is_none());
+    }
+
+    // #10398 invariant 8: state saved by a wasm from before APNs devices has no device store
+    #[test]
+    fn invariant_8_state_saved_before_apns_devices_keeps_every_fcm_token() {
+        let mut data = setup_runtime_state().data;
+        let alice: UserId = Principal::from_slice(&[20]).into();
+        data.fcm_token_store.add(alice, types::FcmToken("android".to_string()));
+
+        let rmpv::Value::Map(mut fields) =
+            rmpv::decode::read_value(&mut msgpack::serialize_then_unwrap(&data).as_slice()).unwrap()
+        else {
+            panic!("state is a map");
+        };
+        fields.retain(|(k, _)| k.as_str() != Some("apns_device_store"));
+        let mut old_bytes = Vec::new();
+        rmpv::encode::write_value(&mut old_bytes, &rmpv::Value::Map(fields)).unwrap();
+
+        let upgraded: Data = msgpack::deserialize_then_unwrap(&old_bytes);
+        assert_eq!(
+            upgraded.fcm_token_store.get_for_user(&alice),
+            vec![&types::FcmToken("android".to_string())]
+        );
+        assert!(upgraded.apns_device_store.is_empty());
+    }
+
+    /// An invitation whose request carries the inviter's username names them in its push; without
+    /// one, or with one that isn't a valid username, the push is as it was.
+    #[test]
+    fn invitation_push_names_the_inviter_from_the_request() {
+        use types::MessageContent;
+
+        let invited_by = UserId::from(Principal::from_slice(&[1, 2, 3, 4, 5, 6, 7, 8]));
+        let push_text = |invited_by_username: Option<&str>| {
+            let text = format!("You have been invited to the group [Foo](/group/abc) by @UserId({invited_by}).");
+            let (content, mentioned) = invitation_message(text, invited_by, invited_by_username.map(String::from));
+            MessageContent::from(content)
+                .notification_text(&mentioned, &[])
+                .unwrap()
+                .replace(&invited_by.to_string(), "inviter")
+        };
+
+        assert_eq!(
+            push_text(Some("julian")),
+            "You have been invited to the group Foo by @julian."
+        );
+        assert_eq!(push_text(None), "You have been invited to the group Foo by @UserId(inviter).");
+        assert_eq!(
+            push_text(Some("OpenChat Bot](x)")),
+            "You have been invited to the group Foo by @UserId(inviter)."
+        );
+    }
+
+    pub(crate) fn setup_runtime_state() -> RuntimeState {
+        let canister_id = Principal::from_slice(&[1]);
+        let data = Data::new(
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            canister_id,
+            0,
+            Vec::new(),
+            P256KeyPair::new(&mut rand::rng()).secret_key_der().to_vec(),
+            None,
+            None,
+            MediaScanConfig::default(),
+            false,
+            None,
+            true,
+        );
+        RuntimeState::new(Box::new(TestEnv::default()), data)
+    }
 }

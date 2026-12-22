@@ -23,6 +23,7 @@
         type MessageContent,
         type MessageContext,
         messageContextsEqual,
+        messagePermissionsForSelectedChatStore,
         messagesRead,
         type MultiUserChat,
         type OpenChat,
@@ -35,6 +36,7 @@
         subscribe,
         suspendedUserStore,
         type User,
+        type SendMessageOutcome,
     } from "@client";
     import { getContext, onMount, tick } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
@@ -80,11 +82,11 @@
     let creatingP2PSwapMessage = $state(false);
     let selectingGif = $state(false);
     let buildingMeme = $state(false);
-    //@ts-ignore
+    // @ts-expect-error bind:this sets it after mount
     let pollBuilder: PollBuilder = $state();
-    //@ts-ignore
+    // @ts-expect-error bind:this sets it after mount
     let giphySelector: GiphySelector = $state();
-    //@ts-ignore
+    // @ts-expect-error bind:this sets it after mount
     let memeBuilder: MemeBuilder = $state();
     let showSearchHeader = $state(false);
     let searchTerm = $state("");
@@ -250,16 +252,17 @@
         send(0);
     }
 
-    function onSendMessage(detail: [string | undefined, User[], boolean]) {
-        if (!canSendAny) return;
-        let [text, mentioned, blockLevelMarkdown] = detail;
+    function onSendMessage(
+        detail: [string | undefined, User[], boolean],
+    ): Promise<SendMessageOutcome> | "nothing_sent" {
+        if (!canSendAny) return "nothing_sent";
+        const [text, mentioned, blockLevelMarkdown] = detail;
         if ($selectedChatDraftMessageStore?.editingEvent !== undefined) {
             client
-                .editMessageWithAttachment(
+                .editMessage(
                     messageContext,
                     text,
                     blockLevelMarkdown,
-                    $selectedChatDraftMessageStore.attachment,
                     $selectedChatDraftMessageStore.editingEvent,
                 )
                 .then((success) => {
@@ -267,8 +270,11 @@
                         toastStore.showFailureToast(i18nKey("errorEditingMessage"));
                     }
                 });
+            return "nothing_sent";
         } else {
-            sendMessageWithAttachment(
+            // the entry keeps the text until the message shows in the chat, or keeps it if refused
+            return client.sendMessage(
+                messageContext,
                 text,
                 blockLevelMarkdown,
                 $selectedChatDraftMessageStore?.attachment,
@@ -352,7 +358,8 @@
     let showFooter = $derived(!showSearchHeader && !$suspendedUserStore);
     let blocked = $derived(isBlocked(chat, $blockedUsersStore));
     let frozen = $derived(client.isChatOrCommunityFrozen(chat, $selectedCommunitySummaryStore));
-    let canSendAny = $derived(client.canSendMessage(chat.id, "message"));
+    // follows the chat, the current user and a DM's other user being suspended or un-suspended
+    let canSendAny = $derived($messagePermissionsForSelectedChatStore.size > 0);
     let preview = $derived(client.isPreviewing(chat.id));
     let lapsed = $derived(client.isLapsed(chat.id));
     let canPin = $derived(client.canPinMessages(chat.id));
@@ -360,6 +367,7 @@
     let canDelete = $derived(client.canDeleteOtherUsersMessages(chat.id));
     let canReplyInThread = $derived(client.canSendMessage(chat.id, "thread"));
     let canReact = $derived(client.canReactToMessages(chat.id));
+    let canTipMessages = $derived(client.canTipMessages(chat.id));
     let canInvite = $derived(client.canInviteUsers(chat.id));
     let readonly = $derived(client.isChatReadOnly(chat.id));
     let externalUrl = $derived(chat.kind === "channel" ? chat.externalUrl : undefined);
@@ -433,7 +441,7 @@
 
 <MemeBuilder onSend={onSendMessageWithContent} bind:this={memeBuilder} bind:open={buildingMeme} />
 
-<DropTarget {messageContext} mode={"message"} {onFileSelected}>
+<DropTarget {messageContext}>
     <div class="wrapper">
         {#if showSearchHeader}
             <CurrentChatSearchHeader
@@ -469,6 +477,7 @@
                 {canReplyInThread}
                 {canSendAny}
                 {canReact}
+                {canTipMessages}
                 {canInvite}
                 {readonly}
                 {firstUnreadMention}
@@ -494,7 +503,7 @@
                     localUpdates.draftMessages.setReplyingTo({ chatId: chat.id }, undefined)}
                 onClearAttachment={() =>
                     localUpdates.draftMessages.setAttachment({ chatId: chat.id }, undefined)}
-                onCancelEdit={() => localUpdates.draftMessages.delete({ chatId: chat.id })}
+                onCancelEdit={() => localUpdates.draftMessages.endEditing({ chatId: chat.id })}
                 {onSetTextContent}
                 onStartTyping={startTyping}
                 onStopTyping={stopTyping}

@@ -1,10 +1,11 @@
 <script lang="ts">
     import {
         chatListScopeStore,
-        currentUserIdStore,
+        chatListSearchMatches,
         type BotMatch,
         type ChatListScope,
-        type DirectChatIdentifier,
+        type ChatListSearch,
+        type GroupMatch,
         type GroupSearchResponse,
         type OpenChat,
         type ResourceKey,
@@ -30,8 +31,6 @@
         groupSearchResults = $bindable(undefined),
         userAndBotsSearchResults = $bindable(undefined),
     }: Props = $props();
-
-    searchResultsAvailable;
 
     let searching: boolean = $state(false);
 
@@ -72,7 +71,7 @@
                         legacySearch(term);
                         break;
                     case "chats":
-                        userAndBotSearch(term);
+                        chatsSearch(term);
                 }
             } catch (err) {
                 console.warn("search failed with: ", err);
@@ -93,33 +92,28 @@
         }
     }
 
-    function sortUsersOrBots(_a: UserSummary | BotMatch, _b: UserSummary | BotMatch): number {
-        return 0;
+    // people, then bots that take direct chats, and the public groups (the client's
+    // searchChatList): the groups arrive on their own, as the people and bots do
+    async function chatsSearch(term: string) {
+        const found = client.searchChatList(term, { groups: true });
+        groupSearchResults = asGroupSearchResponse(found.groups);
+        userAndBotsSearchResults = usersAndBots(found);
+        await Promise.all([groupSearchResults, userAndBotsSearchResults]);
+        postSearch();
     }
 
-    async function userAndBotSearch(term: string) {
-        userAndBotsSearchResults = Promise.all([searchUsers(term), searchBots(term)]).then(
-            ([users, bots]) => [...users, ...bots].sort(sortUsersOrBots),
-        );
-        await userAndBotsSearchResults.then(postSearch);
+    // the people and bots, without waiting for the groups
+    async function usersAndBots(found: ChatListSearch): Promise<(UserSummary | BotMatch)[]> {
+        const [users, bots] = await Promise.all([found.users, found.bots]);
+        return chatListSearchMatches({ users, bots });
     }
 
-    function searchBots(term: string): Promise<BotMatch[]> {
-        // This location is rather hacky because we can't have a direct chat with ourselves
-        // but it signals to the explore_bots endpoint that we want to see bots that are
-        // available for direct chat.
-        const location = {
-            kind: "direct_chat",
-            userId: $currentUserIdStore,
-        } as DirectChatIdentifier;
-
-        return client.exploreBots(term, 0, 10, location, false).then((result) => {
-            return result.kind === "success" ? result.matches : [];
-        });
-    }
-
-    function searchUsers(term: string): Promise<UserSummary[]> {
-        return client.searchUsers(term, 10);
+    // the public groups as the chat list's "Public groups" section takes them
+    async function asGroupSearchResponse(
+        groups: Promise<GroupMatch[]>,
+    ): Promise<GroupSearchResponse> {
+        const matches = await groups;
+        return { kind: "success", matches, total: matches.length };
     }
 
     async function legacySearch(term: string) {

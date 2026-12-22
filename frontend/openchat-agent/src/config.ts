@@ -18,9 +18,10 @@ export type AgentConfig = {
     userGeekApiKey: string;
     enableMultiCrypto?: boolean;
     blobUrlPattern: string;
+    // empty where there's no price service: the prices then come from ICPSwap
+    priceServiceUrl: string;
     canisterUrlPath: string;
     proposalBotCanister: string;
-    marketMakerCanister: string;
     signInWithEmailCanister: string;
     signInWithEthereumCanister: string;
     signInWithSolanaCanister: string;
@@ -30,4 +31,5 @@ export type AgentConfig = {
     groupInvite?: GroupInvite;
     logger: Logger;
     accountLinkingCodesEnabled: boolean;
+    websiteVersion: string;
 };

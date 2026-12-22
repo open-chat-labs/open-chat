@@ -4,6 +4,14 @@ export type ProfileLinkClickedEvent = {
     inGlobalContext: boolean;
 };
 
+/** The event that opens `userId`'s profile card, from a name clicked in a chat. */
+export function profileClickedEvent(userId: string): CustomEvent<ProfileLinkClickedEvent> {
+    return new CustomEvent<ProfileLinkClickedEvent>("profile-clicked", {
+        detail: { userId, chatButton: true, inGlobalContext: false },
+        bubbles: true,
+    });
+}
+
 class ProfileLink extends HTMLElement {
     constructor() {
         super();
@@ -36,20 +44,15 @@ class ProfileLink extends HTMLElement {
     }
 
     handleClick() {
-        const event = new CustomEvent<ProfileLinkClickedEvent>("profile-clicked", {
-            detail: {
-                userId: this.userId,
-                chatButton: true,
-                inGlobalContext: false,
-            },
-            bubbles: true,
-        });
-        this.dispatchEvent(event);
+        this.dispatchEvent(profileClickedEvent(this.userId));
     }
 
     // Called when the element is connected to the DOM
     connectedCallback() {
-        // The template in index.html is empty; only its inline style is used.
+        // The template (PROFILE_LINK_TEMPLATE in rollup.extras.mjs, put in the page by both the
+        // vite and the rollup build) is empty; only its inline style is used. Its weight is
+        // --msg-link-weight, else 700: the new UIs set it (semibold, as their message links), the
+        // old UIs don't and keep bold.
         const template = document.querySelector("#profile-link-template") as HTMLTemplateElement;
         this.setAttribute("style", template.style.cssText);
         this.textContent = `@${this.text}`;

@@ -1,6 +1,5 @@
 use crate::model::local_user_index_event_batch::LocalUserIndexEventBatch;
 use crate::model::user_canister_event_batch::UserCanisterEventBatch;
-use crate::model::user_imports::UserImports;
 use crate::model::users::Users;
 use crate::timer_job_types::{ClaimOrResetStreakInsuranceJob, DeleteFileReferencesJob, RemoveExpiredEventsJob, TimerJob};
 use candid::Principal;
@@ -12,6 +11,7 @@ use direct_chat::DirectChat;
 use event_store_types::{Event, EventBuilder};
 use ledger_utils::certified::CertifiedTransfers;
 use local_user_index_canister::{UserEvent as LocalUserIndexEvent, UserEventWithUserId};
+use multi_user_canister::UserCanisterEvent;
 use oc_error_codes::OCErrorCode;
 use rand::Rng;
 use rand::prelude::StdRng;
@@ -23,16 +23,14 @@ use std::ops::Deref;
 use timer_job_queues::{BatchedTimerJobQueue, GroupedTimerJobQueue};
 use types::{
     Achievement, BuildVersion, CanisterId, ChatId, ChitEvent, ChitEventType, CommunityId, Cycles,
-    DirectChatUserNotificationPayload, IdempotentEnvelope, Notification, NotifyChit, OCResult, ReferralStatus, TimestampMillis,
-    Timestamped, UserCanisterStreakInsuranceClaim, UserCanisterStreakInsurancePayment, UserId, UserNotification, UserType,
+    DirectChatUserNotificationPayload, IdempotentEnvelope, MessageId, MessageIndex, Notification, NotifyChit, OCResult,
+    ReferralStatus, TimestampMillis, Timestamped, UserCanisterStreakInsuranceClaim, UserCanisterStreakInsurancePayment, UserId,
+    UserNotification, UserType,
 };
-use user_canister::UserCanisterEvent;
 use user_core::User;
 use user_core::{Community, GroupChat};
-use utils::async_work::AsyncWorkGuard;
 use utils::env::Environment;
 use utils::idempotency_checker::IdempotencyChecker;
-use utils::migrated_user_ids::MigratedUserIds;
 use utils::regular_jobs::RegularJobs;
 
 mod crypto;
@@ -72,6 +70,13 @@ fn check_can_chat_with(user_id: UserId, user_type: UserType) -> OCResult {
     }
 }
 
+// Refuses a User canister's id, which users had before being migrated to MultiUser canisters. Every
+// user has been, so such an id names nobody, and no bot chatted with from here has a canister of its
+// own (see `check_can_chat_with`).
+fn verify_not_old_user_id(user_id: UserId) -> OCResult {
+    if user_id.is_canister() { Err(OCErrorCode::TargetUserNotFound.into()) } else { Ok(()) }
+}
+
 thread_local! {
     static WASM_VERSION: RefCell<Timestamped<BuildVersion>> = RefCell::default();
 }
@@ -90,7 +95,6 @@ fn execute_update<F: FnOnce(&mut RuntimeState) -> R, R>(f: F) -> R {
 }
 
 async fn execute_update_async<F: FnOnce() -> Fut, Fut: Future<Output = R>, R>(f: F) -> R {
-    let _guard = AsyncWorkGuard::new();
     run_regular_jobs();
     let result = f().await;
     mutate_state(|state| state.data.flush_pending_events());
@@ -197,7 +201,7 @@ impl RuntimeState {
     pub fn with_direct_chat<R>(&self, user_index: u16, chat_id: ChatId, f: impl FnOnce(&DirectChat) -> R) -> OCResult<R> {
         self.data
             .users
-            .with_user(user_index, |user| user.direct_chats.get(&chat_id).map(f))
+            .with_user(user_index, |user| user.direct_chats.get(&chat_id).map(|chat| f(&chat)))
             .ok_or(OCErrorCode::TargetUserNotFound)?
             .ok_or_else(|| OCErrorCode::ChatNotFound.into())
     }
@@ -210,7 +214,9 @@ impl RuntimeState {
     ) -> OCResult<R> {
         self.data
             .users
-            .with_user_mut(user_index, |user| user.direct_chats.get_mut(&chat_id).map(f))
+            .with_user_mut(user_index, |user| {
+                user.direct_chats.get_mut(&chat_id).map(|mut chat| f(&mut chat))
+            })
             .ok_or(OCErrorCode::TargetUserNotFound)?
             .ok_or_else(|| OCErrorCode::ChatNotFound.into())
     }
@@ -242,11 +248,9 @@ impl RuntimeState {
         });
     }
 
-    // Sends a direct chat event from the user at `sender_index` to `recipient`, as the User canister
-    // does for its user. A recipient whose id is in this canister has it applied straight away,
-    // exactly as if it had come from another canister, while any other is sent it via the canister
-    // holding their latest id (which is this one for a user migrated here since having `recipient`,
-    // keeping the order of any events already queued for them). Nothing is sent to the sender
+    // Sends a direct chat event from the user at `sender_index` to `recipient`. A recipient whose
+    // id is in this canister has it applied straight away, exactly as if it had come from another
+    // canister, while any other is sent it via their canister. Nothing is sent to the sender
     // themselves or to a bot, since no bot handles these events, and they would be retried forever.
     pub fn send_user_canister_event(&mut self, sender_index: u16, recipient: UserId, event: UserCanisterEvent) {
         let sender = self.user_id(sender_index);
@@ -256,41 +260,35 @@ impl RuntimeState {
                 .users
                 .with_user(sender_index, |user| {
                     user.direct_chats
-                        .get(&recipient.into())
-                        .is_some_and(|chat| chat.user_type.is_bot())
+                        .user_type(&recipient.into())
+                        .is_some_and(|user_type| user_type.is_bot())
                 })
                 .unwrap_or_default();
         if recipient == sender || recipient_is_bot {
             return;
         }
-        let sender_previous_user_ids = self.data.migrated_user_ids.previous_ids(sender);
         if self.user_index(recipient).is_some() {
             // An index in this canister which holds no user has nobody to apply the event to
             if let Some(recipient_index) = self.index_of_local_user(recipient) {
-                updates::c2c_user_canister_v2::migrate_sender_user_id(recipient_index, sender, &sender_previous_user_ids, self);
-                updates::c2c_user_canister_v2::apply_event(event, sender, recipient_index, self);
+                updates::c2c_user::apply_event(event, sender, recipient_index, self);
             }
             return;
         }
-        // Sent to the recipient's latest id if they are known to have been migrated since having
-        // `recipient`
-        let recipient = self.data.migrated_user_ids.latest(recipient);
         self.data.user_canister_events_queue.push(
             recipient.canister_id(),
             IdempotentEnvelope {
                 created_at: self.env.now(),
                 idempotency_id: self.env.rng().next_u64(),
-                value: user_canister::c2c_user_canister_v2::Event {
+                value: multi_user_canister::c2c_user::Event {
                     sender,
                     recipient,
                     event,
-                    sender_previous_user_ids,
                 },
             },
         );
     }
 
-    // Queues a notification for the user at `recipient_index`, as the User canister does for its user
+    // Queues a notification for the user at `recipient_index`
     pub fn push_notification(
         &mut self,
         sender: Option<UserId>,
@@ -338,22 +336,12 @@ impl RuntimeState {
     }
 
     // Records the status `referred` has reached for the user at `referrer_index` who referred them,
-    // telling the LocalUserIndex of their CHIT if it earned them any. This is the User canister's
-    // handling of the `SetReferralStatus` event.
-    pub fn set_referral_status(
-        &mut self,
-        referrer_index: u16,
-        referred: UserId,
-        previous_user_ids: &[UserId],
-        status: ReferralStatus,
-        now: TimestampMillis,
-    ) {
+    // telling the LocalUserIndex of their CHIT if it earned them any
+    pub fn set_referral_status(&mut self, referrer_index: u16, referred: UserId, status: ReferralStatus, now: TimestampMillis) {
         let rewarded = self
             .data
             .users
-            .with_user_mut(referrer_index, |user| {
-                user.set_referral_status(referred, previous_user_ids, status, now)
-            })
+            .with_user_mut(referrer_index, |user| user.set_referral_status(referred, status, now))
             .unwrap_or_default();
         if rewarded {
             self.notify_user_index_of_chit(referrer_index, now);
@@ -376,8 +364,7 @@ impl RuntimeState {
         self.push_local_user_index_canister_event(user_index, LocalUserIndexEvent::NotifyChit(notify_chit), now);
     }
 
-    // Records a payment for streak insurance by the user at `user_index`, as the User canister's
-    // `mark_streak_insurance_payment`
+    // Records a payment for streak insurance by the user at `user_index`
     pub fn mark_streak_insurance_payment(&mut self, user_index: u16, payment: UserCanisterStreakInsurancePayment) {
         if self
             .data
@@ -406,7 +393,7 @@ impl RuntimeState {
     }
 
     // Records a day of streak insurance being used up to keep the streak of the user at
-    // `user_index`, as the User canister's `mark_streak_insurance_claim`
+    // `user_index`
     pub fn mark_streak_insurance_claim(&mut self, user_index: u16, claim: UserCanisterStreakInsuranceClaim) {
         if self
             .data
@@ -447,6 +434,24 @@ impl RuntimeState {
             false,
             self,
         );
+    }
+
+    // Cancels the job to mark the P2P swap offered in the message in the user's direct chat with
+    // `them` as expired, once the swap has ended
+    pub fn cancel_mark_p2p_swap_expired_job(
+        &mut self,
+        user_index: u16,
+        them: UserId,
+        thread_root_message_index: Option<MessageIndex>,
+        message_id: MessageId,
+    ) {
+        self.data.timer_jobs.cancel_job(|job| {
+            matches!(job, TimerJob::MarkP2PSwapExpired(j)
+                if j.user_index == user_index
+                    && j.message_id == message_id
+                    && j.thread_root_message_index == thread_root_message_index
+                    && UserId::from(j.chat_id) == them)
+        });
     }
 
     // Queues the job which, when the streak of the user at `user_index` is due to end, uses up a day
@@ -495,9 +500,9 @@ impl RuntimeState {
     }
 
     // A removed group or community only has a small number of entries, so they are removed
-    // immediately, as in the User canister, so that none are left to be wiped by a later garbage
-    // collection if the user rejoins. Any which can't be removed within this message are left for
-    // the garbage collection job.
+    // immediately, so that none are left to be wiped by a later garbage collection if the user
+    // rejoins. Any which can't be removed within this message are left for the garbage collection
+    // job.
     pub fn garbage_collect_removed_chat_keys(&mut self, user_index: u16, prefixes: Vec<BaseKeyPrefix>) {
         let remaining: Vec<_> = self
             .data
@@ -557,16 +562,13 @@ impl RuntimeState {
     pub fn run_event_expiry_job(&mut self, user_index: u16) {
         let now = self.env.now();
         let Some((next_event_expiry, thread_prefixes, files_to_delete)) = self.data.users.with_user_mut(user_index, |user| {
-            let mut next_event_expiry = None;
             let mut thread_prefixes = Vec::new();
             let mut files_to_delete = Vec::new();
-            for chat in user.direct_chats.iter_mut() {
+            for chat_id in user.direct_chats.chats_with_events_expiring_by(now) {
+                let Some(mut chat) = user.direct_chats.get_mut(&chat_id) else {
+                    continue;
+                };
                 let result = chat.remove_expired_events(now);
-                if let Some(expiry) = chat.events().next_event_expiry()
-                    && next_event_expiry.is_none_or(|current| expiry < current)
-                {
-                    next_event_expiry = Some(expiry);
-                }
                 files_to_delete.extend(result.files);
                 // Threads aren't currently enabled for direct chats, but if a thread's root message
                 // expires then its entries in stable memory must be garbage collected
@@ -574,6 +576,7 @@ impl RuntimeState {
                     thread_prefixes.extend(chat.events().thread_stable_memory_key_prefixes(thread.root_message_index));
                 }
             }
+            let next_event_expiry = user.direct_chats.next_event_expiry();
             user.next_event_expiry = next_event_expiry;
             (next_event_expiry, thread_prefixes, files_to_delete)
         }) else {
@@ -583,7 +586,7 @@ impl RuntimeState {
         if !thread_prefixes.is_empty() {
             self.garbage_collect_stable_memory_keys(user_index, thread_prefixes);
         }
-        // As in the User canister, each copy of the chat deletes the files of its expired messages.
+        // Each copy of the chat deletes the files of its expired messages.
         // A file already deleted from the other copy is simply not found.
         if !files_to_delete.is_empty() {
             DeleteFileReferencesJob { files: files_to_delete }.execute();
@@ -614,7 +617,13 @@ impl RuntimeState {
             queued_local_user_index_events: self.data.local_user_index_event_sync_queue.len() as u32,
             queued_user_canister_events: self.data.user_canister_events_queue.len() as u32,
             known_multi_user_canisters: self.data.known_multi_user_canisters.len() as u32,
-            user_imports_in_progress: self.data.user_imports.len() as u32,
+            sol_deposits_being_forwarded: self
+                .data
+                .timer_jobs
+                .iter()
+                .filter(|(_, job)| matches!(job.borrow().as_ref(), Some(TimerJob::ForwardSolDeposit(_))))
+                .count() as u32,
+            alchemy_api_key_set: self.data.alchemy_api_key.is_some(),
             canister_ids: CanisterIds {
                 user_index: self.data.user_index_canister_id,
                 local_user_index: self.data.local_user_index_canister_id,
@@ -644,8 +653,8 @@ struct Data {
     // The indexes of deleted users, all of whose entries in the stable memory map are yet to be
     // removed by the garbage collection job
     pub deleted_users_to_garbage_collect: Vec<u16>,
-    // Events from other canisters are checked against this, as in the User canister. Each sender
-    // batches its events for this canister's users together, so one checker covers them all.
+    // Events from other canisters are checked against this. Each sender batches its events for this
+    // canister's users together, so one checker covers them all.
     pub idempotency_checker: IdempotencyChecker,
     // The MultiUser canisters the LocalUserIndex has confirmed, which may send events on behalf of
     // any of their users
@@ -653,15 +662,10 @@ struct Data {
     pub timer_jobs: TimerJobs<TimerJob>,
     // The certified transfers users have sent messages with, so that none is used twice
     pub certified_transfers: CertifiedTransfers,
-    // The latest ids of migrated users, as looked up from the LocalUserIndex whenever a user's id is found to
-    // have changed
-    pub migrated_user_ids: MigratedUserIds,
-    // The users being imported from canisters of their own, keyed by their old id
+    // The key for calling Alchemy's Solana RPC, set by a platform operator on the UserIndex and passed
+    // on by the LocalUserIndex, in this canister's init args or as an event
     #[serde(default)]
-    pub user_imports: UserImports,
-    // The hashes of the migrations the UserIndex has cancelled, none of which are ever imported
-    #[serde(default)]
-    pub abandoned_user_imports: HashSet<types::Hash>,
+    pub alchemy_api_key: Option<String>,
     pub rng_seed: [u8; 32],
     pub test_mode: bool,
 }
@@ -681,6 +685,7 @@ impl Data {
         identity_canister_id: CanisterId,
         escrow_canister_id: CanisterId,
         video_call_operators: Vec<Principal>,
+        alchemy_api_key: Option<String>,
         rng_seed: [u8; 32],
         test_mode: bool,
     ) -> Data {
@@ -700,16 +705,14 @@ impl Data {
             known_multi_user_canisters: HashSet::new(),
             timer_jobs: TimerJobs::default(),
             certified_transfers: CertifiedTransfers::default(),
-            migrated_user_ids: MigratedUserIds::default(),
-            user_imports: UserImports::default(),
-            abandoned_user_imports: HashSet::new(),
+            alchemy_api_key,
             rng_seed,
             test_mode,
         }
     }
 }
 
-// The User canister's `UserEventPusher`, but naming the user the events are from, since the
+// Pushes event store events to the LocalUserIndex, naming the user they are from, since the
 // LocalUserIndex queue in this canister is shared by many users
 pub struct MultiUserEventPusher<'a> {
     pub user_id: UserId,
@@ -748,7 +751,8 @@ pub struct Metrics {
     pub queued_local_user_index_events: u32,
     pub queued_user_canister_events: u32,
     pub known_multi_user_canisters: u32,
-    pub user_imports_in_progress: u32,
+    pub sol_deposits_being_forwarded: u32,
+    pub alchemy_api_key_set: bool,
     pub canister_ids: CanisterIds,
 }
 

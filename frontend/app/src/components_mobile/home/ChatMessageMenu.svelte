@@ -8,6 +8,8 @@
 
     interface Props extends OptionProps {
         deleted: boolean;
+        // Shown as the user's own: `me`, or relayed by a bridge bot from an account they've linked
+        showAsMe: boolean;
         canReact: boolean;
         selectQuickReaction: (unicode: string) => void;
         showEmojiPicker: () => void;
@@ -15,19 +17,26 @@
     }
 
     let props: Props = $props();
-    let { deleted, failed, me, canReact, selectQuickReaction, showEmojiPicker, onOpenSheetMenu } =
-        props;
+    const {
+        deleted,
+        failed,
+        showAsMe,
+        canReact,
+        selectQuickReaction,
+        showEmojiPicker,
+        onOpenSheetMenu,
+    } = props;
 
     const padding: Padding = ["sm", "sm"];
 </script>
 
-<Column gap="sm" overflow="visible" crossAxisAlignment={me ? "end" : "start"}>
+<Column gap="sm" overflow="visible" crossAxisAlignment={showAsMe ? "end" : "start"}>
     {#if canReact && !deleted && !failed}
         <Row
             width="hug"
             maxWidth="80vw"
             backgroundColor={ColourVars.surface1}
-            supplementalClass={`message_bubble_menu ${me ? "me" : ""}`}>
+            supplementalClass={`message_bubble_menu ${showAsMe ? "me" : ""}`}>
             <!-- Reactons -->
             <Row
                 gap="xs"
@@ -63,7 +72,7 @@
         width="hug"
         maxWidth="70vw"
         backgroundColor={ColourVars.surface1}
-        supplementalClass={`message_bubble_menu second ${me ? "me" : ""}`}>
+        supplementalClass={`message_bubble_menu second ${showAsMe ? "me" : ""}`}>
         <!-- Message options -->
         <Row
             gap="sm"

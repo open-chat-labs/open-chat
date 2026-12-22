@@ -110,8 +110,8 @@ impl UserPrincipals {
         );
     }
 
-    pub fn get_caller_user_principal(&self, caller: Principal) -> Option<UserPrincipal> {
-        let principal = self.unwrap_temp_key_or(caller);
+    pub fn get_caller_user_principal(&self, caller: Principal, now: TimestampMillis) -> Option<UserPrincipal> {
+        let principal = self.unwrap_temp_key_or(caller, now);
         if let Some(index) = self.user_principal_lookup.get(&principal) {
             self.user_principal_by_index(*index)
         } else {
@@ -249,10 +249,13 @@ impl UserPrincipals {
             .is_some_and(|p| p.user_id.is_some())
     }
 
-    // Returns the underlying auth principal if the caller is using a temp key, else returns the
-    // calling principal
-    pub fn unwrap_temp_key_or(&self, caller: Principal) -> Principal {
-        self.temp_keys.get(&caller).map_or(caller, |k| k.auth_principal)
+    // Returns the underlying auth principal if the caller is using a temp key which hasn't expired
+    // (expired ones are only removed once a day), else returns the calling principal
+    pub fn unwrap_temp_key_or(&self, caller: Principal, now: TimestampMillis) -> Principal {
+        self.temp_keys
+            .get(&caller)
+            .filter(|k| k.expires > now)
+            .map_or(caller, |k| k.auth_principal)
     }
 
     pub fn user_principals_count(&self) -> u32 {
@@ -265,6 +268,22 @@ impl UserPrincipals {
 
     pub fn originating_canisters(&self) -> &HashMap<CanisterId, u32> {
         &self.originating_canisters
+    }
+
+    // The number of auth principals from this originating canister which have never been used to
+    // sign in, on accounts which have another way to sign in
+    pub fn count_never_used(&self, originating_canister: CanisterId) -> u32 {
+        self.auth_principals
+            .values()
+            .filter(|a| {
+                a.originating_canister == originating_canister
+                    && a.last_used == 0
+                    && self
+                        .user_principals
+                        .get(a.user_principal_index as usize)
+                        .is_some_and(|u| u.auth_principals.len() > 1)
+            })
+            .count() as u32
     }
 
     pub fn set_user_id(&mut self, user_principal: Principal, user_id: Option<UserId>) -> bool {
@@ -404,6 +423,33 @@ mod tests {
 
     fn principal(byte: u8) -> Principal {
         Principal::from_slice(&[byte; 10])
+    }
+
+    #[test]
+    fn count_never_used_counts_unused_extra_principals_of_one_originating_canister() {
+        let mut user_principals = UserPrincipals::default();
+        let (email, other) = (principal(100), principal(101));
+        // a second principal which has never been used, one which has, and one from elsewhere
+        user_principals.push(0, principal(1), principal(2), other, None, false, 100);
+        assert!(user_principals.link_auth_principal_with_existing_user(principal(3), email, None, false, 0, 0));
+        assert!(user_principals.link_auth_principal_with_existing_user(principal(4), email, None, false, 0, 100));
+        assert!(user_principals.link_auth_principal_with_existing_user(principal(5), other, None, false, 0, 0));
+        // an account whose only principal has never been used
+        user_principals.push(1, principal(6), principal(7), email, None, false, 0);
+
+        assert_eq!(user_principals.count_never_used(email), 1);
+        user_principals.bump_last_used(&principal(3), 200);
+        assert_eq!(user_principals.count_never_used(email), 0);
+    }
+
+    #[test]
+    fn expired_temp_keys_are_ignored_before_they_are_removed() {
+        let mut user_principals = UserPrincipals::default();
+        let (temp_key, auth_principal) = (principal(1), principal(2));
+        user_principals.add_temp_key(temp_key, auth_principal, 100, 200);
+
+        assert_eq!(user_principals.unwrap_temp_key_or(temp_key, 199), auth_principal);
+        assert_eq!(user_principals.unwrap_temp_key_or(temp_key, 200), temp_key);
     }
 
     #[test]

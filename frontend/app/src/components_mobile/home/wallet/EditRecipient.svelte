@@ -2,13 +2,20 @@
     import { i18nKey, interpolate } from "@src/i18n/i18n";
     import { Body, CommonButton2, Container, Form, Input } from "component-lib";
     import { namedAccountsStore, type NamedAccount, type OpenChat } from "@client";
-    import { isAccountIdentifierValid, isICRCAddressValid } from "@shared";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import Save from "svelte-material-icons/ContentSaveOutline.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import AddressNetworkIcon from "@shared_components/home/wallet/AddressNetworkIcon.svelte";
     import SlidingPageContent from "../SlidingPageContent.svelte";
     import { toastStore } from "@src/stores/toast";
+    import { recipientToSave } from "@src/utils/savedRecipient";
+    import {
+        checkRecipientAddress,
+        checkRecipientName,
+        recipientAddressError,
+        RECIPIENT_NAME_MAX,
+    } from "@src/logic/wallet/addressBook";
 
     const client = getContext<OpenChat>("client");
 
@@ -24,32 +31,35 @@
     let trimmedName = $derived(name.trim());
     let trimmedAddress = $derived(address.trim());
     let nameDirty = $derived(trimmedName !== account?.name);
-    let addressDirty = $derived(trimmedAddress !== account?.account);
-    let dirty = $derived(nameDirty || addressDirty);
-    // The same two forms `is_valid_account` in save_crypto_account.rs accepts: an ICRC-1 textual
-    // account, which covers a bare principal, or an ICP ledger account identifier (checksum
-    // included, as the canister checks it). Saving anything else used to succeed here and then
-    // throw out of the worker, unhandled, when the withdrawal mapper tried to decode it.
-    let validAddress = $derived(
-        isICRCAddressValid(trimmedAddress) || isAccountIdentifierValid(trimmedAddress),
+    // An existing recipient can only be renamed: its address is fixed (see recipientToSave)
+    let dirty = $derived(account === undefined || nameDirty);
+    // The address book's rules (logic/wallet/addressBook), shared with the other trees: only an
+    // address addressNetwork recognises (anything else used to save, then throw out of the worker
+    // when sent to), never a MultiUser user id's account nor one already saved
+    let addressCheck = $derived(
+        checkRecipientAddress(
+            address,
+            $namedAccountsStore,
+            (a) => client.isAccountOfMultiUserCanisterUserId(a),
+            account?.account,
+        ),
     );
+    let network = $derived(addressCheck.kind === "valid" ? addressCheck.network : undefined);
+    let validAddress = $derived(network !== undefined);
+    let addressError = $derived(recipientAddressError(addressCheck));
+    let invalidAddress = $derived(addressError !== undefined);
     let validName = $derived(
-        trimmedName.length > 0 &&
-            $namedAccountsStore.find((a) => a.name.toLowerCase() === trimmedName.toLowerCase()) ===
-                undefined,
+        checkRecipientName(name, $namedAccountsStore, account?.account).kind === "valid",
     );
     let valid = $derived(validAddress && validName);
 
     async function addAccount() {
         loading = true;
-        const res = await client.saveCryptoAccount({
-            name: trimmedName,
-            account: trimmedAddress,
-        });
+        const res = await client.saveCryptoAccount(
+            recipientToSave(account, trimmedName, trimmedAddress),
+        );
 
         if (res.kind === "success") {
-            const accounts = await client.loadSavedCryptoAccounts();
-            namedAccountsStore.set(accounts);
             loading = false;
 
             // TODO - we really need to know where we came from
@@ -64,8 +74,8 @@
         }
     }
 
-    let titleKey = account !== undefined ? "Edit recipient" : "Add a recipient";
-    let descriptionKey =
+    const titleKey = account !== undefined ? "Edit recipient" : "Add a recipient";
+    const descriptionKey =
         account !== undefined
             ? "You are currently editing an existing recipient. Any changes you make cannot be reverted after you save them."
             : "Add a new recipient by entering their crypto address, name, and token tag. We'll automatically try to detect the correct network for the address. You can save and edit it later.";
@@ -83,7 +93,7 @@
                 <Input
                     bind:value={name}
                     countdown={false}
-                    maxlength={100}
+                    maxlength={RECIPIENT_NAME_MAX}
                     placeholder={interpolate($_, i18nKey("Recipient's name or title"))}>
                     {#snippet subtext()}
                         <Translatable
@@ -94,12 +104,20 @@
                 </Input>
                 <Input
                     bind:value={address}
+                    disabled={account !== undefined}
                     countdown={false}
-                    maxlength={100}
+                    maxlength={200}
+                    error={invalidAddress}
                     placeholder={interpolate($_, i18nKey("cryptoAccount.sendTarget"))}>
+                    {#snippet icon()}
+                        {#if network !== undefined}
+                            <AddressNetworkIcon {network} size={"1.5rem"} />
+                        {/if}
+                    {/snippet}
                     {#snippet subtext()}
                         <Translatable
-                            resourceKey={i18nKey("Provide an address for your recipient")} />
+                            resourceKey={addressError ??
+                                i18nKey("Provide an address for your recipient")} />
                     {/snippet}
                 </Input>
             </Container>

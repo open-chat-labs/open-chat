@@ -1,3 +1,4 @@
+import type { ApnsDevice } from "@shared";
 /* eslint-disable no-case-declarations */
 import { CanisterStatus, HttpAgent, type Identity } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
@@ -18,6 +19,10 @@ import type {
     BlockUserResponse,
     BotCommandResponse,
     BotDefinition,
+    BridgedUserId,
+    BridgedUserLinkCode,
+    BridgedUserSummary,
+    BridgePlatform,
     BotInstallationLocation,
     BotsResponse,
     CancelP2PSwapResponse,
@@ -38,6 +43,8 @@ import type {
     ChitState,
     CkbtcMinterDepositInfo,
     CkbtcMinterWithdrawalInfo,
+    CksolMinterDepositInfo,
+    CksolMinterWithdrawalInfo,
     ClaimDailyChitResponse,
     ClaimPrizeResponse,
     CommunityCanisterCommunitySummaryUpdates,
@@ -60,6 +67,8 @@ import type {
     DeletedDirectMessageResponse,
     DeletedGroupMessageResponse,
     DexId,
+    DexQuoteResult,
+    DexSwapResult,
     DiamondMembershipDuration,
     DiamondMembershipFees,
     DirectChatIdentifier,
@@ -107,6 +116,8 @@ import type {
     MarkReadResponse,
     MemberRole,
     Message,
+    QueuedSendExtras,
+    StoredFailedMessage,
     MessageActivityEvent,
     MessageActivityFeedResponse,
     MessageActivitySummary,
@@ -128,6 +139,8 @@ import type {
     PinNumberSettings,
     PremiumItem,
     PrepareDelegationResponse,
+    PriceHistory,
+    PriceSubject,
     ProposalVoteDetails,
     PublicGroupSummaryResponse,
     PublicProfile,
@@ -136,12 +149,16 @@ import type {
     RehydratedMessagePreview,
     RegisterPollVoteResponse,
     RegisterProposalVoteResponse,
+    ReportReason,
     ManageNeuronResponse,
     RegisterUserResponse,
     RegistryValue,
     RemoveHotGroupExclusionResponse,
     RemoveMemberResponse,
     ResetInviteCodeResponse,
+    RulesAgreedChange,
+    RulesAgreedOnJoining,
+    RulesBeforeJoiningResponse,
     Rules,
     SearchDirectChatResponse,
     SearchGroupChatResponse,
@@ -158,11 +175,7 @@ import type {
     SetMemberDisplayNameResponse,
     SetMessageReminderResponse,
     SetPinNumberResponse,
-    SetUserUpgradeConcurrencyResponse,
     CreateMultiUserCanisterResponse,
-    MigrateUsersResponse,
-    UserMigrationResponse,
-    UsersToMigrate,
     FundsInPreviousWallet,
     MoveFundsFromOldCanisterResponse,
     MoveFundsOutcome,
@@ -177,27 +190,27 @@ import type {
     SubmitProofOfUniquePersonhoodResponse,
     SubmitProposalResponse,
     SuspendUserResponse,
+    SwapFromWalletStep,
     SwapTokensResponse,
+    SwapTokensStep,
     ThreadPreview,
     ThreadPreviewsResponse,
     ThreadSyncDetails,
     TipMessageResponse,
     ToggleMuteNotificationResponse,
-    TokenExchangeRates,
     TokenInfo,
+    TokenPrices,
     TokenSwapPool,
-    TokenSwapStatusResponse,
     TopUpNeuronResponse,
     UnblockUserResponse,
     UndeleteMessageResponse,
+    RecordedTokenSwap,
     UnfreezeCommunityResponse,
     UnfreezeGroupResponse,
     UnpinChatResponse,
     UnpinMessageResponse,
     UnsuspendUserResponse,
     UpdateGroupResponse,
-    UpdateMarketMakerConfigArgs,
-    UpdateMarketMakerConfigResponse,
     UpdateUserGroupResponse,
     UpdatedRules,
     UpdatesResult,
@@ -217,12 +230,15 @@ import type {
     WaitAllResult,
     WalletConfig,
     WithdrawBtcResponse,
+    WithdrawSolResponse,
+    WithdrawViaOneSecResponse,
     WithdrawCryptocurrencyResponse,
     VaultFileChunkResponse,
     VaultFileInfoResponse,
     ProposedProtectedAction,
     Success,
     OCError,
+    PaymentNotApproved,
     DailyPuzzleConfig,
     DailyPuzzleFetchResult,
     DailyPuzzleHintResponse,
@@ -231,6 +247,7 @@ import type {
     DailyPuzzleSubmitResponse,
     PublicDailyPuzzle,
     SyncSinceResponse,
+    UserNotReached,
     LookupMembersResponse,
 } from "@shared";
 import {
@@ -238,12 +255,13 @@ import {
     APPROVAL_VALIDITY_MS,
     ChatMap,
     CommonResponses,
-    DestinationInvalidError,
     ErrorCode,
+    isCanisterGoneError,
     LEDGER_CANISTER_CHAT,
     Lazy,
     MAX_ACTIVITY_EVENTS,
     ONE_MINUTE_MILLIS,
+    ONE_SEC_TOKENS,
     Stream,
     SyncHeadMoved,
     UnsupportedValueError,
@@ -254,13 +272,13 @@ import {
     encodeIcrcAccount,
     isCanisterId,
     isError,
-    isMultiUserCanisterUser,
     isSuccessfulEventsResponse,
     memberSpenderAccount,
     mergeEventStreamResponses,
     messageContextToString,
     messageContextsEqual,
     offline,
+    OPENCHAT_BOT_USER_ID,
     textToCode,
     userCanisterSpenderAccount,
     userWalletAccount,
@@ -292,13 +310,17 @@ import {
     mergeCommunities,
     mergeCommunityUpdates,
 } from "../utils/community";
-import { createHttpAgentSync } from "../utils/httpAgent";
+import { createHttpAgent } from "../utils/httpAgent";
+import { icNowNanos, stampTransfer } from "../utils/icTime";
 import { chunk, distinctBy, toRecord, toRecord2 } from "../utils/list";
 import { bytesToHexString, mapOptional } from "../utils/mapping";
-import { withLatestUserIds } from "../utils/latestUserIds";
-import { findMovedDirectChats } from "../utils/movedDirectChats";
+import {
+    needsMinimumDissolveDelay,
+    type NeuronVote,
+    neuronVotesResponse,
+    type VotingNeuron,
+} from "./common/neurons";
 import { mergeAccountTransactions } from "../utils/accountTransactions";
-import { mean } from "../utils/maths";
 import { extractMessagePreviews } from "@shared";
 import { AsyncMessageContextMap } from "../utils/messageContext";
 // import { isMainnet } from "../utils/network";
@@ -308,29 +330,32 @@ import {
     getCommunityReferral,
     setCommunityReferral,
 } from "../utils/referralCache";
+import { type SwapPoolChecks, swapPoolChecksDb } from "../utils/swapPoolChecks";
 import { RegistryDb } from "../utils/registryDb";
 import { Updatable, UpdatableOption } from "../utils/updatable";
 import { UserDb } from "../utils/userCache";
 import { BitcoinClient } from "./bitcoin/bitcoin.client";
 import { CkbtcMinterClient } from "./ckbtcMinter/ckbtcMinter.client";
+import { CksolMinterClient } from "./cksolMinter/cksolMinter.client";
 import { CachedChatEventsReader } from "./common/chatEvents";
 import { measure } from "./common/profiling";
 import { CommunityClient } from "./community/community.client";
 import { DataClient } from "./data/data.client";
 import { DexesAgent } from "./dexes";
 import { TACO_TREASURY_CANISTER_ID } from "./dexes/taco/index/mappers";
+import { IcpSwapPoolClient } from "./dexes/icpSwap/pool/icpSwap.pool.client";
+import { TacoPoolClient } from "./dexes/taco/pool/taco.pool.client";
 import { callBotCommandEndpoint } from "./externalBot/externalBot";
 import { GroupClient } from "./group/group.client";
 import { GroupIndexClient } from "./groupIndex/groupIndex.client";
 import { IcpLedgerIndexClient } from "./icpLedgerIndex/icpLedgerIndex.client";
 import { IcpSwapClient } from "./icpSwap/icpSwapClient";
-import { IcpCoinsClient } from "./icpcoins/icpCoinsClient";
+import { PriceServiceClient } from "./priceService/priceServiceClient";
 import { IdentityClient } from "./identity/identity.client";
 import { LedgerClient } from "./ledger/ledger.client";
 import { LedgerIndexClient } from "./ledgerIndex/ledgerIndex.client";
 import type { Wallets } from "./ledgerIndex/mappers";
 import { LocalUserIndexClient } from "./localUserIndex/localUserIndex.client";
-import { MarketMakerClient } from "./marketMaker/marketMaker.client";
 import { NnsGovernanceClient } from "./nnsGovernance/nns.governance.client";
 import { NotificationsClient } from "./notifications/notifications.client";
 import { OneSecForwarderClient } from "./oneSecForwarder/oneSecForwarder.client";
@@ -358,12 +383,51 @@ function emptyResolvedMessagePreviews(): ResolvedMessagePreviews {
     return { messages: new AsyncMessageContextMap(), previews: new Map() };
 }
 
-const NNS_ERROR_TYPE_NEURON_ALREADY_VOTED = 19;
+async function voteWithEach<Id>(
+    neurons: VotingNeuron<Id>[],
+    idToString: (id: Id) => string,
+    vote: (id: Id) => Promise<ManageNeuronResponse>,
+): Promise<NeuronVote[]> {
+    const outcomes = await Promise.allSettled(neurons.map((n) => vote(n.id)));
+    return neurons.map((n, i) => {
+        const outcome = outcomes[i];
+        return {
+            neuronId: idToString(n.id),
+            dissolveDelaySeconds: n.dissolveDelaySeconds,
+            outcome:
+                outcome.status === "fulfilled"
+                    ? outcome.value
+                    : { kind: "call_failed", message: String(outcome.reason) },
+        };
+    });
+}
+
 const MAX_CONCURRENT_PREVIOUS_WALLET_BALANCE_CHECKS = 10;
 // The most ledgers the LocalUserIndex moves funds from in one call
 const MAX_LEDGERS_PER_FUNDS_MOVE = 20;
 const MAX_FUNDS_MOVE_RETRIES = 3;
 const FUNDS_MOVE_RETRY_INTERVAL_MS = 10_000;
+const MARK_TOKEN_SWAP_COMPLETED_ATTEMPTS = 3;
+// How often, and how many times, the pool a swap was made in is checked for having paid out its
+// output
+const POOL_PAYOUT_CHECKS = 10;
+const POOL_PAYOUT_CHECK_INTERVAL_MS = 1000;
+// How long a balance found in a pool on load must stay there before it is withdrawn (see
+// `withdrawAllHeldByPool`)
+const POOL_RECHECK_DELAY_MS = 60_000;
+const TOKEN_SWAPS_PAGE_SIZE = 1000;
+// How often the activity feed's messages loaded so far are sent while the rest come in
+const ACTIVITY_FEED_PARTIAL_INTERVAL_MS = 250;
+const PINNED_STABLECOIN_LEDGERS = [
+    "xevnm-gaaaa-aaaar-qafnq-cai", // ckUSDC
+    "cngnf-vqaaa-aaaar-qag4q-cai", // ckUSDT
+    "53nhb-haaaa-aaaar-qbn5q-cai", // USDC (OneSec)
+    "ij33n-oiaaa-aaaar-qbooa-cai", // USDT (OneSec)
+];
+
+function delay(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export class OpenChatAgent extends EventTarget {
     private _agent: HttpAgent;
@@ -373,10 +437,8 @@ export class OpenChatAgent extends EventTarget {
     private _dailyPuzzleClient: Lazy<DailyPuzzleClient>;
     private _groupIndexClient: GroupIndexClient;
     private _userClient: UserClient | AnonUserClient;
-    // The current user's id, and the ids they had before being migrated to a MultiUser canister, as
-    // last returned by `getCurrentUser`
-    private _ownUserIds: { userId: string; previousUserIds: string[] } | undefined;
-    // Each of the user's ids other than the one this session is under, mapped to that one
+    // Each of the ids the current user had before being migrated to a MultiUser canister, mapped to
+    // their latest, as last returned by `getCurrentUser`
     private _ownLatestUserIds: ReadonlyMap<string, string> = new Map();
     private _notificationClient: NotificationsClient;
     private _registryClient: RegistryClient;
@@ -387,7 +449,7 @@ export class OpenChatAgent extends EventTarget {
     private _ledgerIndexClient: LedgerIndexClient;
     private _groupClient: GroupClient;
     private _communityClient: CommunityClient;
-    private _exchangeRateClients: ExchangeRateClient[];
+    private _exchangeRateClient: ExchangeRateClient;
     private _groupInvite: GroupInvite | undefined;
     private _registryValue: RegistryValue | undefined;
     private _logger: Logger;
@@ -398,12 +460,14 @@ export class OpenChatAgent extends EventTarget {
     private _chatsDb: ChatsDb;
     private _userDb: UserDb;
     private _registryDb: RegistryDb;
+    private _swapPoolChecks: SwapPoolChecks = swapPoolChecksDb;
 
     // Lazy loaded clients which may never end up being used
     private _bitcoinClient: Lazy<BitcoinClient>;
     private _ckbtcMinterClient: Lazy<CkbtcMinterClient>;
+    private _ckbtcWithdrawalMinterClient: Lazy<CkbtcMinterClient>;
+    private _cksolMinterClient: Lazy<CksolMinterClient>;
     private _dexesAgent: Lazy<DexesAgent>;
-    private _marketMakerClient: Lazy<MarketMakerClient>;
     private _proposalsBotClient: Lazy<ProposalsBotClient>;
     private _signInWithEmailClient: Lazy<SignInWithEmailClient>;
     private _signInWithEthereumClient: Lazy<SignInWithEthereumClient>;
@@ -420,8 +484,8 @@ export class OpenChatAgent extends EventTarget {
         super();
         this._logger = config.logger;
         console.log("url", config.icUrl);
-        this._agent = createHttpAgentSync(identity, config.icUrl);
-        this._chatsDb = new ChatsDb(this.principal);
+        this._agent = createHttpAgent(identity, config.icUrl);
+        this._chatsDb = new ChatsDb(this.principal, config.websiteVersion);
         this._userDb = new UserDb();
         this._registryDb = new RegistryDb();
         this._onlineClient = new OnlineClient(identity, this._agent, config.onlineCanister);
@@ -452,10 +516,7 @@ export class OpenChatAgent extends EventTarget {
         );
         this._identityClient = new IdentityClient(identity, this._agent, config.identityCanister);
         this._dataClient = new DataClient(identity, this._agent, config);
-        this._exchangeRateClients = [
-            new IcpCoinsClient(identity, this._agent),
-            new IcpSwapClient(),
-        ];
+        this._exchangeRateClient = exchangeRateClient(config.priceServiceUrl);
         this._localUserIndexClient = new LocalUserIndexClient(identity, this._agent, this._chatsDb);
         this._ledgerClient = new LedgerClient(identity, this._agent);
         this._ledgerIndexClient = new LedgerIndexClient(identity, this._agent);
@@ -484,10 +545,13 @@ export class OpenChatAgent extends EventTarget {
                     this.config.bitcoinMainnetEnabled,
                 ),
         );
-        this._dexesAgent = new Lazy(() => new DexesAgent(this._agent));
-        this._marketMakerClient = new Lazy(
-            () => new MarketMakerClient(identity, this._agent, config.marketMakerCanister),
+        // Withdrawals spend the ckBTC the Registry lists, which is mainnet ckBTC in every environment,
+        // so they go through the mainnet minter wherever the rest of the BTC flow uses testnet
+        this._ckbtcWithdrawalMinterClient = new Lazy(
+            () => new CkbtcMinterClient(this.identity, this._agent, true),
         );
+        this._cksolMinterClient = new Lazy(() => new CksolMinterClient(this.identity, this._agent));
+        this._dexesAgent = new Lazy(() => new DexesAgent(this._agent));
         this._proposalsBotClient = new Lazy(
             () => new ProposalsBotClient(identity, this._agent, config.proposalBotCanister),
         );
@@ -538,21 +602,14 @@ export class OpenChatAgent extends EventTarget {
     }
 
     // The ledger account holding the funds of `userId`. That is the principal's account for anyone
-    // but a user alone in their canister, and only the current user's principal is known here, so
-    // for anyone else `userId` has to be a canister, such as a User canister or the translations
-    // canister.
+    // but a canister, which holds funds in its own, and only the current user's principal is known
+    // here, so for anyone else `userId` has to be a canister, such as the User canister a user had
+    // before being migrated to a MultiUser canister, or the translations canister.
     private walletAccount(userId: string): IcrcAccount {
         if (userId !== this._userClient.userId && !isCanisterId(Principal.fromText(userId))) {
             throw new Error(`Only the current user's wallet is known, not ${userId}'s`);
         }
         return userWalletAccount(userId, () => this.principal.toText());
-    }
-
-    // Whether the user holds their own funds, in the account of the principal they sign in with,
-    // rather than their canister holding them, as it does for a user alone in it. A canister can
-    // only pull a payment from such a user's wallet once they have approved it as spender.
-    private holdsOwnFunds(): boolean {
-        return isMultiUserCanisterUser(this._userClient.userId);
     }
 
     // Approves `spender` to pull a payment from the user's wallet, as the user, returning the error
@@ -580,9 +637,20 @@ export class OpenChatAgent extends EventTarget {
         fee: bigint | undefined,
         pin: string | undefined,
         validityMs: number = APPROVAL_VALIDITY_MS,
-    ): Promise<OCError | undefined> {
+    ): Promise<PaymentNotApproved | undefined> {
+        // marked, since nothing has been paid yet (`PaymentNotApproved`)
+        const notApproved = (error: OCError): PaymentNotApproved => ({
+            ...error,
+            notApproved: true,
+        });
+        const approvalFailed: OCError = {
+            kind: "error",
+            code: ErrorCode.ApprovalFailed,
+            message: undefined,
+        };
+
         if (fee === undefined) {
-            return { kind: "error", code: ErrorCode.ApprovalFailed, message: undefined };
+            return notApproved(approvalFailed);
         }
 
         if (pin !== undefined) {
@@ -590,10 +658,10 @@ export class OpenChatAgent extends EventTarget {
                 .checkPinNumber(pin)
                 .catch((err: unknown): OCError => {
                     console.warn("Failed to check the PIN ahead of approving a payment", err);
-                    return { kind: "error", code: ErrorCode.ApprovalFailed, message: undefined };
+                    return approvalFailed;
                 });
             if (checked.kind === "error") {
-                return checked;
+                return notApproved(checked);
             }
         }
 
@@ -608,17 +676,20 @@ export class OpenChatAgent extends EventTarget {
             case "success":
                 return undefined;
             case "insufficient_funds":
-                return { kind: "error", code: ErrorCode.InsufficientFunds, message: undefined };
+                return notApproved({
+                    kind: "error",
+                    code: ErrorCode.InsufficientFunds,
+                    message: undefined,
+                });
             case "failure":
-                return { kind: "error", code: ErrorCode.ApprovalFailed, message: undefined };
+                return notApproved(approvalFailed);
         }
     }
 
     // Approves the user's canister to pull a payment from the user's wallet, just before each
-    // payment it will pull, if the user holds their own funds. A user alone in their canister needs
-    // no approval, since the canister holds their funds itself, and neither does a payment from
-    // another account (`fromAccount`), whose owner has approved it already. `pin` is checked before
-    // the approval (see `approveToPull`).
+    // payment it will pull. A payment from another account (`fromAccount`) needs no approval, since
+    // its owner has approved it already. `pin` is checked before the approval (see
+    // `approveToPull`).
     private approveUserCanisterToPull(
         ledger: string,
         amount: bigint,
@@ -626,7 +697,7 @@ export class OpenChatAgent extends EventTarget {
         fromAccount: string | undefined,
         pin: string | undefined,
     ): Promise<OCError | undefined> {
-        if (fromAccount !== undefined || !this.holdsOwnFunds()) {
+        if (fromAccount !== undefined) {
             return Promise.resolve(undefined);
         }
         const userId = this._userClient.userId;
@@ -673,6 +744,26 @@ export class OpenChatAgent extends EventTarget {
         return undefined;
     }
 
+    // The message with the crypto it sends or the prize it offers stamped with the time on the IC
+    // (see `icNowNanos`), and a prize's end moved with it. A swap offer carries no stamp, its deposit
+    // being stamped by the canister which makes it.
+    private async stampTransferWithIcTime(
+        event: EventWrapper<Message>,
+    ): Promise<EventWrapper<Message>> {
+        const content = event.event.content;
+        if (
+            (content.kind !== "crypto_content" && content.kind !== "prize_content_initial") ||
+            content.transfer.kind !== "pending"
+        ) {
+            return event;
+        }
+        const createdAtNanos = await icNowNanos(this._agent, content.transfer.ledger);
+        return {
+            ...event,
+            event: { ...event.event, content: stampTransfer(content, createdAtNanos) },
+        };
+    }
+
     // The fee the ledger charges for a transfer or an approval, if the token is a registered one
     private ledgerFee(ledger: string): bigint | undefined {
         return this._registryValue?.tokenDetails.find((t) => t.ledger === ledger)?.transferFee;
@@ -684,6 +775,11 @@ export class OpenChatAgent extends EventTarget {
                 .getAllUsers()
                 .then((users) => users.map((u) => this.rehydrateUserSummary(u))),
         );
+    }
+
+    async getCachedUsers(userIds: string[]): Promise<UserSummary[]> {
+        const users = await this._userDb.getCachedUsers(userIds);
+        return users.map((u) => this.rehydrateUserSummary(u));
     }
 
     logError(message?: unknown, ...optionalParams: unknown[]): void {
@@ -713,26 +809,14 @@ export class OpenChatAgent extends EventTarget {
 
         this._userClient = userClient;
         this._chatEventsReader.setUserClient(userClient);
-        this.updateOwnLatestUserIds();
         return this;
     }
 
-    // Maps each of the user's ids to the one this session is under. That's their latest id, unless the
-    // session carries on under an earlier one, which the client does if it can't restart under the
-    // latest, in which case whatever they did under either still shows as their own. An id the
-    // session doesn't recognise as one of the user's, eg. a new account on the same principal, maps
-    // nothing onto it.
-    private updateOwnLatestUserIds() {
-        const own = this._ownUserIds;
-        if (own === undefined) {
-            this._ownLatestUserIds = new Map();
-            return;
-        }
-        const ids = [...own.previousUserIds, own.userId];
-        const sessionUserId = this._userClient.userId;
-        const target = ids.includes(sessionUserId) ? sessionUserId : own.userId;
+    // Maps each of the ids the user had before being migrated to a MultiUser canister to their latest
+    // id, so that the wallets they held under an earlier id are in their history (see `walletsOf`)
+    private updateOwnLatestUserIds(user: CreatedUser) {
         this._ownLatestUserIds = new Map(
-            ids.filter((id) => id !== target).map((id) => [id, target]),
+            (user.previousUserIds ?? []).map((id) => [id, user.userId]),
         );
     }
 
@@ -809,7 +893,10 @@ export class OpenChatAgent extends EventTarget {
         pin: string | undefined,
         newAchievement: boolean,
     ): Stream<"accepted" | [SendMessageResponse, Message]> {
-        return new Stream(async (resolve, reject) => {
+        // `fromAsync`: built in the constructor, the offline answer came before the worker had
+        // subscribed and was dropped, and a failed send threw where nothing caught it, so the
+        // message showed as sending until it timed out and vanished (#10591)
+        return Stream.fromAsync(async (resolve, reject) => {
             const onRequestAccepted = () => resolve("accepted", false);
             const { chatId, threadRootMessageIndex } = messageContext;
 
@@ -818,10 +905,12 @@ export class OpenChatAgent extends EventTarget {
                 return resolve([CommonResponses.offline(), event.event], true);
             }
 
-            // A user who holds their own funds can't have their canister make a transfer for them
+            event = await this.stampTransferWithIcTime(event);
+
+            // A transfer in a group or channel is pulled from the sender's wallet by the group or
+            // community itself
             if (
                 chatId.kind !== "direct_chat" &&
-                this.holdsOwnFunds() &&
                 (event.event.content.kind === "crypto_content" ||
                     event.event.content.kind === "prize_content_initial" ||
                     event.event.content.kind === "p2p_swap_content_initial")
@@ -844,33 +933,12 @@ export class OpenChatAgent extends EventTarget {
             }
 
             if (chatId.kind === "channel") {
-                if (
-                    event.event.content.kind === "crypto_content" ||
-                    event.event.content.kind === "prize_content_initial" ||
-                    event.event.content.kind === "p2p_swap_content_initial"
-                ) {
-                    return resolve(
-                        await this.userClient.sendMessageWithTransferToChannel(
-                            chatId,
-                            event.event.content.kind !== "p2p_swap_content_initial"
-                                ? event.event.content.transfer.recipient
-                                : undefined,
-                            user,
-                            event,
-                            threadRootMessageIndex,
-                            acceptedRules?.community,
-                            acceptedRules?.chat,
-                            messageFilterFailed,
-                            pin,
-                        ),
-                        true,
-                    );
-                }
                 return resolve(
                     await this.sendChannelMessage(
                         chatId,
                         user.username,
                         user.displayName,
+                        user.blobReference?.blobId,
                         mentioned,
                         event,
                         threadRootMessageIndex,
@@ -884,32 +952,12 @@ export class OpenChatAgent extends EventTarget {
                 );
             }
             if (chatId.kind === "group_chat") {
-                if (
-                    event.event.content.kind === "crypto_content" ||
-                    event.event.content.kind === "prize_content_initial" ||
-                    event.event.content.kind === "p2p_swap_content_initial"
-                ) {
-                    return resolve(
-                        await this.userClient.sendMessageWithTransferToGroup(
-                            chatId,
-                            event.event.content.kind !== "p2p_swap_content_initial"
-                                ? event.event.content.transfer.recipient
-                                : undefined,
-                            user,
-                            event,
-                            threadRootMessageIndex,
-                            acceptedRules?.chat,
-                            messageFilterFailed,
-                            pin,
-                        ),
-                        true,
-                    );
-                }
                 return resolve(
                     await this.sendGroupMessage(
                         chatId,
                         user.username,
                         user.displayName,
+                        user.blobReference?.blobId,
                         mentioned,
                         event,
                         threadRootMessageIndex,
@@ -942,6 +990,7 @@ export class OpenChatAgent extends EventTarget {
         chatId: ChannelIdentifier,
         senderName: string,
         senderDisplayName: string | undefined,
+        senderAvatarId: bigint | undefined,
         mentioned: User[],
         event: EventWrapper<Message>,
         threadRootMessageIndex: number | undefined,
@@ -955,6 +1004,7 @@ export class OpenChatAgent extends EventTarget {
             chatId,
             senderName,
             senderDisplayName,
+            senderAvatarId,
             mentioned,
             event,
             threadRootMessageIndex,
@@ -970,6 +1020,7 @@ export class OpenChatAgent extends EventTarget {
         chatId: GroupChatIdentifier,
         senderName: string,
         senderDisplayName: string | undefined,
+        senderAvatarId: bigint | undefined,
         mentioned: User[],
         event: EventWrapper<Message>,
         threadRootMessageIndex: number | undefined,
@@ -982,6 +1033,7 @@ export class OpenChatAgent extends EventTarget {
             chatId.groupId,
             senderName,
             senderDisplayName,
+            senderAvatarId,
             mentioned,
             event,
             threadRootMessageIndex,
@@ -1044,10 +1096,9 @@ export class OpenChatAgent extends EventTarget {
 
     // Sends a message holding a transfer straight to its group or community, which pulls the
     // transfer from the sender's wallet, once approved to, into the wallet it knows the recipient
-    // by. This is how a user who holds their own funds sends one, since their canister can't make
-    // the transfer for them. A transfer from another account is pulled from that instead, which
-    // its owner has to have approved the group or community to spend from (see
-    // `paymentSpenderAccount`).
+    // by, since the sender's canister can't make the transfer for them. A transfer from another
+    // account is pulled from that instead, which its owner has to have approved the group or
+    // community to spend from (see `paymentSpenderAccount`).
     private async sendMessageWithTransferDirectly(
         chatId: GroupChatIdentifier | ChannelIdentifier,
         user: CreatedUser,
@@ -1080,6 +1131,7 @@ export class OpenChatAgent extends EventTarget {
                   chatId,
                   user.username,
                   user.displayName,
+                  user.blobReference?.blobId,
                   mentioned,
                   event,
                   threadRootMessageIndex,
@@ -1094,6 +1146,7 @@ export class OpenChatAgent extends EventTarget {
                   chatId.groupId,
                   user.username,
                   user.displayName,
+                  user.blobReference?.blobId,
                   mentioned,
                   event,
                   threadRootMessageIndex,
@@ -1158,7 +1211,7 @@ export class OpenChatAgent extends EventTarget {
         desc?: string,
         rules?: UpdatedRules,
         permissions?: OptionalChatPermissions,
-        avatar?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
         eventsTimeToLive?: OptionUpdate<bigint>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,
@@ -1201,6 +1254,7 @@ export class OpenChatAgent extends EventTarget {
     async inviteUsers(
         id: MultiUserChatIdentifier | CommunityIdentifier,
         userIds: string[],
+        callerUsername: string,
     ): Promise<boolean> {
         if (!userIds.length) {
             return Promise.resolve(true);
@@ -1215,6 +1269,7 @@ export class OpenChatAgent extends EventTarget {
                     localUserIndex,
                     id.communityId,
                     userIds,
+                    callerUsername,
                 );
             }
             case "group_chat": {
@@ -1223,6 +1278,7 @@ export class OpenChatAgent extends EventTarget {
                     localUserIndex,
                     id.groupId,
                     userIds,
+                    callerUsername,
                 );
             }
             case "channel": {
@@ -1232,6 +1288,7 @@ export class OpenChatAgent extends EventTarget {
                     id.communityId,
                     id.channelId,
                     userIds,
+                    callerUsername,
                 );
             }
         }
@@ -1323,10 +1380,7 @@ export class OpenChatAgent extends EventTarget {
                     threadRootMessageIndex,
                 );
                 if (groupResp.kind === "success") {
-                    groupResp.content = withLatestUserIds(
-                        this.rehydrateMessageContent(groupResp.content),
-                        this._ownLatestUserIds,
-                    );
+                    groupResp.content = this.rehydrateMessageContent(groupResp.content);
                 }
                 return groupResp;
             case "channel":
@@ -1336,10 +1390,7 @@ export class OpenChatAgent extends EventTarget {
                     threadRootMessageIndex,
                 );
                 if (channelResp.kind === "success") {
-                    channelResp.content = withLatestUserIds(
-                        this.rehydrateMessageContent(channelResp.content),
-                        this._ownLatestUserIds,
-                    );
+                    channelResp.content = this.rehydrateMessageContent(channelResp.content);
                 }
                 return channelResp;
         }
@@ -1351,10 +1402,7 @@ export class OpenChatAgent extends EventTarget {
     ): Promise<DeletedDirectMessageResponse> {
         const response = await this.userClient.getDeletedMessage(userId, messageId);
         if (response.kind === "success") {
-            response.content = withLatestUserIds(
-                this.rehydrateMessageContent(response.content),
-                this._ownLatestUserIds,
-            );
+            response.content = this.rehydrateMessageContent(response.content);
         }
         return response;
     }
@@ -1509,31 +1557,7 @@ export class OpenChatAgent extends EventTarget {
         return { messages, previews };
     }
 
-    // Rehydrates the event's content and reply context, and refers to the user by their current id
-    // wherever it was from before they were migrated to a MultiUser canister. Events read from the
-    // cache or a canister pass through here. Those which don't, ie. the messages returned by
-    // `updateProposalTallies`, failed messages, and the content of deleted and undeleted messages,
-    // are mapped where they are returned.
     private rehydrateEvent<T extends ChatEvent>(
-        ev: EventWrapper<T>,
-        defaultChatId: ChatIdentifier,
-        missingReplies: AsyncMessageContextMap<EventWrapper<Message>>,
-        missingMessagePreviews: ResolvedMessagePreviews,
-        threadRootMessageIndex: number | undefined,
-    ): EventWrapper<T> {
-        return withLatestUserIds(
-            this.rehydrateEventContent(
-                ev,
-                defaultChatId,
-                missingReplies,
-                missingMessagePreviews,
-                threadRootMessageIndex,
-            ),
-            this._ownLatestUserIds,
-        );
-    }
-
-    private rehydrateEventContent<T extends ChatEvent>(
         ev: EventWrapper<T>,
         defaultChatId: ChatIdentifier,
         missingReplies: AsyncMessageContextMap<EventWrapper<Message>>,
@@ -1567,6 +1591,7 @@ export class OpenChatAgent extends EventTarget {
                         isThreadRoot: msg.thread !== undefined,
                         sourceContext: messageContext,
                         moderationFlags: msg.moderationFlags,
+                        senderContext: msg.senderContext,
                     };
                 } else {
                     this._logger.log(
@@ -1872,25 +1897,6 @@ export class OpenChatAgent extends EventTarget {
         }));
     }
 
-    // The direct chats among those the User canister removed which were moved onto the other user's
-    // new id, after they were migrated to a MultiUser canister, rather than deleted, each mapped to
-    // that id (see `findMovedDirectChats`). The users are looked up by the ids the chats were under,
-    // for which the UserIndex returns their latest ids. Throws if they can't be.
-    #movedDirectChats(
-        removed: string[],
-        added: DirectChatSummary[],
-        cached: DirectChatSummary[],
-    ): Promise<Map<string, string>> {
-        return findMovedDirectChats(removed, added, cached, (users) =>
-            this._userIndexClient
-                .getUsers({ userGroups: [{ users, updatedSince: BigInt(0) }] }, false)
-                .then((resp) => resp.migratedUserIds ?? new Map()),
-        ).catch((err) => {
-            this._logger.error("Failed to look up the users of removed direct chats", err);
-            throw err;
-        });
-    }
-
     private applyPinnedChannelUpdates(
         pinnedChannels: Updatable<ChannelIdentifier[]>,
         userResponse: UpdatesSuccessResponse,
@@ -1922,19 +1928,21 @@ export class OpenChatAgent extends EventTarget {
 
     // Fetches the updates since `current`, writes the new state to the cache and returns it
     // (undefined when nothing changed). The UI learns of the changes by pulling from the cache.
+    // `userReached` is whether the user's canister answered.
     private async _getUpdates(
         current: ChatStateFull | undefined,
         initialLoad: boolean,
-    ): Promise<ChatStateFull | undefined> {
+    ): Promise<{ state: ChatStateFull | undefined; userReached: boolean }> {
         const start = performance.now();
         let totalQueryCount = 0;
 
         let userCanisterLocalUserIndex: string;
         let currentDirectChats: DirectChatSummary[] = [];
         let directChatsAdded: DirectChatSummary[] = [];
+        // Only those an updates answer adds: the initial state's chats aren't new to this client
+        let directChatsNew: DirectChatSummary[] = [];
         let directChatUpdates: DirectChatSummaryUpdates[] = [];
         let directChatsRemoved: string[] = [];
-        let directChatsMoved = new Map<string, string>();
         let directChats: DirectChatSummary[] = [];
 
         let currentGroups: GroupChatSummary[] = [];
@@ -1964,12 +1972,14 @@ export class OpenChatAgent extends EventTarget {
         let installedBots: Updatable<Map<string, GrantedBotPermissions>>;
         let bitcoinAddress: Updatable<string | undefined>;
         let oneSecAddress: Updatable<string | undefined>;
+        let solanaAddress: Updatable<string | undefined>;
         let streakInsurance: UpdatableOption<StreakInsurance>;
         let premiumItems: Updatable<Set<PremiumItem>>;
 
         let suspensionChanged: boolean | undefined = undefined;
         let latestUserCanisterUpdates: bigint;
         let anyUpdates = false;
+        let userReached = true;
 
         const processAchievementsResponse = (achievementsResponse: ChitEvent[]) => {
             if (achievementsResponse.length > 0) {
@@ -1992,10 +2002,10 @@ export class OpenChatAgent extends EventTarget {
         };
 
         const previousUpdatesTimestamp = mapOptional(current?.latestUserCanisterUpdates, Number);
-        // Summary updates for the groups and communities already cached, started before the User
-        // canister call rather than after it: they only need what is cached, and waiting for the
-        // User canister first put a whole extra round trip in front of every pass. Chats the User
-        // canister reports as added are fetched once it has answered.
+        // Summary updates for the groups and communities already cached, started before the call to
+        // the user's canister rather than after it: they only need what is cached, and waiting for
+        // the user's canister first put a whole extra round trip in front of every pass. Chats the
+        // user's canister reports as added are fetched once it has answered.
         let cachedSummaryUpdates:
             | Promise<WaitAllResult<GroupAndCommunitySummaryUpdatesResponseBatch>>
             | undefined = undefined;
@@ -2043,6 +2053,7 @@ export class OpenChatAgent extends EventTarget {
             installedBots = new Updatable(userResponse.bots, true);
             bitcoinAddress = new Updatable(userResponse.bitcoinAddress, true);
             oneSecAddress = new Updatable(userResponse.oneSecAddress, true);
+            solanaAddress = new Updatable(userResponse.solanaAddress, true);
             streakInsurance = new UpdatableOption(userResponse.streakInsurance, true);
             premiumItems = new Updatable(userResponse.premiumItems, true);
         } else {
@@ -2070,16 +2081,17 @@ export class OpenChatAgent extends EventTarget {
             installedBots = new Updatable(current.installedBots);
             bitcoinAddress = new Updatable(current.bitcoinAddress);
             oneSecAddress = new Updatable(current.oneSecAddress);
+            solanaAddress = new Updatable(current.solanaAddress);
             streakInsurance = new UpdatableOption(current.streakInsurance);
             premiumItems = new Updatable(current.premiumItems);
 
-            // A chat the User canister goes on to report as removed is queried for nothing, as it
+            // A chat the user's canister goes on to report as removed is queried for nothing, as it
             // was before; the removal filter below drops whatever comes back for it
             cachedSummaryUpdates = this.#getSummaryUpdatesFromLocalUserIndexes(
                 summaryUpdatesArgsByLocalUserIndex(currentGroups, currentCommunities),
                 previousUpdatesTimestamp,
             );
-            // Nothing awaits this until the User canister has answered, so a rejection meanwhile
+            // Nothing awaits this until the user's canister has answered, so a rejection meanwhile
             // would be reported as unhandled, and would stay unhandled if this pass threw before
             // reaching the await. The await below still sees the rejection.
             cachedSummaryUpdates.catch(() => undefined);
@@ -2089,31 +2101,16 @@ export class OpenChatAgent extends EventTarget {
                 const userResponse = await this.userClient.getUpdates(
                     current.latestUserCanisterUpdates,
                 );
-                // Found before anything is taken from the answer, so that if the users can't be
-                // looked up, the answer is dropped, as if the User canister hadn't given one, and
-                // is fetched again on the next pass, rather than a move being taken for a deletion
-                const moved =
-                    userResponse.kind === "success"
-                        ? await this.#movedDirectChats(
-                              userResponse.directChats.removed,
-                              userResponse.directChats.added,
-                              currentDirectChats,
-                          )
-                        : new Map<string, string>();
 
                 if (userResponse.kind === "success") {
                     anyUpdates = true;
                     latestUserCanisterUpdates = userResponse.timestamp;
 
-                    directChatsAdded = userResponse.directChats.added;
+                    directChatsAdded = directChatsNew = userResponse.directChats.added;
                     directChatUpdates = userResponse.directChats.updated;
                     directChatsRemoved = userResponse.directChats.removed;
-                    directChatsMoved = moved;
-                    // A moved chat's events move with it when the cache is written
                     directChatsRemoved.forEach((id) => {
-                        if (!directChatsMoved.has(id)) {
-                            this._chatsDb.deleteEventsForChatOrCommunity(id);
-                        }
+                        this._chatsDb.deleteEventsForChatOrCommunity(id);
                     });
 
                     groupsAdded = userResponse.groupChats.added;
@@ -2186,11 +2183,13 @@ export class OpenChatAgent extends EventTarget {
                     );
                     bitcoinAddress.updateIfNotUndefined(userResponse.bitcoinAddress);
                     oneSecAddress.updateIfNotUndefined(userResponse.oneSecAddress);
+                    solanaAddress.updateIfNotUndefined(userResponse.solanaAddress);
                     streakInsurance.applyOptionUpdate(userResponse.streakInsurance);
                     premiumItems.updateIfNotUndefined(userResponse.premiumItems);
                 }
             } catch (error) {
-                console.error("Failed to get updates from User canister", error);
+                console.error("Failed to get updates from the user's canister", error);
+                userReached = false;
             }
 
             directChats = directChatsAdded.concat(
@@ -2270,7 +2269,7 @@ export class OpenChatAgent extends EventTarget {
             console.debug(
                 `GetUpdates completed with no updates in ${duration}ms. Number of queries: ${totalQueryCount}`,
             );
-            return undefined;
+            return { state: undefined, userReached };
         }
 
         const isGroupCommunityDeleted = (canisterId: string, joined: bigint, removed: string[]) => {
@@ -2337,11 +2336,17 @@ export class OpenChatAgent extends EventTarget {
             installedBots: installedBots.value,
             bitcoinAddress: bitcoinAddress.value,
             oneSecAddress: oneSecAddress.value,
+            solanaAddress: solanaAddress.value,
             streakInsurance: streakInsurance.value,
             premiumItems: premiumItems.value,
         };
 
-        const updatedEvents = getUpdatedEvents(directChatUpdates, groupUpdates, communityUpdates);
+        const updatedEvents = getUpdatedEvents(
+            directChatUpdates,
+            groupUpdates,
+            communityUpdates,
+            directChatsNew,
+        );
 
         const directChatsAddedUpdatedIds = new Set([
             ...directChatsAdded.map((c) => c.id.userId),
@@ -2365,7 +2370,6 @@ export class OpenChatAgent extends EventTarget {
             try {
                 await this._chatsDb.setCachedChats(state, {
                     directChats: directChatsAddedUpdatedIds,
-                    movedDirectChats: directChatsMoved,
                     groupChats: groupsAddedUpdatedIds,
                     communities: communitiesAddedUpdatedIds,
                     fields: touchedFields({
@@ -2384,6 +2388,7 @@ export class OpenChatAgent extends EventTarget {
                         installedBots,
                         bitcoinAddress,
                         oneSecAddress,
+                        solanaAddress,
                         streakInsurance,
                         premiumItems,
                     }),
@@ -2419,7 +2424,7 @@ export class OpenChatAgent extends EventTarget {
             `GetUpdates completed in ${duration}ms. Number of queries: ${totalQueryCount}`,
         );
 
-        return state;
+        return { state, userReached };
     }
 
     // Called when this agent instance is replaced or discarded so that background timers do not keep it alive
@@ -2437,6 +2442,7 @@ export class OpenChatAgent extends EventTarget {
                 (localUserIndex, proposalChatIds) =>
                     this.#updateCachedProposalTallies(localUserIndex, proposalChatIds),
                 (userIds) => this._userIndexClient.populateUserCache(userIds),
+                (indexes) => this._chatsDb.setCachePrimerEventIndexes(indexes),
             ));
         });
     }
@@ -2512,8 +2518,8 @@ export class OpenChatAgent extends EventTarget {
         return { success, errors };
     }
 
-    getUpdates(initialLoad: boolean): Stream<SyncSinceResponse | undefined> {
-        return new Stream(async (resolve, reject) => {
+    getUpdates(initialLoad: boolean): Stream<SyncSinceResponse | UserNotReached | undefined> {
+        return Stream.fromAsync(async (resolve, reject) => {
             const userId = this.userClient.userId;
 
             if (userId === ANON_USER_ID) {
@@ -2522,7 +2528,7 @@ export class OpenChatAgent extends EventTarget {
                 // Every pass therefore resolves the whole state it just fetched: that snapshot is
                 // the anonymous session's only channel, so it cannot be limited to the first load.
                 try {
-                    const state = await this._getUpdates(undefined, initialLoad);
+                    const { state } = await this._getUpdates(undefined, initialLoad);
                     resolve(
                         state === undefined ? undefined : this.#snapshot(userId, 0, state),
                         true,
@@ -2542,14 +2548,19 @@ export class OpenChatAgent extends EventTarget {
                 const isOffline = offline();
                 let snapshotSent = false;
                 if (cachedState && initialLoad) {
-                    resolve(this.#snapshot(userId, head, cachedState), isOffline);
+                    resolve(this.#snapshot(userId, head, cachedState), false);
                     snapshotSent = true;
+                    if (isOffline) resolve("user_not_reached", true);
                 }
                 if (!isOffline) {
                     let error: unknown = undefined;
                     let passState: ChatStateFull | undefined = undefined;
+                    let userReached = false;
                     try {
-                        passState = await this._getUpdates(cachedState, initialLoad);
+                        ({ state: passState, userReached } = await this._getUpdates(
+                            cachedState,
+                            initialLoad,
+                        ));
                     } catch (err) {
                         error = err;
                     }
@@ -2560,7 +2571,7 @@ export class OpenChatAgent extends EventTarget {
                     } else if (initialLoad && !snapshotSent) {
                         resolve(await this.#coldSnapshot(userId, head, passState), true);
                     } else {
-                        resolve(undefined, true);
+                        resolve(userReached ? undefined : "user_not_reached", true);
                     }
                 }
             });
@@ -2570,7 +2581,7 @@ export class OpenChatAgent extends EventTarget {
     /**
      * Brings one cached group, or the community holding a channel, up to date with a single
      * summary-updates query, and writes just that chat back to the cache. Much cheaper than a full
-     * updates pass, which also asks the User canister and every other group and community.
+     * updates pass, which also asks the user's canister and every other group and community.
      *
      * Resolves false when this can't be done on its own and a full pass is needed instead: the
      * chat isn't cached, the cache is empty, or the answer is one only a full pass handles (the
@@ -2629,8 +2640,8 @@ export class OpenChatAgent extends EventTarget {
         }
     }
 
-    // Never throws, for the reason `getCachedChats` never does: this runs inside a `Stream`
-    // initialiser, where a rejection reaches neither onResult nor onError and the load would hang.
+    // Never throws, for the reason `getCachedChats` never does: it runs as `getUpdates` starts,
+    // where a rejection would fail the whole pass, and seeding from zero beats failing it.
     // Zero is the safe answer for a head that cannot be read. A snapshot seeded at zero leaves the
     // cursor behind everything, so the first pull carries the lot again - a duplicate, which the
     // fold absorbs, where too high a version would be a hole.
@@ -2773,11 +2784,6 @@ export class OpenChatAgent extends EventTarget {
     }
 
     hydrateChatSummary<T extends ChatSummary>(chat: T): T {
-        // The latest message may be from before the user was migrated to a MultiUser canister
-        const latestMessage = withLatestUserIds(chat.latestMessage, this._ownLatestUserIds);
-        if (latestMessage !== chat.latestMessage) {
-            chat = { ...chat, latestMessage };
-        }
         switch (chat.kind) {
             case "direct_chat":
                 return chat;
@@ -2793,11 +2799,7 @@ export class OpenChatAgent extends EventTarget {
             // Taken from each result, the cached user then the live one. The client creates the user
             // client from the first, and restarts the session if the live one's id differs.
             if (user.kind === "created_user") {
-                this._ownUserIds = {
-                    userId: user.userId,
-                    previousUserIds: user.previousUserIds ?? [],
-                };
-                this.updateOwnLatestUserIds();
+                this.updateOwnLatestUserIds(user);
             }
             return user;
         });
@@ -2995,6 +2997,12 @@ export class OpenChatAgent extends EventTarget {
         return this._userIndexClient.setModerationFlags(flags);
     }
 
+    getUserIdByUsername(username: string): Promise<string | undefined> {
+        if (offline()) return Promise.resolve(undefined);
+
+        return this._userIndexClient.getUserIdByUsername(username);
+    }
+
     checkUsername(username: string, isBot: boolean): Promise<CheckUsernameResponse> {
         if (offline()) return Promise.resolve("offline");
 
@@ -3150,7 +3158,11 @@ export class OpenChatAgent extends EventTarget {
                         compositeGateIndex,
                     )
                     .then((resp) => {
-                        if (resp.kind === "success" || resp.kind === "success_joined_community") {
+                        if (
+                            resp.kind === "success" ||
+                            resp.kind === "success_joined_community" ||
+                            resp.kind === "joined_community_not_channel"
+                        ) {
                             deleteCommunityReferral(chatId.communityId);
                         }
                         if (resp.kind === "success") {
@@ -3160,11 +3172,11 @@ export class OpenChatAgent extends EventTarget {
                             } as JoinGroupResponse;
                         }
 
-                        if (resp.kind === "success_joined_community") {
-                            return {
-                                kind: "success_joined_community",
-                                community: this.hydrateCommunity(resp.community),
-                            };
+                        if (
+                            resp.kind === "success_joined_community" ||
+                            resp.kind === "joined_community_not_channel"
+                        ) {
+                            return { ...resp, community: this.hydrateCommunity(resp.community) };
                         }
                         return resp;
                     });
@@ -3376,19 +3388,6 @@ export class OpenChatAgent extends EventTarget {
     ): Promise<UndeleteMessageResponse> {
         if (offline()) return Promise.resolve(CommonResponses.offline());
 
-        return this.undeleteMessageInternal(chatId, messageId, threadRootMessageIndex).then(
-            (resp) =>
-                resp.kind === "success"
-                    ? { ...resp, message: withLatestUserIds(resp.message, this._ownLatestUserIds) }
-                    : resp,
-        );
-    }
-
-    private undeleteMessageInternal(
-        chatId: ChatIdentifier,
-        messageId: bigint,
-        threadRootMessageIndex?: number,
-    ): Promise<UndeleteMessageResponse> {
         switch (chatId.kind) {
             case "group_chat":
                 return this._groupClient.undeleteMessage(
@@ -3435,12 +3434,20 @@ export class OpenChatAgent extends EventTarget {
         return this._notificationClient.fcmTokenExists(fcmToken);
     }
 
-    addFcmToken(fcmToken: string, onResponseError?: (error: string | null) => void): Promise<void> {
-        return this._notificationClient.addFcmToken(fcmToken, onResponseError);
+    addFcmToken(fcmToken: string): Promise<void> {
+        return this._notificationClient.addFcmToken(fcmToken);
     }
 
     removeFcmToken(fcmToken: string): Promise<void> {
         return this._notificationClient.removeFcmToken(fcmToken);
+    }
+
+    addApnsDevice(device: ApnsDevice): Promise<void> {
+        return this._notificationClient.addApnsDevice(device);
+    }
+
+    removeApnsDevice(device: ApnsDevice): Promise<void> {
+        return this._notificationClient.removeApnsDevice(device);
     }
 
     toggleMuteNotifications(
@@ -3473,6 +3480,7 @@ export class OpenChatAgent extends EventTarget {
         chatId: MultiUserChatIdentifier,
         detailsLastUpdated: bigint,
         detailsSyncedUpTo?: bigint,
+        fromCanister = false,
     ): Promise<GroupChatDetailsResponse> {
         switch (chatId.kind) {
             case "group_chat":
@@ -3480,12 +3488,14 @@ export class OpenChatAgent extends EventTarget {
                     chatId.groupId,
                     detailsLastUpdated,
                     detailsSyncedUpTo,
+                    fromCanister,
                 );
             case "channel":
                 return this._communityClient.getChannelDetails(
                     chatId,
                     detailsLastUpdated,
                     detailsSyncedUpTo,
+                    fromCanister,
                 );
         }
     }
@@ -3528,22 +3538,16 @@ export class OpenChatAgent extends EventTarget {
             .getPublicSummary(chatId.groupId)
             .then((resp) => {
                 if (resp.kind === "success") {
-                    const group = this.rehydrateDataContent(resp.group, "avatar");
                     return {
                         kind: "success",
-                        group: {
-                            ...group,
-                            latestMessage: withLatestUserIds(
-                                group.latestMessage,
-                                this._ownLatestUserIds,
-                            ),
-                        },
+                        group: this.rehydrateDataContent(resp.group, "avatar"),
                     } as PublicGroupSummaryResponse;
                 }
                 return resp;
             })
             .catch((err) => {
-                if (err instanceof DestinationInvalidError) {
+                // An imported group's canister is gone, so look up the channel it was imported as
+                if (isCanisterGoneError(err)) {
                     return this._groupIndexClient.lookupChannelByGroupId(chatId).then((resp) => {
                         if (resp === undefined) return CommonResponses.failure();
                         return {
@@ -3580,10 +3584,12 @@ export class OpenChatAgent extends EventTarget {
 
     getPublicProfile(userId?: string): Stream<PublicProfile | undefined> {
         if (userId) {
-            return new Stream(async (resolve, reject) => {
+            return Stream.fromAsync(async (resolve, reject) => {
                 const deleted = await this._userDb.isUserIdDeleted(userId);
-                if (deleted) {
+                // The OpenChat Bot has no canister, so it has no profile to load
+                if (deleted || userId === OPENCHAT_BOT_USER_ID) {
                     resolve(undefined, true);
+                    return;
                 }
                 let userClient: UserClient;
                 try {
@@ -3644,8 +3650,10 @@ export class OpenChatAgent extends EventTarget {
     }
 
     // The balances left behind in the wallets of the canisters the user had before being migrated to
-    // a MultiUser canister, on each token in the Registry, which are large enough to be moved. Only
-    // those of `previousUserIds` which were canisters of their own had wallets. A balance which
+    // a MultiUser canister, on each token in the Registry, which are large enough to be moved, ie.
+    // more than twice the fee, since the LocalUserIndex only moves an amount which exceeds the fee
+    // (some ledgers reject any less). Only those of `previousUserIds` which were canisters of their
+    // own had wallets. A balance which
     // can't be read, eg. on a ledger which has been decommissioned, is left out, but if none can be
     // checked, while offline or before the Registry has loaded, this rejects.
     async fundsInPreviousWallets(previousUserIds: string[]): Promise<FundsInPreviousWallet[]> {
@@ -3672,7 +3680,7 @@ export class OpenChatAgent extends EventTarget {
             );
             batch.forEach(({ previousUserId, ledger, fee }, i) => {
                 const balance = balances[i];
-                if (balance.status === "fulfilled" && balance.value > fee) {
+                if (balance.status === "fulfilled" && balance.value > 2n * fee) {
                     funds.push({ previousUserId, ledger, balance: balance.value });
                 }
             });
@@ -3789,9 +3797,9 @@ export class OpenChatAgent extends EventTarget {
     }
 
     // The canisters which control `canisterId`. The IC certifies these for any canister, so unlike
-    // a canister's own `local_user_index` query, they can be had for a User canister which has been
-    // uninstalled, as one is once its user has been migrated to a MultiUser canister. A User
-    // canister is controlled by the LocalUserIndex which created it.
+    // a canister's own `local_user_index` query, they can be had for a User canister, each of which
+    // was uninstalled once its user had been migrated to a MultiUser canister. A User canister is
+    // controlled by the LocalUserIndex which created it.
     private async canisterControllers(canisterId: string): Promise<string[]> {
         // `CanisterStatus` doesn't fetch the root key itself, as calls do, when the agent has to
         if (this._agent.rootKey === null) {
@@ -3839,12 +3847,11 @@ export class OpenChatAgent extends EventTarget {
         return mergeAccountTransactions(results);
     }
 
-    // The wallet of `userId`, along with, for the current user, the wallet of each of their other ids,
-    // since the funds of a user migrated to a MultiUser canister were held in their User canister's
-    // account until then, and in their principal's since. That's whichever of those the session isn't
-    // under, which is usually their earlier one (see `updateOwnLatestUserIds`). Each of the user's ids
-    // maps to the same principal, so ids which were each in a MultiUser canister share a wallet,
-    // which is listed once.
+    // The wallet of `userId`, along with, for the current user, the wallet of each of their earlier
+    // ids, since the funds of a user migrated to a MultiUser canister were held in their User
+    // canister's account until then, and in their principal's since. Each of the user's ids maps to
+    // the same principal, so ids which were each in a MultiUser canister share a wallet, which is
+    // listed once.
     private walletsOf(userId: string): Wallets {
         const accounts = new Map<string, IcrcAccount>();
         const add = (account: IcrcAccount) => accounts.set(encodeIcrcAccount(account), account);
@@ -3940,19 +3947,50 @@ export class OpenChatAgent extends EventTarget {
         }
     }
 
-    // A user who holds their own funds sends them from their wallet on the ledger, as themselves,
-    // since their canister can't send them. Only their canister could check their PIN, so it isn't
-    // checked when they do.
-    withdrawCryptocurrency(
+    // The user sends their funds from their wallet on the ledger, as themselves, since their
+    // canister can't send them. `pin` is checked by their canister first, if they have set one, so
+    // that nothing is sent with the wrong PIN, as it is before a payment from their wallet is
+    // approved (see `approveToPull`).
+    async withdrawCryptocurrency(
         domain: PendingCryptocurrencyWithdrawal,
         pin: string | undefined,
     ): Promise<WithdrawCryptocurrencyResponse> {
+        if (offline()) return CommonResponses.offline();
+
+        if (pin !== undefined) {
+            const checked = await this.userClient.checkPinNumber(pin);
+            if (checked.kind === "error") {
+                return checked;
+            }
+        }
+
+        const stamped = { ...domain, createdAtNanos: await icNowNanos(this._agent, domain.ledger) };
+        return this._ledgerClient.withdraw(stamped);
+    }
+
+    // The rules the user agreed to as they joined, kept in their cache until a message accepts
+    // them: `change` made to them, and what they are then
+    updateRulesAgreedOnJoining(
+        change: RulesAgreedChange,
+        now: number,
+    ): Promise<RulesAgreedOnJoining> {
+        return this._chatsDb.updateRulesAgreedOnJoining(change, now);
+    }
+
+    // The rules of a group, channel or community the user may not be a member of yet
+    getRulesBeforeJoining(
+        id: MultiUserChatIdentifier | CommunityIdentifier,
+    ): Promise<RulesBeforeJoiningResponse> {
         if (offline()) return Promise.resolve(CommonResponses.offline());
 
-        if (this.holdsOwnFunds()) {
-            return this._ledgerClient.withdraw(domain);
+        switch (id.kind) {
+            case "group_chat":
+                return this._groupClient.getRulesBeforeJoining(id.groupId);
+            case "channel":
+                return this._communityClient.getChannelRulesBeforeJoining(id);
+            case "community":
+                return this._communityClient.getRulesBeforeJoining(id.communityId);
         }
-        return this.userClient.withdrawCryptocurrency(domain, pin);
     }
 
     getInviteCode(id: GroupChatIdentifier | CommunityIdentifier): Promise<InviteCodeResponse> {
@@ -4023,10 +4061,10 @@ export class OpenChatAgent extends EventTarget {
         return this.userClient.archiveChat(chatId);
     }
 
-    unarchiveChat(chatId: ChatIdentifier): Promise<ArchiveChatResponse> {
+    unarchiveChats(chatIds: ChatIdentifier[]): Promise<ArchiveChatResponse> {
         if (offline()) return Promise.resolve(CommonResponses.offline());
 
-        return this.userClient.unarchiveChat(chatId);
+        return this.userClient.unarchiveChats(chatIds);
     }
 
     async registerProposalVote(
@@ -4039,116 +4077,91 @@ export class OpenChatAgent extends EventTarget {
     ): Promise<RegisterProposalVoteResponse> {
         if (offline()) return CommonResponses.offline();
 
-        // A User canister votes with the neurons hot-keyed to it. A MultiUser canister can't, since
-        // its users share its principal, so for them vote with the neurons hot-keyed to their own
-        // principal from here, then record the vote against the message.
-        if (isMultiUserCanisterUser(this._userClient.userId)) {
-            const voteResponse = await this.voteWithNeurons(
-                governanceCanisterId,
-                proposalId,
-                isNns,
-                adopt,
-            );
-            if (voteResponse.kind !== "success") return voteResponse;
-
-            switch (chatId.kind) {
-                case "group_chat":
-                    return this._groupClient.registerProposalVoteV2(
-                        chatId.groupId,
-                        messageIndex,
-                        adopt,
-                    );
-                case "channel":
-                    return this._communityClient.registerProposalVoteV2(
-                        chatId,
-                        messageIndex,
-                        adopt,
-                    );
-            }
-        }
+        // A MultiUser canister can't vote with its users' neurons, since they share its principal,
+        // so vote with the neurons hot-keyed to the user's own principal from here, then record the
+        // vote against the message.
+        const voteResponse = await this.voteWithNeurons(
+            governanceCanisterId,
+            proposalId,
+            isNns,
+            adopt,
+        );
+        if (voteResponse.kind !== "success") return voteResponse;
 
         switch (chatId.kind) {
             case "group_chat":
-                return this._groupClient.registerProposalVote(chatId.groupId, messageIndex, adopt);
+                return this._groupClient.registerProposalVoteV2(
+                    chatId.groupId,
+                    messageIndex,
+                    adopt,
+                );
             case "channel":
-                return this._communityClient.registerProposalVote(chatId, messageIndex, adopt);
+                return this._communityClient.registerProposalVoteV2(chatId, messageIndex, adopt);
         }
     }
 
     // Lists the neurons the user's principal controls or is hot-keyed to, then votes with each of
-    // them in parallel. The vote counts as cast if any neuron's vote is accepted, or if any neuron
-    // had already voted (eg. via the NNS dapp), so that the vote still gets recorded in OpenChat.
-    // Other neurons will typically have failed because they are not eligible for this proposal.
+    // them in parallel. See `neuronVotesResponse` for how their outcomes become the response.
     private async voteWithNeurons(
         governanceCanisterId: string,
         proposalId: bigint,
         isNns: boolean,
         adopt: boolean,
     ): Promise<RegisterProposalVoteResponse> {
-        let votes: PromiseSettledResult<ManageNeuronResponse>[];
+        let votes: NeuronVote[];
+        let minimumDissolveDelayToVoteSeconds: () => Promise<bigint | undefined>;
         if (isNns) {
             const client = new NnsGovernanceClient(
                 this.identity,
                 this._agent,
                 governanceCanisterId,
             );
-            const neuronIds = await client.listNeurons();
-            if (neuronIds.length === 0) return noEligibleNeurons();
-            votes = await Promise.allSettled(
-                neuronIds.map((id) => client.registerVote(id, proposalId, adopt)),
+            const neurons = await client.listNeurons();
+            if (neurons.length === 0) return noEligibleNeurons();
+            votes = await voteWithEach(
+                neurons,
+                (id) => id,
+                (id) => client.registerVote(id, proposalId, adopt),
             );
+            minimumDissolveDelayToVoteSeconds = () => client.minimumDissolveDelayToVoteSeconds();
         } else {
             const client = new SnsGovernanceClient(
                 this.identity,
                 this._agent,
                 governanceCanisterId,
             );
-            const neuronIds = await client.listNeurons();
-            if (neuronIds.length === 0) return noEligibleNeurons();
-            votes = await Promise.allSettled(
-                neuronIds.map((id) => client.registerVote(id, proposalId, adopt)),
+            const neurons = await client.listNeurons();
+            if (neurons.length === 0) return noEligibleNeurons();
+            votes = await voteWithEach(neurons, bytesToHexString, (id) =>
+                client.registerVote(id, proposalId, adopt),
             );
+            minimumDissolveDelayToVoteSeconds = () => client.minimumDissolveDelayToVoteSeconds();
         }
 
-        const outcomes: ManageNeuronResponse[] = votes.map((v) =>
-            v.status === "fulfilled"
-                ? v.value
-                : { kind: "error", type: -1, message: String(v.reason) },
-        );
-
-        if (outcomes.some((o) => o.kind === "success" || isAlreadyVoted(o, isNns))) {
-            return CommonResponses.success();
+        let minimumSeconds: bigint | undefined;
+        if (needsMinimumDissolveDelay(votes, isNns)) {
+            try {
+                minimumSeconds = await minimumDissolveDelayToVoteSeconds();
+            } catch (err) {
+                console.warn("Unable to get the minimum dissolve delay to vote", err);
+            }
         }
 
-        this.config.logger.error("Failed to vote with any neuron", outcomes);
-        const first = outcomes.find((o) => o.kind === "error");
-        return {
-            kind: "error",
-            code:
-                first !== undefined && isNotAcceptingVotes(first)
-                    ? ErrorCode.ProposalNotAcceptingVotes
-                    : ErrorCode.Unknown,
-            message: first?.kind === "error" ? first.message : undefined,
-        };
+        const response = neuronVotesResponse(votes, isNns, minimumSeconds);
+        // Only report failures nobody expects: ineligible neurons and closed proposals are the
+        // user's to deal with, and calls that didn't reach governance are worth retrying
+        if (
+            response.kind === "neuron_votes_failed" &&
+            response.failures.some((f) => f.reason.kind === "rejected")
+        ) {
+            this.config.logger.error("Failed to vote with any neuron", votes);
+        } else if (response.kind !== "success") {
+            console.warn("Failed to vote with any neuron", votes);
+        }
+        return response;
 
         function noEligibleNeurons(): RegisterProposalVoteResponse {
             return { kind: "error", code: ErrorCode.NoEligibleNeurons, message: undefined };
-        }
-
-        // NNS governance has a dedicated error type for this, SNS governance reports it as a
-        // precondition failure, so fall back to the message both of them use
-        function isAlreadyVoted(outcome: ManageNeuronResponse, isNns: boolean): boolean {
-            if (outcome.kind !== "error") return false;
-            if (isNns && outcome.type === NNS_ERROR_TYPE_NEURON_ALREADY_VOTED) return true;
-            return /already voted/i.test(outcome.message);
-        }
-
-        // Best effort: both canisters report a closed proposal as a precondition failure whose
-        // message mentions the deadline
-        function isNotAcceptingVotes(outcome: ManageNeuronResponse): boolean {
-            return (
-                outcome.kind === "error" && /deadline|not accepting votes/i.test(outcome.message)
-            );
         }
     }
 
@@ -4377,15 +4390,21 @@ export class OpenChatAgent extends EventTarget {
         });
     }
 
-    loadFailedMessages(): Promise<Map<string, Record<number, EventWrapper<Message>>>> {
-        return this._chatsDb.loadFailedMessages().then((messages) => {
-            const byChat = messages.toMap() as Map<string, Record<number, EventWrapper<Message>>>;
-            // A message which failed before the user was migrated was sent under their earlier id
-            for (const [chatKey, failed] of byChat) {
-                byChat.set(chatKey, withLatestUserIds(failed, this._ownLatestUserIds));
-            }
-            return byChat;
-        });
+    loadFailedMessages(): Promise<Map<string, Record<number, StoredFailedMessage>>> {
+        return this._chatsDb
+            .loadFailedMessages()
+            .then(
+                (messages) => messages.toMap() as Map<string, Record<number, StoredFailedMessage>>,
+            );
+    }
+
+    recordFailedMessage(
+        chatId: ChatIdentifier,
+        event: EventWrapper<Message>,
+        threadRootMessageIndex: number | undefined,
+        queued: QueuedSendExtras | undefined,
+    ): Promise<void> {
+        return this._chatsDb.recordFailedMessage(chatId, event, threadRootMessageIndex, queued);
     }
 
     deleteFailedMessage(
@@ -4399,7 +4418,6 @@ export class OpenChatAgent extends EventTarget {
     async claimPrize(
         chatId: MultiUserChatIdentifier,
         messageId: bigint,
-        signInProof: string | undefined,
     ): Promise<ClaimPrizeResponse> {
         if (offline()) return Promise.resolve(CommonResponses.offline());
 
@@ -4407,12 +4425,7 @@ export class OpenChatAgent extends EventTarget {
             ? this._groupClient.localUserIndex(chatId.groupId)
             : this._communityClient.localUserIndex(chatId.communityId));
 
-        return this._localUserIndexClient.claimPrize(
-            localUserIndex,
-            chatId,
-            messageId,
-            signInProof,
-        );
+        return this._localUserIndexClient.claimPrize(localUserIndex, chatId, messageId);
     }
 
     async payForDiamondMembership(
@@ -4478,36 +4491,10 @@ export class OpenChatAgent extends EventTarget {
         return this._groupIndexClient.setCommunityUpgradeConcurrency(value);
     }
 
-    setUserUpgradeConcurrency(value: number): Promise<SetUserUpgradeConcurrencyResponse> {
-        if (offline()) return Promise.resolve("offline");
-
-        return this._userIndexClient.setUserUpgradeConcurrency(value);
-    }
-
     createMultiUserCanister(
         localUserIndexCanisterId: string,
     ): Promise<CreateMultiUserCanisterResponse> {
         return this._userIndexClient.createMultiUserCanister(localUserIndexCanisterId);
-    }
-
-    setMultiUserCanistersEnabled(enabled: boolean): Promise<boolean> {
-        return this._userIndexClient.setMultiUserCanistersEnabled(enabled);
-    }
-
-    migrateUsers(users: UsersToMigrate): Promise<MigrateUsersResponse> {
-        return this._userIndexClient.migrateUsers(users);
-    }
-
-    setUserMigrationConcurrency(value: number): Promise<boolean> {
-        return this._userIndexClient.setUserMigrationConcurrency(value);
-    }
-
-    userMigration(userId: string): Promise<UserMigrationResponse> {
-        return this._userIndexClient.userMigration(userId);
-    }
-
-    cancelUserMigration(userId: string, multiUserCanisterId: string): Promise<Success | OCError> {
-        return this._userIndexClient.cancelUserMigration(userId, multiUserCanisterId);
     }
 
     markLocalGroupIndexFull(canisterId: string, full: boolean): Promise<boolean> {
@@ -4532,14 +4519,6 @@ export class OpenChatAgent extends EventTarget {
         if (offline()) return Promise.resolve(CommonResponses.offline());
 
         return this._proposalsBotClient.get().topUpNeuron(governanceCanisterId, amount);
-    }
-
-    updateMarketMakerConfig(
-        config: UpdateMarketMakerConfigArgs,
-    ): Promise<UpdateMarketMakerConfigResponse> {
-        if (offline()) return Promise.resolve("offline");
-
-        return this._marketMakerClient.get().updateConfig(config);
     }
 
     setMessageReminder(
@@ -4588,7 +4567,7 @@ export class OpenChatAgent extends EventTarget {
     }
 
     getRegistry(): Stream<[RegistryValue, boolean]> {
-        return new Stream(async (resolve, reject) => {
+        return Stream.fromAsync(async (resolve, reject) => {
             const current = await this._registryDb.get();
             const isOffline = offline();
             if (current !== undefined) {
@@ -4728,7 +4707,7 @@ export class OpenChatAgent extends EventTarget {
         }
     }
 
-    submitProposal(
+    async submitProposal(
         currentUserId: string,
         governanceCanisterId: string,
         proposal: CandidateProposal,
@@ -4737,7 +4716,7 @@ export class OpenChatAgent extends EventTarget {
         proposalRejectionFee: bigint,
         transactionFee: bigint,
     ): Promise<SubmitProposalResponse> {
-        if (offline()) return Promise.resolve(CommonResponses.offline());
+        if (offline()) return CommonResponses.offline();
 
         // The ProposalsBot pulls the fee from the user's wallet, which they have approved it to
         return this._proposalsBotClient
@@ -4750,6 +4729,7 @@ export class OpenChatAgent extends EventTarget {
                 token,
                 proposalRejectionFee,
                 transactionFee,
+                await icNowNanos(this._agent, ledger),
             );
     }
 
@@ -4759,6 +4739,7 @@ export class OpenChatAgent extends EventTarget {
         messageId: bigint,
         deleteMessage: boolean,
         csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         if (offline()) return Promise.resolve(false);
 
@@ -4769,6 +4750,7 @@ export class OpenChatAgent extends EventTarget {
                 messageId,
                 deleteMessage,
                 csam,
+                reason,
             );
         } else if (chatId.kind === "group_chat") {
             return this._groupClient.reportMessage(
@@ -4777,6 +4759,7 @@ export class OpenChatAgent extends EventTarget {
                 messageId,
                 deleteMessage,
                 csam,
+                reason,
             );
         } else {
             return this.userClient.reportMessage(
@@ -4785,6 +4768,7 @@ export class OpenChatAgent extends EventTarget {
                 messageId,
                 deleteMessage,
                 csam,
+                reason,
             );
         }
     }
@@ -4816,34 +4800,22 @@ export class OpenChatAgent extends EventTarget {
         }
     }
 
-    getTokenSwapQuotes(
+    // What `dex` quotes for swapping `amountIn`, which is what it pulls from the wallet, giving what
+    // reaches the wallet, after every fee, including `outputTokenFee` for sending it there
+    getTokenSwapQuote(
+        dex: DexId,
         inputTokenLedger: string,
         outputTokenLedger: string,
         amountIn: bigint,
-    ): Promise<[DexId, bigint][]> {
+        outputTokenFee: bigint,
+    ): Promise<DexQuoteResult> {
         return this._dexesAgent
             .get()
-            .quoteSwap(inputTokenLedger, outputTokenLedger, amountIn, this.swapProviders())
-            .then((quotes) => {
-                // Sort the quotes by amount descending so the first quote is the best
-                quotes.sort(compare);
-                return quotes;
-            });
-
-        function compare(
-            [_dexA, amountA]: [DexId, bigint],
-            [_dexB, amountB]: [DexId, bigint],
-        ): number {
-            if (amountA > amountB) {
-                return -1;
-            }
-            if (amountA < amountB) {
-                return 1;
-            }
-            return 0;
-        }
+            .quoteSwap(dex, inputTokenLedger, outputTokenLedger, amountIn, outputTokenFee);
     }
 
+    // Swaps tokens, reporting each step of a swap the user makes straight from their wallet as the
+    // step starts, then how the swap ended
     swapTokens(
         swapId: bigint,
         inputTokenDetails: CryptocurrencyDetails,
@@ -4852,19 +4824,21 @@ export class OpenChatAgent extends EventTarget {
         minAmountOut: bigint,
         dex: DexId,
         pin: string | undefined,
-    ): Promise<SwapTokensResponse> {
-        return this._dexesAgent
-            .get()
-            .getSwapPools(
-                inputTokenDetails.ledger,
-                new Set([outputTokenDetails.ledger]),
-                this.swapProviders(),
-            )
-            .then((pools) => {
+    ): Stream<SwapTokensResponse | SwapTokensStep> {
+        return Stream.fromAsync(async (resolve, reject) => {
+            try {
+                const pools = await this._dexesAgent
+                    .get()
+                    .getSwapPools(
+                        inputTokenDetails.ledger,
+                        new Set([outputTokenDetails.ledger]),
+                        this.swapProviders(),
+                    );
                 const pool = pools.find((p) => p.dex === dex);
 
                 if (pool === undefined) {
-                    return Promise.reject("Cannot find a matching pool");
+                    reject("Cannot find a matching pool");
+                    return;
                 }
 
                 const exchangeArgs: ExchangeTokenSwapArgs =
@@ -4880,22 +4854,376 @@ export class OpenChatAgent extends EventTarget {
                               zeroForOne: pool.token0 === inputTokenDetails.ledger,
                           };
 
-                return this.userClient.swapTokens(
+                // The user swaps straight from their wallet, since their canister can't spend from
+                // it
+                const response = await this.swapTokensFromWallet(
                     swapId,
                     inputTokenDetails,
                     outputTokenDetails,
                     amountIn,
                     minAmountOut,
+                    pool,
                     exchangeArgs,
                     pin,
+                    (step) => resolve({ kind: "swap_step", ...step }, false),
                 );
+                resolve(response, true);
+            } catch (err) {
+                reject(err);
+            }
+        });
+    }
+
+    // Swaps straight from the user's wallet, via ICPSwap or TACO, either of which pulls the input
+    // from the wallet and pays the output back to it. What the DEX pulls is `amountIn` less the fees
+    // for approving it and for its pull, so the swap takes `amountIn` from the wallet in all. TACO
+    // takes its trading fee and a transfer fee out of what it pulls, as it quotes. The swap is
+    // recorded in the user's canister as it starts, which checks the user's PIN before anything is
+    // approved, and as it ends, so that one which doesn't finish, eg. because the user leaves part
+    // way through, is found again (see `recoverUnfinishedTokenSwaps`), and they get the achievement
+    // for swapping once it has. Each step after the swap is recorded is reported to `onStep` as it
+    // starts, the last being the DEX paying the output to the wallet.
+    private async swapTokensFromWallet(
+        swapId: bigint,
+        inputTokenDetails: CryptocurrencyDetails,
+        outputTokenDetails: CryptocurrencyDetails,
+        amountIn: bigint,
+        minAmountOut: bigint,
+        pool: TokenSwapPool,
+        exchangeArgs: ExchangeTokenSwapArgs,
+        pin: string | undefined,
+        onStep: (step: SwapFromWalletStep) => void,
+    ): Promise<SwapTokensResponse> {
+        const fee = inputTokenDetails.transferFee;
+        const amountToSwap = amountIn - 2n * fee;
+        if (amountToSwap <= fee) {
+            return { kind: "error", code: ErrorCode.InsufficientFunds, message: undefined };
+        }
+
+        const started = await this.userClient.markTokenSwapStarted(
+            swapId,
+            inputTokenDetails,
+            outputTokenDetails,
+            amountIn,
+            minAmountOut,
+            exchangeArgs,
+            pin,
+        );
+        if (started.kind !== "success") {
+            return started;
+        }
+
+        onStep({ step: "approve" });
+        // An ICPSwap pool pulls as its own default account, as does TACO's exchange canister, which
+        // is the canister of each of its pools. The PIN was checked as the swap started.
+        const approvalError = await this.approveToPull(
+            { owner: Principal.fromText(pool.canisterId) },
+            inputTokenDetails.ledger,
+            amountToSwap + fee,
+            fee,
+            undefined,
+        );
+        if (approvalError !== undefined) {
+            await this.markTokenSwapCompleted(swapId, {
+                kind: "failed",
+                reason: `Failed to approve the pool: ${approvalError.message ?? approvalError.code}`,
             });
+            return approvalError;
+        }
+
+        onStep({ step: "swap" });
+        const icpSwapPool =
+            pool.dex === "icpswap"
+                ? this.icpSwapPoolClient(pool.canisterId, pool.token0, pool.token1)
+                : undefined;
+        let result: DexSwapResult;
+        try {
+            result =
+                icpSwapPool !== undefined
+                    ? await icpSwapPool.swapFromWallet(
+                          inputTokenDetails.ledger,
+                          outputTokenDetails.ledger,
+                          amountToSwap,
+                          minAmountOut,
+                          fee,
+                          outputTokenDetails.transferFee,
+                      )
+                    : await this.tacoPoolClient(pool).swapFromWallet(
+                          inputTokenDetails.ledger,
+                          outputTokenDetails.ledger,
+                          amountToSwap,
+                          minAmountOut,
+                      );
+        } catch (err) {
+            // The swap may or may not have gone ahead, so it is left unfinished, to be finished off
+            // once it can no longer be in progress
+            console.warn("Failed to swap tokens from the wallet", err);
+            return { kind: "error", code: ErrorCode.Unknown, message: String(err) };
+        }
+
+        await this.markTokenSwapCompleted(
+            swapId,
+            result.kind === "success"
+                ? { kind: "swapped", amountOut: result.amountOut }
+                : { kind: "failed", reason: result.error },
+        );
+
+        switch (result.kind) {
+            case "success":
+                onStep({ step: "withdraw", amountOut: result.amountOut });
+                // TACO queues its payout too, but holds nothing for the user meanwhile to check
+                if (icpSwapPool !== undefined) {
+                    const paidOut = await this.waitForPoolToPayOut(
+                        icpSwapPool,
+                        outputTokenDetails.ledger,
+                    );
+                    if (!paidOut) {
+                        await this.withdrawAllHeldByPool(icpSwapPool).catch((err) =>
+                            console.warn("Failed to withdraw a swap's output from ICPSwap", err),
+                        );
+                    }
+                }
+                return { kind: "success", amountOut: result.amountOut };
+            // Quoting again is only any better if the rate has changed. A refused swap's input is
+            // refunded to the wallet straight away.
+            case "error":
+                return result.rateChanged
+                    ? { kind: "error", code: ErrorCode.SwapFailed, message: result.error }
+                    : { kind: "internal_error", error: result.error };
+            // The swap may have gone ahead, so the user is told to check their balance
+            case "unconfirmed":
+                return { kind: "error", code: ErrorCode.Unknown, message: result.error };
+        }
     }
 
-    tokenSwapStatus(swapId: bigint): Promise<TokenSwapStatusResponse> {
-        return this.userClient.tokenSwapStatus(swapId);
+    // ICPSwap pays the output of a swap made from the wallet out of a queue, normally within a round
+    // or two, holding it for the user until the queue takes it. This waits, for a while, for the
+    // queue to have taken it, after which the payout is on its way to the wallet, returning whether
+    // it has. The queue doesn't always take it: on 2 Dec 2026 a pool kept a user's 15.77 ICP output
+    // for them and never paid it out. So the caller withdraws an output still held after the wait,
+    // which is harmless if the queue was only slow, as the pool won't pay out the same balance twice.
+    // A balance which can't be read is left to the queue.
+    private async waitForPoolToPayOut(
+        poolClient: IcpSwapPoolClient,
+        ledger: string,
+    ): Promise<boolean> {
+        for (let check = 1; check <= POOL_PAYOUT_CHECKS; check++) {
+            if (check > 1) {
+                await delay(POOL_PAYOUT_CHECK_INTERVAL_MS);
+            }
+            const checked = await this.checkPool(poolClient).catch((err) => {
+                console.warn("Failed to check what ICPSwap holds after a swap", err);
+                return undefined;
+            });
+            const held = checked?.balances.find((b) => b.ledger === ledger);
+            if (held === undefined || !held.worthWithdrawing) return true;
+        }
+        return false;
     }
 
+    // Records how a swap made straight from the wallet ended, trying a few times, since the swap is
+    // over either way, and failing to record that leaves it to be finished off later as one whose
+    // outcome isn't known
+    private async markTokenSwapCompleted(
+        swapId: bigint,
+        result: { kind: "swapped"; amountOut: bigint } | { kind: "failed"; reason: string },
+    ): Promise<void> {
+        for (let attempt = 1; attempt <= MARK_TOKEN_SWAP_COMPLETED_ATTEMPTS; attempt++) {
+            try {
+                const response = await this.userClient.markTokenSwapCompleted(swapId, result);
+                if (response.kind !== "success") {
+                    console.warn("Failed to mark a token swap as completed", response);
+                }
+                return;
+            } catch (err) {
+                console.warn("Failed to mark a token swap as completed", attempt, err);
+            }
+        }
+    }
+
+    // Finishes off each swap the user started straight from their wallet which was never marked as
+    // completed, eg. because they left part way through, withdrawing to their wallet anything
+    // ICPSwap still holds for them, then marking the swap as completed. The user's canister only
+    // lists swaps which can't still be in progress. A swap whose pool can't be checked, or whose
+    // funds can't be withdrawn, is left to be tried again next time. Then anything still held for
+    // the user in the pools of their other swaps is withdrawn too (see
+    // `withdrawFromPoolsOfPastSwaps`).
+    async recoverUnfinishedTokenSwaps(): Promise<void> {
+        if (offline()) return;
+
+        for (const swap of await this.userClient.unfinishedTokenSwaps()) {
+            // A swap via an exchange no longer supported was made by the user's old canister, which
+            // this can neither withdraw from nor know the outcome of
+            if (swap.exchangeArgs === undefined) continue;
+
+            const pool = this.icpSwapPoolOf(swap);
+            // A TACO swap pays out or refunds itself, so leaves nothing to withdraw
+            const recovered =
+                pool === undefined ||
+                (await this.withdrawAllHeldByPool(pool, POOL_RECHECK_DELAY_MS).catch((err) => {
+                    console.warn("Failed to withdraw an unfinished token swap's funds", err);
+                    return false;
+                }));
+            if (recovered) {
+                await this.markTokenSwapCompleted(swap.swapId, {
+                    kind: "failed",
+                    reason: "Never marked as completed, so how it ended isn't known",
+                });
+            }
+        }
+
+        await this.withdrawFromPoolsOfPastSwaps().catch((err) =>
+            console.warn("Failed to check the pools of past token swaps", err),
+        );
+    }
+
+    // A swap marked as completed can still have left funds in its ICPSwap pool, eg. an output the
+    // pool never paid out (see `waitForPoolToPayOut`) when the user left before it could be
+    // withdrawn. So this withdraws to the user's wallet whatever is held for them by each pool they
+    // have swapped in. Each time a pool is found holding nothing worth withdrawing for the user, or
+    // everything it held is withdrawn, that is recorded on this device (see `checkPool`), so a swap
+    // whose pool has been checked since the swap started is skipped. As most swaps are in pools the
+    // user has swapped in before, few pools are checked each time. A
+    // pool with a swap not yet marked as completed is skipped, since that swap may still be in
+    // progress, with its input deposited in the pool.
+    private async withdrawFromPoolsOfPastSwaps(): Promise<void> {
+        const lastChecked = await this._swapPoolChecks
+            .lastChecked(this.principal.toText())
+            .catch((err) => {
+                console.warn("Failed to read when swap pools were last checked", err);
+                return new Map<string, number>();
+            });
+
+        // A swap made in each pool, from which to build its client
+        const pools = new Map<string, RecordedTokenSwap>();
+        const inProgress = new Set<string>();
+        for (const swap of await this.allTokenSwaps()) {
+            if (swap.exchangeArgs?.dex !== "icpswap") continue;
+
+            const poolId = swap.exchangeArgs.swapCanisterId;
+            if (!swap.completed) {
+                inProgress.add(poolId);
+            } else if ((lastChecked.get(poolId) ?? 0) <= Number(swap.started)) {
+                pools.set(poolId, swap);
+            }
+        }
+
+        for (const [poolId, swap] of pools) {
+            const pool = this.icpSwapPoolOf(swap);
+            if (pool === undefined || inProgress.has(poolId)) continue;
+
+            await this.withdrawAllHeldByPool(pool, POOL_RECHECK_DELAY_MS).catch((err) =>
+                console.warn("Failed to withdraw what an ICPSwap pool holds", poolId, err),
+            );
+        }
+    }
+
+    // Every swap the user's canister has recorded, which it lists in no particular order
+    private async allTokenSwaps(): Promise<RecordedTokenSwap[]> {
+        const swaps: RecordedTokenSwap[] = [];
+        while (true) {
+            const page = await this.userClient.tokenSwaps(swaps.length, TOKEN_SWAPS_PAGE_SIZE);
+            swaps.push(...page.swaps);
+            if (page.swaps.length === 0 || swaps.length >= page.total) return swaps;
+        }
+    }
+
+    // The ICPSwap pool a swap was made in, or undefined for a swap made via another exchange
+    private icpSwapPoolOf(swap: RecordedTokenSwap): IcpSwapPoolClient | undefined {
+        const { exchangeArgs } = swap;
+        if (exchangeArgs?.dex !== "icpswap") return undefined;
+
+        const [token0, token1] = exchangeArgs.zeroForOne
+            ? [swap.inputLedger, swap.outputLedger]
+            : [swap.outputLedger, swap.inputLedger];
+        return this.icpSwapPoolClient(exchangeArgs.swapCanisterId, token0, token1);
+    }
+
+    // What a pool holds for the user of each of its tokens, with the token's fee, which is undefined
+    // for a token the Registry doesn't know, and whether the balance is worth withdrawing, ie. more
+    // than that fee. A pool holding nothing worth withdrawing is recorded as checked (see
+    // `withdrawFromPoolsOfPastSwaps`).
+    private async checkPool(poolClient: IcpSwapPoolClient): Promise<{
+        checkedAt: number;
+        balances: {
+            ledger: string;
+            balance: bigint;
+            fee: bigint | undefined;
+            worthWithdrawing: boolean;
+        }[];
+    }> {
+        const checkedAt = Date.now();
+        const balances = (await poolClient.unusedBalances(this.principal)).map((b) => {
+            const fee = this.ledgerFee(b.ledger);
+            const worthWithdrawing = b.balance > 0n && (fee === undefined || b.balance > fee);
+            return { ...b, fee, worthWithdrawing };
+        });
+        if (!balances.some((b) => b.worthWithdrawing)) {
+            await this.recordPoolChecked(poolClient.canisterId, checkedAt);
+        }
+        return { checkedAt, balances };
+    }
+
+    // Withdraws to the user's wallet everything a pool holds for them which is worth withdrawing,
+    // returning whether there is nothing left there, in which case the pool is recorded as checked.
+    // With `recheckAfterMs`, a balance is only withdrawn if it is exactly the same that long after
+    // first finding it, since one which changes may be the input of a swap the user has just started
+    // elsewhere, deposited in the pool and about to be swapped. One which changes is left there.
+    private async withdrawAllHeldByPool(
+        poolClient: IcpSwapPoolClient,
+        recheckAfterMs?: number,
+    ): Promise<boolean> {
+        let check = await this.checkPool(poolClient);
+        let unchanged = (_ledger: string, _balance: bigint) => true;
+        // A balance of a token whose fee isn't known can't be withdrawn, so isn't worth waiting for
+        const withdrawable = check.balances.some((b) => b.worthWithdrawing && b.fee !== undefined);
+        if (recheckAfterMs !== undefined && withdrawable) {
+            const first = new Map(check.balances.map((b) => [b.ledger, b.balance]));
+            unchanged = (ledger, balance) => first.get(ledger) === balance;
+            await delay(recheckAfterMs);
+            check = await this.checkPool(poolClient);
+        }
+        const { checkedAt, balances } = check;
+        const held = balances.filter((b) => b.worthWithdrawing);
+        if (held.length === 0) return true;
+
+        let withdrawnAll = true;
+        for (const { ledger, balance, fee } of held) {
+            const withdrawn =
+                fee !== undefined &&
+                unchanged(ledger, balance) &&
+                (await poolClient.withdraw(ledger, balance, fee));
+            withdrawnAll = withdrawn && withdrawnAll;
+        }
+        if (withdrawnAll) {
+            await this.recordPoolChecked(poolClient.canisterId, checkedAt);
+        }
+        return withdrawnAll;
+    }
+
+    // Records that a pool held nothing for the user worth withdrawing as of `checkedAt`. Failing to
+    // record it only means the pool is checked again.
+    private async recordPoolChecked(canisterId: string, checkedAt: number): Promise<void> {
+        await this._swapPoolChecks
+            .recordChecked(this.principal.toText(), canisterId, checkedAt)
+            .catch((err) => console.warn("Failed to record that a swap pool was checked", err));
+    }
+
+    // An ICPSwap pool, which the user calls as themselves, so as the owner of their wallet
+    private icpSwapPoolClient(
+        canisterId: string,
+        token0: string,
+        token1: string,
+    ): IcpSwapPoolClient {
+        return new IcpSwapPoolClient(this.identity, this._agent, canisterId, token0, token1);
+    }
+
+    // TACO's exchange, which the user calls as themselves, so as the owner of their wallet
+    private tacoPoolClient(pool: TokenSwapPool): TacoPoolClient {
+        return new TacoPoolClient(this.identity, this._agent, pool.token0, pool.token1);
+    }
+
+    // The DEXes the user can swap with, straight from their wallet (see `swapTokensFromWallet`)
     private swapProviders(): DexId[] {
         return this._registryValue?.swapProviders ?? [];
     }
@@ -4939,14 +5267,11 @@ export class OpenChatAgent extends EventTarget {
         );
     }
 
-    // Approves `spender` to pull up to `amount` from the user's wallet within `expiresIn` ms. A user
-    // alone in their canister has it make the approval, which checks their PIN, and replaces
-    // whatever the spender could pull before.
-    //
-    // A user who holds their own funds can't have their canister approve anything, so approves the
-    // spender on the ledger themselves, once their canister has checked their PIN, adding `amount`
-    // to what it may pull already, with the approval's fee on top. Without `expiresIn` their
-    // approval lasts only long enough for a payment pulled at once, rather than never lapsing.
+    // Approves `spender` to pull up to `amount` from the user's wallet within `expiresIn` ms. The
+    // user's canister can't approve anything, so the user approves the spender on the ledger
+    // themselves, once their canister has checked their PIN, adding `amount` to what it may pull
+    // already, with the approval's fee on top. Without `expiresIn` the approval lasts only long
+    // enough for a payment pulled at once, rather than never lapsing.
     private approveSpender(
         spender: IcrcAccount,
         ledger: string,
@@ -4954,10 +5279,6 @@ export class OpenChatAgent extends EventTarget {
         expiresIn: bigint | undefined,
         pin: string | undefined,
     ): Promise<ApproveTransferResponse> {
-        if (!this.holdsOwnFunds()) {
-            return this.userClient.approveTransfer(spender, ledger, amount, expiresIn, pin);
-        }
-
         return this.approveToPull(
             spender,
             ledger,
@@ -5010,7 +5331,8 @@ export class OpenChatAgent extends EventTarget {
         return this._registryClient.setTokenEnabled(ledger, enabled);
     }
 
-    async exchangeRates(): Promise<Record<string, TokenExchangeRates>> {
+    // Undefined if the prices can't be loaded, so the caller can keep the ones it has
+    async exchangeRates(): Promise<TokenPrices | undefined> {
         const supportedTokens = this._registryValue?.tokenDetails;
 
         // if (supportedTokens === undefined || !isMainnet(this.config.icUrl)) {
@@ -5018,51 +5340,26 @@ export class OpenChatAgent extends EventTarget {
         // }
 
         if (supportedTokens === undefined) {
-            return Promise.resolve({});
+            return { exchangeRates: {}, coins: {}, sources: {} };
         }
 
-        const exchangeRatesFromAllProviders = await Promise.allSettled(
-            this._exchangeRateClients.map((c) => c.exchangeRates(supportedTokens)),
-        );
-
-        const grouped: Record<string, TokenExchangeRates[]> = {};
-        for (const response of exchangeRatesFromAllProviders) {
-            if (response.status === "fulfilled") {
-                for (const [token, exchangeRates] of Object.entries(response.value)) {
-                    if (grouped[token] === undefined) {
-                        grouped[token] = [];
-                    }
-                    grouped[token].push(exchangeRates);
-                }
-            }
+        const prices = await this._exchangeRateClient.exchangeRates(supportedTokens);
+        if (prices === undefined) {
+            return undefined;
         }
 
-        const equivalentSymbols = [
-            ["btc", "ckbtc"],
-            ["eth", "cketh"],
-        ];
-
-        // If any symbols within a group of equivalent symbols are missing exchange rates,
-        // copy them over from other symbols within the group
-        for (const group of equivalentSymbols) {
-            const symbolWithExchangeRates = group.find((s) => grouped[s] !== undefined);
-            if (symbolWithExchangeRates) {
-                const exchangeRates = grouped[symbolWithExchangeRates];
-                for (const symbol of group) {
-                    if (grouped[symbol] === undefined) {
-                        grouped[symbol] = exchangeRates;
-                    }
-                }
-            }
+        // The prices of these stablecoins on ICPSwap can be way off, since some of their pools have
+        // next to no liquidity (OneSec's USDC and USDT have a few dollars), so we pin them, as the
+        // price service should too
+        for (const ledger of PINNED_STABLECOIN_LEDGERS) {
+            prices.exchangeRates[ledger] = { toUSD: 1 };
         }
 
-        return toRecord2(
-            Object.entries(grouped),
-            ([token, _]) => token,
-            ([_, group]) => ({
-                toUSD: mean(group.map((e) => e.toUSD)),
-            }),
-        );
+        return prices;
+    }
+
+    priceHistory(subject: PriceSubject): Promise<PriceHistory | undefined> {
+        return this._exchangeRateClient.priceHistory(subject);
     }
 
     reportedMessages(userId: string | undefined): Promise<string> {
@@ -5097,9 +5394,9 @@ export class OpenChatAgent extends EventTarget {
             if (error !== undefined) {
                 return error;
             }
-        } else if (this.holdsOwnFunds()) {
-            // A user who holds their own funds tips in a group or channel by having the group or
-            // community pull the tip from their wallet, since their canister can't make it for them
+        } else {
+            // A tip in a group or channel is pulled from the user's wallet by the group or
+            // community, since the user's canister can't make it for them
             if (transfer.fromAccount === undefined) {
                 const spender = this.chatSpenderAccount(chatId);
                 const error = await this.approveToPull(spender, transfer.ledger, amount, fee, pin);
@@ -5107,8 +5404,14 @@ export class OpenChatAgent extends EventTarget {
                     return error;
                 }
             }
+            // Only a tip pulled by a group or community carries a stamp, a user's canister stamping
+            // the tips it pulls itself
             const wallet = encodeIcrcAccount(this.walletAccount(this._userClient.userId));
-            const paid = { ...transfer, fromAccount: transfer.fromAccount ?? wallet };
+            const paid = {
+                ...transfer,
+                fromAccount: transfer.fromAccount ?? wallet,
+                createdAtNanos: await icNowNanos(this._agent, transfer.ledger),
+            };
             return chatId.kind === "channel"
                 ? this._communityClient.tipMessage(
                       chatId,
@@ -5287,6 +5590,17 @@ export class OpenChatAgent extends EventTarget {
         return this.userClient.generateOneSecAddress();
     }
 
+    generateSolAddress(): Promise<string> {
+        return this.userClient.generateSolAddress();
+    }
+
+    // Has the user's canister ask the ckSOL minter to credit the SOL sent to the user's deposit
+    // address. The caller first checks the address holds the minter's minimum, since the canister
+    // pays the minter for each request.
+    updateSolBalance(): Promise<boolean> {
+        return this.userClient.updateSolBalance();
+    }
+
     // Query the Bitcoin canister to check for any new UTXOs for this user, if there are any, then also query the ckBTC
     // minter to check that it has processed them, if it has not, call `update_btc_balance` on the user canister which
     // will then call into `update_balance` on the ckBTC minter to pull in the new UTXOs.
@@ -5309,27 +5623,93 @@ export class OpenChatAgent extends EventTarget {
         return false;
     }
 
-    withdrawBtc(
+    // Withdraws BTC straight from the user's wallet, as the user, since their canister can't spend
+    // from it. The ckBTC minter is approved to burn `amount` of ckBTC from the wallet, then sends
+    // that much BTC, less its fees, to `address`. `pin` is checked before the approval (see
+    // `approveToPull`).
+    async withdrawBtc(
         address: string,
         amount: bigint,
         pin: string | undefined,
     ): Promise<WithdrawBtcResponse> {
-        return this.userClient.withdrawBtc(address, amount, pin);
+        const minter = this._ckbtcWithdrawalMinterClient.get();
+        const error = await this.approveToPull(
+            { owner: Principal.fromText(minter.canisterId) },
+            minter.ledger,
+            amount,
+            this.ledgerFee(minter.ledger),
+            pin,
+        );
+        if (error !== undefined) {
+            return error;
+        }
+        return minter.retrieveBtcWithApproval(address, amount);
     }
 
-    withdrawViaOneSec(
+    // Withdraws SOL straight from the user's wallet, as the user, since their canister can't spend
+    // from it. The ckSOL minter is approved to burn `amount` of ckSOL from the wallet, then sends
+    // that much SOL, less its withdrawal fee, to `address`. `pin` is checked before the approval (see
+    // `approveToPull`).
+    async withdrawSol(
+        address: string,
+        amount: bigint,
+        pin: string | undefined,
+    ): Promise<WithdrawSolResponse> {
+        const minter = this._cksolMinterClient.get();
+        const error = await this.approveToPull(
+            { owner: Principal.fromText(minter.canisterId) },
+            minter.ledger,
+            amount,
+            this.ledgerFee(minter.ledger),
+            pin,
+        );
+        if (error !== undefined) {
+            return error;
+        }
+        return minter.withdrawSol(address, amount);
+    }
+
+    // Withdraws a token to an EVM chain via OneSec straight from the user's wallet, as the user, since
+    // their canister can't spend from it. OneSec is approved to take `amount` of the token from the
+    // wallet, then sends that much, less its fees, to `address` on `chain`. `pin` is checked before
+    // the approval (see `approveToPull`).
+    async withdrawViaOneSec(
         ledger: string,
         tokenSymbol: string,
         chain: EvmChain,
         address: string,
         amount: bigint,
         pin: string | undefined,
-    ) {
-        return this.userClient.withdrawViaOneSec(ledger, tokenSymbol, chain, address, amount, pin);
+    ): Promise<WithdrawViaOneSecResponse> {
+        if (!ONE_SEC_TOKENS.includes(tokenSymbol.toUpperCase())) {
+            return { kind: "error", code: ErrorCode.CurrencyNotSupported, message: undefined };
+        }
+
+        const minter = this._oneSecMinterClient.get();
+        const error = await this.approveToPull(
+            { owner: Principal.fromText(minter.canisterId) },
+            ledger,
+            amount,
+            this.ledgerFee(ledger),
+            pin,
+        );
+        if (error !== undefined) {
+            return error;
+        }
+        const wallet = this.walletAccount(this._userClient.userId);
+        return minter.transferIcpToEvm(tokenSymbol, chain, address, wallet, amount);
     }
 
     getCkbtcMinterDepositInfo(): Promise<CkbtcMinterDepositInfo> {
         return this._ckbtcMinterClient.get().getDepositInfo();
+    }
+
+    getCksolMinterDepositInfo(): Promise<CksolMinterDepositInfo> {
+        return this._cksolMinterClient.get().getDepositInfo();
+    }
+
+    getCksolMinterWithdrawalInfo(): Promise<CksolMinterWithdrawalInfo> {
+        return this._cksolMinterClient.get().getWithdrawalInfo();
     }
 
     getCkbtcMinterWithdrawalInfo(amount: bigint): Promise<CkbtcMinterWithdrawalInfo> {
@@ -5526,7 +5906,7 @@ export class OpenChatAgent extends EventTarget {
     }
 
     messageActivityFeed(): Stream<MessageActivityFeedResponse> {
-        return new Stream(async (resolve) => {
+        return Stream.fromAsync(async (resolve) => {
             const cachedEvents = await this._chatsDb.getActivityFeedEvents();
 
             const since = cachedEvents[0]?.timestamp ?? 0n;
@@ -5554,16 +5934,21 @@ export class OpenChatAgent extends EventTarget {
 
             this._chatsDb.setActivityFeedEvents(sorted.slice(0, MAX_ACTIVITY_EVENTS));
 
-            this.hydrateActivityFeedEvents(sorted, (hydrated, final) =>
+            await this.hydrateActivityFeedEvents(sorted, (hydrated, final) =>
                 resolve({ total: server.total, events: hydrated }, final),
             );
         });
     }
 
+    // Every chat's messages come back on their own, and each result sent is the whole feed, cloned
+    // to the page, which redraws it. So what's loaded so far goes at intervals, not once per chat:
+    // messages that are all cached make one result, and a chat that's slow to answer doesn't hold
+    // back the rest.
     async hydrateActivityFeedEvents(
         activityEvents: MessageActivityEvent[],
         callback: (events: MessageActivityEvent[], final: boolean) => void,
     ) {
+        let lastSent = Date.now();
         const messageIndexesByMessageContext = activityEvents.reduce((map, event) => {
             const messageIndexes = map.get(event.messageContext) ?? [];
             messageIndexes.push(event.messageIndex);
@@ -5592,7 +5977,11 @@ export class OpenChatAgent extends EventTarget {
                     ev.message = lookup[ev.messageIndex] ?? ev.message;
                 }
             });
-            callback(activityEvents, false);
+            const now = Date.now();
+            if (now - lastSent >= ACTIVITY_FEED_PARTIAL_INTERVAL_MS) {
+                lastSent = now;
+                callback(activityEvents, false);
+            }
             return [cxt, []];
         });
         callback(activityEvents, true);
@@ -5699,7 +6088,7 @@ export class OpenChatAgent extends EventTarget {
     }
 
     getBots(initialLoad: boolean): Stream<BotsResponse> {
-        return new Stream(async (resolve, reject) => {
+        return Stream.fromAsync(async (resolve, reject) => {
             const cachedBots = await this._chatsDb.getCachedBots();
             const isOffline = offline();
             if (cachedBots && initialLoad) {
@@ -5715,24 +6104,6 @@ export class OpenChatAgent extends EventTarget {
                 }
             }
         });
-    }
-
-    async withdrawFromIcpSwap(
-        userId: string,
-        swapId: bigint,
-        inputToken: boolean,
-        amount: bigint | undefined,
-        fee: bigint | undefined,
-    ): Promise<boolean> {
-        const localUserIndex = await this.getLocalUserIndexForUser(userId);
-        return this._localUserIndexClient.withdrawFromIcpSwap(
-            localUserIndex,
-            userId,
-            swapId,
-            inputToken,
-            amount,
-            fee,
-        );
     }
 
     async payForStreakInsurance(
@@ -5830,8 +6201,7 @@ export class OpenChatAgent extends EventTarget {
         if (version !== undefined) {
             await this.#announceSyncHead(version);
         }
-        // Returned straight from the cache, so not through `rehydrateEvent`
-        return withLatestUserIds(messages, this._ownLatestUserIds);
+        return messages;
     }
 
     async #updateCachedProposalTallies(localUserIndex: string, chatIds: MultiUserChatIdentifier[]) {
@@ -5943,6 +6313,34 @@ export class OpenChatAgent extends EventTarget {
     setCallPushEnabled(enabled: boolean): Promise<Success | OCError> {
         return this._userIndexClient.setCallPushEnabled(enabled);
     }
+
+    setMiniAppServicePrincipal(principal: string): Promise<Success | OCError> {
+        return this._userIndexClient.setMiniAppServicePrincipal(principal);
+    }
+
+    setAlchemyApiKey(apiKey: string | undefined): Promise<Success | OCError> {
+        return this._userIndexClient.setAlchemyApiKey(apiKey);
+    }
+
+    setBridgeBot(platform: BridgePlatform, botId: string | undefined): Promise<Success | OCError> {
+        return this._userIndexClient.setBridgeBot(platform, botId);
+    }
+
+    getBridgedUsers(ids: BridgedUserId[]): Promise<BridgedUserSummary[]> {
+        return this._userIndexClient.bridgedUsers(ids);
+    }
+
+    startBridgedUserLink(platform: BridgePlatform): Promise<BridgedUserLinkCode | OCError> {
+        return this._userIndexClient.startBridgedUserLink(platform);
+    }
+
+    unlinkBridgedUser(id: BridgedUserId): Promise<Success | OCError> {
+        return this._userIndexClient.unlinkBridgedUser(id);
+    }
+
+    getLinkedBridgedUsers(): Promise<BridgedUserSummary[]> {
+        return this._userIndexClient.linkedBridgedUsers();
+    }
     dailyPuzzleRegenerateToday(gameId: string | undefined): Promise<Success | OCError> {
         return this._dailyPuzzleClient.get().regenerateToday(gameId);
     }
@@ -5961,7 +6359,15 @@ export class OpenChatAgent extends EventTarget {
 }
 
 export interface ExchangeRateClient {
-    exchangeRates(
-        supportedTokens: CryptocurrencyDetails[],
-    ): Promise<Record<string, TokenExchangeRates>>;
+    // Undefined if the prices couldn't be loaded
+    exchangeRates(supportedTokens: CryptocurrencyDetails[]): Promise<TokenPrices | undefined>;
+    // The token's or coin's prices over the last 7 days, oldest first. Undefined if they couldn't be
+    // loaded
+    priceHistory(subject: PriceSubject): Promise<PriceHistory | undefined>;
+}
+
+// OpenChat's price service when its URL is set, otherwise ICPSwap. A missing URL falls back to
+// ICPSwap the same as an empty one, rather than failing to build the agent (#10435)
+export function exchangeRateClient(priceServiceUrl: string | undefined): ExchangeRateClient {
+    return priceServiceUrl ? new PriceServiceClient(priceServiceUrl) : new IcpSwapClient();
 }

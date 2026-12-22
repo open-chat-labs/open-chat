@@ -9,11 +9,11 @@ use local_user_index_canister::bot_invite_users::*;
 use oc_error_codes::OCErrorCode;
 use types::{CanisterId, ChannelId, Chat, UserId};
 
-#[update(candid = true, json = true, msgpack = true)]
+#[update(candid = true, msgpack = true)]
 async fn bot_invite_users(args: Args) -> Response {
     let context = match mutate_state(|state| extract_access_context_from_chat_context(args.chat_context, state)) {
         Ok(context) => context,
-        Err(_) => return OCErrorCode::BotNotAuthenticated.into(),
+        Err(error) => return error.into(),
     };
 
     call_chat_canister(context, args.channel_id, args.user_ids).await
@@ -65,6 +65,7 @@ async fn call_chat_canister(context: BotAccessContext, channel_id: Option<Channe
                 mutate_state(|state| {
                     send_channel_invitation(
                         context.bot_id,
+                        None,
                         community_id,
                         community_name,
                         channel_id,
@@ -92,7 +93,7 @@ async fn call_chat_canister(context: BotAccessContext, channel_id: Option<Channe
             match response {
                 Ok(response) => match response {
                     group_canister::c2c_bot_invite_users::Response::Success(result) => mutate_state(|state| {
-                        send_group_invitation(context.bot_id, chat_id, result.group_name, result.invited_users, state);
+                        send_group_invitation(context.bot_id, None, chat_id, result.group_name, result.invited_users, state);
                         Response::Success
                     }),
                     group_canister::c2c_bot_invite_users::Response::Error(error) => Response::Error(error),

@@ -213,29 +213,49 @@ describe("SyncPuller", () => {
         const generation = puller.generation;
 
         puller.clear();
-        await puller.seed(answer(4, "old-user"), async () => folded.push("stale"), generation);
+        await puller.seed(
+            answer(4, "old-user"),
+            async () => {
+                folded.push("stale");
+            },
+            generation,
+        );
 
         expect(folded).toEqual([]);
         expect(puller.cursor).toBeUndefined();
         expect(errors).toEqual(["Sync snapshot dropped"]);
 
         // the load begun after the clear seeds as normal
-        await puller.seed(answer(1), async () => folded.push("fresh"), puller.generation);
+        await puller.seed(
+            answer(1),
+            async () => {
+                folded.push("fresh");
+            },
+            puller.generation,
+        );
         expect(folded).toEqual(["fresh"]);
         expect(puller.cursor).toEqual({ userId: "u1", version: 1 });
     });
 
     test("a snapshot behind the cursor, or for another user, never seeds", async () => {
         const { puller, folded } = harness();
-        await puller.seed(answer(5), async () => folded.push("v5"));
+        await puller.seed(answer(5), async () => {
+            folded.push("v5");
+        });
 
-        await puller.seed(answer(3), async () => folded.push("v3"));
-        await puller.seed(answer(9, "u2"), async () => folded.push("u2"));
+        await puller.seed(answer(3), async () => {
+            folded.push("v3");
+        });
+        await puller.seed(answer(9, "u2"), async () => {
+            folded.push("u2");
+        });
         expect(folded).toEqual(["v5"]);
         expect(puller.cursor).toEqual({ userId: "u1", version: 5 });
 
         // the same version is folded again: a duplicate is harmless, a hole is not
-        await puller.seed(answer(5), async () => folded.push("v5-again"));
+        await puller.seed(answer(5), async () => {
+            folded.push("v5-again");
+        });
         expect(folded).toEqual(["v5", "v5-again"]);
     });
 
@@ -309,5 +329,24 @@ describe("SyncPuller", () => {
         expect(puller.cursor).toBeUndefined();
         puller.onHead({ userId: "u1", version: 3 });
         expect(pulls).toHaveLength(1);
+    });
+
+    // Notifications of chats read elsewhere are released on resume once this settles: settling
+    // early would compare against the chats as they were before the catch-up pass
+    test("settled() waits until every announced head, including one arriving mid-pull, is folded", async () => {
+        const { puller, pulls, folded } = harness();
+        await puller.seed(answer(1), async () => {});
+        puller.onHead({ userId: "u1", version: 2 });
+
+        let settledWith: string[] | undefined = undefined;
+        puller.settled().then(() => (settledWith = [...folded]));
+        puller.onHead({ userId: "u1", version: 3 });
+        pulls[0].deferred.resolve(answer(2));
+        await settle();
+        expect(settledWith).toBeUndefined();
+
+        pulls[1].deferred.resolve(answer(3));
+        await settle();
+        expect(settledWith).toEqual(["v2", "v3"]);
     });
 });

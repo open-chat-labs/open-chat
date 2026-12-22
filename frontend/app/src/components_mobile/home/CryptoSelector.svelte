@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { refreshBalanceOrToast } from "@src/utils/balanceRefresh";
     import { i18nKey } from "@src/i18n/i18n";
     import { hideTokenBalances } from "@src/stores/settings";
     import { Avatar, Body, BodySmall, ColourVars, Column, Row, type SizeMode } from "component-lib";
@@ -8,7 +9,7 @@
     import ChevronDown from "svelte-material-icons/ChevronDown.svelte";
     import Refresh from "svelte-material-icons/Refresh.svelte";
     import TokenSelector from "./wallet/TokenSelector.svelte";
-    import { TokenState } from "./wallet/walletState.svelte";
+    import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { getProxyAdjustedBlobUrl } from "../../utils/media";
 
     const client = getContext<OpenChat>("client");
@@ -19,6 +20,9 @@
         filter?: (details: EnhancedTokenDetails) => boolean;
         onSelect?: (ledger: string, urlFormat: string) => void;
         draftAmount?: bigint;
+        // What the draft costs in fees, if not a single transfer's fee, so that the balance shown
+        // is what remains once it is paid
+        fees?: bigint;
         showRefresh?: boolean;
         // Hides the OpenChat balance (and its refresh), for when the payment is coming from
         // somewhere else and the balance is not the one being spent. Their space is kept so the
@@ -32,6 +36,7 @@
         onSelect,
         width = "fill",
         draftAmount,
+        fees,
         showRefresh = false,
         hideBalance = false,
     }: Props = $props();
@@ -46,6 +51,12 @@
     $effect(() => {
         if (draftAmount !== undefined && tokenState !== undefined) {
             tokenState.draftAmount = draftAmount;
+        }
+    });
+
+    $effect(() => {
+        if (tokenState !== undefined) {
+            tokenState.transferFees = fees;
         }
     });
 </script>
@@ -77,7 +88,7 @@
         </Row>
         {#if showRefresh}
             <button
-                onclick={() => tokenState.refreshBalance(client)}
+                onclick={() => refreshBalanceOrToast(tokenState, client)}
                 class="refresh"
                 class:hidden={hideBalance}
                 class:refreshing={tokenState.refreshingBalance}>

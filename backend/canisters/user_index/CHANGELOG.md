@@ -6,13 +6,218 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2249](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2249-user_index)] - 2026-12-08
+
+### Changed
+
+- Include the user id in the Diamond membership proof ([#10926](https://github.com/open-chat-labs/open-chat/pull/10926))
+
+## [[2.0.2242](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2242-user_index)] - 2026-12-02
+
 ### Added
 
-- One-off in `post_upgrade` which records the prod DailyPuzzle canister id and pushes it to every LocalUserIndex, in place of a governance proposal. Release only once the DailyPuzzle canister has its wasm ([#9768](https://github.com/open-chat-labs/open-chat/pull/9768))
+- Store the reason each reporter gives with a report, and show the reasons on the moderation report card ([#10741](https://github.com/open-chat-labs/open-chat/pull/10741))
+
+## [[2.0.2230](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2230-user_index)] - 2026-11-12
+
+### Removed
+
+- Stop counting each user's prize claims, which limited them to 10 in 24 hours ([#10475](https://github.com/open-chat-labs/open-chat/pull/10475))
+- Remove `c2c_registration_dates`, which only the LocalUserIndexes' registration date backfill called ([#10476](https://github.com/open-chat-labs/open-chat/pull/10476))
+
+## [[2.0.2224](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2224-user_index)] - 2026-11-11
+
+### Added
+
+- Send each user's registration date to the LocalUserIndexes, and let them look up those of users they hold without one ([#10463](https://github.com/open-chat-labs/open-chat/pull/10463))
+
+## [[2.0.2219](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2219-user_index)] - 2026-11-09
+
+### Added
+
+- Count each user's prize claims, limiting them to 10 in 24 hours ([#10443](https://github.com/open-chat-labs/open-chat/pull/10443))
+
+### Removed
+
+- Remove the Cloudflare Turnstile config for prize claims ([#10442](https://github.com/open-chat-labs/open-chat/pull/10442))
+
+## [[2.0.2213](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2213-user_index)] - 2026-11-06
+
+### Changed
+
+- A text classifier CSAM flag no longer suspends the sender before a moderator's verdict; media hash matches still do, and upgrade an open report on the same message ([#10361](https://github.com/open-chat-labs/open-chat/pull/10361))
+
+### Added
+
+- Support bot command args that are only visible when a condition is met (eg. when game is "chess") ([#10350](https://github.com/open-chat-labs/open-chat/pull/10350))
+- Protect against bots making prize claims by using Cloudflare Turnstile ([#10395](https://github.com/open-chat-labs/open-chat/pull/10395))
+
+### Fixed
+
+- A reported message's classified text is kept on the report for every outcome, so authority filings and the alert a CSAM assertion posts on a flagged-only report include it ([#10394](https://github.com/open-chat-labs/open-chat/pull/10394))
+
+## [[2.0.2203](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2203-user_index)] - 2026-11-02
+
+### Added
+
+- Add support for the new MiniApp message content type ([#10300](https://github.com/open-chat-labs/open-chat/pull/10300))
+- Add `set_mini_app_service_principal`, with which a platform operator tells the LocalUserIndexes which principal the MiniApp service runs as ([#10300](https://github.com/open-chat-labs/open-chat/pull/10300), [#10331](https://github.com/open-chat-labs/open-chat/pull/10331))
+- Bots' definitions list their MiniApps, each with a name and an image URL, which the card for an app names ([#10323](https://github.com/open-chat-labs/open-chat/pull/10323), [#10340](https://github.com/open-chat-labs/open-chat/pull/10340))
+
+## [[2.0.2199](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2199-user_index)] - 2026-10-27
+
+### Added
+
+- Show how many accounts are bridged and linked on each platform in the metrics ([#10243](https://github.com/open-chat-labs/open-chat/pull/10243))
+- Tell whoever links a Discord/Telegram/Twitch account what they've been paid of the tips held for it ([#10249](https://github.com/open-chat-labs/open-chat/pull/10249))
+
+### Removed
+
+- Remove the one-off which synced linked accounts to the LocalUserIndexes, now that it has run ([#10257](https://github.com/open-chat-labs/open-chat/pull/10257))
+- Remove `c2c_set_avatar`, as MultiUser canisters now send avatar changes through their LocalUserIndex ([#10257](https://github.com/open-chat-labs/open-chat/pull/10257))
+
+## [[2.0.2190](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2190-user_index)] - 2026-10-26
+
+### Added
+
+- Sync linked Discord/Telegram accounts to the LocalUserIndexes ([#10210](https://github.com/open-chat-labs/open-chat/pull/10210))
+- Add Twitch as a bridged platform, so users can link their Twitch accounts ([#10214](https://github.com/open-chat-labs/open-chat/pull/10214))
+- Hold funds sent to unlinked Discord/Telegram/Twitch accounts, eg. tips, for whoever links them, refund if not linked within 30 days ([#10218](https://github.com/open-chat-labs/open-chat/pull/10218))
+- Pay held funds to whoever links the account, or refund them after 30 days ([#10220](https://github.com/open-chat-labs/open-chat/pull/10220))
+- Keep whether a Discord account is a bot or webhook on its profile ([#10225](https://github.com/open-chat-labs/open-chat/pull/10225))
+
+## [[2.0.2186](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2186-user_index)] - 2026-10-23
+
+### Added
+
+- Show each bot's data encoding on the `/bots` page ([#10153](https://github.com/open-chat-labs/open-chat/pull/10153))
+
+### Changed
+
+- Limit users to one linked account per platform (Discord/Telegram) ([#10169](https://github.com/open-chat-labs/open-chat/pull/10169))
+- Store each Telegram user's `photo_id` so we can display their avatars within OpenChat ([#10196](https://github.com/open-chat-labs/open-chat/pull/10196))
+
+### Removed
+
+- Remove the one-off which moved what the replaced queues held onto the event queues, now that it has run ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the fire-and-forget handler, which nothing has sent through since the switch to event queues ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the timer jobs which set a user's suspension in each of their chats, which are no longer queued ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+
+## [[2.0.2176](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2176-user_index)] - 2026-10-22
+
+### Added
+
+- Add `set_bridge_bot` for a platform operator to set the bot that bridges Discord or Telegram ([#10052](https://github.com/open-chat-labs/open-chat/pull/10052))
+- Keep the latest profile of each account a bridge bot relays messages from, with `bridged_users` to look them up ([#10052](https://github.com/open-chat-labs/open-chat/pull/10052))
+- Let users link their Discord or Telegram accounts from their profile, by a code the bridge bot redeems ([#10070](https://github.com/open-chat-labs/open-chat/pull/10070))
+
+### Changed
+
+- Send events to the LocalUserIndexes, the Identity canister and the StorageIndex at their `c2c_user_index` endpoints, the StorageIndex's from one queue ([#10023](https://github.com/open-chat-labs/open-chat/pull/10023))
+- Send moderation actions and suspensions to groups and communities, and vault ops to the StorageIndex, as events ([#10033](https://github.com/open-chat-labs/open-chat/pull/10033))
+- Call the Identity canister's and StorageIndex's event endpoints best-effort ([#10050](https://github.com/open-chat-labs/open-chat/pull/10050))
+- Reject bots which use the JSON data encoding ([#10055](https://github.com/open-chat-labs/open-chat/pull/10055))
+
+### Fixed
+
+- Tell new LocalUserIndexes of the existing bots, and the LocalUserIndexes and StorageIndex of bots' principal changes ([#10055](https://github.com/open-chat-labs/open-chat/pull/10055))
+- Wait out a failed batch's retry delay, rather than retrying it whenever anything else is queued ([#10069](https://github.com/open-chat-labs/open-chat/pull/10069))
+
+## [[2.0.2165](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2165-user_index)] - 2026-10-20
+
+### Added
+
+- Add `c2c_local_index` for the LocalUserIndexes' events, to replace `c2c_local_user_index` ([#10047](https://github.com/open-chat-labs/open-chat/pull/10047))
+
+## [[2.0.2155](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2155-user_index)] - 2026-10-19
+
+### Added
+
+- Add `c2c_storage_index` and `c2c_translations` for the StorageIndex's and Translations canister's events ([#10029](https://github.com/open-chat-labs/open-chat/pull/10029))
+- Take CSAM detections and moderation referrals as events from the LocalUserIndexes ([#10029](https://github.com/open-chat-labs/open-chat/pull/10029))
+
+### Changed
+
+- Take avatar changes from the LocalUserIndexes rather than the MultiUser canisters ([#10011](https://github.com/open-chat-labs/open-chat/pull/10011))
+- Add/remove platform moderators without calling into their MultiUser canisters ([#10011](https://github.com/open-chat-labs/open-chat/pull/10011))
+- Sync events to the LocalUserIndexes and users to the Identity canister through timer job queues ([#10012](https://github.com/open-chat-labs/open-chat/pull/10012))
+
+## [[2.0.2154](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2154-user_index)] - 2026-10-16
+
+### Added
+
+- Let platform operators set an Alchemy API key, which is passed on to every LocalUserIndex ([#9995](https://github.com/open-chat-labs/open-chat/pull/9995))
+
+### Changed
+
+- Await work inside timers rather than spawning a task from them ([#9971](https://github.com/open-chat-labs/open-chat/pull/9971))
+- Stop tracking the async work in progress, since nothing reads it any more ([#9972](https://github.com/open-chat-labs/open-chat/pull/9972))
+
+### Removed
+
+- Remove the `unique_person_proofs_submitted` metric ([#9961](https://github.com/open-chat-labs/open-chat/pull/9961))
+- Remove the one-offs which replaced old user ids in the reports, told the storage buckets the vault reviewers' latest ids and dropped the User canister's wasm, now that they have run ([#9965](https://github.com/open-chat-labs/open-chat/pull/9965))
+
+## [[2.0.2140](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2140-user_index)] - 2026-10-14
+
+### Changed
+
+- Award external achievements to users' latest ids, refusing any id which isn't a user's ([#9953](https://github.com/open-chat-labs/open-chat/pull/9953))
+- Tell the storage buckets the vault reviewers' latest ids ([#9954](https://github.com/open-chat-labs/open-chat/pull/9954))
+
+### Removed
+
+- Remove the one-off which deleted the two users stuck on 0.0.0, now that it has run ([#9915](https://github.com/open-chat-labs/open-chat/pull/9915))
+- Remove the User canister, along with upgrading User canisters and migrating users to MultiUser canisters ([#9919](https://github.com/open-chat-labs/open-chat/pull/9919))
+
+### Fixed
+
+- Replace migrated users' old ids with their latest in reported messages, including new ones, so that sanctions reach the sender ([#9941](https://github.com/open-chat-labs/open-chat/pull/9941))
+
+## [[2.0.2131](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2131-user_index)] - 2026-10-12
+
+### Fixed
+
+- Delete the two users whose canisters are stuck on 0.0.0, cancelling their migrations ([#9903](https://github.com/open-chat-labs/open-chat/pull/9903))
+
+## [[2.0.2114](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2114-user_index)] - 2026-10-08
+
+### Added
+
+- Pass a migrated user's daily puzzle data on to the LocalUserIndex holding their new id ([#9841](https://github.com/open-chat-labs/open-chat/pull/9841))
+
+### Removed
+
+- Remove the one-offs which queued the users migrated so far for the StorageIndex and moved their bots, now that they have run ([#9823](https://github.com/open-chat-labs/open-chat/pull/9823))
+- Remove the retrying of `c2c_user_ids_migrated` until the StorageIndex has it, now that it has ([#9823](https://github.com/open-chat-labs/open-chat/pull/9823))
+
+## [[2.0.2112](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2112-user_index)] - 2026-10-07
+
+### Added
+
+- Send each migrated user's old and new ids to the StorageIndex, including, once, those migrated so far ([#9790](https://github.com/open-chat-labs/open-chat/pull/9790))
 
 ### Changed
 
 - Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
+- Instantiate the msgpack (de)serializers of widely shared types once, in `types`, cutting the code by 129KB ([#9804](https://github.com/open-chat-labs/open-chat/pull/9804))
+- Bump the rmp-serde fork to one which reads numbers before visiting them, cutting the code by 620KB ([#9808](https://github.com/open-chat-labs/open-chat/pull/9808))
+
+### Removed
+
+- Remove the one-off which set the DailyPuzzle canister id, now that it has run ([#9775](https://github.com/open-chat-labs/open-chat/pull/9775))
+
+### Fixed
+
+- Retry payments whose ledger can't be called after a growing delay rather than every round, and park those to uninstalled or deleted ledgers ([#9792](https://github.com/open-chat-labs/open-chat/pull/9792))
+- Move bots installed in a migrated user's direct chats onto their new id and LocalUserIndex, and tell each bot, including for users migrated so far ([#9819](https://github.com/open-chat-labs/open-chat/pull/9819))
+
+## [[2.0.2097](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2097-user_index)] - 2026-10-05
+
+### Added
+
+- One-off in `post_upgrade` which records the prod DailyPuzzle canister id and pushes it to every LocalUserIndex, in place of a governance proposal. Release only once the DailyPuzzle canister has its wasm ([#9768](https://github.com/open-chat-labs/open-chat/pull/9768))
 
 ### Removed
 

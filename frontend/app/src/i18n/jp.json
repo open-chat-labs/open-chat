@@ -39,7 +39,8 @@
             "issuerOrigin": "発行者の出身地",
             "issuerOriginPlaceholder": "発行元の起源を入力してください",
             "label": "認証済みの資格情報",
-            "requiredCredential": "必要な資格情報"
+            "requiredCredential": "必要な資格情報",
+            "unavailable": "現在「{credential}」の資格情報を確認できないため、この条件は満たせません。"
         },
         "diamondGateInfo": "ダイヤモンドメンバーシップを持つユーザーのみが参加できます",
         "diamondGateInfo2": "この {level} に参加するには、ダイヤモンド メンバーシップが必要です。",
@@ -50,8 +51,15 @@
         "evaluationIntervalSummary": "このアクセスゲートは{interval}ごとに再評価されます",
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
+        "refusedRequirement": "参加しようとしたときに満たされていませんでした",
         "gateInvalid": "アクセスゲートが無効です",
+        "chitInvalid": "最低 CHIT は 0 より大きい整数にしてください",
+        "priceInvalid": "0 より大きい価格を入力してください",
+        "minBalanceInvalid": "0 より大きい最低残高を入力してください",
+        "neuronInvalid": "ニューロンゲートの解散遅延とステークは 0 より大きい数値にするか、空欄にしてください",
+        "tooManyGates": "アクセスゲートは最大 {n} 個まで追加できます",
         "join": "参加する",
+        "joined": "{name} に参加しました",
         "lapsed": {
             "label": "会員資格が失効しました",
             "rejoin": "{level} に再参加",
@@ -70,6 +78,7 @@
         "minimumBalanceInfo2": "ユーザーはウォレットに少なくとも {n} {token} トークンがある場合にのみ参加できます",
         "minimumBalanceN": "{n} トークンの最小残高",
         "minimumChitEarned": "獲得した最低CHIT",
+        "minimumPrice": "価格は {n} {token} 以上にしてください",
         "minimumTokenBalance": "最低 {token} 残高",
         "minStake": "最小ステーク (トークン)",
         "minStakeN": "最小ステーク {n} トークン",
@@ -86,9 +95,25 @@
         "paymentApprovalMessage": "この {level} に参加するには、**{amount}** {token} トークンを支払う必要があります。",
         "paymentDistributionMessage": "このうち 98% は {level} の所有者に、2% は OpenChat SNS の財務省に寄付されます。",
         "paymentFailed": "支払いに失敗しました",
+        "paymentLeavesBalanceShort": "支払いは残高から差し引かれるため、必要な最低残高を下回ってしまいます。チャージしてもう一度お試しください。",
+        "paymentsExceedBalance": "ウォレットの残高が、これらの支払いをまとめて行うには足りません。チャージしてもう一度お試しください。",
+        "recurringPayment": {
+            "minute": "{count, plural, other {定期的なお支払い：メンバーであり続けるには # 分ごとに再度お支払いが必要です。}}",
+            "hour": "{count, plural, other {定期的なお支払い：メンバーであり続けるには # 時間ごとに再度お支払いが必要です。}}",
+            "day": "{count, plural, other {定期的なお支払い：メンバーであり続けるには # 日ごとに再度お支払いが必要です。}}",
+            "week": "{count, plural, other {定期的なお支払い：メンバーであり続けるには # 週間ごとに再度お支払いが必要です。}}"
+        },
         "predefinedCredentialIssuer": "事前定義された認証情報発行者",
+        "previewGatedHint": "参加には {count} 件の条件があります。請求される前に確認できます。",
+        "previewHint": "参加するとメッセージを送信できます。",
         "private": "非公開",
+        "privateChannel": "非公開チャネル",
+        "privateCommunity": "非公開コミュニティ",
+        "privateGroup": "非公開グループ",
         "public": "公開",
+        "publicChannel": "公開チャネル",
+        "publicCommunity": "公開コミュニティ",
+        "publicGroup": "公開グループ",
         "readonlyTitle": "アクセスゲート",
         "referredByMember": "メンバーからの紹介",
         "referredByMemberInfo": "コミュニティメンバーから紹介されたユーザーのみが参加できます",
@@ -104,6 +129,7 @@
         "uniquePersonInfo1": "まだ確認していない場合はどうなりますか?",
         "uniquePersonInfo2": "まだ行っていない場合は、 <a target='_blank' href='https://id.decideai.xyz'>DecideAI</a>にアクセスし、OpenChat へのアクセスに使用したのと同じインターネット ID を使用してサインインし、指示に従って自分の固有の人物であることを証明してください。",
         "uniquePersonInfo3": "手順は簡単で、数分しかかからず、一度だけ実行すれば済みます。プロセスが完了したら、ここに戻って「確認」をクリックしてください。",
+        "unknownTokenPayment": "OpenChat はこのトークンを認識できないため、ここで確認や支払いはできません。",
         "verify": "確認する",
         "visibility": "アクセス"
     },
@@ -149,18 +175,46 @@
         "title": "アクティビティフィード"
     },
     "addedBy": "{changedBy} が {changed} を {level} に追加しました",
+    "addressBook": {
+        "add": "アドレスを追加",
+        "address": "アドレス",
+        "addressPlaceholder": "アドレスを入力してください",
+        "alreadySaved": "このアドレスはすでに「{name}」として保存されています",
+        "confirmDelete": "アドレス帳から「{name}」を削除しますか？",
+        "delete": "削除",
+        "deleteFailed": "申し訳ありませんが、このアドレスを削除できませんでした",
+        "empty": "保存されたアドレスはまだありません。保存したアドレスは、ウォレットからトークンを送信するときに選択できます。",
+        "invalidAddress": "ICRC-1、ICP、Bitcoin、Ethereum、Solana のいずれのアドレスでもありません",
+        "name": "名前",
+        "namePlaceholder": "このアドレスの名前を入力してください",
+        "nameTaken": "この名前で保存されたアドレスがすでにあります",
+        "noneForToken": "保存したアドレスのどれも {token} を受け取れません",
+        "network": {
+            "btc": "Bitcoin アドレス",
+            "eth": "Ethereum アドレス",
+            "icp": "ICP アカウント識別子",
+            "icrc": "ICRC-1 アカウント",
+            "sol": "Solana アドレス"
+        },
+        "rename": "名前を変更",
+        "saveFailed": "申し訳ありませんが、このアドレスを保存できませんでした",
+        "title": "アドレス帳"
+    },
     "admin": "管理者",
+    "adminConsole": "管理",
     "advanced": "高度な情報",
     "airdropWarning": "次のエアドロップの資格を得るには、**{channelName}** コミュニティの **{communityName}** チャンネルのメンバーである必要があります。[参加するにはここをクリックしてください。]({url})",
-    "alsoCanisterId": "キャニスター ID",
     "andNMore": "、および{n} more",
     "appearance": "言語、テーマ",
     "apply": "申し込み",
+    "chooseImage": "画像を選択",
+    "cropImage": "画像を切り抜く",
     "appStore": {
         "chatNotAvailable": "あなたが参加しているグループは、このバージョンのアプリでは利用できません",
         "communityNotAvailable": "あなたが参加しているコミュニティは、このバージョンのアプリでは利用できません",
         "messageNotAvailable": "このメッセージは、このバージョンのアプリでは利用できません",
         "notAvailable": "このコンテンツは、このバージョンのアプリでは利用できません。ウェブアプリ [oc.app](https://oc.app) からは引き続きアクセスできます。",
+        "notAvailableOnWeb": "このコンテンツは、このバージョンのアプリでは利用できません。ウェブアプリ oc.app からは引き続きアクセスできます。",
         "notAvailableTitle": "コンテンツを利用できません"
     },
     "autoTranslate": {
@@ -175,6 +229,59 @@
         "translateFrom": "{language}から翻訳",
         "translatedFrom": "端末で{language}から翻訳"
     },
+    "bridgedAccounts": {
+        "comingSoon": "近日公開",
+        "info": "他のプラットフォームのアカウントを連携すると、それらのアカウントがブリッジ経由で OpenChat に送ったメッセージがあなたのものとして表示されます。",
+        "link": "{platform} を連携",
+        "linkFailed": "{platform} アカウントの連携を開始できませんでした",
+        "section": "連携済みアカウント",
+        "unlink": "連携を解除",
+        "unlinkFailed": "アカウントの連携を解除できませんでした"
+    },
+    "builders": {
+        "noTokens": {
+            "title": "まだトークンを保有していません",
+            "body": "まずウォレットにトークンを受け取ると、送金、賞品の用意、スワップの提案ができます。"
+        },
+        "paymentRefused": "添付できません。金額と残高を確認して、もう一度お試しください。",
+        "replace": {
+            "confirm": "置き換える",
+            "title": {
+                "prize": "賞品を置き換えますか？",
+                "transfer": "送金を置き換えますか？",
+                "swap": "スワップオファーを置き換えますか？"
+            },
+            "with": {
+                "photo": "この写真に置き換わり、設定した内容は失われます。",
+                "video": "この動画に置き換わり、設定した内容は失われます。",
+                "file": "このファイルに置き換わり、設定した内容は失われます。",
+                "gif": "この GIF に置き換わり、設定した内容は失われます。",
+                "prize": "新しい賞品を設定するとそれに置き換わり、今の賞品に設定した内容は失われます。",
+                "transfer": "送金を設定するとそれに置き換わり、今の内容に設定したものは失われます。",
+                "swap": "新しいスワップオファーを設定するとそれに置き換わり、今のオファーに設定した内容は失われます。",
+                "result": "このデイリーパズルの結果に置き換わり、設定した内容は失われます。"
+            }
+        }
+    },
+    "cashtag": {
+        "chartLabel": "過去7日間の{symbol}の価格",
+        "change7d": "7日間で{change}",
+        "noHistory": "過去7日間の取引はありません",
+        "noPrice": "価格情報がありません",
+        "priceDataBy": "価格データ提供：{source}"
+    },
+    "bridgedUserUnknown": "{platform} ユーザー",
+    "bridgedUserWithPlatform": "{name}（{platform}）",
+    "layoutSwitch": {
+        "dismiss": "閉じる",
+        "reload": "再読み込み",
+        "toDesktop": "このウィンドウはデスクトップ用レイアウトに十分な幅になりました。再読み込みすると切り替わります。",
+        "toPhone": "このウィンドウはスマートフォンサイズになりました。再読み込みするとスマートフォン用レイアウトに切り替わります。",
+        "toDesktopSite": "デスクトップ版サイトに切り替え",
+        "toDesktopSiteHelp": "このデバイスで、大きな画面向けのレイアウトで OpenChat を再読み込みします。",
+        "toMobileSite": "モバイル版サイトに切り替え",
+        "toMobileSiteHelp": "このデバイスで、スマートフォン向けのレイアウトで OpenChat を再読み込みします。"
+    },
     "nativeUpdate": {
         "downloadingTitle": "少々お待ちください！更新中 ...",
         "downloadingMessage": "簡単な更新をダウンロードしています。まもなく続行できます ...",
@@ -188,7 +295,15 @@
         "reinstallTitle": "OpenChatを再インストールしてください",
         "reinstallMessage": "このOpenChatは更新できなくなり、いずれ動作しなくなります。更新を受け取り続けるには、現在のバージョンをダウンロードしてください。",
         "reinstallUninstallOld": "新しいバージョンをインストールしたら、こちらはアンインストールしてください。両方を残すと通知が二重に届きます。",
-        "reinstallDownload": "現在のバージョンをダウンロード"
+        "reinstallDownload": "現在のバージョンをダウンロード",
+        "failedTitle": "アップデートに失敗しました",
+        "failedMessage": "アップデートをダウンロードできませんでした。OpenChat はこのまま使えます。1 分後にもう一度試します。"
+    },
+    "fullScreenCalls": {
+        "title": "全画面での着信",
+        "message": "スマートフォンがロックされているときに OpenChat が着信を全画面で表示するには、Android での許可が必要です。許可するまでは、着信は通常の通知として届きます。",
+        "openSettings": "設定を開く",
+        "notNow": "後で"
     },
     "appWallet": {
         "header": {
@@ -202,6 +317,7 @@
     "archiveChatFailed": "チャットをアーカイブできませんでした",
     "areYouSure": "本当に？",
     "attachFile": "画像/動画/ファイルを添付する",
+    "attachFileFailed": "申し訳ありません。そのファイルを添付できませんでした",
     "avatarTooBig": "選択したアバターが大きすぎます",
     "avatarUpdated": "アバターが正常に更新されました",
     "avatarUpdateFailed": "アバターの更新に失敗しました",
@@ -235,6 +351,7 @@
             "title": "コミュニティにボットを追加する",
             "titleDirect": "このボットとやり取りするための権限を選択してください"
         },
+        "badge": "ボット",
         "builder": {
             "addAnother": "追加する",
             "addChoice": "選択肢を追加",
@@ -266,6 +383,7 @@
             "errors": {
                 "alphaOnly": "英数字とアンダースコアのみを含める必要があります",
                 "botNameInvalid": "このボット名は無効です",
+                "condition": "「{param}」の条件には、選択肢のある前のパラメータを指定し、その選択肢の値だけを指定する必要があります",
                 "duplicateCommands": "ボットに重複したコマンドが含まれています",
                 "duplicateName": "そのボット名はすでに使用されています",
                 "duplicateParams": "コマンドに重複したパラメータが含まれています",
@@ -348,7 +466,9 @@
         "direct": {
             "placeholder": "コマンドを選択するには「/」を入力してください...",
             "warning": "ボットに送信できるのはスラッシュ コマンドのみです。\n\n使用可能なコマンドを確認するには、「/」と入力してください。",
-            "warningTitle": "ボットとの直接チャット"
+            "warningTitle": "ボットとの直接チャット",
+            "installBot": "ボットをインストール",
+            "thisChat": "このチャット"
         },
         "edit": {
             "failure": "申し訳ありませんが、ボットの権限を更新できませんでした",
@@ -422,11 +542,42 @@
             "people": "人々",
             "webhooks": "ウェブフック"
         },
+        "miniApp": {
+            "closed": "このゲームにはもう参加していません。このゲームは観戦できません。",
+            "exitFullScreen": "全画面表示を終了",
+            "finished": "ゲーム終了",
+            "fullScreen": "全画面表示",
+            "join": "参加",
+            "leave": "退出",
+            "playing": "{count}人がプレイ中",
+            "playingOf": "{max}人中{count}人がプレイ中",
+            "refusals": {
+                "botUnavailable": "ゲームが応答しませんでした。もう一度お試しください。",
+                "finished": "このゲームは終了しました。",
+                "full": "このゲームは満員です。",
+                "invalidToken": "ここでプレイできるか確認できませんでした。もう一度お試しください。",
+                "noSpectators": "このゲームは観戦できません。",
+                "notAPlayer": "このゲームに参加していません。",
+                "notMember": "このチャットのメンバーだけが参加できます。",
+                "notOpen": "このゲームはすでに始まっています。",
+                "refusedByBot": "ゲームからのメッセージ：{message}",
+                "refusedByBotNoReason": "ゲームに参加できませんでした。",
+                "unavailable": "問題が発生しました。もう一度お試しください。",
+                "unknownGame": "このゲームはもう行われていません。",
+                "unreachable": "ゲームに接続できませんでした。もう一度お試しください。"
+            },
+            "waitingFor": "{names}を待っています",
+            "watching": "{count}人が観戦中",
+            "yourTurn": "あなたの番です"
+        },
         "poll": {
             "desc": "現在のチャットでアンケートを作成する"
         },
         "register_bot": {
             "desc": "OpenChatに新しいボットを登録する"
+        },
+        "register_webhook": {
+            "desc": "このチャットにWebhookを登録する"
         },
         "search": {
             "desc": "現在のチャットで検索を開始する",
@@ -448,6 +599,7 @@
             "select": "更新するボットを選択",
             "title": "{name} を更新"
         },
+        "usedCommand": "{user} が /{command} を使用しました",
         "view": {
             "close": "近い",
             "title": "ボットの詳細"
@@ -472,6 +624,7 @@
     "channelAlreadyExists": "その名前のチャンネルはすでに存在します",
     "chatDetails": "チャットの詳細",
     "chatFrozen": "このチャットは凍結されました",
+    "chatUnfrozen": "チャットの凍結を解除しました",
     "chatFrozenBy": "{frozenBy} によってチャットが凍結されました",
     "chatMenu": "チャットメニュー",
     "chatNotFound": "申し訳ございません - 選択されたチャットが見つかりませんでした",
@@ -482,7 +635,6 @@
     },
     "chatUnfrozenBy": "{unfrozenBy} によってフリーズ解除されたチャット",
     "chatWith": "{username}とチャット",
-    "checkBackLater": "後でもう一度お試しください. ",
     "chitBalance": "CHIT残高",
     "chitReferralRewardReason": {
         "diamond": "あなたが紹介したユーザーがダイヤモンドにアップグレードしました",
@@ -526,11 +678,14 @@
         "descriptionPlaceholder": "あなたのコミュニティについて教えてください",
         "details": "詳細",
         "directAndGroupChats": "チャット",
+        "dmsAndGroupChats": "DMとグループチャット",
         "directChats": "ダイレクトチャット",
         "edit": "コミュニティを編集する",
         "embed": "埋め込みチャンネルを追加",
         "enterUserGroupName": "ユーザーグループ名を入力してください",
         "errors": {
+            "cantCreatePrivateChannel": "このコミュニティではプライベートチャンネルを作成できません",
+            "cantCreatePublicChannel": "このコミュニティでは公開チャンネルを作成できません",
             "convertFailed": "申し訳ありませんが、グループをコミュニティに変換できませんでした",
             "createGroupFailed": "申し訳ありませんが、ユーザー グループを作成できませんでした",
             "deleteFailed": "申し訳ありませんが、このコミュニティを削除できませんでした",
@@ -541,10 +696,15 @@
             "inviteUsers": "申し訳ありませんが、これらのユーザーを招待できませんでした",
             "joinFailed": "申し訳ありませんが、このコミュニティに参加できませんでした",
             "leaveFailed": "申し訳ありませんが、このコミュニティからあなたを削除できませんでした",
+            "maxCreated": "作成できるコミュニティの数の上限に達しています",
             "name_taken": "申し訳ありませんが、この名前の公開コミュニティまたはグループがすでに存在します。",
+            "notDiamond": "コミュニティを作成できるのは Diamond メンバーだけです",
             "saveFailed": "申し訳ありませんが、更新を保存できませんでした",
             "updateGroupFailed": "申し訳ありませんが、ユーザー グループを更新できませんでした",
-            "userGroupNameTaken": "申し訳ありませんが、ユーザー グループ名はすでに使用されています"
+            "userGroupNameLength": "ユーザーグループ名は {min}〜{max} 文字にしてください",
+            "userGroupNameReserved": "「{name}」は予約されています。別の名前を選んでください",
+            "userGroupNameTaken": "申し訳ありませんが、ユーザー グループ名はすでに使用されています",
+            "userGroupTooManyMembers": "ユーザーグループのメンバーは最大 {max} 人です"
         },
         "explore": "コミュニティを探索する",
         "exploreMobile": "探検",
@@ -638,6 +798,9 @@
         "comingSoon": "（近日公開）",
         "configureWallet": "ウォレットを設定する",
         "configureWalletFailure": "申し訳ありませんが、ウォレットの設定を保存できませんでした",
+        "invalidMinimum": "ウォレットの設定は保存されませんでした：最低残高は数値で入力してください",
+        "cameraUnavailable": "カメラを使用できませんでした。カメラへのアクセスを許可して、もう一度お試しください。",
+        "scanHint": "アドレスのQRコードにカメラを向けてください",
         "failedToFetchDepositFee": "入金手数料の取得に失敗しました",
         "failedToGenerateAddress": "アドレスの生成に失敗しました",
         "fetchingDepositFee": "デポジット手数料を取得しています...",
@@ -648,6 +811,7 @@
         "manual": "マニュアル",
         "manualInfo": "表示したいトークンを正確に選択してウォレットを手動で整理します",
         "minDollarPlaceholder": "最低ドル残高",
+        "minimumDeposit": "最低入金額: {amount} {token}",
         "network": "ネットワーク：",
         "networkFee": "ネットワーク料金: {amount} {token}",
         "receive": "受け取る",
@@ -660,9 +824,11 @@
         "sendSucceeded": "あなたの {symbol} は正常に送信されました!",
         "sendTarget": "送信先アドレスを入力",
         "sendToken": "{symbol}を送る",
+        "sendToUserId": "このアドレスは OpenChat ユーザーの ID で、ウォレットではありません。ここに送ったものは失われます。トークンを送るには、そのユーザーとのチャットで送るか、ウォレットアドレスを聞いてください。",
         "shortBalanceLabel": "残高",
         "shortRemainingBalanceLabel": "保たれているバランス",
         "showZeroBalance": "もっと見る",
+        "solDepositFee": "入金手数料: 初回は {first} {token}、以降は {subsequent} {token}",
         "swap": "スワップ",
         "token": "トークン",
         "tokens": "トークン",
@@ -700,6 +866,8 @@
         "startFee": "{fee} CHIT でスタート",
         "hintsUsed": "ヒント {count} 回",
         "hintCost": "ヒント（{price} CHIT）",
+        "useHint": "ヒントを使う",
+        "hintPrice": "{price} CHIT",
         "hintsLeft": "残り {count} 回",
         "noHintsLeft": "今日のパズルのヒントは使い切りました",
         "streakDays": "{streak} 日連続",
@@ -718,6 +886,11 @@
         "wrong": "違います。赤いマスを確認してください。",
         "mistake": "赤いマスに間違いがあります。直してから、もう一度ヒントを求めてください。",
         "fixMistakeFirst": "先に赤いマスを直してください",
+        "howToPlay": "遊び方",
+        "howGameWorks": "{game} の遊び方",
+        "demoStep": "ステップ {step} / {count}",
+        "backToPuzzle": "パズルに戻る",
+        "resume": "再開",
         "noFreeChecks": "今日のパズルの無料チェックは使い切りました",
         "checksLeft": "残りチェック {count} 回",
         "reset": "リセット",
@@ -748,6 +921,14 @@
                     "4": "島の数字を超えてはいけません。この島は3本必要なのに4本あります。",
                     "5": "この側を2本ではなく1本にすれば、ちょうど3本になります。",
                     "6": "すべての数字が合い、すべての島がつながりました。これで完成です。"
+                },
+                "demoTitle": {
+                    "1": "島をつなぐ",
+                    "2": "まっすぐ、交差なし",
+                    "3": "二重の橋",
+                    "4": "数字を超えない",
+                    "5": "横に1本",
+                    "6": "すべてつながった"
                 },
                 "hint": {
                     "allSpaces": {
@@ -784,6 +965,14 @@
                     "4": "この角はまだ暗く、他のどこからも照らせないので、ここ自身に電球を置きます。",
                     "5": "電球同士が照らし合ってはいけません。この2つは同じ列にあり、間に何もありません。",
                     "6": "白いマスはすべて照らされ、4には4つの電球があり、電球同士は照らし合っていません。"
+                },
+                "demoTitle": {
+                    "1": "すべてを照らす",
+                    "2": "行と列",
+                    "3": "電球を数える",
+                    "4": "暗い角",
+                    "5": "電球同士は照らさない",
+                    "6": "すべて点灯"
                 },
                 "hint": {
                     "onlyWay": {
@@ -824,6 +1013,14 @@
                     "4": "途中で止まる線はループではありません。各点には線が2本必要で、なければまったくない状態にします。",
                     "5": "分岐もできません。点に線が3本は多すぎます。",
                     "6": "閉じたループが1本でき、すべての数字が合っています。たどっていくと出発点に戻ります。"
+                },
+                "demoTitle": {
+                    "1": "ループを1本描く",
+                    "2": "0から始める",
+                    "3": "点から点へ",
+                    "4": "行き止まりなし",
+                    "5": "枝分かれなし",
+                    "6": "ループ完成"
                 }
             },
             "slant": {
@@ -844,6 +1041,14 @@
                     "4": "この角は4本必要なので、周りの4マスすべてがこの角を向かなければなりません。やり方は1つだけです。",
                     "5": "この4本がつながって閉じた輪になっています。輪は禁止なので、どれか1本を反対向きにします。",
                     "6": "すべてのマスが埋まり、すべての数字が合い、輪はどこにもありません。"
+                },
+                "demoTitle": {
+                    "1": "各マスに斜線1本",
+                    "2": "角を数える",
+                    "3": "空白の角は自由",
+                    "4": "4の角",
+                    "5": "閉じた輪は禁止",
+                    "6": "すべて埋まった"
                 },
                 "hint": {
                     "satisfied": {
@@ -891,6 +1096,14 @@
                     "5": "この木の隣で空いているマスは1つだけなので、テントはそこに置きます。",
                     "6": "すべての木の隣にテントがあり、テント同士は接しておらず、数字もすべて合っています。"
                 },
+                "demoTitle": {
+                    "1": "木ごとにテント1つ",
+                    "2": "すぐ隣に",
+                    "3": "数えてみる",
+                    "4": "テントは接しない",
+                    "5": "最後の空きマス",
+                    "6": "全部の木にテント"
+                },
                 "hint": {
                     "noFreeTree": {
                         "none": "? のマスの上下左右に木がないので、そこにテントを置いても属する木がありません。",
@@ -926,6 +1139,7 @@
                 }
             },
             "unruly": {
+                "changeColours": "色を変更",
                 "name": "Unruly",
                 "rules": "すべてのマスを2色のどちらかで塗ります。行でも列でも同じ色を3つ続けてはいけません。最終的に各行・各列は2色が半分ずつになります。",
                 "technique": {
@@ -936,11 +1150,18 @@
                     "5": "この行または列は一方の色がちょうどあと1つ必要で、それをこの3マスの外に置くとここでもう一方の色が3つ並んでしまうので、この行または列の他の空きマスはすべてもう一方の色になります。"
                 },
                 "demo": {
-                    "1": "すべてのマスをオレンジか紫で塗ります。丸で囲まれたマスは最初から決まっていて、変更できません。",
-                    "2": "横でも縦でも、同じ色を3つ続けてはいけません。ここはオレンジが1つ多すぎます。",
-                    "3": "最終的に各行・各列は各色3つずつになります。この行には紫が4つあります。",
-                    "4": "オレンジ2つの間に1マス空いています。間をオレンジにすると3つ並ぶので、紫にするしかありません。",
+                    "1": "すべてのマスを明るい色か暗い色で塗ります。最初から埋まっているマスもあり、それは変更できません。",
+                    "2": "横でも縦でも、同じ色を3つ続けてはいけません。ここは明るい色が1つ多すぎます。",
+                    "3": "最終的に各行・各列は各色3つずつになります。この行には暗い色が4つあります。",
+                    "4": "明るい色2つの間に1マス空いています。間を明るい色にすると3つ並ぶので、暗い色にするしかありません。",
                     "5": "すべてのマスが埋まり、3つ並びはなく、各行・各列に各色3つずつです。"
+                },
+                "demoTitle": {
+                    "1": "明るいか暗いか",
+                    "2": "3つ並びは禁止",
+                    "3": "各色3つずつ",
+                    "4": "すき間を埋める",
+                    "5": "すべてそろった"
                 },
                 "hint": {
                     "pairEnd": {
@@ -965,8 +1186,8 @@
                     }
                 },
                 "colour": {
-                    "1": "オレンジ",
-                    "2": "紫"
+                    "1": "明るい色",
+                    "2": "暗い色"
                 }
             },
             "chat_rooms": {
@@ -985,6 +1206,13 @@
                     "3": "どの部屋にも CHAT は1つです。上の部屋には2つあります。",
                     "4": "この部屋は1マスだけなので、その CHAT はそこに入ります。それが除外するマスには自動で×印が付きます。",
                     "5": "すべての行、列、部屋に CHAT が1つずつあり、どれも隣り合っていません。"
+                },
+                "demoTitle": {
+                    "1": "CHAT を置く",
+                    "2": "接触禁止",
+                    "3": "部屋に1つ",
+                    "4": "1マスの部屋",
+                    "5": "すべて配置"
                 },
                 "hint": {
                     "shadow": "{row}行目{column}列目の CHAT は、同じ行、同じ列、{room}のほかのすべてのマスと、それに接するすべてのマスを除外するので、? のマスには CHAT を置けません。",
@@ -1036,6 +1264,7 @@
         "failedToClaim": "申し訳ありませんが、毎日のCHITを受け取ることができませんでした",
         "hideWhenClaimed": "毎日請求した後、請求CHITアイコン⚡️を非表示にします",
         "info": "連続記録を長く維持すればするほど、より多くの CHIT を毎日獲得できます。",
+        "memeContestWin": "ミームコンテスト優勝",
         "settings": "CHIT設定",
         "title": "連勝を維持する",
         "utcInfo": "CHIT 連続記録と請求期間は UTC を使用して表されるため、ローカル タイムゾーンではなく UTC でカレンダーを表示する方がわかりやすい場合があります。",
@@ -1098,11 +1327,14 @@
     "enterCaption": "キャプションを入力する",
     "enterInviteCode": "招待コードを入力してください",
     "enterMessage": "メッセージを入力してください...",
+    "emoticonsToEmoji": "顔文字を絵文字に変換する",
+    "emoticonsToEmojiHint": "<3 や :) と入力すると ❤️ や 🙂 になります。直後に Backspace キーを押すと入力したままになります。",
     "enterToSend": "Enterキーでメッセージを送信する",
     "errorBlurb": "申し訳ありません。予期せぬエラーが発生しました。OpenChatを再読み込みしてください",
     "errorEditingMessage": "メッセージの編集で予期せぬエラーが発生しました",
     "errorLoadingChats": "チャットを読み込むことができません",
     "errorSearchingForUser": "ユーザーを検索する際に予期せぬエラーが発生しました",
+    "paymentUnconfirmed": "支払いが完了したか確認できませんでした。もう一度試す前に残高を確認してください",
     "errorSendingMessage": "メッセージの送信で予期せぬエラーが発生しました",
     "excessiveLinksNote": "リンクが 5 つを超えるメッセージのリンク プレビューは非表示になります。",
     "expand": "拡大",
@@ -1181,6 +1413,16 @@
     "fontSize": "フォントサイズ",
     "forward": "転送",
     "freezeCommunity": "コミュニティを凍結する",
+    "freezeConfirm": {
+        "groupTitle": "グループを凍結しますか？",
+        "groupBody": "凍結が解除されるまで、メンバーはメッセージの送信や変更ができなくなります。",
+        "communityTitle": "コミュニティを凍結しますか？",
+        "communityBody": "{name} のすべてのチャンネルが凍結されます。凍結が解除されるまで、メンバーはメッセージの送信や変更ができなくなります。",
+        "groupReasonHint": "チャットのタイムラインでメンバーに表示されます",
+        "communityReasonHint": "記録として残りますが、メンバーには表示されません",
+        "reasonLabel": "理由（任意）",
+        "confirm": "凍結"
+    },
     "freezeGroup": "グループを凍結",
     "generating": "生成中...",
     "giphyMessage": "GIFメッセージ",
@@ -1218,10 +1460,13 @@
         "next": "次",
         "privateGroup": "非公開{level}",
         "privateGroupInfo": "ユーザーはこの {level} に自由に参加することはできません。これらは、承認されたメンバーによって追加または招待される必要があります。",
+        "membersOnly": "メンバー限定",
+        "membersOnlyInfo": "メッセージはメンバーのみ閲覧できます。",
         "publicGroup": "公開{level}",
         "searchForCommunityMember": "コミュニティメンバーを検索",
         "searchForUser": "ユーザーを検索",
         "shareTab": "共有",
+        "shareToChat": "チャットで共有",
         "tooManyInvites": "未処理の招待状は 100 件までしか持てません",
         "update": "{level}を更新",
         "updateInfo": "{level} 情報の更新",
@@ -1258,6 +1503,7 @@
         "menu": "トップリファラー",
         "start": "始める",
         "thisMonth": "今月",
+        "tryAgain": "リトライ",
         "username": "ユーザー名",
         "users": "ユーザー",
         "value": "価値"
@@ -1271,7 +1517,6 @@
     "historyVisible": "閲覧可能なチャット履歴",
     "home": "ホーム",
     "homepage": "ホームページ",
-    "hotGroups": "ホットグループ",
     "hours": "時間",
     "human": {
         "already": "おめでとうございます！あなたはすでに、自分が本物のユニークな人物であることを証明しました。",
@@ -1289,12 +1534,14 @@
             "alreadyLinked": "申し訳ありませんが、インターネットIDはすでにOpenChatアカウントにリンクされているようです",
             "identityNotFound": "リンクされたプロバイダーが見つからなかったため、リンク解除プロセスを続行できません。",
             "link": "申し訳ございませんが、インターネットIDをOpenChatアカウントにリンクできませんでした",
+            "limitReached": "サインインプロバイダーの上限に達しました。設定 → サインインプロバイダー でいずれかのリンクを解除してから、もう一度お試しください。",
             "login_approver": "申し訳ございませんが、現在のOpenChat認証プロバイダーにサインインできませんでした",
             "login_initiator": "申し訳ありませんが、新しい認証プロバイダーにサインインできませんでした",
             "loginApprover": "申し訳ございませんが、現在のOpenChat認証プロバイダーにサインインできませんでした",
             "loginInitiator": "申し訳ございませんが、選択したインターネット ID にサインインできませんでした。",
             "pollingError": "メールサインインを待機中に予期しないエラーが発生しました",
             "principalMismatch": "現在サインインしているプロバイダと同じプロバイダで再認証していないようです",
+            "signInNotLinked": "このサインインはアカウントにリンクされていません。リンク済みのID、ウォレット、またはメールアドレスでもう一度お試しください。",
             "unexpectedError": "リクエストを処理できませんでした。しばらくしてからもう一度お試しください。",
             "unlinkActivePrincipal": "現在ログインしているプロバイダーのリンクを解除することはできません。",
             "userNotFound": "現在ログインしているプロバイダーは利用できないようですので、リンク解除には使用できません。"
@@ -1303,6 +1550,7 @@
         "link": "リンク",
         "linkedAccounts": {
             "currentAccount": "現在このプリンシパルでサインインしています",
+            "lastUsed": "最終使用日：{date}",
             "linkAdvice": "新しいサインイン プロバイダーを追加するには、最初に追加する新しいプロバイダーでサインインし、次に現在のプロバイダーでサインインして、最後に 2 つをリンクします。",
             "linkAnother": "追加する",
             "section": "サインインプロバイダー",
@@ -1316,6 +1564,24 @@
         "linkIdentity": "リンクID",
         "linkTwoIdentities": "これで、2 つの ID をリンクする準備が整いました。",
         "mismatch": "これは現在サインインしているプリンシパルと一致しません。同じ認証プロバイダーを使用していますか?",
+        "recoveryEmail": {
+            "add": "復旧用メールアドレスを追加",
+            "another": "別のメールアドレス",
+            "confirm": "復旧用メールアドレスを確認",
+            "confirmWithPasskey": "パスキーで確認",
+            "explain": "復旧用メールアドレスがあれば、サインイン方法を失ってもアカウントに戻れます。そのアドレスに届くリンクを開くまでは有効になりません。",
+            "followed": "リンクを開きました。次に、サインインしたときの方法で本人確認をしてください。",
+            "later": "後で",
+            "linked": "復旧用メールアドレスを確認しました。これでアカウントに戻れます。",
+            "linking": "復旧用メールアドレスを確認しています…",
+            "notSaved": "メールアドレスは保存されておらず、確認されるまでアカウントの復旧には使えません。復旧用メールアドレスはプロフィールからいつでも追加できます。",
+            "oneMethod": "サインイン方法が1つしかありません。それを失うとアカウントも失います。",
+            "sendAgain": "もう一度送信",
+            "sent": "{email} にリンクを送信しました。どのデバイスでもよいので開いて、このアドレスがあなたのものであることを確認してください。",
+            "taken": "このメールアドレスはすでに OpenChat アカウントのサインインに使われているため、ここでは追加できません。今すぐ別のメールアドレスを試すか、後でプロフィールから追加できます。",
+            "takenTitle": "このメールアドレスはすでに使われています",
+            "tryAnother": "別のアドレスを試す"
+        },
         "proceed": "進む",
         "signIn_approver": "現在使用しているIDプロバイダーでサインインしてください",
         "signIn_initiator": "OpenChatアカウントにリンクしたいIDプロバイダーでサインインしてください",
@@ -1323,6 +1589,10 @@
         "signInNext": "OpenChatアカウントにリンクしたいインターネットIDを作成またはサインインします",
         "tryAgain": "もう一度やり直してください",
         "unlinkIdentity": "アイデンティティのリンクを解除"
+    },
+    "identityLoadFailed": {
+        "body": "OpenChat を読み込めませんでした。接続を確認してから、もう一度お試しください。",
+        "title": "OpenChat に接続できませんでした"
     },
     "identityMigrationMessage": "アカウントが新しいシステムにアップグレードされるまでお待ちください。これにより、デバイスにアクセスできなくなった場合に備えたオプションのメール回復など、今後さらに多くのサインイン オプションをサポートできるようになります。",
     "inheritSystem": "システムテーマを適用",
@@ -1427,6 +1697,7 @@
         "upgraded_to_diamond": "ダイヤモンド会員にアップグレード",
         "voted_on_poll": "アンケートに投票する"
     },
+    "leftPanelResize": "リストの幅を変更",
     "leave": "退出",
     "leaveGroup": "{level}を離れる",
     "leftGroup": "グループからの退出が完了しました",
@@ -1434,6 +1705,258 @@
         "channel": "チャネル",
         "community": "コミュニティ",
         "group": "グループ"
+    },
+    "levelText": {
+        "joinGroup": {
+            "group": "グループに参加",
+            "channel": "チャンネルに参加",
+            "community": "コミュニティに参加"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "このグループはロックされているため参加できません",
+                "channel": "このチャンネルはロックされているため参加できません",
+                "community": "このコミュニティはロックされているため参加できません"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "グループに再参加",
+                    "channel": "チャンネルに再参加",
+                    "community": "コミュニティに再参加"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "このうち 98% はグループのオーナーに、2% は OpenChat SNS の財源に入ります。",
+                "channel": "このうち 98% はチャンネルのオーナーに、2% は OpenChat SNS の財源に入ります。",
+                "community": "このうち 98% はコミュニティのオーナーに、2% は OpenChat SNS の財源に入ります。"
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "このグループのメッセージはメンバーだけが見られます。",
+                "channel": "このチャンネルのメッセージはメンバーだけが見られます。",
+                "community": "このコミュニティのメッセージはメンバーだけが見られます。"
+            },
+            "privateGroup": {
+                "group": "非公開グループ",
+                "channel": "非公開チャンネル",
+                "community": "非公開コミュニティ"
+            },
+            "privateGroupInfo": {
+                "group": "ユーザーはこのグループに自由に参加できません。権限のあるメンバーに追加または招待される必要があります。",
+                "channel": "ユーザーはこのチャンネルに自由に参加できません。権限のあるメンバーに追加または招待される必要があります。",
+                "community": "ユーザーはこのコミュニティに自由に参加できません。権限のあるメンバーに追加または招待される必要があります。"
+            },
+            "inviteUsers": {
+                "group": "グループにメンバーを招待",
+                "channel": "チャンネルにメンバーを招待",
+                "community": "コミュニティにメンバーを招待"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "このグループに招待できるのはオーナーだけです",
+                        "channel": "このチャンネルに招待できるのはオーナーだけです",
+                        "community": "このコミュニティに招待できるのはオーナーだけです"
+                    },
+                    "admin": {
+                        "group": "このグループに招待できるのは管理者だけです",
+                        "channel": "このチャンネルに招待できるのは管理者だけです",
+                        "community": "このコミュニティに招待できるのは管理者だけです"
+                    },
+                    "moderator": {
+                        "group": "このグループに招待できるのはモデレーターだけです",
+                        "channel": "このチャンネルに招待できるのはモデレーターだけです",
+                        "community": "このコミュニティに招待できるのはモデレーターだけです"
+                    },
+                    "member": {
+                        "group": "このグループに招待できるのはメンバーだけです",
+                        "channel": "このチャンネルに招待できるのはメンバーだけです",
+                        "community": "このコミュニティに招待できるのはメンバーだけです"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "このグループは公開されています。誰でも見つけて参加できるため、リンクは常にオンです。",
+                    "channel": "このチャンネルは公開されています。誰でも見つけて参加できるため、リンクは常にオンです。",
+                    "community": "このコミュニティは公開されています。誰でも見つけて参加できるため、リンクは常にオンです。"
+                },
+                "shareViaLinkHelp": {
+                    "group": "リンクを知っている人は誰でもこのグループに参加できます。",
+                    "channel": "リンクを知っている人は誰でもこのチャンネルに参加できます。",
+                    "community": "リンクを知っている人は誰でもこのコミュニティに参加できます。"
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "このグループのアクセス条件を満たさなくなったメンバーです。条件は「アクセス条件」で設定したスケジュールで再確認されます。",
+                        "channel": "このチャンネルのアクセス条件を満たさなくなったメンバーです。条件は「アクセス条件」で設定したスケジュールで再確認されます。",
+                        "community": "このコミュニティのアクセス条件を満たさなくなったメンバーです。条件は「アクセス条件」で設定したスケジュールで再確認されます。"
+                    },
+                    "blockedNote": {
+                        "group": "このグループからブロックされた人です。ブロックを解除すると再び参加できます。",
+                        "channel": "このチャンネルからブロックされた人です。ブロックを解除すると再び参加できます。",
+                        "community": "このコミュニティからブロックされた人です。ブロックを解除すると再び参加できます。"
+                    },
+                    "removeFrom": {
+                        "group": "グループから削除",
+                        "channel": "チャンネルから削除",
+                        "community": "コミュニティから削除"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "このグループの名前を変更すると、認証済みステータスが失われます！",
+                "channel": "このチャンネルの名前を変更すると、認証済みステータスが失われます！",
+                "community": "このコミュニティの名前を変更すると、認証済みステータスが失われます！"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "このグループを本当に公開しますか？\n\n既存のメッセージは非公開のままで、新しいメッセージはすべて公開されます。",
+            "channel": "このチャンネルを本当に公開しますか？\n\n既存のメッセージは非公開のままで、新しいメッセージはすべて公開されます。",
+            "community": "このコミュニティを本当に公開しますか？\n\n既存のメッセージは非公開のままで、新しいメッセージはすべて公開されます。"
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "このグループを本当に非公開にしますか？",
+            "channel": "このチャンネルを本当に非公開にしますか？",
+            "community": "このコミュニティを本当に非公開にしますか？"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "グループのリンクをリセットしてもよろしいですか？現在のリンクではグループに参加できなくなります。",
+                "channel": "チャンネルのリンクをリセットしてもよろしいですか？現在のリンクではチャンネルに参加できなくなります。",
+                "community": "コミュニティのリンクをリセットしてもよろしいですか？現在のリンクではコミュニティに参加できなくなります。"
+            }
+        },
+        "leaveGroup": {
+            "group": "グループを退出",
+            "channel": "チャンネルを退出",
+            "community": "コミュニティを退出"
+        },
+        "joinGroupFailed": {
+            "group": "グループに参加できません",
+            "channel": "チャンネルに参加できません",
+            "community": "コミュニティに参加できません"
+        },
+        "deleteGroupSuccess": {
+            "group": "グループを削除しました",
+            "channel": "チャンネルを削除しました",
+            "community": "コミュニティを削除しました"
+        },
+        "ownerCantLeave": {
+            "group": "グループを退出する前に、別のオーナーを追加する必要があります",
+            "channel": "チャンネルを退出する前に、別のオーナーを追加する必要があります",
+            "community": "コミュニティを退出する前に、別のオーナーを追加する必要があります"
+        },
+        "failedToLeaveGroup": {
+            "group": "グループからの退出中にエラーが発生しました",
+            "channel": "チャンネルからの退出中にエラーが発生しました",
+            "community": "コミュニティからの退出中にエラーが発生しました"
+        },
+        "deleteGroupFailure": {
+            "group": "グループを削除できません",
+            "channel": "チャンネルを削除できません",
+            "community": "コミュニティを削除できません"
+        },
+        "publicGroupWithN": {
+            "group": "公開グループ・メンバー {number} 人",
+            "channel": "公開チャンネル・メンバー {number} 人",
+            "community": "公開コミュニティ・メンバー {number} 人"
+        },
+        "privateGroupWithN": {
+            "group": "非公開グループ・メンバー {number} 人",
+            "channel": "非公開チャンネル・メンバー {number} 人",
+            "community": "非公開コミュニティ・メンバー {number} 人"
+        },
+        "groupDescTooLong": {
+            "group": "グループの説明が長すぎます",
+            "channel": "チャンネルの説明が長すぎます",
+            "community": "コミュニティの説明が長すぎます"
+        },
+        "groupNameReserved": {
+            "group": "このグループ名は予約されています",
+            "channel": "このチャンネル名は予約されています",
+            "community": "このコミュニティ名は予約されています"
+        },
+        "groupNameTooLong": {
+            "group": "グループ名が長すぎます",
+            "channel": "チャンネル名が長すぎます",
+            "community": "コミュニティ名が長すぎます"
+        },
+        "groupNameTooShort": {
+            "group": "グループ名が短すぎます",
+            "channel": "チャンネル名が短すぎます",
+            "community": "コミュニティ名が短すぎます"
+        },
+        "groupAlreadyExists": {
+            "group": "その名前の公開グループはすでに存在します",
+            "channel": "その名前の公開チャンネルはすでに存在します",
+            "community": "その名前の公開コミュニティはすでに存在します"
+        },
+        "maxGroupsCreated": {
+            "group": "作成できるグループの上限に達しています",
+            "channel": "作成できるチャンネルの上限に達しています",
+            "community": "作成できるコミュニティの上限に達しています"
+        },
+        "groupCreatedBy": {
+            "group": "{username} がグループを作成しました",
+            "channel": "{username} がチャンネルを作成しました",
+            "community": "{username} がコミュニティを作成しました"
+        },
+        "addedBy": {
+            "group": "{changedBy} が {changed} をグループに追加しました",
+            "channel": "{changedBy} が {changed} をチャンネルに追加しました",
+            "community": "{changedBy} が {changed} をコミュニティに追加しました"
+        },
+        "invitedBy": {
+            "group": "{changedBy} が {changed} をグループに招待しました",
+            "channel": "{changedBy} が {changed} をチャンネルに招待しました",
+            "community": "{changedBy} が {changed} をコミュニティに招待しました"
+        },
+        "removedBy": {
+            "group": "{changedBy} が {changed} をグループから削除しました",
+            "channel": "{changedBy} が {changed} をチャンネルから削除しました",
+            "community": "{changedBy} が {changed} をコミュニティから削除しました"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} がグループ名を変更しました",
+            "channel": "{changedBy} がチャンネル名を変更しました",
+            "community": "{changedBy} がコミュニティ名を変更しました"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} がグループの説明を変更しました",
+            "channel": "{changedBy} がチャンネルの説明を変更しました",
+            "community": "{changedBy} がコミュニティの説明を変更しました"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} がグループのアバターを変更しました",
+            "channel": "{changedBy} がチャンネルのアバターを変更しました",
+            "community": "{changedBy} がコミュニティのアバターを変更しました"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} がグループの公開範囲を変更しました",
+            "channel": "{changedBy} がチャンネルの公開範囲を変更しました",
+            "community": "{changedBy} がコミュニティの公開範囲を変更しました"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} がグループの権限を変更しました",
+            "channel": "{changedBy} がチャンネルの権限を変更しました",
+            "community": "{changedBy} がコミュニティの権限を変更しました"
+        },
+        "nUsersJoined": {
+            "group": "{number} 人のユーザーがグループに参加しました",
+            "channel": "{number} 人のユーザーがチャンネルに参加しました",
+            "community": "{number} 人のユーザーがコミュニティに参加しました"
+        },
+        "userJoined": {
+            "group": "{username} がグループに参加しました",
+            "channel": "{username} がチャンネルに参加しました",
+            "community": "{username} がコミュニティに参加しました"
+        }
     },
     "light": "ライト",
     "linkCopiedToClipboard": "リンクをクリップボードにコピー",
@@ -1474,8 +1997,8 @@
         "enterCode": "認証コードを入力してください",
         "link_expired": "リンクは5分間のみ有効で、期限切れになりました",
         "link_invalid": "リンクが無効です",
-        "success": "成功しました。サインインしました",
-        "title": "メールリンクでサインイン"
+        "success": "リンクを確認しました",
+        "title": "メールのリンクを確認"
     },
     "makeGroupPrivate": "グループをプライベートにする",
     "makeGroupPrivateFailed": "{level} を非公開にできませんでした",
@@ -1487,18 +2010,34 @@
     "maxImageSize": "最大イメージサイズ1MBを超えています",
     "maxStorage": "最大1GBのストレージにアップグレードすることができます",
     "maxVideoSize": "最大ビデオサイズ5MBを超えています",
+    "twitch": {
+        "play": "{title} を再生",
+        "watchOnTwitch": "Twitch で見る"
+    },
     "videoProcessing": "動画を最適化しています…",
+    "videoProcessingPercent": "動画を最適化しています… {percent}%",
     "member": "メンバー",
-    "memberCount": "{カウント}メンバー",
+    "memberCount": "{count, plural, other {メンバー # 人}}",
     "memberIsTyping": "{username}は入力中です",
     "members": "メンバー",
     "membersAreTyping": "{number}メンバーが入力しています",
     "membersHeader": "{level} メンバー",
     "messageBlocked": "メッセージが隠されています",
+    "messageUnsupported": "このメッセージを表示するには新しいバージョンの OpenChat が必要です",
+    "deletedMessage": {
+        "by": "{name}が削除",
+        "byModerator": "モデレーターが削除",
+        "byYou": "あなたが削除",
+        "label": "削除済み",
+        "mine": "このメッセージを削除しました",
+        "theirs": "このメッセージは削除されました",
+        "when": "{day} {time}"
+    },
     "messageDeleted": "このメッセージは{timestamp}に、{username}によって消去されました",
     "messageDeletedByOpenChatBot": "このメッセージは最初に OpenChat ユーザーによって報告され、その後 [Modclub]({modclub}) に送信され、そこでメッセージが [プラットフォーム ルール]({rules}) に違反していると判断され、最終的には {username} によって {timestamp} によって削除されました。 }",
     "messages": "メッセージ",
     "messageUrlCopiedToClipboard": "メッセージのURLがクリップボードにコピーされました！",
+    "maximumAmount": "最大値: {amount} {symbol}",
     "minimumAmount": "最小値: {amount} {symbol}",
     "minutes": "分",
     "moderationReport": {
@@ -1520,6 +2059,7 @@
         "linkUnavailable": "CSAM の報告ではメッセージリンクは利用できません",
         "mediaFetchFailed": "メディアの取得に失敗しました - 接続を確認し、「メディアをレビュー」で再試行してください",
         "mediaUnavailable": "メディアを取得できませんでした（隔離前に削除された可能性があります） - 残りの証拠に基づいて判断してください",
+        "mediaUnplayable": "一部のメディアをお使いのブラウザで再生できませんでした - 確認できた内容に基づいて判断するか、別のブラウザで再度レビューしてください",
         "ncaDue": "当局への報告が必要です - NCA (CSEA-IRP) に提出し、参照番号を記録してください",
         "ncaDueUrgent": "緊急: 差し迫った脅威です - まず NCA/999 に電話し、その後ポータルから提出してください",
         "ncaFiled": "当局への報告を提出済み",
@@ -1577,6 +2117,16 @@
         "viewMessage": "メッセージを表示"
     },
     "moderator": "モデレータ",
+    "moderationToast": {
+        "frozen": "{name} を凍結しました",
+        "freezeFailed": "{name} を凍結できませんでした。もう一度お試しください。",
+        "unfreezing": "{name} の凍結を解除しています…",
+        "unfrozen": "{name} の凍結を解除しました",
+        "unfreezeFailed": "{name} の凍結を解除できませんでした",
+        "unsuspending": "{username} の停止を解除しています…",
+        "unsuspended": "{username} の停止を解除しました",
+        "unsuspendFailed": "{username} の停止を解除できませんでした"
+    },
     "months": "月",
     "mustBeFutureDateError": "将来の日付を選択する必要があります",
     "muteAtEveryone": "@全員をミュート",
@@ -1584,6 +2134,65 @@
     "muteNotifications": "通知をミュートする",
     "myAccount": "マイアカウント",
     "native": {
+        "wallet": {
+            "title": "ウォレット",
+            "totalBalance": "合計残高",
+            "switchCurrency": "合計残高、タップして通貨を切り替え",
+            "hideBalances": "残高を隠す",
+            "showBalances": "残高を表示",
+            "today": "今日 {change}",
+            "tokenCount": "{count} 種類のトークン",
+            "send": "送る",
+            "receive": "受け取る",
+            "swap": "スワップ",
+            "addFundsFirst": "まず入金してください",
+            "welcomeTitle": "ウォレットの準備ができました",
+            "welcomeBody": "チャットでのチップ、賞品の資金、スワップがすべてここで。入金して始めましょう。",
+            "getPaid": "@{username} で受け取る",
+            "copy": "コピー",
+            "usernameCopied": "@{username} をコピーしました",
+            "tokens": "トークン",
+            "supportedTokens": "対応トークン",
+            "viewAll": "すべて表示 · {count}",
+            "canReceive": "{count} 種類を受け取れます",
+            "smallBalances": "{count} 件の少額残高",
+            "smallSub": "各 {floor} 未満",
+            "tokenOptions": "トークンのオプション",
+            "hideToken": "非表示",
+            "showToken": "表示",
+            "tokenHidden": "{symbol} を非表示にしました",
+            "tokenShown": "{symbol} を表示しました",
+            "refreshBalances": "残高を更新",
+            "refreshBalance": "残高を更新",
+            "sendSymbol": "{symbol} を送る",
+            "receiveSymbol": "{symbol} を受け取る",
+            "swapSymbol": "{symbol} をスワップ",
+            "copyLedgerId": "台帳 ID をコピー",
+            "ledgerCopied": "{symbol} の台帳 ID をコピーしました",
+            "shareOfWallet": "ウォレットの {share}",
+            "filterAll": "すべて",
+            "filterSent": "送信",
+            "filterReceived": "受信",
+            "filterSwaps": "スワップ",
+            "receivedFrom": "{name} から受け取りました",
+            "sentTo": "{name} に送りました",
+            "betweenWallets": "自分のウォレット間",
+            "todayDay": "今日",
+            "yesterday": "昨日",
+            "noActivity": "{symbol} のアクティビティはまだありません",
+            "noSent": "まだ {symbol} を送っていません",
+            "noReceived": "まだ {symbol} を受け取っていません",
+            "noSwaps": "{symbol} のスワップはまだありません",
+            "historyFailed": "{symbol} の履歴を読み込めませんでした",
+            "tryAgain": "再試行",
+            "noHistory": "{symbol} の取引はここに表示できません",
+            "loadOlder": "以前のものを読み込む",
+            "searchTokens": "トークンを検索",
+            "yourTokens": "あなたのトークン",
+            "allTokens": "すべてのトークン",
+            "noMatch": "一致するトークンはありません",
+            "notFound": "このウォレットにそのトークンはありません"
+        },
         "auth": {
             "createAccount": "新しいアカウントを作成",
             "errors": {
@@ -1602,6 +2211,1542 @@
                 "note": "ワンタイムパスワードは、現在サインインしているデバイスの「プロフィール/詳細設定」の下にあります。",
                 "title": "既存のアカウントとリンク"
             }
+        },
+        "chats": {
+            "chit": "CHIT",
+            "chitClaimable": "CHIT：今日の報酬を受け取れます",
+            "options": "チャットのオプション",
+            "empty": "チャットはここに表示されます。",
+            "noneMatch": "一致するチャットはありません",
+            "showAllChats": "すべてのチャットを表示",
+            "markRead": "既読にする",
+            "rowOptions": "{name} のオプション",
+            "search": {
+                "placeholder": "チャット、ユーザー、グループ",
+                "clear": "クリア",
+                "searchFor": "検索対象",
+                "chats": "チャット",
+                "people": "ユーザー",
+                "chatsCount": "チャット · {count}",
+                "peopleCount": "ユーザー · {count}",
+                "publicGroupsCount": "公開グループ · {count}",
+                "showAll": "すべて表示",
+                "showLess": "表示を減らす",
+                "noResults": "「{query}」の結果はありません",
+                "noResultsHint": "名前または @ユーザー名 で検索してください。"
+            },
+            "toast": {
+                "allRead": "すべてのチャットを既読にしました",
+                "caughtUp": "すべて既読です",
+                "pinned": "上部に固定しました",
+                "unpinned": "固定を解除しました",
+                "muted": "ミュートしました",
+                "unmuted": "ミュートを解除しました",
+                "archived": "チャットをアーカイブしました",
+                "left": "{name} から退出しました",
+                "deleted": "チャットを削除しました",
+                "favourited": "お気に入りに追加しました",
+                "unfavourited": "お気に入りから削除しました",
+                "favouriteFailed": "お気に入りを変更できませんでした"
+            },
+            "newChat": {
+                "placeholder": "名前または @ユーザー名 で検索",
+                "frequent": "よく連絡する相手",
+                "results": "結果",
+                "noOne": "一致する人がいません。@ユーザー名 で試してください。",
+                "noContacts": "まだ連絡先がありません",
+                "noContactsBody": "よくチャットする相手がここに表示されます。名前または @ユーザー名 で検索して会話を始めましょう。"
+            },
+            "gettingStarted": {
+                "label": "はじめに",
+                "welcome": "ようこそ、@{username}さん",
+                "progress": "{total}件中{done}件完了。まずはここから始めましょう。",
+                "allSet": "準備完了です",
+                "allSetSub": "以上です。チャットは下に表示されます。",
+                "done": "完了",
+                "photo": "プロフィール写真を追加",
+                "photoSub": "友だちに気づいてもらえます",
+                "firstChat": "最初のチャットを始める",
+                "firstChatSub": "名前または@ユーザー名で検索",
+                "chit": "最初のCHITを受け取る",
+                "chitSub": "毎日のアクセスでポイント",
+                "recovery": "復旧用メールアドレスを追加",
+                "recoverySub": "パスキーをなくしても戻れます"
+            }
+        },
+        "composer": {
+            "attach": {
+                "label": "添付",
+                "camera": "カメラ",
+                "allPhotos": "すべての写真",
+                "file": "ファイル",
+                "poll": "投票",
+                "prize": "賞品",
+                "sendCrypto": "暗号資産を送る",
+                "swap": "スワップ",
+                "memeFighter": "Meme fighter",
+                "photosAndVideos": "写真と動画",
+                "photo": "写真",
+                "video": "動画",
+                "videoLength": "動画 {duration}",
+                "selected": "{name}、{n} 番目に選択",
+                "clear": "クリア",
+                "max": "写真または動画は最大 10 件までです",
+                "recents": "最近の項目",
+                "ofMax": "{count} / {max}",
+                "upTo": "最大 {max} 件",
+                "collapse": "折りたたむ",
+                "drag": "上にドラッグですべての写真、下にドラッグで閉じる",
+                "dragBack": "下にドラッグして戻る",
+                "dragToClose": "下にドラッグして閉じる",
+                "notAllSent": "一部の写真または動画が送信されませんでした。添付されたままです。",
+                "notAllKept": "一部の写真または動画が送信されず、そのうち{count}件は添付したままにできませんでした（最大10件）。",
+                "done": "完了",
+                "caption": "キャプションを追加…"
+            },
+            "emoji": {
+                "recent": "最近",
+                "smileys": "スマイリーと感情",
+                "people": "人と体",
+                "animals": "動物と自然",
+                "food": "食べ物と飲み物",
+                "travel": "旅行と場所",
+                "activities": "アクティビティ",
+                "objects": "物",
+                "symbols": "記号",
+                "flags": "旗",
+                "categories": "絵文字のカテゴリ",
+                "backspace": "削除",
+                "unavailable": "絵文字を読み込めませんでした。接続を確認してください。",
+                "results": "結果",
+                "noMatch": "「{query}」の絵文字はありません",
+                "clearSearch": "検索をクリア",
+                "expand": "上にドラッグして広げる",
+                "shrink": "下にドラッグして縮める",
+                "searchHandle": "上にドラッグで広げる、下にドラッグで検索を閉じる"
+            },
+            "gif": {
+                "none": "GIF が見つかりません",
+                "unavailable": "GIF を読み込めませんでした。接続を確認してください。",
+                "searchHandle": "下にドラッグしてキーボードを隠す",
+                "searchKlipy": "KLIPY を検索",
+                "noMatch": "「{query}」の GIF はありません"
+            }
+        },
+        "conversation": {
+            "options": "チャットのオプション",
+            "members": "{visibility} · メンバー {count} 人",
+            "videoCall": "ビデオ通話",
+            "voiceCall": "音声通話",
+            "menu": {
+                "search": "チャット内を検索",
+                "contactDetails": "連絡先の詳細",
+                "groupDetails": "グループの詳細",
+                "channelDetails": "チャンネルの詳細",
+                "mute": "ミュート",
+                "unmute": "ミュート解除",
+                "favourite": "お気に入りに追加",
+                "unfavourite": "お気に入りから削除",
+                "leaveGroup": "グループを退出",
+                "leaveChannel": "チャンネルを退出",
+                "block": "{name}をブロック",
+                "unblock": "ブロック解除",
+                "delete": "チャットを削除"
+            },
+            "toast": {
+                "blocked": "{name} をブロックしました",
+                "unblocked": "{name} のブロックを解除しました",
+                "blocking": "{name} をブロックしています…",
+                "unblocking": "{name} のブロックを解除しています…"
+            },
+            "search": {
+                "placeholder": "このチャット内を検索",
+                "close": "検索を閉じる",
+                "older": "前の一致",
+                "newer": "次の一致",
+                "count": "{total}件中{current}件目",
+                "none": "結果なし"
+            },
+            "live": {
+                "video": "ビデオ通話中",
+                "voice": "音声通話中",
+                "sub": "{elapsed} · {count}人"
+            },
+            "message": {
+                "info": "情報",
+                "options": "メッセージのオプション",
+                "react": "リアクションを追加",
+                "copied": "コピーしました",
+                "copyFailed": "メッセージをコピーできませんでした",
+                "privateReplyFailed": "この相手とのチャットを開けませんでした",
+                "pinned": "メッセージを固定しました",
+                "unpinned": "メッセージの固定を解除しました",
+                "deleting": "メッセージを削除しています…",
+                "deleted": "メッセージを削除しました",
+                "deleteFailed": "メッセージを削除できませんでした",
+                "restoring": "メッセージを復元しています…",
+                "restored": "メッセージを復元しました",
+                "translateTitle": "メッセージの翻訳",
+                "translateDiamond": "メッセージの翻訳は Diamond メンバー向けの機能です。",
+                "getDiamond": "Diamond を入手",
+                "copyLink": "リンクをコピー"
+            },
+            "forward": {
+                "title": "転送",
+                "search": "チャットを検索",
+                "noChats": "転送先のチャットがありません",
+                "noMatches": "「{query}」に一致するチャットはありません",
+                "note": "メモを追加（任意）",
+                "pick": "転送先のチャットを選択",
+                "send": "{count} 件のチャットに転送",
+                "forwarding": "{count} 件のチャットに転送しています…",
+                "forwarded": "{count} 件のチャットに転送しました",
+                "failed": "一部のチャットに転送できませんでした",
+                "throttled": "1分間に送信できるメッセージ数を超えています：転送先のチャットを減らすか、少し待ってください"
+            },
+            "report": {
+                "reporting": "メッセージを報告しています…",
+                "reported": "メッセージを報告しました"
+            },
+            "info": {
+                "title": "メッセージ情報",
+                "sentAt": "送信日時",
+                "status": "ステータス",
+                "forwarded": "転送済み",
+                "edited": "編集済み",
+                "reactions": "リアクション",
+                "sending": "送信中",
+                "sent": "送信済み",
+                "read": "既読",
+                "failed": "未送信",
+                "you": "あなた"
+            },
+            "pinned": {
+                "strip": "固定されたメッセージ",
+                "stripOf": "固定されたメッセージ · {current}/{total}",
+                "all": "固定されたメッセージをすべて表示",
+                "title": "固定されたメッセージ {count} 件",
+                "options": "固定されたメッセージのオプション",
+                "unpinAll": "{count} 件すべての固定を解除",
+                "unpinAllTitle": "{count} 件すべての固定を解除しますか？",
+                "unpinAllBody": "メッセージはチャットに残ります。固定だけが全員から外されます。",
+                "unpinAllConfirm": "すべて解除",
+                "unpinnedAll": "{count} 件の固定を解除しました",
+                "unpin": "固定を解除",
+                "goTo": "メッセージへ移動",
+                "unpinning": "固定を解除しています…",
+                "emptyTitle": "固定されたメッセージはありません",
+                "emptyBody": "チャットのメッセージを長押しして「ピン」を選ぶと、上部に固定できます。",
+                "loadFailed": "固定されたメッセージを読み込めませんでした",
+                "by": "{name}が固定",
+                "byYou": "あなたが固定"
+            },
+            "latestCall": "最新のメッセージに移動。通話中です",
+            "save": {
+                "saved": "保存しました",
+                "failed": "保存できませんでした"
+            }
+        },
+        "start": {
+            "welcome": {
+                "controls": "表示と言語",
+                "language": "言語: {language}",
+                "featured": "多機能。",
+                "yours": "すべてあなたのもの。",
+                "proofLabel": "コミュニティの投票、参加できるコミュニティ、そしてリリースされたばかりの新機能を喜ぶチャット",
+                "voteKicker": "コミュニティ投票",
+                "voteQuestion": "コミュニティにボイスルームを追加",
+                "voteYes": "賛成 {percent}%",
+                "voteLeft": "残り 2 日",
+                "communityName": "週末クライマーズ",
+                "communityMembers": "メンバー 3.2k",
+                "join": "参加",
+                "message": "ボイスルームが登場しました 🎉",
+                "createAccount": "アカウントを作成",
+                "haveAccount": "アカウントを持っています",
+                "terms": "続行すると、{terms}と{privacy}に同意したことになります",
+                "termsLink": "利用規約",
+                "privacyLink": "プライバシーポリシー"
+            },
+            "appearance": {
+                "title": "表示",
+                "theme": "テーマ",
+                "light": "ライト",
+                "dark": "ダーク",
+                "system": "システム",
+                "accent": "アクセント",
+                "accents": {
+                    "pink": "ピンク",
+                    "orange": "オレンジ",
+                    "blue": "ブルー",
+                    "green": "グリーン"
+                }
+            },
+            "language": {
+                "title": "言語",
+                "search": "言語を検索",
+                "none": "一致する言語がありません。"
+            },
+            "welcomeBack": {
+                "title": "おかえりなさい",
+                "sub": "どの方法でサインインしますか？",
+                "passkey": "パスキーでサインイン",
+                "passkeySub": "このスマートフォンまたはパスワードマネージャーに保存されたパスキーを使います。",
+                "fastest": "最速",
+                "link": "既存のアカウントと連携",
+                "linkSub": "oc.app にサインイン済みですか？プロフィールでコードを取得して、ここに入力してください。",
+                "newHere": "OpenChat は初めてですか？",
+                "create": "アカウントを作成"
+            },
+            "link": {
+                "title": "アカウントと連携",
+                "sub": "ウェブでサインインしているアカウントを使います。",
+                "computer": "パソコンで",
+                "openApp": "ブラウザで oc.app を開く",
+                "signInThere": "まだならサインインする",
+                "goToProfile": "プロフィール → デバイスを連携 を開く",
+                "codeChanges": "コードは数分ごとに変わります",
+                "phone": "このスマートフォンで",
+                "codeLabel": "連携コード",
+                "hint": "英数字 6 文字。大文字と小文字は区別しません。",
+                "paste": "貼り付け",
+                "pasteFailed": "クリップボードを読み取れませんでした。コードを入力してください。",
+                "more": "あと {count} 文字",
+                "linkPhone": "このスマートフォンを連携",
+                "linking": "連携しています…"
+            },
+            "signUp": {
+                "title": "何と呼べばいいですか？",
+                "sub": "ユーザー名で、ほかの人があなたを見つけたりメンションしたりします。",
+                "username": "ユーザー名",
+                "usernamePlaceholder": "username",
+                "rules": "5〜20 文字の英字、数字、アンダースコア。",
+                "checking": "確認しています…",
+                "available": "@{username} は使用できます",
+                "taken": "@{username} は使用されています",
+                "checkFailed": "ユーザー名を確認できませんでした。もう一度お試しください。",
+                "email": "復旧用メールアドレス",
+                "emailLabel": "復旧用メールアドレス（任意）",
+                "emailNote": "（任意）このスマートフォンをなくしたとき、アカウントに戻るお手伝いをします。誰にも表示されません。",
+                "emailUsed": "アカウントに戻るためだけに使います。",
+                "emailInvalid": "メールアドレスの形式ではないようです",
+                "addPhoto": "写真を追加",
+                "changePhoto": "写真を変更",
+                "photoTitle": "あなたの写真",
+                "photoHint": "ドラッグで移動、ピンチで拡大縮小",
+                "choosePhoto": "別の写真を選ぶ",
+                "removePhoto": "写真を削除",
+                "photoFailed": "この画像は使用できません。別の画像をお試しください。",
+                "askReferrer": "誰かに紹介されましたか？",
+                "optional": "任意",
+                "invitedBy": "{name} さんからの招待",
+                "referredBy": "紹介者: {name}",
+                "firstChat": "{name} さんとのチャットから始まります",
+                "removeReferrer": "紹介者を削除",
+                "continue": "続ける",
+                "creating": "アカウントを作成しています…"
+            },
+            "referrer": {
+                "title": "誰に紹介されましたか？",
+                "heading": "OpenChat を教えてくれたのは誰ですか？",
+                "sub": "あなたを連れてきたことがその人の実績になり、その人とのチャットから始まります。",
+                "search": "名前または @ユーザー名で検索",
+                "scan": "相手の QR コードをスキャン",
+                "scanSub": "相手のプロフィールから、対面で",
+                "paste": "相手の招待リンクを貼り付け",
+                "pasteSub": "oc.app/…?ref=…",
+                "select": "選択",
+                "none": "一致する人がいません。@ユーザー名で試してください。",
+                "searchFailed": "今は検索できません。もう一度お試しください。",
+                "scanHint": "相手のプロフィールの QR コードにカメラを向けてください。",
+                "cameraUnavailable": "カメラを使えませんでした。代わりに招待リンクを貼り付けてください。",
+                "cancelScan": "検索する",
+                "clipboardEmpty": "クリップボードに招待リンクがありません。検索欄に貼り付けてください。",
+                "noReferrer": "このリンクからは送信者がわかりません。",
+                "unknown": "このリンクの送信者が見つかりませんでした。",
+                "viaLink": "相手の招待リンクから",
+                "viaQr": "相手の QR コードから",
+                "confirmLine": "あなたを連れてきたことが {name} さんの実績になり、その人とのチャットから始まります。",
+                "that": "この人です",
+                "other": "別の人を選ぶ"
+            }
+        },
+        "tabs": {
+            "activity": "アクティビティ",
+            "chats": "チャット",
+            "communities": "コミュニティ",
+            "wallet": "ウォレット",
+            "you": "あなた"
+        },
+        "you": {
+            "about": "概要",
+            "userId": "ユーザー ID",
+            "copyUserId": "ユーザー ID をコピー",
+            "memberSince": "登録日",
+            "shareProfile": "プロフィールを共有",
+            "settings": "設定",
+            "off": "オフ",
+            "editProfile": {
+                "title": "プロフィールを編集",
+                "cover": "カバー",
+                "changeCover": "カバーを変更",
+                "changePhoto": "写真を変更",
+                "displayName": "表示名",
+                "nameHint": "ユーザー名の代わりに表示されます。",
+                "nameRules": "3〜25 文字。",
+                "username": "ユーザー名",
+                "usernameHint": "ほかの人はこれであなたを見つけられます。",
+                "bio": "自己紹介",
+                "save": "変更を保存",
+                "noChanges": "変更なし",
+                "saving": "保存中…",
+                "saved": "プロフィールを更新しました"
+            },
+            "diamond": {
+                "row": "Diamond メンバーシップ",
+                "explore": "Diamond を見る",
+                "lifetime": "永久",
+                "active": "有効",
+                "lifetimeTitle": "永久 Diamond",
+                "activeTitle": "Diamond",
+                "inactiveTitle": "Diamond メンバーシップ",
+                "neverExpires": "期限なし",
+                "until": "{date} まで",
+                "inactiveSub": "共有できる容量が増え、作成できるものも増えます。",
+                "perks": "特典",
+                "badgeSub": "どこでも名前の横に表示",
+                "communitiesSub": "自分のコミュニティを作成",
+                "gatedSub": "グループに参加できる人を選べます",
+                "inviteLink": "あなたの招待リンク",
+                "inviteNote": "あなたのリンクから参加した人が Diamond になると、CHIT がもらえます。",
+                "shareLink": "招待リンクを共有",
+                "none": "未加入",
+                "buySoon": "ここでの Diamond のお支払いは、近日公開のウォレットの PIN とともに利用できるようになります。それまでは、パソコンでこのアカウントにサインインし、oc.app から購入できます。"
+            },
+            "chit": {
+                "title": "CHIT",
+                "streak": "{count, plural, other {# 日}}",
+                "dailyClaim": "デイリー受け取り",
+                "pays": "+{amount} CHIT",
+                "next": "次回まで {time}",
+                "claim": "受け取る",
+                "claimed": "受け取り済み",
+                "enableHelp": "デイリー受け取り、連続記録、実績で CHIT を獲得できます。",
+                "notify": "実績の通知",
+                "notifyHelp": "実績を達成するたびに、ちょっとしたお祝いが表示されます。",
+                "hideButton": "受け取り後に CHIT ボタンを隠す",
+                "hideButtonHelp": "今日の CHIT を受け取ったら、チャットのヘッダーをすっきりさせます。次に受け取れるようになると再び表示されます。",
+                "off": "CHIT はオフです。OpenChat のどこでも、CHIT の獲得、連続記録の表示、実績の通知はありません。あなたの {amount} CHIT は、再びオンにするまで保持されます。"
+            },
+            "chats": {
+                "title": "チャット",
+                "messages": "メッセージ",
+                "lowBandwidthHelp": "接続が不安定なときにデータ使用量を抑えます。メディアは開いたときに読み込まれます。",
+                "hideBlocked": "ブロックしたユーザーのメッセージを非表示",
+                "hideBlockedHelp": "グループやコミュニティからも相手のメッセージが消えます。会話の一部がわからなくなることがあります。",
+                "askBeforeDeleting": "削除前に確認",
+                "askBeforeDeletingHelp": "メッセージを削除する前に確認します。",
+                "calls": "通話",
+                "cameraOnHelp": "通話に参加するとすぐにカメラがオンになります。",
+                "micOnHelp": "ミュートせずに通話に参加します。",
+                "speakerViewHelp": "通話はグリッドではなく、話している人を大きく表示して始まります。",
+                "ringtone": "着信音",
+                "ringtoneHelp": "着信時に鳴ります。選ぶと再生されます。",
+                "ringtones": {
+                    "boring": "地味",
+                    "pleasant": "心地よい",
+                    "boomboom": "ドンドン",
+                    "garage": "ツーステップ",
+                    "siren": "サイレン"
+                },
+                "restricted": "制限付きコンテンツ",
+                "offensiveHelp": "不快なコンテンツとして指定されたコミュニティとグループを表示します。",
+                "adultHelp": "成人向けコンテンツとして指定されたコミュニティとグループを表示します。",
+                "underReviewHelp": "審査中のコミュニティとグループを表示します。"
+            },
+            "communities": {
+                "title": "コミュニティ",
+                "intro": "コミュニティごとに別の名前を使えます。ほかのメンバーには、表示名の代わりにその名前が表示されます。",
+                "names": "各コミュニティでの名前",
+                "none": "まだコミュニティに参加していません。",
+                "nameLabel": "このコミュニティでの名前",
+                "nameHelp": "空欄にすると表示名が使われます。",
+                "useDisplayName": "表示名を使う",
+                "saved": "名前を保存しました",
+                "reset": "表示名を使用しています",
+                "failed": "名前を保存できませんでした。もう一度お試しください。",
+                "noneBody": "コミュニティに参加すると、そこで使う名前を選べます。"
+            },
+            "appearance": {
+                "title": "表示",
+                "mode": "モード",
+                "text": "テキスト",
+                "textSize": "文字サイズ",
+                "textNote": "スマートフォン本体の文字サイズに加えて、アプリ全体の文字サイズを変更します。「システム」モードはスマートフォンのライト／ダーク設定に従います。",
+                "sizes": {
+                    "small": "小",
+                    "default": "標準",
+                    "large": "大",
+                    "larger": "特大"
+                }
+            },
+            "notifications": {
+                "title": "通知",
+                "help": "OpenChat を開いていないときも、新しいメッセージの通知を受け取れます。",
+                "blocked": "ブラウザが OpenChat の通知をブロックしています。ブラウザのサイト設定で許可すると、ここでオンにできます。",
+                "phone": "OpenChat の通知のオン／オフは、スマートフォンの設定で切り替えます。"
+            },
+            "storage": {
+                "title": "ストレージ",
+                "remote": "リモートストレージ",
+                "used": "使用済み",
+                "ofLimit": "{used} / {limit}",
+                "remoteHelp": "あなたが送信した画像、動画、ファイルです。送信したメッセージを削除すると、その分の容量が空きます。",
+                "noAllowance": "Diamond メンバーは 1 GB 使えます。",
+                "onThisPhone": "このスマートフォン",
+                "cache": "キャッシュ",
+                "cacheNote": "キャッシュを消去してもメッセージは削除されず、ネットワークから再び読み込まれます。消去のために OpenChat が再起動します。",
+                "clearing": "キャッシュデータを消去しています。OpenChat が再起動します。"
+            },
+            "bots": {
+                "title": "ボット",
+                "intro": "ボット開発者が OpenChat に接続するための情報です。",
+                "connection": "接続",
+                "icHost": "IC ホスト URL",
+                "storageIndex": "OpenStorage インデックス canister",
+                "publicKey": "OpenChat 公開鍵",
+                "copied": "{label} をコピーしました"
+            },
+            "account": {
+                "title": "アカウント",
+                "signedInWith": "サインイン方法",
+                "thisSession": "このセッション",
+                "passkey": "パスキー",
+                "ii": "Internet Identity",
+                "email": "メール",
+                "eth": "Ethereum ウォレット",
+                "sol": "Solana ウォレット",
+                "nfid": "NFID 経由の Google",
+                "reportIssue": "問題を報告",
+                "signInAgain": "本人確認のため、もう一度サインインしてください。確認後すぐにアカウントが削除されます。",
+                "emailPlaceholder": "メールアドレス",
+                "sendLink": "サインインリンクをメールで送信",
+                "checkEmail": "{email} に送信したリンクを開いてください。メール内のコードが次と一致することを確認してください：",
+                "noSignIn": "このスマートフォンでは、どのサインイン方法も使えません。代わりにウェブサイトでアカウントを削除してください。",
+                "deleting": "アカウントを削除しています…",
+                "recoveryCode": "開いたページでこのコードを入力してください：",
+                "sendAgain": "もう一度送信",
+                "sendRecoveryLink": "リンクをメールで送信",
+                "done": "完了"
+            },
+            "signOut": {
+                "title": "サインアウトしますか？",
+                "message": "この端末で OpenChat を使うには、もう一度サインインする必要があります。"
+            },
+            "deleteAccount": {
+                "stepOf": "ステップ {step}/{total}",
+                "step1Title": "みんなを既読スルーしちゃうの？",
+                "step1Body": "チャット、写真、連絡先はすべて{gone}。バックアップも取り消しもできません。会話を続けてみませんか？",
+                "step1Gone": "完全に消えます",
+                "step1Stay": "わかった、残る",
+                "step1Next": "それでも続ける",
+                "step2Title": "ウォレットも一緒に消えます",
+                "step2Body": "暗号資産ウォレットもここにあります。アカウントを削除するとウォレットも削除されるので、{moveOut}。それとも、別れないでいてくれる？",
+                "step2MoveOut": "先に資金を移してください",
+                "step2Stay": "ウォレットのために残る",
+                "step2Next": "それでも続けたい",
+                "step3Title": "CHIT のことも考えて！",
+                "step3Body": "{balance}と{streak}が失われます。せっかくの日々がもったいない。",
+                "chitAmount": "{amount} CHIT",
+                "streak": "{count} 日の連続記録",
+                "step3Stay": "わかった、CHIT は手放さない",
+                "step3Next": "先へ進む",
+                "step3NoChitTitle": "CHIT をまだ知らないよね",
+                "step3NoChitBody": "まだ CHIT を獲得していないので、OpenChat のお楽しみをほとんど見ていません。毎日の受け取り、連続記録の報酬、実績、CHIT で手に入るおまけ。数日残って、何を手放すことになるか見てみませんか？",
+                "step3NoChitStay": "じゃあ、CHIT を試してみる",
+                "dayStreak": "連続日数",
+                "chitBalance": "CHIT 残高",
+                "nextMilestone": "{milestone} 日の節目まであと {days} 日",
+                "allMilestones": "すべての節目を達成",
+                "earnedTotal": "累計 {amount} 獲得",
+                "step4Title": "これで最後です。取り消しはできません。",
+                "step4Body": "アカウント、チャット、ウォレット、CHIT は{gone}。本人確認のため、もう一度サインインします。",
+                "step4Gone": "完全に失われます",
+                "typeToConfirm": "確認のため {username} と入力してください",
+                "reauthenticate": "再サインインして削除",
+                "step4Stay": "冗談だよ、残る"
+            }
+        },
+        "invite": {
+            "title": "メンバーを招待",
+            "tabs": {
+                "people": "ユーザー",
+                "link": "招待リンク"
+            },
+            "search": "名前または @ユーザー名で検索",
+            "noneSelected": "まだ誰も選択されていません",
+            "noneLeft": "招待できる人がいません：すでに参加しているか招待済みです",
+            "pending": "保留中 · {count}",
+            "pendingSub": "招待済み · 未承諾",
+            "cancel": "取り消す",
+            "cancelled": "{name} への招待を取り消しました",
+            "suggested": "おすすめ",
+            "searchHint": "招待する人を検索",
+            "results": "結果",
+            "member": "メンバー",
+            "invited": "招待済み",
+            "noMatch": "該当する人はいません",
+            "send": "{count, plural, =0 {招待を送信} other {# 件の招待を送信}}",
+            "add": "{count, plural, other {# 人を追加}}",
+            "sent": "{count, plural, other {# 件の招待を送信しました}}",
+            "sentOne": "{name} に招待を送信しました",
+            "added": "{count, plural, other {# 人を追加しました}}",
+            "addedOne": "{name} を追加しました",
+            "sentBoth": "{added} 人を追加 · {invited} 人を招待",
+            "shareViaLink": "リンクで共有",
+            "shareViaLinkHelp": "リンクを知っている人は誰でもこの{level}に参加できます。",
+            "alwaysOnHelp": "この{level}は公開されています。誰でも見つけて参加できるため、リンクは常にオンです。",
+            "linkOff": "リンク共有はオフです。招待した人だけが参加できます。",
+            "copyLink": "リンクをコピー",
+            "share": "共有",
+            "resetLink": "リンクをリセット",
+            "resetHelp": "現在のリンクは使えなくなります。すでに参加した人はそのままです。",
+            "linkReset": "リンクをリセットしました",
+            "linkFailed": "招待リンクを読み込めませんでした。",
+            "retry": "再試行",
+            "notAllowed": {
+                "owner": "この{level}に招待できるのはオーナーだけです",
+                "admin": "この{level}に招待できるのは管理者だけです",
+                "moderator": "この{level}に招待できるのはモデレーターだけです",
+                "member": "この{level}に招待できるのはメンバーだけです"
+            }
+        },
+        "details": {
+            "back": "戻る",
+            "chitEarned": "獲得した CHIT",
+            "thisChat": "このチャット",
+            "disappearing": "消えるメッセージ",
+            "disappearAfter": {
+                "minute": "{count, plural, other {# 分後}}",
+                "hour": "{count, plural, other {# 時間後}}",
+                "day": "{count, plural, other {# 日後}}",
+                "week": "{count, plural, other {# 週間後}}"
+            },
+            "duration": {
+                "minute": "{count, plural, other {# 分}}",
+                "hour": "{count, plural, other {# 時間}}",
+                "day": "{count, plural, other {# 日}}",
+                "week": "{count, plural, other {# 週間}}"
+            },
+            "saveFailed": "保存できませんでした。もう一度お試しください。",
+            "unblock": "{name} のブロックを解除",
+            "tiles": {
+                "call": "通話",
+                "search": "検索",
+                "mute": "ミュート",
+                "unmute": "ミュート解除",
+                "invite": "招待"
+            },
+            "createdBy": "作成者",
+            "created": "作成日",
+            "history": "履歴",
+            "historyVisible": "新しいメンバーに表示",
+            "historyHidden": "新しいメンバーには非表示",
+            "viewAll": "すべて表示 · {count}",
+            "muteEveryone": "@everyone をミュート",
+            "muteEveryoneHelp": "@everyone へのメンションで通知されなくなります。",
+            "rules": "ルール",
+            "manage": {
+                "title": "管理",
+                "gates": "参加条件",
+                "rules": "ルール",
+                "permissions": "権限",
+                "bots": "ボットと Webhook",
+                "stats": "統計",
+                "convert": "コミュニティに変換",
+                "import": "コミュニティにインポート"
+            },
+            "convert": {
+                "title": "{name} をコミュニティに変換しますか？",
+                "message": "同じ名前のコミュニティになり、公開チャンネルがメンバーと履歴を引き継ぎます。その後グループは削除されます。元に戻せません。",
+                "confirm": "変換する",
+                "done": "{name} はコミュニティになりました"
+            },
+            "import": {
+                "title": "コミュニティにインポート",
+                "pick": "あなたが所有するコミュニティ",
+                "confirmTitle": "{group} を {community} にインポートしますか？",
+                "message": "メンバーと履歴を持つチャンネルになり、グループは削除されます。元に戻せません。",
+                "confirm": "インポート",
+                "done": "{group} は {community} のチャンネルになりました"
+            },
+            "deleteGroup": "グループを削除",
+            "deleteChannel": "チャンネルを削除",
+            "deleted": "{name} を削除しました",
+            "deleteMessage": "すべてのメッセージとともに、全員から削除されます。元に戻せません。",
+            "typeName": "確認のため名前を入力してください",
+            "menu": {
+                "editGroup": "グループを編集",
+                "editChannel": "チャンネルを編集"
+            },
+            "members": {
+                "you": "あなた",
+                "search": "メンバーを検索",
+                "owners": "{count, plural, =1 {オーナー} other {オーナー · #}}",
+                "admins": "{count, plural, =1 {管理者} other {管理者 · #}}",
+                "moderators": "{count, plural, =1 {モデレーター} other {モデレーター · #}}",
+                "members": "{count, plural, =1 {メンバー} other {メンバー · #}}",
+                "options": "メンバーのオプション",
+                "make": {
+                    "owner": "オーナーにする",
+                    "admin": "管理者にする",
+                    "moderator": "モデレーターにする",
+                    "member": "メンバーにする"
+                },
+                "stepDown": {
+                    "admin": "管理者に降格",
+                    "moderator": "モデレーターに降格",
+                    "member": "メンバーに降格",
+                    "title": "降格しますか？",
+                    "message": "ここでの役割を失います。元に戻せるのは、より上の役割の人だけです。",
+                    "confirm": "降格する"
+                },
+                "remove": "削除",
+                "block": "ブロック",
+                "unblock": "ブロック解除",
+                "removed": "{name} を削除しました",
+                "unblockedRejoin": "{name} のブロックを解除しました。再び参加できます",
+                "now": {
+                    "owner": "{name} がオーナーになりました",
+                    "admin": "{name} が管理者になりました",
+                    "moderator": "{name} がモデレーターになりました",
+                    "member": "{name} がメンバーになりました"
+                },
+                "notAllowed": "あなたの役割では、ここでの役割の変更やメンバーの削除はできません。",
+                "noMatch": "一致するメンバーはいません",
+                "message": "メッセージ",
+                "tabs": {
+                    "members": "メンバー",
+                    "lapsed": "失効",
+                    "blocked": "ブロック中"
+                },
+                "searchLapsed": "失効メンバーを検索",
+                "searchBlocked": "ブロック中の人を検索",
+                "lapsedNote": "この{level}のアクセス条件を満たさなくなったメンバーです。条件は「アクセス条件」で設定した間隔で再確認されます。",
+                "blockedNote": "この{level}からブロックされた人です。ブロックを解除すると再び参加できます。",
+                "lapsedEmpty": "失効したメンバーはいません。全員が条件を満たしています。",
+                "blockedEmpty": "ブロック中の人はいません。",
+                "noOneMatches": "該当する人はいません",
+                "removeFrom": "{level}から削除",
+                "lapsedNotAllowed": "あなたの役割では、ここでメンバーを削除できません。",
+                "blockedNotAllowed": "あなたの役割では、ここでブロックを解除できません。"
+            },
+            "membersCount": "{count, plural, other {#人のメンバー}}"
+        },
+        "call": {
+            "askToSpeak": "発言をリクエスト",
+            "askedToSpeak": "リクエスト済み",
+            "backToCall": "通話に戻る",
+            "bluetooth": "Bluetooth",
+            "calling": "発信中…",
+            "cameraOff": "カメラをオフ",
+            "cameraOn": "カメラをオン",
+            "flipCamera": "カメラを切り替え",
+            "headphones": "ヘッドホン",
+            "inCall": "通話中 {count} 人",
+            "join": "参加",
+            "joinVideo": "ビデオ通話に参加",
+            "joinVoice": "音声通話に参加",
+            "joining": "参加中…",
+            "leave": "退出",
+            "minimise": "通話を最小化",
+            "mute": "ミュート",
+            "output": "オーディオ出力",
+            "phone": "電話",
+            "returnTo": "{name} との通話に戻る",
+            "speaker": "スピーカー",
+            "startBroadcast": "配信を開始",
+            "unmute": "ミュート解除",
+            "you": "あなた",
+            "yourCamera": "あなたのカメラ。ドラッグで移動",
+            "speakRequests": "発言リクエスト：{count}"
+        },
+        "join": {
+            "previewingChannel": "{community} の #{channel} をプレビュー中です。メッセージを送るには参加してください。",
+            "notInChannel": "まだ #{channel} に参加していません。メッセージを送るにはチャンネルに参加してください。",
+            "previewingGroup": "{group} をプレビュー中です。メッセージを送るには参加してください。",
+            "review": "確認して参加",
+            "signIn": "サインインして参加",
+            "decline": "辞退",
+            "sheet": {
+                "title": "{name} に参加",
+                "introAll": "以下のすべての条件を満たすと参加できます。",
+                "introAny": "以下のいずれかの条件を満たすと参加できます。",
+                "introPick": "以下のいずれかの条件を満たすと参加できます。使用する条件を選んでください。",
+                "pay": "{amount} {symbol} を支払う",
+                "hold": "{amount} {symbol} を保有",
+                "charged": "参加時に請求されます",
+                "notEnough": "ウォレットの {symbol} が不足しています",
+                "youHold": "{amount} {symbol} を保有しています",
+                "diamondYes": "ダイヤモンド会員です",
+                "diamondNo": "まだダイヤモンド会員ではありません",
+                "lifetimeYes": "生涯ダイヤモンド会員です",
+                "getDiamond": "ダイヤモンドを入手",
+                "payAndJoin": "{amount} {symbol} を支払って参加",
+                "leaveAnyTime": "いつでも退出できます。",
+                "storePayment": "このアプリでは行えない支払い"
+            }
+        },
+        "community": {
+            "preview": {
+                "requirements": "参加条件",
+                "channels": "チャンネル",
+                "channelsNote": "公開チャンネルのみ表示しています。参加する前に開いて読めます。",
+                "channelsNoteMembersOnly": "公開チャンネルのみ表示しています。",
+                "met": "達成",
+                "onJoin": "参加時",
+                "notMet": "未達成",
+                "toDo": "未完了",
+                "all": "すべての条件を満たす必要があります。",
+                "any": "いずれか 1 つを満たせば参加できます。",
+                "channelMembers": "メンバー {count} 人",
+                "recheck": {
+                    "minute": "{count, plural, other {メンバーは # 分ごとに再確認されます。}}",
+                    "hour": "{count, plural, other {メンバーは # 時間ごとに再確認されます。}}",
+                    "day": "{count, plural, other {メンバーは # 日ごとに再確認されます。}}",
+                    "week": "{count, plural, other {メンバーは # 週間ごとに再確認されます。}}"
+                }
+            },
+            "details": "コミュニティの詳細",
+            "options": "コミュニティのオプション",
+            "threads": "スレッド",
+            "notJoined": "未参加 · タップして読む",
+            "menu": {
+                "moveToTop": "一番上に移動",
+                "invite": "メンバーを招待",
+                "unmuteAll": "すべてのチャンネルのミュートを解除",
+                "muteEveryone": "すべてのチャンネルで @everyone をミュート",
+                "unmuteEveryone": "すべてのチャンネルで @everyone のミュートを解除",
+                "manage": "管理"
+            },
+            "toast": {
+                "mutedAll": "すべてのチャンネルをミュートしました",
+                "muteFailed": "チャンネルをミュートできませんでした",
+                "mutedEveryone": "すべてのチャンネルで @everyone をミュートしました",
+                "muteEveryoneFailed": "@everyone をミュートできませんでした",
+                "unmutedEveryone": "すべてのチャンネルで @everyone のミュートを解除しました",
+                "unmuteEveryoneFailed": "@everyone のミュートを解除できませんでした",
+                "left": "{name} から退出しました"
+            },
+            "switcher": {
+                "label": "コミュニティ",
+                "expand": "コミュニティを展開",
+                "collapse": "コミュニティを折りたたむ",
+                "explore": "コミュニティを探す",
+                "exploreButton": "探す",
+                "create": "作成",
+                "search": "コミュニティを検索",
+                "yours": "あなたのコミュニティ",
+                "reorder": "あなたのコミュニティ（ドラッグで並べ替え）",
+                "moveUp": "{name} を上へ移動"
+            },
+            "language": "言語",
+            "manage": {
+                "channels": "チャンネル",
+                "userGroups": "ユーザーグループ",
+                "invite": "招待と共有"
+            }
+        },
+        "communityDetails": {
+            "muteHelpOff": "通知は各チャンネルの設定に従います。",
+            "muteHelpOn": "どのチャンネルからも通知は届きません。",
+            "none": "なし",
+            "rulesCount": "{count, plural, other {#件のルール}}",
+            "gatesCount": "{count, plural, other {#件の参加条件}}",
+            "channelsCount": "{count, plural, other {#個のチャンネル}}",
+            "linkOn": "リンクはオン",
+            "botsCount": "{count, plural, other {#個のボット}}",
+            "unmutedAll": "すべてのチャンネルのミュートを解除しました",
+            "unmuteFailed": "チャンネルのミュートを解除できませんでした",
+            "language": "言語",
+            "you": "このコミュニティでのあなた",
+            "muteAll": "すべてのチャンネルをミュート",
+            "leave": "コミュニティを退出",
+            "delete": "コミュニティを削除",
+            "leaveTitle": "{name}を退出しますか？",
+            "leaveMessage": "すべてのチャンネルから退出します。許可されていれば再参加できます。",
+            "leaveConfirm": "退出",
+            "deleteTitle": "{name}を削除しますか？",
+            "deleteMessage": "すべてのチャンネルとメッセージとともに、全員から削除されます。元に戻せません。",
+            "deleteConfirm": "削除",
+            "deleted": "{name}を削除しました",
+            "noRules": "このコミュニティにはルールがありません。",
+            "noGates": "誰でも参加できます：このコミュニティには参加条件がありません。"
+        },
+        "communitySearch": {
+            "joined": "あなたのチャンネル",
+            "others": "その他のチャンネル",
+            "placeholder": "{name}を検索",
+            "noResultsHint": "別のチャンネル名で試してください。"
+        },
+        "botsSettings": {
+            "bots": "ボット",
+            "addBot": "ボットを追加",
+            "addWebhook": "Webhook を追加",
+            "permissions": "権限",
+            "removed": "{name} を削除しました",
+            "botOptions": "{name} のオプション",
+            "copyUrl": "{name} の URL をコピー",
+            "urlCopied": "Webhook の URL をコピーしました",
+            "webhooksHelpGroup": "HTTP リクエストを送信できるものなら何でも、Webhook を通じてこのグループに投稿できます。URL は非公開にしてください。",
+            "webhooksHelpChannel": "HTTP リクエストを送信できるものなら何でも、Webhook を通じてこのチャンネルに投稿できます。URL は非公開にしてください。",
+            "noBots": "まだボットはありません。",
+            "noWebhooks": "まだ Webhook はありません。",
+            "openChat": "チャットを開いて、ボットと Webhook を管理してください。",
+            "openCommunity": "コミュニティを開いて、ボットを管理してください。",
+            "loadFailed": "ボットを読み込めませんでした",
+            "noneToAdd": "ここに追加できるボットはありません。",
+            "installed": "{name} をインストールしました",
+            "updated": "{name} の権限を保存しました",
+            "keepPrivate": "この URL には秘密情報が含まれています。持っている人は誰でもここに投稿できます。非公開にしてください。"
+        },
+        "communitySettings": {
+            "edit": "コミュニティを編集",
+            "photo": "コミュニティの写真",
+            "banner": "バナー",
+            "changeBanner": "バナーを変更",
+            "namePlaceholder": "コミュニティ名",
+            "public": "公開コミュニティ",
+            "publicHelp": "公開コミュニティは誰でも見つけて参加できます。非公開コミュニティは招待された人のためのものです。",
+            "permissions": {
+                "channels": "チャンネルとユーザーグループ",
+                "perm": {
+                    "changeRoles": "メンバーのロールを変更",
+                    "updateDetails": "コミュニティ情報を編集",
+                    "inviteUsers": "人を招待",
+                    "removeMembers": "メンバーを削除・ブロック",
+                    "createPublicChannel": "公開チャンネルを作成",
+                    "createPrivateChannel": "非公開チャンネルを作成",
+                    "manageUserGroups": "ユーザーグループを管理"
+                }
+            },
+            "channels": {
+                "note": "チャンネルをタップして編集します。",
+                "public": "公開",
+                "private": "非公開",
+                "add": "チャンネルを追加",
+                "none": "まだどのチャンネルにも参加していません。"
+            },
+            "rules": {
+                "notSelected": "コミュニティを開くと、ルールを確認できます。"
+            },
+            "userGroups": {
+                "intro": "メンバーはグループ全体を一度にメンションできます（例: @builders）。",
+                "notSelected": "コミュニティを開くと、グループのメンバーを確認したり変更したりできます。",
+                "none": "ユーザーグループはまだありません。",
+                "new": "新しいユーザーグループ",
+                "edit": "ユーザーグループを編集",
+                "members": "{count, plural, other {#人のメンバー}}",
+                "namePlaceholder": "名前",
+                "nameHint": "メンバーは名前でグループをメンションします。",
+                "mention": "{mention} でメンション",
+                "nameReserved": "{mention} はメンションですでに使われています。別の名前を選んでください。",
+                "nameTaken": "同じ名前のユーザーグループがあります。",
+                "noMembers": "まだ誰もいません",
+                "search": "コミュニティのメンバーを検索",
+                "create": "ユーザーグループを作成",
+                "delete": "ユーザーグループを削除",
+                "deleteTitle": "このユーザーグループを削除しますか？",
+                "deleteMessage": "{name} は削除され、今後メンションできなくなります。",
+                "deleted": "{name} を削除しました",
+                "confirmDelete": "削除",
+                "people": "コミュニティのメンバー"
+            },
+            "create": {
+                "title": "新しいコミュニティ",
+                "channelsTitle": "チャンネル",
+                "settingsTitle": "設定",
+                "inviteTitle": "メンバーを招待",
+                "step": "{step} / {count}",
+                "nameNeeded": "コミュニティに名前を付けてください",
+                "checkChannels": "チャンネル名を確認してください",
+                "create": "コミュニティを作成",
+                "createAndInvite": "作成して {count} 人を招待",
+                "channelsIntro": "コミュニティには少なくとも1つのチャンネルが必要です。あとから追加できます。",
+                "channelName": "チャンネル名",
+                "removeChannel": "#{name} を削除",
+                "channelLength": "チャンネル名は {min}〜{max} 文字です。",
+                "channelDuplicate": "同じ名前のチャンネルは作れません。",
+                "settingsNote": "すべて任意です。あとから「管理」で変更できます。",
+                "noneInvited": "まだ誰も招待していません。作成後にリンクを共有することもできます。",
+                "discardTitle": "このコミュニティを破棄しますか？",
+                "created": "{name} を作成しました",
+                "upsellTitle": "コミュニティにはダイヤモンドが必要です",
+                "upsellBody": "ダイヤモンド会員は、チャンネル、ゲート、ユーザーグループのあるコミュニティを作成できます。グループは引き続き無料で作成できます。",
+                "getDiamond": "ダイヤモンドを入手",
+                "languageHelp": "「探索」は言語で絞り込まれます。"
+            }
+        },
+        "explore": {
+            "title": "探す",
+            "search": "コミュニティを検索",
+            "languages": "言語",
+            "filterByLanguage": "言語で絞り込む",
+            "languagesPicked": "言語: {languages}",
+            "removeLanguage": "{language} を外す",
+            "clear": "クリア",
+            "featured": "おすすめ",
+            "viewAll": "すべて見る",
+            "results": "結果",
+            "communitiesIn": "{languages} のコミュニティ",
+            "inLanguages": "{languages}。",
+            "none": "一致するコミュニティはありません。別の検索語か言語をお試しください。",
+            "members": "メンバー {count} 人",
+            "joined": "参加済み",
+            "failed": "コミュニティを読み込めませんでした。接続を確認して、もう一度お試しください。",
+            "showLanguages": "{count, plural, =0 {すべての言語を表示} other {# 言語を表示}}",
+            "shelf": {
+                "popular": "人気"
+            },
+            "shelfSub": {
+                "popular": "メンバーが多い順。"
+            }
+        },
+        "groupSettings": {
+            "photo": "グループの写真",
+            "changePhoto": "写真を変更",
+            "photoFailed": "この画像は使えません。別の画像をお試しください。",
+            "name": "名前",
+            "namePlaceholder": "グループ名",
+            "channelNamePlaceholder": "チャンネル名",
+            "nameRules": "{min}〜{max} 文字。",
+            "description": "説明",
+            "descriptionPlaceholder": "どんな内容ですか？（任意）",
+            "settings": "設定",
+            "public": "公開グループ",
+            "publicChannel": "公開チャンネル",
+            "publicHelp": "公開グループは誰でも見つけて参加できます。非公開グループは招待された人向けです。",
+            "publicChannelHelp": "公開チャンネルはコミュニティの誰でも見つけて参加できます。非公開チャンネルは追加された人向けです。",
+            "history": "メッセージ履歴",
+            "historyHelp": "新しいメンバーは参加前に送られたメッセージを見られます。",
+            "on": "オン",
+            "save": "変更を保存",
+            "saving": "保存中…",
+            "noChanges": "変更なし",
+            "saved": "変更を保存しました",
+            "discardTitle": "変更を破棄しますか？",
+            "discardMessage": "このページの変更は保存されていません。",
+            "discard": "破棄",
+            "keepEditing": "編集を続ける",
+            "gates": {
+                "intro": "{level, select, channel {このチャンネルに参加できる人を選びます。} community {このコミュニティに参加できる人を選びます。} other {このグループに参加できる人を選びます。}}招待した人は条件を満たす必要はありません。",
+                "diamondOnly": "参加条件は Diamond の機能です。",
+                "getDiamond": "Diamond を入手",
+                "card": "条件",
+                "payEntry": "{amount} {symbol} を支払う",
+                "balanceEntry": "{amount} {symbol} 以上を保有",
+                "delayEntry": "{count, plural, other {解散遅延 # 日}}",
+                "stakeEntry": "{amount} {symbol} をステーク",
+                "chitEntry": "{amount} CHIT を獲得",
+                "remove": "{gate} を削除",
+                "removed": "削除しました: {gate}",
+                "settings": "条件の設定",
+                "mustMeet": "メンバーが満たす条件",
+                "all": "すべて",
+                "any": "いずれか 1 つ",
+                "recheck": "メンバーの再確認",
+                "recheckHelp": "メンバーの条件を再確認する頻度",
+                "never": "しない",
+                "weekly": "毎週",
+                "monthly": "毎月",
+                "quarterly": "四半期ごと",
+                "everyDays": "{count, plural, other {# 日ごと}}",
+                "noMatches": "一致するものがありません",
+                "change": "変更",
+                "minBalance": "最低残高",
+                "minDelay": "最低解散遅延",
+                "minStake": "最低ステーク",
+                "minChit": "最低獲得 CHIT",
+                "optional": "任意",
+                "help": {
+                    "diamond": "Diamond メンバーのみ参加できます。",
+                    "lifetime": "生涯 Diamond メンバーのみ参加できます。",
+                    "locked": "現在、新しいメンバーは参加できません。",
+                    "credential": "メンバーは確認済みの資格情報が必要です。",
+                    "payment": "メンバーは参加時に 1 回支払います。",
+                    "balance": "メンバーはトークンをこの量以上保有している必要があります。",
+                    "neuron": "メンバーはナーバスシステムのニューロンを保有している必要があります。",
+                    "chit": "メンバーはこの量以上の CHIT を獲得している必要があります。"
+                },
+                "amountOf": "{amount} {symbol}",
+                "more": "{list} +{count}",
+                "payValue": "参加に {amount}",
+                "balanceValue": "{amount} 以上",
+                "anyNeuron": "任意のニューロン",
+                "delayAny": "指定なし",
+                "delayMonth": "1 か月",
+                "delaySixMonths": "6 か月",
+                "delayYear": "1 年",
+                "delayDays": "{count, plural, other {# 日}}",
+                "on": "オン",
+                "off": "オフ",
+                "mustMeetLater": "条件が 2 つ以上オンのときに適用",
+                "mustMeetAll": "参加にはすべての条件を満たす必要があります",
+                "mustMeetAny": "参加には条件を 1 つ満たせば十分です",
+                "recheckLater": "条件がオンになると適用",
+                "save": "保存",
+                "removeGate": "条件を削除",
+                "addToken": "トークンを追加",
+                "addNervousSystem": "ナーバスシステムを追加",
+                "searchTokens": "トークンを検索",
+                "searchNervousSystems": "ナーバスシステムを検索",
+                "neuronsOf": "{symbol} ニューロン",
+                "price": "価格",
+                "worth": "≈ {value}",
+                "tokens": "トークン",
+                "nervousSystems": "ナーバスシステム",
+                "noTokens": "まだトークンがありません。追加するとこの条件がオンになります。",
+                "noNervousSystems": "まだナーバスシステムがありません。追加するとこの条件がオンになります。",
+                "chooseToken": "トークンを選択",
+                "chooseNervousSystem": "ナーバスシステムを選択",
+                "addTokenCta": "トークンを追加",
+                "addNervousSystemCta": "ナーバスシステムを追加",
+                "entryAdded": "{name} を追加しました"
+            },
+            "rules": {
+                "enable": "ルールを有効にする",
+                "enableHelp": "新しいメンバーはメッセージを送る前にルールに同意します。",
+                "templates": "テンプレートから始める",
+                "text": "ルール",
+                "clear": "クリア",
+                "placeholder": "メンバーに知ってほしいことは？",
+                "markdown": "Markdown が使えます。",
+                "needed": "ルールを書くか、オフにしてください。",
+                "tooLong": "ルールが長すぎます。",
+                "newVersion": "メンバーに再度同意を求める",
+                "newVersionHelp": "新しいルールや実質的な変更のときに。誤字の修正ならオフのままに。"
+            },
+            "templates": {
+                "standard": {
+                    "label": "コミュニティ標準",
+                    "desc": "敬意、なりすまし禁止、話題に沿う",
+                    "rule1": "他人を欺くようななりすましをしない",
+                    "rule2": "誤った情報や誤解を招く情報を故意に広めない",
+                    "rule3": "グループの話題に沿ったメッセージにする"
+                },
+                "trading": {
+                    "label": "トレードグループ",
+                    "desc": "投資助言・相場操縦の禁止",
+                    "rule1": "投資助言はしない：各自で調べること",
+                    "rule2": "組織的なパンプやシリングをしない",
+                    "rule3": "話題にするトークンの保有状況を明らかにする"
+                },
+                "support": {
+                    "label": "サポートグループ",
+                    "desc": "プライバシー、宣伝の禁止",
+                    "rule1": "他のメンバーの個人情報を共有しない",
+                    "rule2": "宣伝や勧誘をしない",
+                    "rule3": "善意を前提に：侮辱せずに意見を述べる"
+                },
+                "civil": {
+                    "label": "礼儀正しく",
+                    "desc": "嫌がらせ・差別語の禁止",
+                    "rule1": "嫌がらせ、差別語、ヘイトスピーチをしない",
+                    "rule2": "性的に露骨なコンテンツを投稿しない",
+                    "rule3": "白熱した議論は DM で"
+                },
+                "project": {
+                    "label": "プロジェクトチーム",
+                    "desc": "本題に集中、決定は文書で",
+                    "rule1": "進行中の作業について話す",
+                    "rule2": "決定事項は誰も探さずに済むよう書き残す",
+                    "rule3": "脇道の会話はスレッドで"
+                },
+                "announce": {
+                    "label": "お知らせ",
+                    "desc": "投稿者は少数、返信はスレッドで",
+                    "rule1": "メインチャットに投稿するのはオーナーと管理者のみ",
+                    "rule2": "チャットではなくスレッドで返信する",
+                    "rule3": "他のグループや製品の宣伝をしない"
+                }
+            },
+            "permissions": {
+                "members": "メンバー",
+                "moderation": "モデレーション",
+                "messages": "メッセージ",
+                "threads": "スレッド",
+                "perm": {
+                    "changeRoles": "メンバーのロールを変更",
+                    "updateGroup": "グループ情報を編集",
+                    "inviteUsers": "人を招待",
+                    "addMembers": "メンバーを追加",
+                    "removeMembers": "メンバーを削除・ブロック",
+                    "deleteMessages": "メッセージを削除",
+                    "pinMessages": "メッセージをピン留め",
+                    "reactToMessages": "メッセージにリアクション",
+                    "tipMessages": "メッセージにチップを送る",
+                    "mentionAllMembers": "@everyone をメンション",
+                    "startVideoCall": "通話を開始"
+                },
+                "send": "メッセージを送信",
+                "sendInThreads": "スレッドでメッセージを送信",
+                "customise": "メッセージの種類ごとに設定",
+                "customiseHelp": "メッセージの種類ごとにロールを設定します。",
+                "separateThreads": "スレッドの権限を分ける",
+                "separateThreadsHelp": "スレッドはメッセージの権限に従わず、独自の権限を持ちます。",
+                "reset": "デフォルトに戻す",
+                "sameAsDefault": "デフォルトと同じ",
+                "role": {
+                    "owner": "オーナーのみ",
+                    "admin": "管理者以上",
+                    "moderator": "モデレーター以上",
+                    "member": "全員",
+                    "none": "なし"
+                },
+                "type": {
+                    "text": "テキスト",
+                    "image": "画像",
+                    "video": "動画",
+                    "audio": "音声",
+                    "file": "ファイル",
+                    "poll": "投票",
+                    "crypto": "暗号資産の送金",
+                    "giphy": "GIF",
+                    "prize": "賞品",
+                    "memeFighter": "Meme Fighter",
+                    "p2pSwap": "交換オファー"
+                },
+                "default": "デフォルト",
+                "changedCount": "{count, plural, other {# 件変更}}"
+            },
+            "publicDiamond": "公開グループは Diamond の機能です。",
+            "gatesCount": "{count, plural, other {# 件の条件}}",
+            "create": {
+                "membersStep": "メンバーを追加",
+                "detailsStep": "詳細",
+                "noneInvited": "まだ誰も招待していません",
+                "noMatches": "一致する人がいません",
+                "next": "次へ",
+                "create": "グループを作成",
+                "creating": "作成中…",
+                "done": "完了",
+                "discardTitle": "このグループを破棄しますか？",
+                "discardMessage": "入力した内容は保存されません。",
+                "createChannel": "チャンネルを作成",
+                "discardChannelTitle": "このチャンネルを破棄しますか？"
+            }
+        },
+        "activity": {
+            "empty": {
+                "all": "まだ何もありません。",
+                "mentions": "まだメンションはありません。誰かがあなたを@メンションすると、ここに表示されます。",
+                "payments": "まだ支払いはありません。"
+            },
+            "privateChat": "プライベートチャット"
+        },
+        "chit": {
+            "settings": "CHIT の設定",
+            "lifetime": "累計 {amount}",
+            "lastSevenDays": "過去 7 日間",
+            "claimAmount": "{amount} CHIT を受け取る",
+            "claimedNext": "受け取り済み · 次は {time} 後",
+            "insurance": "連続記録の保険",
+            "insuranceHintOn": "{streak, plural, =0 {1日逃すと1日分が使われ、連続記録は続きます。} other {1日逃すと1日分が使われ、# 日の連続記録は続きます。}}",
+            "insuranceHintOff": "{streak, plural, =0 {1日逃しても保険で連続記録が続きます。} other {明日逃すと # 日の連続記録が途切れます。}}保険は {price} CHAT から。",
+            "insuredFor": "{count, plural, other {# 日分の保険あり}}",
+            "noInsurance": "保険なし",
+            "streakCovered": "連続記録は保護中",
+            "streakAtRisk": "連続記録が途切れる恐れ",
+            "dailyPuzzle": "デイリーパズル",
+            "milestones": "連続記録のマイルストーン",
+            "milestoneDay": "{days} 日連続",
+            "milestoneRate": "{amount}/日",
+            "achievements": "実績",
+            "achievementsOf": "実績 · {done}/{total}",
+            "unlocked": "{group} · 解除済み",
+            "viewAll": "すべて表示",
+            "noAchievements": "まだありません。実績を達成するたびに CHIT がもらえます。",
+            "achievementsDone": "{total} 件中 {done} 件達成",
+            "achievementDone": "達成",
+            "claimHistory": "受け取り履歴",
+            "insuranceUsed": "これまでに {count} 日分使用",
+            "insuranceAdd": "保険を追加",
+            "insuranceUpTo": "あと最大 {count} 日",
+            "insuranceFewer": "日数を減らす",
+            "insuranceMore": "日数を増やす",
+            "insuranceLadderNote": "保護 1 日分の価格は前の日の 2 倍です。",
+            "insuranceDay": "{n} 日目",
+            "insuranceBuy": "{count} 日分を購入 · {amount} CHAT",
+            "insuranceBalance": "残高",
+            "insuranceFull": "すべて保護済み",
+            "insuranceNoStreak": "まずストリークを始めてください",
+            "insuranceBought": "保護を {count} 日分追加しました",
+            "challengeSolved": "チャレンジ達成",
+            "solvedIn": "{time} で解けました",
+            "nextPuzzle": "次のパズルまで {time}",
+            "shareToChat": "チャットで共有",
+            "done": "完了",
+            "strip": {
+                "claimed": "受け取り済み",
+                "insured": "保険で保護",
+                "missed": "逃した",
+                "open": "未受け取り",
+                "none": "参加前"
+            }
+        },
+        "walletFlows": {
+            "receive": "受け取る",
+            "send": "送る",
+            "chooseToken": "トークンを選択",
+            "chooseTokenFirst": "先にトークンを選んでください",
+            "chooseNetwork": "ネットワーク：{network}。別のネットワークを選択",
+            "network": "ネットワーク",
+            "addressLoading": "アドレスを取得中…",
+            "addressFailed": "アドレスを読み込めませんでした。",
+            "receiveWarning": "このアドレスには {network} ネットワークの {token} だけを送ってください。他のトークンやネットワークは失われる可能性があります。",
+            "payByName": "OpenChat のユーザーはどのチャットからでもアドレスなしで支払えます。",
+            "copyUsername": "ユーザー名をコピー",
+            "copyAddress": "アドレスをコピー",
+            "copied": "コピーしました",
+            "addressCopied": "アドレスをコピーしました",
+            "share": "共有",
+            "token": "トークン",
+            "to": "送り先",
+            "amount": "金額",
+            "balance": "残高 {amount}",
+            "chooseRecipient": "支払う相手を選択",
+            "anAddress": "アドレス",
+            "max": "最大",
+            "overBalance": "残高を超えています",
+            "atLeast": "{amount} 以上",
+            "atMost": "{amount} 以下",
+            "messageOptional": "メッセージ · 任意",
+            "messagePlaceholder": "チャットにメモを追加",
+            "message": "メッセージ",
+            "networkFee": "ネットワーク手数料",
+            "total": "合計",
+            "enterAmount": "金額を入力",
+            "notEnough": "{symbol} が足りません",
+            "gettingFee": "ネットワーク手数料を取得中…",
+            "sendToName": "{name} に {amount} を送る",
+            "sendToAnAddress": "このアドレスに {amount} を送る",
+            "stepOf": "{step} / {steps}",
+            "sending": "送信中…",
+            "sendingSub": "数秒かかります。",
+            "sent": "{amount} を送りました",
+            "sentToPerson": "{name} が受け取り、チャットに表示されています",
+            "sentToAddress": "アドレスに届きました",
+            "onItsWayToAddress": "アドレスに向けて送金中です",
+            "viewInChat": "チャットで見る",
+            "saveAddress": "アドレスを保存",
+            "addressSaved": "アドレスを保存しました",
+            "done": "完了",
+            "sendFailed": "トークンを送れませんでした",
+            "sendTo": "送り先",
+            "searchRecipient": "ユーザーを検索またはアドレスを貼り付け",
+            "pasteAddress": "アドレスを貼り付け",
+            "pasteAddressSub": "OpenChat 外のウォレットに送る",
+            "sendToAddress": "このアドレスに送る",
+            "saved": "保存済み",
+            "recent": "最近",
+            "noRecipients": "該当する人がいません。",
+            "notAnAddress": "そのアドレスには {symbol} を送れません",
+            "youPay": "支払う",
+            "youGet": "受け取る",
+            "amountToPay": "支払う金額",
+            "choose": "選択",
+            "choosePay": "支払いに使うトークンを選択",
+            "chooseGet": "欲しいトークンを選択",
+            "quoteToSee": "見積もりを取ると金額が表示されます",
+            "comparing": "取引所のレートを比較中…",
+            "maxSlippage": "最大スリッページ",
+            "rate": "レート",
+            "bestRate": "最良レート",
+            "bestOf": "{dex} · {count} 件中",
+            "minimumReceived": "最低受取額",
+            "understand": "理解したうえでスワップする",
+            "quoteHint": "金額やトークンを変えると見積もりは無効になります。",
+            "chooseTokens": "トークンを選択",
+            "getQuote": "見積もりを取得",
+            "gettingQuote": "見積もりを取得中…",
+            "swapFor": "{amount} を {out} にスワップ",
+            "moreThan": "{amount} より多く必要です",
+            "swapUnavailable": "ここではスワップできません",
+            "swapping": "スワップ中…",
+            "swapComplete": "スワップ完了",
+            "stepDeposit": "{dex} に {amount} を入金",
+            "stepSwap": "{from} を {to} にスワップ",
+            "stepWithdraw": "{amount} をウォレットに出金",
+            "swapDoneNote": "新しい残高はウォレットに表示されます。",
+            "swapFailed": "スワップできませんでした",
+            "enterPin": "PIN を入力",
+            "pin": "PIN",
+            "deleteDigit": "削除",
+            "pinSend": "{name} に {amount} を送る",
+            "pinSendAddress": "アドレスに {amount} を送る",
+            "pinSwap": "{amount} を {symbol} にスワップ"
+        },
+        "builders": {
+            "poll": {
+                "title": "新しいアンケート",
+                "question": "質問",
+                "questionLabel": "アンケートの質問",
+                "questionPlaceholder": "質問を入力",
+                "answers": "回答",
+                "answer": "回答",
+                "endsAfter": "終了まで",
+                "durationLabel": "アンケートの期間",
+                "durations": {
+                    "hour1": "1時間",
+                    "hours6": "6時間",
+                    "day1": "1日",
+                    "days3": "3日",
+                    "week1": "1週間",
+                    "month1": "1か月"
+                },
+                "settings": "設定",
+                "done": "完了",
+                "summary": {
+                    "publicVotes": "公開投票",
+                    "anonymous": "匿名",
+                    "multiple": "複数回答",
+                    "single": "単一回答",
+                    "canChange": "投票の変更可",
+                    "locked": "投票ロック",
+                    "resultsHidden": "終了まで結果を非表示",
+                    "resultsVisible": "結果を表示"
+                },
+                "publicVotes": "公開投票",
+                "publicVotesHelp": "誰が何に投票したか全員に見えます。オフ：投票は匿名です。",
+                "multiple": "複数回答を許可",
+                "multipleHelp": "2つ以上の回答を選べます。",
+                "lockVotes": "投票をロック",
+                "lockVotesHelp": "一度投票すると変更できません。",
+                "hideResults": "終了まで結果を非表示",
+                "hideResultsHelp": "アンケートが終わるまで誰も結果を見られません。",
+                "publish": "アンケートを公開",
+                "addQuestion": "質問を追加してください",
+                "addTwoAnswers": "回答を2つ以上追加してください",
+                "answersDifferent": "回答は重複できません",
+                "answerTooLong": "長すぎる回答があります",
+                "failed": "アンケートを公開できませんでした。もう一度お試しください。"
+            },
+            "crypto": {
+                "title": "暗号資産を送る",
+                "to": "宛先",
+                "chooseMember": "メンバーを選択",
+                "enterAmount": "金額を入力",
+                "notEnough": "{symbol} が不足しています",
+                "atLeast": "{amount} 以上",
+                "attach": "{name} に {amount} を添付",
+                "confirmTitle": "{name} に {amount} を添付しますか？",
+                "thisChat": "このチャット",
+                "memberOf": "{name} のメンバー",
+                "members": "メンバー",
+                "searchMembers": "メンバーを検索"
+            },
+            "noTokens": "送れるトークンがありません",
+            "noTokensSub": "まずウォレットで受け取ってから、ここで送ってください。",
+            "receive": "受け取る",
+            "prize": {
+                "title": "賞品",
+                "totalPrize": "賞品の合計",
+                "winners": "当選者",
+                "winnersLabel": "当選者の人数",
+                "fewer": "当選者を減らす",
+                "more": "当選者を増やす",
+                "randomSplit": "{amount} をランダムに分配",
+                "eachWins": "1人あたり {amount}",
+                "randomShare": "各当選者にランダムな配分",
+                "equalShare": "各当選者に均等な配分",
+                "endsAfter": "終了まで",
+                "durationLabel": "賞品の期間",
+                "durations": {
+                    "oneHour": "1時間",
+                    "sixHours": "6時間",
+                    "oneDay": "1日",
+                    "sevenDays": "7日",
+                    "thirtyDays": "30日",
+                    "ninetyDays": "90日"
+                },
+                "whoCanClaim": "受け取れる人",
+                "gates": {
+                    "diamond": "Diamond",
+                    "lifetime": "生涯 Diamond",
+                    "chit": "CHIT",
+                    "chitMin": "{amount}+ CHIT",
+                    "streak": "連続記録",
+                    "streakMin": "{count}日連続",
+                    "age": "アカウント期間",
+                    "ageMin": "登録 {count}日以上"
+                },
+                "gateHintAll": "これらすべてを満たす人だけが受け取れます。",
+                "gateHintAnyone": "チャットの誰でも受け取れます。",
+                "pick": {
+                    "chit": "獲得 CHIT の下限",
+                    "streak": "連続記録の下限",
+                    "age": "アカウント期間の下限",
+                    "none": "下限なし"
+                },
+                "moreOptions": "その他のオプション",
+                "split": "均等に分配",
+                "splitHelp": "各当選者に同じ配分。オフにするとランダムな配分になります。",
+                "summaryRandom": "ランダムに分配",
+                "summaryEqual": "均等に分配",
+                "summaryNobody": "除外なし",
+                "summaryExcluded": "{count}人を除外",
+                "excluded": "受け取れない人",
+                "excludeSearch": "除外する人を探す",
+                "excludeFull": "最大 {max} 人まで除外できます。",
+                "remove": "{name} を削除",
+                "done": "完了",
+                "fees": "手数料",
+                "total": "合計",
+                "chooseWinners": "当選者を1〜{max}人で選択",
+                "enterAmount": "賞品の金額を入力",
+                "atLeast": "{amount} 以上",
+                "notEnough": "{symbol} が不足しています",
+                "attach": "{amount} の賞品を添付",
+                "pinFund": "{amount} の賞品を支払う"
+            },
+            "swap": {
+                "title": "交換オファー",
+                "youOffer": "提供する",
+                "youWant": "受け取りたい",
+                "offerToken": "提供するトークン",
+                "wantToken": "希望するトークン",
+                "flip": "提供と希望を入れ替える",
+                "whatYouPutIn": "提供する分",
+                "whatYouWant": "受け取りたい分",
+                "price": "価格",
+                "market": "市場",
+                "expires": "オファーの期限",
+                "hours": "{count}時間",
+                "days": "{count}日",
+                "yourRate": "あなたのレート",
+                "vsMarket": "市場比",
+                "atMarket": "市場価格",
+                "aboveMarket": "{pct}% 上",
+                "belowMarket": "{pct}% 下",
+                "fees": "手数料",
+                "escrow": "誰かが受け入れるかオファーが期限切れになるまで、トークンはエスクローで保管されます。",
+                "enterOffer": "提供する量を入力",
+                "atLeast": "{amount} 以上",
+                "notEnough": "{symbol} が不足しています",
+                "enterWant": "希望する量を入力",
+                "sameToken": "別のトークンを選択",
+                "attach": "オファーを添付",
+                "confirmTitle": "このオファーを添付しますか？",
+                "pinOffer": "{amount} を {symbol} と交換"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Meme Fighter メーカー",
+                "yourMeme": "あなたのミーム",
+                "startAgain": "やり直す",
+                "send": "ミームを送信",
+                "failed": "ミームを送信できませんでした。もう一度お試しください。"
+            }
         }
     },
     "new": "new",
@@ -1615,21 +3760,23 @@
     "no": "いいえ",
     "noAccess": "アクセスなし",
     "noAccessText": "申し訳ありませんが、アクセスしようとしているコミュニティ、グループ、またはチャネルにアクセスすることができません。",
+    "pageNotFound": "ページが見つかりません",
     "noAudio": "お使いのブラウザは埋め込みオーディオに対応していません",
     "noChangeToStorage": "アップグレード価格を計算できるように、上のスライダーを使用して新しいストレージ制限を選択してください。",
     "noChannelSelected": "現在選択されているチャンネルはありません",
     "noChatsAvailable": "チャットはありません！",
     "noChatSelected": "現在選択されているチャットはありません",
-    "noGroupsFound": "グループが見つかりません 😭",
     "noMatchingTokens": "一致するトークンがありません",
     "noThanks": "いいえ",
     "notificationsDisabled": "通知が無効になりました",
     "notificationsEnabled": "通知機能を有効にする",
     "notInterested": "興味なし",
+    "notWalletAddressesWarning": "これらはウォレットアドレスではありません。これらのアドレスにトークンを送らないでください。入金アドレスは[ウォレット]で確認できます。",
     "noUserSelected": "現在選択されているユーザーはいません",
     "noVideo": "お使いのブラウザは埋め込みビデオに対応していません",
     "nUsersJoined": "{number} 人のユーザーが {level} に参加しました",
     "offline": "オフライン",
+    "offlineBanner": "オフラインです。表示内容が最新でない可能性があります。",
     "offlineError": "申し訳ありませんが、現在オフラインのようです",
     "offlineMessage": "オフライン",
     "oneDay": "1 日",
@@ -1643,6 +3790,9 @@
     "owner": "オーナー",
     "ownerCantLeave": "{level} から離れる前に、別の所有者を追加する必要があります",
     "p2pSwap": {
+        "cancelOffer": "オファーを取り消す",
+        "cancelOfferQuestion": "このスワップのオファーを取り消しますか？",
+        "keepOffer": "オファーを残す",
         "accept": "受け入れる",
         "accepted": "承認されました",
         "acceptedBy": "このオファーは {user} によって受け入れられ、完了待ちです。",
@@ -1651,16 +3801,17 @@
         "cancel": "キャンセル",
         "cancelled": "キャンセル",
         "completed": "このオファーは {user} によって受け入れられました。",
-        "confirmAccept": "このオファーを受け入れると、{amount} {token} (2 つの取引手数料を含む) がウォレットから OpenChat エスクロー キャニスターに転送されます。代わりに {amountOther} {tokenOther} を受け取ります。続行しますか?",
+        "confirmAccept": "このオファーを受け入れると、{amount} {token} ({fees} つの取引手数料を含む) がウォレットから OpenChat エスクロー キャニスターに転送されます。代わりに {amountOther} {tokenOther} を受け取ります。続行しますか?",
         "confirmCancel": "このオファーをキャンセルすると、{amount} {token} が OpenChat エスクロー キャニスターからウォレットに戻されます。続行しますか?",
-        "confirmSend": "このオファーを作成すると、{amount} {token} (2 つの取引手数料を含む) がウォレットから OpenChat エスクロー キャニスターに転送されます。オファーの有効期限が切れるか、オファーをキャンセルするか、オファーが受け入れられるまで、そこに残ります。続行しますか?",
+        "confirmSend": "このオファーを作成すると、{amount} {token} ({fees} つの取引手数料を含む) がウォレットから OpenChat エスクロー キャニスターに転送されます。オファーの有効期限が切れるか、オファーをキャンセルするか、オファーが受け入れられるまで、そこに残ります。続行しますか?",
         "creatingYourMessage": "スワップオファーが作成されるまでお待ちください",
         "expired": "期限切れ",
         "expiryTime": "有効期限",
+        "maxExpiry": "最大 {days} 日",
         "failedToCreateMessage": "スワップオファーの作成に失敗しました",
         "insufficient_funds": "このスワップオファーを受け入れるには資金が不足しています",
         "insufficientBalance": "残高不足",
-        "insufficientBalanceMessage": "このスワップを受け入れるには、少なくとも {amount} {token} (2 つの取引手数料を含む) が必要です。",
+        "insufficientBalanceMessage": "このスワップを受け入れるには、少なくとも {amount} {token} ({fees} つの取引手数料を含む) が必要です。",
         "notAvailable": "利用不可",
         "progress": {
             "accepted": "[{amount1} {token1}]({token1TxnIn}) の {user1} からエスクローへの送金",
@@ -1719,11 +3870,13 @@
             "giphy": "GIFメッセージを送信",
             "image": "画像メッセージを送信する",
             "memeFighter": "ミームファイターメッセージを送信する",
+            "miniApp": "ゲームなどのミニアプリを投稿",
             "p2pSwap": "P2P スワップ メッセージを送信する",
             "poll": "投票メッセージを作成する",
             "prize": "賞品メッセージを送信する",
             "text": "テキストメッセージを送信する",
-            "video": "ビデオメッセージを送信する"
+            "video": "ビデオメッセージを送信する",
+            "videoCall": "ビデオ通話を開始"
         },
         "nobody": "誰もできません",
         "notPermitted": "{permission}は許可されていません",
@@ -1758,6 +3911,7 @@
             "text": "スレッドでテキストメッセージを送信する",
             "video": "スレッドでビデオメッセージを送信する"
         },
+        "tipMessages": "メッセージにチップを送る",
         "updateDetails": "基本情報を編集する",
         "updateGroup": "グループ設定の編集",
         "whoCan": "誰ができますか"
@@ -1875,6 +4029,8 @@
         "customProfileBackground": "カスタムプロフィール背景",
         "insufficientChit": "この機能は{price}のCHITを使用しますが、現在お持ちのCHITは{balance}のみです。集め続けましょう！",
         "paymentFailure": "申し訳ございませんが、お支払いいただくことができませんでした。",
+        "paid": "支払い済み：あなたのものです。",
+        "pay": "支払う",
         "popularEmojis": "人気の絵文字パック",
         "priceMessage": "この機能のために、現在の CHIT 残高 {price} のうち {balance} を使用しますか?",
         "priceTooltip": "{price} チット",
@@ -1889,9 +4045,6 @@
     "prizes": {
         "allClaimed": "全て請求済み",
         "anyone": "すべてのユーザー",
-        "authRequiredLabel": "認証が必要です",
-        "authRequiredMessage": "この賞品を受け取るには、まず再認証する必要があります。",
-        "authRequiredTitle": "請求するにはサインインしてください",
         "claim": "請求",
         "claimed": "成功！",
         "claimFailed": "申し訳ありませんが、あなたの請求は失敗しました!次回は頑張ってください。",
@@ -1903,22 +4056,27 @@
         "distribution": "賞の配分の仕方",
         "duration": "賞の実施期間",
         "equalDistribution": "均等配分",
+        "excludeUsers": "ユーザーを除外",
+        "excludeUsersInfo": "除外されたユーザーはこの賞品を受け取れず、対象外であることだけが伝えられます。誰を除外したかは他の人には見えません。最大{n}人まで。",
+        "excludeUsersSearch": "除外するメンバーの名前を入力",
         "finished": "終了した",
         "lifetimeDiamond": "一生",
         "lifetimeDiamondMembership": "生涯ダイヤモンド会員",
         "live": "賞金メッセージを実施中！他の人はクリックして申請できます 🎁",
         "maxPrize": "賞金の最高額はいくらですか?",
+        "minAccountAge": "アカウントの最低経過日数",
+        "minAccountAgeValue": "作成から{n}日以上経過したアカウント",
         "minChitEarned": "獲得した最低CHIT",
         "minChitEarnedValue": "少なくとも{n}CHITを獲得しました",
         "minPrize": "最低賞金額はいくらですか?",
         "numberOfWinners": "当選者数",
         "onlyChit": "CHITを持つユーザーのみ",
         "onlyDiamond": "ダイヤモンドユーザーのみ",
+        "onlyOlderAccounts": "作成から次の期間以上経過したアカウントのみ",
         "onlyStreak": "連続記録を持つユーザーのみ",
         "onlyUniquePerson": "ユニークな人間だけ",
         "prizeFinished": "賞品メッセージが完成しました",
         "randomDistribution": "ランダム配分",
-        "requiresCaptcha": "CAPTCHAが必要です",
         "restrictedMessage": "この賞品には以下の制限があります",
         "restrictions": "請求制限",
         "standardDiamond": "標準",
@@ -1932,7 +4090,28 @@
         "winner": "**{recipient}** 勝った **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "プロフィール背景を更新できませんでした",
         "block": "ブロック",
+        "card": {
+            "edit": "プロフィールを編集",
+            "role": {
+                "channel": {
+                    "admin": "チャンネルの管理者",
+                    "moderator": "チャンネルのモデレーター",
+                    "owner": "チャンネルのオーナー"
+                },
+                "community": {
+                    "admin": "コミュニティの管理者",
+                    "moderator": "コミュニティのモデレーター",
+                    "owner": "コミュニティのオーナー"
+                },
+                "group": {
+                    "admin": "グループの管理者",
+                    "moderator": "グループのモデレーター",
+                    "owner": "グループのオーナー"
+                }
+            }
+        },
         "chat": "チャット",
         "communities": "コミュニティ",
         "earnMore": "もっと稼ぎます",
@@ -1950,6 +4129,7 @@
     },
     "promoteFailed": "{role} に昇格できません",
     "promoteTo": "{role} に昇格",
+    "qrCodeLoadFailed": "QR コードを読み込めません",
     "proposal": {
         "action": "アクション",
         "additionalContent": "追加コンテンツ",
@@ -2000,6 +4180,8 @@
             "recipientSubaccount": "受信者のサブアカウント",
             "recipientSubaccountRules": "16 進文字列である必要があります",
             "selectType": "提案タイプを選択",
+            "submitAgain": "確認しました、もう一度提出する",
+            "submitAgainWarning": "最初の提出が完了していた場合、もう一度提出すると 2 つ目の提案が作成され、ウォレットからさらに {cost} {token} が引き落とされます",
             "summary": "まとめ",
             "summaryRules": "マークダウンをサポート",
             "title": "タイトル",
@@ -2008,14 +4190,22 @@
             "transactionUrlFormat": "トランザクションURL形式",
             "treasury": "財務省から送金するトークン",
             "type": "提案型",
+            "unconfirmed": "提案が作成されたか確認できませんでした。もう一度提出する前に、提案グループで提案を探してください。表示されるまで数分かかることがあります",
             "unexpectedError": "プロポーザル送信時の予期しないエラー",
             "url": "URL",
             "urlRules": "補足詳細へのリンク"
         },
         "neuronControllerAction": "ニューロン コントローラーのアクション",
+        "neuronDissolveDelayTooShort": "解散遅延（{delay} 日）が投票に必要な {minimum} 日より短いです",
+        "neuronNotEligible": "提案が提出された時点で投票資格がありませんでした",
+        "neuronVoteCallFailed": "ガバナンスに接続できませんでした - もう一度お試しください",
+        "neuronVoteRejected": "投票が拒否されました: {message}",
+        "neuronVotesFailed": "ニューロンが投票できませんでした",
+        "neuronVotesFailedIntro": "この提案に投票できるニューロンがありませんでした:",
         "noEligibleNeurons": "適格なニューロンが見つかりません",
-        "noEligibleNeuronsMessage": "適格なニューロンまたはリンクされたニューロンが見つかりません。 OpenChat 内から提案に投票するには、まず OpenChat ユーザー ID をホットキーとして投票したいニューロンに追加する必要があります。<br/><br/>あなたの OpenChat ユーザー ID は: {userId} です。<br/><br/>投票とガバナンスの詳細については、<a target=\"_blank\" href=\"https://oc.app/blog/governance\">このブログ投稿を</a>参照してください。",
-        "noEligibleNeuronsPrincipalMessage": "適格なニューロンまたはリンクされたニューロンが見つかりません。 OpenChat 内から提案に投票するには、まず OpenChat プリンシパルをホットキーとして投票したいニューロンに追加する必要があります。<br/><br/>あなたの OpenChat プリンシパルは: {principal} です。<br/><br/>投票とガバナンスの詳細については、<a target=\"_blank\" href=\"https://oc.app/blog/governance\">このブログ投稿を</a>参照してください。",
+        "noEligibleNeuronsMoreInfo": "投票とガバナンスの詳細については、<a target=\"_blank\" href=\"https://oc.app/blog/governance\">このブログ投稿を</a>参照してください。",
+        "noEligibleNeuronsPrincipalIntro": "適格なニューロンまたはリンクされたニューロンが見つかりません。 OpenChat 内から提案に投票するには、まず OpenChat プリンシパルをホットキーとして投票したいニューロンに追加する必要があります。",
+        "noEligibleNeuronsPrincipalLabel": "あなたの OpenChat プリンシパルは次のとおりです:",
         "notificationsAction": "通知インデックス アクション",
         "openchatInstallerAction": "OpenChatインストーラーアクション",
         "passing": {
@@ -2039,7 +4229,7 @@
                 "regular": "提案が採択されるためには、以下の2つの条件を満たす必要があります。"
             }
         },
-        "proposalNotAceptingVotes": "この提案は投票を受け付けていません-ページをリロードしてみてください",
+        "proposalNotAcceptingVotes": "この提案の投票は終了しました",
         "proposalsBotAction": "提案ボット アクション",
         "proposedBy": "によって提案されました",
         "readless": "もっと読む",
@@ -2075,9 +4265,11 @@
     "readOnlyThread": "このスレッドは読み取り専用です",
     "reason": "理由",
     "reasonForSuspension": "停止の理由",
+    "recipientSuspended": "このユーザーのアカウントは停止されています。メッセージを送ることはできません。",
     "recordAudioMessage": "音声メッセージを録音する",
     "referralHeader": "友達や家族を招待する",
     "refresh": "リフレッシュ",
+    "regionLoadFailed": "OpenChat のこの部分を読み込めませんでした。接続を確認してから、もう一度お試しください。",
     "register": {
         "agree": "同意する",
         "bioTooLong": "あなたの経歴は長すぎます",
@@ -2145,11 +4337,15 @@
         "oneHour": "1時間で",
         "optional": "オプション",
         "remindAt": "{datetime} でこのメッセージについてお知らせします",
+        "setOn": "{date} {time} にお知らせします",
+        "setToday": "今日 {time} にお知らせします",
+        "setTomorrow": "明日 {time} にお知らせします",
         "success": "リマインダーが設定されました",
         "threeHours": "3時間で",
         "title": "リマインダーを設定する",
         "tomorrow": "明日",
         "twentyMinutes": "20分で",
+        "view": "表示",
         "youAsked": "このメッセージについて思い出させるように頼まれました。"
     },
     "remove": "削除",
@@ -2157,6 +4353,7 @@
     "removedBy": "{changedBy} が {changed} を {level} から削除しました",
     "removeMemberFailed": "メンバーを削除できません",
     "removePreviewQuestion": "プレビューを削除しますか?",
+    "errorRemovingLinkPreview": "プレビューを削除できませんでした",
     "renderPreviews": "自動レンダリングリンクプレビュー",
     "reply": "返信",
     "replyPrivately": "プライベートで返信",
@@ -2171,6 +4368,7 @@
         "nonConsensual": "メッセージに同意のない性的コンテンツが含まれています",
         "note": "メモを追加",
         "notePlaceholder": "このコンテンツを報告する理由を教えてください",
+        "notes": "メモ",
         "optional": "オプション",
         "other": "他の理由",
         "pleaseSelect": "理由を選択してください",
@@ -2194,6 +4392,7 @@
     "restrictedContent": "制限されたコンテンツ",
     "restrictedContentInfo": "次のモデレーションフラグが適用されているグループとコミュニティを表示するか選択してください。",
     "retryMessage": "再試行メッセージ",
+    "hideRevealedMessage": "非表示",
     "revealDeletedMessage": "メッセージを表示",
     "roadmap": "ロードマップ",
     "role": {
@@ -2213,10 +4412,13 @@
     "rules": {
         "accept": "承認",
         "acceptTitle": "チャットのルール",
+        "agreeAndJoin": "同意して参加",
         "channelRulesExplanation": "これらはコミュニティ ルールの先頭に付けられます",
         "communityRulesExplanation": "チャネル ルールはこれらのルールの前に付けられます。",
         "enable": "ルールを有効にする",
         "instructions": "有効にすると、新しいメンバーはメッセージを送信する前にルールに同意する必要があります。",
+        "joinIntro": "{name} のルールを読み、同意すると参加できます。",
+        "joinTitle": "{name} のルール",
         "levelRules": "{level} ルール",
         "placeholder": "{level} ルールとは何ですか?",
         "promptExistingUsers": "既存のメンバーにルールを表示する",
@@ -2236,7 +4438,6 @@
     "selectAChannel": "リストからチャンネルを選択するか、このコミュニティでさらにチャンネルを検索します。",
     "selectAChat": "友達を検索したり、新しいグループを作ったり、チャットを選択することができます",
     "selectAFavourite": "ダイレクト チャット、グループ チャット、コミュニティ チャネルをお気に入りに追加すると、ここに表示されます。",
-    "selectAGroup": "プレビューまたは参加するグループを選択する",
     "selectAGroupChat": "リストからグループを選択するか、参加するグローバル グループを検索します。",
     "selectAUser": "リストからユーザーを選択するか、チャットするユーザーを検索します。",
     "selectCommunityTheme": "コミュニティのテーマを選択",
@@ -2254,6 +4455,7 @@
     "showPreview": "ショープレビュー",
     "showTweet": "ツイートを表示",
     "showVideo": "ビデオを表示",
+    "signUpInterrupted": "アカウントが作成される前に登録が中断されたため、サインアウトされました。もう一度アカウントを作成してください。",
     "skip": "スキップ",
     "startNewChat": "新規チャットを開始する",
     "stats": {
@@ -2280,6 +4482,10 @@
     "stopRecording": "録音を停止する",
     "storage": "ストレージ",
     "storagePercentRemaining": "/ 残り{percent}％",
+    "storageUnavailable": {
+        "body": "このブラウザは、OpenChat がログイン状態を保つために必要なストレージをブロックしています。Safari や Chrome など、別のブラウザで OpenChat を開いてください。",
+        "title": "このブラウザでは OpenChat を使用できません"
+    },
     "storageUsed": "{limit}GBのうち{used}GBを使用",
     "streakInsurance": {
         "addDay": "1日追加",
@@ -2309,6 +4515,7 @@
         "requested": "審査を請求しました。モデレーターが決定を審査し、誤って停止されていた場合はアカウントが復元されます。"
     },
     "suspendedNotice": {
+        "seeWhy": "理由を見る",
         "appealDeleted": "{email} 宛にメールを送信してこの停止に異議を申し立てることができます。申し立てがない場合、あなたのアカウントは {date} に削除されます。",
         "appealUnsuspended": "{email} 宛にメールを送信してこの停止に異議を申し立てることができます。あなたのアカウントは {date} に停止解除されます。",
         "intro": "あなたのアカウントは停止されました。",
@@ -2316,6 +4523,7 @@
     },
     "suspendedUser": "停止中のユーザー",
     "suspendUser": "ユーザーの停止",
+    "suspendUserFailed": "{username} を停止できませんでした。もう一度お試しください。",
     "tapForReferralLink": "タップして個人紹介リンクをコピーします",
     "tellMeMore": "詳しくは",
     "termsUpdated": {
@@ -2355,6 +4563,7 @@
     "tip": {
         "advice": "好きなだけタップしてチップを残しましょう",
         "failure": "申し訳ありませんが、チップを追加できませんでした",
+        "insufficient": "このチップと手数料に必要な {token} が足りません",
         "menu": "チップ",
         "noExchangeRate": "{token} には為替レートが設定されていません",
         "plusFee": "+ {fee} {token} 手数料",
@@ -2375,25 +4584,30 @@
         "noQuotes": "{tokenIn} をスワップするための見積もりを提供した DEX はありませんでした",
         "proceedWithSwap": "受け取る {tokenOut} の量が見積額の 98% 以上である場合にのみ、スワップが実行されます。スワップを試行しますか?",
         "progress": {
-            "deposit": "{amountIn} {tokenIn} を {dex} に転送します",
+            "approve": "{dex} がウォレットから {tokenIn} を転送することを承認",
             "done": "交換完了",
             "error": "スワップエラー - 資金は失われていません",
             "failed": "スワップに失敗しました - 為替レートが変更されました",
-            "get": "預金口座を取得する",
+            "init": "スワップを準備中",
             "insufficientFunds": "スワップ失敗 - 資金不足",
-            "notify": "{dex} に入金を通知する",
-            "refund": "{amountIn} から {tokenIn} を払い戻します",
             "swap": "{dex} にスワップを実行するように指示します",
+            "unknown": "スワップが完了したか確認できませんでした - もう一度試す前に残高を確認してください",
             "withdraw": "{amountOut} {tokenOut} を {dex} から出金する"
         },
         "quote": "引用",
         "quoteError": "{tokenIn} を交換するための引用符の取得中にエラーが発生しました",
+        "quotes": {
+            "best": "最良レート",
+            "declined": "この金額はスワップできません",
+            "failed": "見積もりを取得できませんでした",
+            "unsupported": "このスワップには対応していません"
+        },
         "quoteTooLow": "見積もられた最良レートは、{rate} からの {tokenOut} あたり {tokenIn} {dex} です。これにより、{amountOut} {tokenOut} の {amountIn} {tokenIn} が得られます。見積金額が {minAmountOut} を超える場合にのみ交換できます。",
         "requote": "再引用",
         "swap": "スワップ",
         "swapNotAvailable": "現在、{tokenIn} を他のトークンに交換することはできません",
         "swapToken": "{tokenIn}を交換する",
-        "swapTokenTo": "{tokenIn} を {tokenOut} に交換します",
+        "swapTokenTo": "{amountIn} {tokenIn} を {tokenOut} に交換します",
         "warningValueDropped": "流動性が低いため、受け取る {tokenOut} の価値は、スワップする {tokenIn} の価値の 90% 未満になります (これらのトークンの見積 USD 価値に基づきます)。",
         "warningValueUnknown": "これらのトークンの 1 つ以上の現在のドル価格は入手できないため、このスワップが適切な価値を表すかどうかを判断することはできません。",
         "youWillReceive": "**{amountOut}** {tokenOut} (${usdOut}) に対して **{amountIn}** {tokenIn} (${usdIn}) を受け取ります。"
@@ -2551,6 +4765,11 @@
     "useAtOwnRisk": "自己責任",
     "userId": "ユーザーID",
     "userIdCopiedToClipboard": "ユーザーIDがクリップボードにコピーされました",
+    "userIdCopyWarning": {
+        "title": "これはウォレットアドレスではありません",
+        "message": "ユーザーIDにトークンを送らないでください。送ったトークンは失われます。入金アドレスはウォレットで確認できます。",
+        "confirm": "理解しました、コピーする"
+    },
     "userInfoHeader": "パブリック",
     "userIsBlocked": "メッセージ送信のブロックを解除する",
     "userJoined": "{username} が {level} に参加しました",
@@ -2560,6 +4779,7 @@
     "users": "ユーザー",
     "usersAndBots": "ユーザーとボット",
     "userSearchFailed": "ユーザーの検索にエラーが発生しました",
+    "userSuspended": "{username} は停止されました",
     "vaultLog": {
         "button": "アクセスログ",
         "empty": "エントリがありません",
@@ -2572,9 +4792,13 @@
         "cancel": "キャンセル",
         "close": "閉じる",
         "error": "メディアの取得に失敗しました - 接続を確認して再試行してください",
+        "unplayable": "このブラウザではこのファイルを再生できません（{mimeType}、{size}）。別のブラウザを試すか、確認できた内容に基づいて判断してください。",
         "interstitial": "証拠保管庫に保管されている隔離素材を閲覧しようとしています。この操作は、あなたの身元と時刻とともに改ざん検知可能なアクセスログに記録されます。この報告を支持するか却下するかを判断する目的でのみ続行してください。",
         "interstitialLive": "報告されたメッセージに添付されたメディアを閲覧しようとしています。この報告を支持するか却下するかを判断する目的でのみ閲覧してください。",
         "loading": "保管庫から取得しています...",
+        "progress": "ファイル {file}/{files}：{received} / {total}",
+        "progressUnsized": "ファイル {file}/{files}",
+        "closeCancels": "今閉じるとレビューはキャンセルされます。すべてのファイルが読み込まれるまで判定はロックされたままです。",
         "loadingLive": "報告されたメディアを取得しています...",
         "notAuthorized": "あなたは指定された保管庫レビュー担当者ではありません",
         "notFound": "このメディアはもう存在しません - 保全される前に削除されました",
@@ -2643,13 +4867,17 @@
         "speakerOn": "スピーカーオン",
         "speakerOff": "スピーカーオフ",
         "toggleShare": "デスクトップ共有の切り替え",
-        "viewers": "視聴者 ({count})"
+        "viewers": "視聴者 ({count})",
+        "unsupported": "このブラウザでは通話できません。"
     },
     "viewer": "ビューア",
+    "votingHotkey": "提案に投票するためのホットキー",
+    "votingHotkeyCopiedToClipboard": "ホットキーがクリップボードにコピーされました",
     "wallet": "ウォレット",
     "walletSettings": "ウォレット設定",
     "webhook": {
         "avatarLabel": "アバター",
+        "deleted": "削除されたWebhook",
         "nameLabel": "名前",
         "namePlaceholder": "ウェブフック名を入力",
         "nameRules": "このチャット内で一意であり、英数字とアンダースコアのみを含める必要があります",
@@ -2663,7 +4891,10 @@
         "updateTitle": "{name}を更新",
         "urlLabel": "ウェブフックURL",
         "username": "ウェブフック",
-        "viewEditAction": "Webhook の詳細を表示/編集する"
+        "viewEditAction": "Webhook の詳細を表示/編集する",
+        "registerFailed": "申し訳ありません。Webhook を登録できませんでした",
+        "updateFailed": "申し訳ありません。Webhook を更新できませんでした",
+        "regenerateFailed": "申し訳ありません。Webhook の URL を再生成できませんでした"
     },
     "websiteVersion": "ウェブサイト",
     "weeks": "週",
@@ -2676,5 +4907,6 @@
     "yourAccountIsSuspended": "あなたのアカウントが停止されました",
     "yourChats": "あなたのチャット",
     "youreBlocked": "申し訳ございませんが、あなたはこのグループからブロックされています",
-    "yourRoleChanged": "{changedBy} があなたの役割を {newRole} に変更しました"
+    "yourRoleChanged": "{changedBy} があなたの役割を {newRole} に変更しました",
+    "failedToShare": "共有できませんでした"
 }

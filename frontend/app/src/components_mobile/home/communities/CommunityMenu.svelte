@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { communityMenuPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
     import { MenuItem } from "component-lib";
     import type { CommunitySummary, OpenChat } from "@client";
     import {
@@ -6,13 +7,13 @@
         notificationsSupported,
         platformModeratorStore,
         publish,
-        ROLE_NONE,
     } from "@client";
     import { getContext } from "svelte";
     import { i18nKey } from "../../../i18n/i18n";
     import { toastStore } from "../../../stores/toast";
-    import Translatable from "../../Translatable.svelte";
-    import { updateGroupState } from "../createOrUpdateGroup/group.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import { setFrozen } from "@src/logic/moderation/freeze";
+    import { updateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -24,11 +25,9 @@
 
     let { community, canMarkAllRead, onOtherChannels }: Props = $props();
 
-    let member = $derived(community.membership.role !== ROLE_NONE);
-    let frozen = $derived(client.isCommunityFrozen(community.id));
-    let canLeave = $derived(member);
-    let canDelete = $derived(member && !frozen && client.canDeleteCommunity(community.id));
-    let canCreateChannel = $derived(member && !frozen && client.canCreateChannel(community.id));
+    let { canLeave, canDelete, canCreateChannel } = $derived(
+        communityMenuPermissions(client, community),
+    );
     let isCommunityMuted = $derived(
         $chatSummariesListStore.every((c) => c.membership.notificationsMuted),
     );
@@ -80,24 +79,9 @@
         client.muteAllChannels(community.id, muteAtEveryone);
     }
 
-    function freezeCommunity() {
-        client.freezeCommunity(community.id, undefined).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("failedToFreezeCommunity"));
-            } else {
-                toastStore.showSuccessToast(i18nKey("communityFrozen"));
-            }
-        });
-    }
-
-    function unfreezeCommunity() {
-        client.unfreezeCommunity(community.id).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("failedToUnfreezeCommunity"));
-            } else {
-                toastStore.showSuccessToast(i18nKey("communityUnfrozen"));
-            }
-        });
+    async function setCommunityFrozen(frozen: boolean) {
+        const target = { kind: "community" as const, id: community.id };
+        toastStore.showOutcome(await setFrozen(client, target, frozen));
     }
 </script>
 
@@ -132,7 +116,7 @@
 <MenuItem onclick={onOtherChannels}>
     <Translatable resourceKey={i18nKey("communities.otherChannels")} />
 </MenuItem>
-{#if member}
+{#if canLeave}
     <MenuItem separator />
     {#if canDelete}
         <MenuItem danger onclick={deleteCommunity}>
@@ -147,11 +131,11 @@
 {/if}
 {#if $platformModeratorStore}
     {#if client.isCommunityFrozen(community.id)}
-        <MenuItem danger onclick={unfreezeCommunity}>
+        <MenuItem danger onclick={() => setCommunityFrozen(false)}>
             <Translatable resourceKey={i18nKey("unfreezeCommunity")} />
         </MenuItem>
     {:else}
-        <MenuItem danger onclick={freezeCommunity}>
+        <MenuItem danger onclick={() => setCommunityFrozen(true)}>
             <Translatable resourceKey={i18nKey("freezeCommunity")} />
         </MenuItem>
     {/if}

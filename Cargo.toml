@@ -29,9 +29,6 @@ members = [
     "backend/canisters/local_user_index/c2c_client",
     "backend/canisters/local_user_index/client",
     "backend/canisters/local_user_index/impl",
-    "backend/canisters/market_maker/api",
-    "backend/canisters/market_maker/client",
-    "backend/canisters/market_maker/impl",
     "backend/canisters/multi_user/api",
     "backend/canisters/multi_user/c2c_client",
     "backend/canisters/multi_user/impl",
@@ -67,20 +64,16 @@ members = [
     "backend/canisters/storage_index/impl",
     "backend/canisters/translations/api",
     "backend/canisters/translations/impl",
-    "backend/canisters/user/api",
-    "backend/canisters/user/c2c_client",
-    "backend/canisters/user/client",
-    "backend/canisters/user/impl",
     "backend/canisters/user_index/api",
     "backend/canisters/user_index/c2c_client",
     "backend/canisters/user_index/client",
     "backend/canisters/user_index/impl",
     "backend/external_canisters/ckbtc_minter/api",
     "backend/external_canisters/ckbtc_minter/c2c_client",
+    "backend/external_canisters/cksol_minter/api",
+    "backend/external_canisters/cksol_minter/c2c_client",
     "backend/external_canisters/cmc/api",
     "backend/external_canisters/cmc/c2c_client",
-    "backend/external_canisters/icdex/api",
-    "backend/external_canisters/icdex/c2c_client",
     "backend/external_canisters/icp_ledger/api",
     "backend/external_canisters/icp_ledger/c2c_client",
     "backend/external_canisters/icpswap_swap_pool/api",
@@ -107,6 +100,7 @@ members = [
     "backend/legacy_bots/api",
     "backend/legacy_bots/c2c_client",
     "backend/libraries/activity_notification_state",
+    "backend/libraries/bot_sdk_compat_tests",
     "backend/libraries/bridges",
     "backend/libraries/candid_gen",
     "backend/libraries/canister_agent_utils",
@@ -121,6 +115,7 @@ members = [
     "backend/libraries/chat_events",
     "backend/libraries/chat_rooms",
     "backend/libraries/constants",
+    "backend/libraries/crypto_address",
     "backend/libraries/cycles_dispenser_client",
     "backend/libraries/deep_message_links",
     "backend/libraries/direct_chat",
@@ -128,7 +123,6 @@ members = [
     "backend/libraries/email_magic_links",
     "backend/libraries/email_utils",
     "backend/libraries/error_codes",
-    "backend/libraries/fire_and_forget_handler",
     "backend/libraries/gated_groups",
     "backend/libraries/git_commit_id",
     "backend/libraries/governance_clients",
@@ -137,12 +131,10 @@ members = [
     "backend/libraries/http_request",
     "backend/libraries/human_readable",
     "backend/libraries/human_readable_derive",
-    "backend/libraries/icdex_client",
     "backend/libraries/identity_utils",
     "backend/libraries/index_store",
     "backend/libraries/installed_bots",
     "backend/libraries/instruction_counts_log",
-    "backend/libraries/json",
     "backend/libraries/jwt",
     "backend/libraries/ledger_utils",
     "backend/libraries/light_up",
@@ -169,6 +161,7 @@ members = [
     "backend/libraries/user_core",
     "backend/libraries/user_ids_set",
     "backend/libraries/utils",
+    "backend/mini_app_service",
     "backend/notification_pusher/aws",
     "backend/notification_pusher/cli",
     "backend/notification_pusher/core",
@@ -200,8 +193,10 @@ aws-config = "1"
 aws-sdk-dynamodb = "1"
 aws-sign-v4 = "0.3"
 aws-types = "1"
+axum = "0.8"
 base64 = "0.23"
 bitflags = { version = "2", features = ["serde"] }
+bs58 = "0.5"
 candid = "0.10.34"
 canbench-rs = "0.6"
 clap = "4"
@@ -223,7 +218,6 @@ futures = "0.3"
 getrandom = "0.4"
 getrandom_02 = { package = "getrandom", version = "0.2", features = ["custom"] }
 hex = "0.4"
-hmac-sha256 = { version = "1", features = ["traits010"] }
 http = "1"
 ic-agent = "0.49"
 ic-canister-sig-creation = "1"
@@ -252,6 +246,8 @@ jwt-simple = { version = "0.12", default-features = false, features = [
 lazy_static = "1"
 leb128 = "0.2.7"
 num-traits = "0.2"
+# Pinned to a commit on open-chat-bots main. Only bot_sdk_compat_tests uses it, so bump it whenever the SDK changes
+oc_bots_sdk = { git = "https://github.com/open-chat-labs/open-chat-bots", rev = "6e39004ecf5ade183c80b8447d11238010590422" }
 openssl = "0.10"
 p256 = { version = "0.14" }
 # `pocket-ic` should be pinned to an exact version so that the PocketIC server binary version
@@ -261,16 +257,15 @@ pocket-ic = "=16.0.0"
 proc-macro2 = "1"
 prometheus = "0.14"
 proptest = "1"
-pulldown-cmark = { version = "0.13", default-features = false, features = [
-    "html",
-] }
 querystring = "1"
 quote = "1"
 rand = "0.10"
 range-set = "0.1"
+redis = "1.8"
 regex-lite = "0.1"
 reqwest = "0.13"
 rmp-serde = "1"
+rmpv = "1"
 rsa = "=0.10.0-rc.18"
 rustls = "0.23"
 serde = "1"
@@ -315,6 +310,9 @@ opt-level = "z"
 codegen-units = 1
 debug = false
 
+[profile.release.package.escrow_canister_impl]
+overflow-checks = true
+
 # The puzzle generators and solvers are search-heavy, and their tests generate hundreds of puzzles
 # each: unoptimised they take minutes, optimised seconds. This applies to `cargo test` too, since
 # the test profile inherits from dev.
@@ -343,5 +341,5 @@ ic-certification = { git = "https://github.com/dfinity/response-verification", r
 ic-http-certification = { git = "https://github.com/dfinity/response-verification", rev = "85dd37f54b882dc5c490a02f467023470ac6faf4" }
 ic-representation-independent-hash = { git = "https://github.com/dfinity/response-verification", rev = "85dd37f54b882dc5c490a02f467023470ac6faf4" }
 ic-stable-structures = { git = "https://github.com/hpeebles/stable-structures", rev = "b88706bd6dd4f7463e75886ec10c58fddb810c37" }
-rmp-serde = { git = "https://github.com/hpeebles/msgpack-rust", rev = "832a3f48e67eea56c869715ae6e1045583dd011b" }
+rmp-serde = { git = "https://github.com/hpeebles/msgpack-rust", rev = "ce6041181a85f926edf87b8c037b7b1295d024dd" }
 ts-rs = { git = "https://github.com/hpeebles/ts-rs", rev = "96e2b23ee8fb6131fefb504a0795af38fb2d01fb" }

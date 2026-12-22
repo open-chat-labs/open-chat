@@ -1,5 +1,4 @@
 <script lang="ts">
-    import type { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
     import { disableClaimPrizeFeature } from "@src/utils/features";
 
     import type { TextContent as TextContentType } from "@client";
@@ -13,17 +12,25 @@
         Row,
         Sheet,
         Subtitle,
+        Tooltip,
     } from "component-lib";
     import {
-        AuthProvider,
+        allChatsStore,
         chitBands,
         chitStateStore,
+        currentUserStore,
+        communitiesStore,
         cryptoLookup,
         enhancedCryptoLookup,
         isDiamondStore,
         isLifetimeDiamondStore,
+        isPreviewingOrLapsed,
+        isTrustedClick,
+        minAccountAgeLabel,
+        prizeView,
         type ChatIdentifier,
         type DiamondMembershipStatus,
+        type ResourceKey,
         type OpenChat,
         type PrizeContent,
         type PrizeContentInitial,
@@ -32,7 +39,6 @@
     import { Confetti } from "svelte-confetti";
     import { _ } from "svelte-i18n";
     import Clock from "svelte-material-icons/ClockOutline.svelte";
-    import Fingerprint from "svelte-material-icons/Fingerprint.svelte";
     import Gift from "svelte-material-icons/GiftOutline.svelte";
     import { i18nKey } from "../../i18n/i18n";
     import { claimsStore } from "../../stores/claims";
@@ -40,15 +46,16 @@
     import { now500 } from "../../stores/time";
     import { toastStore } from "../../stores/toast";
     import Diamond from "../icons/Diamond.svelte";
-    import SpinningToken from "../icons/SpinningToken.svelte";
+    import SpinningToken from "@shared_components/icons/SpinningToken.svelte";
     import SecureButton from "../SecureButton.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import BadgeContainer, { type BadgeSize } from "./profile/BadgeContainer.svelte";
     import Badges from "./profile/Badges.svelte";
     import ChitEarnedBadge from "./profile/ChitEarnedBadge.svelte";
-    import ReAuthenticateModal from "./profile/ReAuthenticateModal.svelte";
     import Streak from "./profile/Streak.svelte";
     import MessageRenderer from "./MessageRenderer.svelte";
-    import { TokenState } from "./wallet/walletState.svelte";
+    import { TokenState } from "@src/logic/wallet/walletState.svelte";
+    import { claimPrizeFromClick } from "@src/logic/prize/prizeClaim";
     import TransferFeesMessage from "./TransferFeesMessage.svelte";
     import TextContent from "./TextContent.svelte";
 
@@ -86,7 +93,6 @@
 
     let progressWidth = $state(0);
     let showRestrictionDetails = $state(false);
-    let mouseEvent = $state<MouseEvent>();
     let normalisedTextContent = $derived.by<TextContentType | undefined>(() => {
         if (content.caption && content.caption.length > 0) {
             return {
@@ -97,43 +103,16 @@
     });
     let hasTextContent = $derived(normalisedTextContent !== undefined);
 
-    async function claim(
-        e: MouseEvent,
-        auth: { key: ECDSAKeyIdentity; delegation: DelegationChain } | undefined,
-    ) {
+    async function claim(e: MouseEvent) {
         if (!chatId || !messageId) return;
+        if (!isTrustedClick(e) || chatId.kind === "direct_chat" || !view?.canClaim) return;
 
-        let signInProof: string | undefined = undefined;
-        if (content.requiresCaptcha) {
-            if (auth) {
-                signInProof = await client.getSignInProof(auth.key, auth.delegation);
-            } else {
-                mouseEvent = e;
-                showAuthentication = true;
-                return;
-            }
-        }
-
-        showAuthentication = false;
-        if (e.isTrusted && chatId.kind !== "direct_chat" && !me && userEligible) {
-            claimsStore.add(messageId);
-            client
-                .claimPrize(chatId, messageId, e, signInProof)
-                .then((success) => {
-                    if (!success) {
-                        toastStore.showFailureToast(i18nKey("prizes.claimFailed"));
-                    }
-                })
-                .finally(() => claimsStore.delete(messageId));
-        }
+        const failure = await claimPrizeFromClick(client, chatId, messageId, e);
+        if (failure !== undefined) toastStore.showFailureToast(failure);
     }
 
     let logo = $derived(
-        [...$cryptoLookup.values()].find((t) =>
-            content.kind === "prize_content"
-                ? t.symbol.toLowerCase() === content.token.toLowerCase()
-                : false,
-        )?.logo ?? "",
+        content.kind === "prize_content" ? ($cryptoLookup.get(content.ledger)?.logo ?? "") : "",
     );
     let total = $derived(
         content.kind === "prize_content"
@@ -143,19 +122,34 @@
     let percentage = $derived(
         content.kind === "prize_content" && total > 0 ? (content.winnerCount / total) * 100 : 0,
     );
-    let claimedByYou = $derived(content.kind === "prize_content" ? content.userIsWinner : false);
-    let finished = $derived($now500 >= Number(content.endDate));
-    let allClaimed = $derived(
-        content.kind === "prize_content" ? content.prizesRemaining <= 0 : false,
+    // Read from the stores so the button enables as soon as the user joins or rejoins
+    let previewingOrLapsed = $derived.by(() => {
+        const chat = chatId !== undefined ? $allChatsStore.get(chatId) : undefined;
+        return chat !== undefined && isPreviewingOrLapsed(chat, $communitiesStore);
+    });
+    // a prize still being sent (prize_content_initial) can't be claimed yet
+    let view = $derived(
+        content.kind === "prize_content"
+            ? prizeView(content, {
+                  mine: me,
+                  direct: chatId?.kind === "direct_chat",
+                  previewingOrLapsed,
+                  now: $now500,
+                  diamond: $isDiamondStore,
+                  lifetimeDiamond: $isLifetimeDiamondStore,
+                  streak: $chitStateStore.streak,
+                  chitEarned: $chitStateStore.totalChitEarned,
+                  accountCreated: Number($currentUserStore.dateCreated),
+              })
+            : undefined,
     );
-    let userEligible = $derived(
-        (!content.diamondOnly || $isDiamondStore) &&
-            (!content.lifetimeDiamondOnly || $isLifetimeDiamondStore) &&
-            // Unique person ("verified user") gating is suspended - always eligible
-            content.streakOnly <= $chitStateStore.streak &&
-            content.minChitEarned <= $chitStateStore.totalChitEarned,
+    let claimedByYou = $derived(view?.claimedByYou ?? false);
+    let finished = $derived(view?.finished ?? $now500 >= Number(content.endDate));
+    let allClaimed = $derived(view?.allClaimed ?? false);
+    let userEligible = $derived(view?.eligible ?? false);
+    let disabled = $derived(
+        previewingOrLapsed || finished || claimedByYou || allClaimed || !userEligible,
     );
-    let disabled = $derived(finished || claimedByYou || allClaimed || !userEligible);
     let timeRemaining = $derived(
         finished
             ? $_("prizes.finished")
@@ -168,14 +162,14 @@
               ? "active"
               : "inactive") as DiamondMembershipStatus["kind"],
     );
+    let ageLabel = $derived(minAccountAgeLabel(content));
     let restrictedPrize = $derived(
         content.diamondOnly ||
             content.lifetimeDiamondOnly ||
             content.streakOnly > 0 ||
-            content.requiresCaptcha ||
-            content.minChitEarned > 0,
+            content.minChitEarned > 0 ||
+            ageLabel !== undefined,
     );
-    let showAuthentication = $state(false);
     let spin = $derived(intersecting && !finished && !allClaimed);
 
     let initialTokenState = $derived(
@@ -183,16 +177,6 @@
             ? new TokenState($enhancedCryptoLookup.get(content.transfer.ledger))
             : undefined,
     );
-
-    function reauthenticated(detail: {
-        key: ECDSAKeyIdentity;
-        delegation: DelegationChain;
-        provider: AuthProvider;
-    }) {
-        if (mouseEvent !== undefined) {
-            claim(mouseEvent, detail);
-        }
-    }
 </script>
 
 {#snippet replyView(textContent?: Snippet)}
@@ -262,13 +246,6 @@
 <!-- TODO allow prize message to be edited - to update their text caption -->
 {#snippet regularView()}
     {#if content.kind === "prize_content"}
-        {#if showAuthentication}
-            <ReAuthenticateModal
-                onCancel={() => (showAuthentication = false)}
-                onSuccess={reauthenticated}
-                title={i18nKey("prizes.authRequiredTitle")}
-                message={i18nKey("prizes.authRequiredMessage")} />
-        {/if}
         <Column
             gap="xxs"
             minWidth="62vw"
@@ -312,13 +289,13 @@
                     {#if restrictedPrize}
                         <Row
                             mainAxisAlignment="center"
+                            crossAxisAlignment="center"
                             onClick={() => (showRestrictionDetails = true)}>
                             <!-- If chit features are turned off minChitEarned is zero, and chit badge cannot be rendered. -->
                             <!-- Streak badge can still be forced to show, since that prize restriction is returned. -->
                             <Badges
                                 size="large"
                                 forceStreakBadge
-                                withFingerprint={content.requiresCaptcha}
                                 {diamondStatus}
                                 uniquePerson={false}
                                 chitEarned={content.minChitEarned}
@@ -326,6 +303,15 @@
                                 borderColor={me
                                     ? ColourVars.primarySurface
                                     : ColourVars.surface1} />
+                            {#if ageLabel !== undefined}
+                                <div class="age-badge">
+                                    {@render accountAgeBadge(
+                                        ageLabel,
+                                        "large",
+                                        me ? ColourVars.primarySurface : ColourVars.surface1,
+                                    )}
+                                </div>
+                            {/if}
                         </Row>
                     {/if}
                 </Column>
@@ -363,7 +349,7 @@
                         width="fill"
                         label={"Prize message clicked"}
                         loading={$claimsStore.has(messageId)}
-                        onClick={(e) => claim(e, undefined)}
+                        onClick={claim}
                         {disabled}>
                         <Body>
                             <Translatable
@@ -415,6 +401,18 @@
     </Column>
 {/snippet}
 
+<!-- A circular badge like the diamond, streak and CHIT ones, so the age restriction lines up with them. -->
+{#snippet accountAgeBadge(label: ResourceKey, size: BadgeSize, borderColor: string)}
+    <Tooltip uppercase position="top" align="middle">
+        <BadgeContainer {size} {borderColor} backgroundColor={ColourVars.secondary}>
+            <Clock size={size === "large" ? "1rem" : "0.625rem"} color={ColourVars.textPrimary} />
+        </BadgeContainer>
+        {#snippet popup()}
+            <Translatable resourceKey={label} />
+        {/snippet}
+    </Tooltip>
+{/snippet}
+
 {#if showRestrictionDetails}
     <Sheet onDismiss={() => (showRestrictionDetails = false)}>
         <!-- Prize participation gates -->
@@ -434,28 +432,6 @@
                 </Column>
 
                 <Column gap="sm" padding={["zero", "xs", "md"]}>
-                    {#if content.requiresCaptcha}
-                        <Row gap="md">
-                            <Column
-                                borderRadius="circle"
-                                width={{ size: "1.375rem" }}
-                                height={{ size: "1.375rem" }}
-                                mainAxisAlignment="center"
-                                crossAxisAlignment="center"
-                                backgroundColor={ColourVars.surface2}>
-                                <Fingerprint
-                                    viewBox={"0 -1 24 24"}
-                                    size={"1rem"}
-                                    color={"var(--text-primary)"} />
-                            </Column>
-                            <Body>
-                                <Translatable
-                                    resourceKey={i18nKey("prizes.authRequiredLabel", {
-                                        n: content.streakOnly,
-                                    })} />
-                            </Body>
-                        </Row>
-                    {/if}
                     {#if content.diamondOnly || content.lifetimeDiamondOnly}
                         <Row gap="md">
                             <Diamond
@@ -503,6 +479,15 @@
                             </Body>
                         </Row>
                     {/if}
+
+                    {#if ageLabel !== undefined}
+                        <Row gap="md">
+                            {@render accountAgeBadge(ageLabel, "default", ColourVars.surface1)}
+                            <Body>
+                                <Translatable resourceKey={ageLabel} />
+                            </Body>
+                        </Row>
+                    {/if}
                 </Column>
             {/if}
             {#if me}
@@ -517,6 +502,12 @@
 {/if}
 
 <style lang="scss">
+    // Overlaps the badge before it, as the badges inside Badges overlap each other.
+    .age-badge {
+        z-index: 1;
+        margin-left: -0.65rem;
+    }
+
     .progress {
         height: 0.35rem;
         width: 100%;

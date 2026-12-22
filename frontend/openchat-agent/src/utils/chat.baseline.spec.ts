@@ -64,6 +64,7 @@ function group(id: string, extra: Partial<GroupChatSummary> = {}): GroupChatSumm
             inviteUsers: ROLE_ADMIN,
             addMembers: ROLE_ADMIN,
             reactToMessages: ROLE_MEMBER,
+            tipMessages: ROLE_MEMBER,
             mentionAllMembers: ROLE_MEMBER,
             startVideoCall: ROLE_ADMIN,
             messagePermissions: { default: ROLE_MEMBER },
@@ -244,6 +245,32 @@ describe("mergeGroupChatUpdates", () => {
             { threadRootMessageIndex: 1, lastUpdated: 9n, latestEventIndex: 8, latestMessageIndex: 8, readUpTo: 2 },
             { threadRootMessageIndex: 3, lastUpdated: 9n, latestEventIndex: 1, latestMessageIndex: 1, readUpTo: 1 },
         ]);
+    });
+
+    // Invariant (#10760): a thread whose unread replies are all the user's own doesn't count as
+    // unread, and a later reply by someone else does
+    test("a thread read before the group lists it is read once it's listed", () => {
+        const listed = (latest: number) =>
+            groupUpdate("a", {
+                membership: {
+                    unfollowedThreads: [],
+                    latestThreads: [
+                        { threadRootMessageIndex: 9, lastUpdated: 9n, latestEventIndex: latest, latestMessageIndex: latest },
+                    ],
+                    mentions: [],
+                } as unknown as GroupCanisterGroupChatSummaryUpdates["membership"],
+            });
+        const thread = (chats: GroupChatSummary[]) =>
+            chats[0].membership.latestThreads.find((t) => t.threadRootMessageIndex === 9);
+
+        const read = mergeGroupChatUpdates([group("a")], [userUpdate("a", { threadsRead: { 9: 1 } })], []);
+        expect(thread(read)).toBeUndefined();
+
+        const ownReplies = mergeGroupChatUpdates(read, [], [listed(1)]);
+        expect(thread(ownReplies)).toMatchObject({ latestMessageIndex: 1, readUpTo: 1 });
+
+        const othersReply = mergeGroupChatUpdates(ownReplies, [], [listed(2)]);
+        expect(thread(othersReply)).toMatchObject({ latestMessageIndex: 2, readUpTo: 1 });
     });
 
     test("takes when the details last changed from the group update, else keeps it", () => {

@@ -2,8 +2,10 @@
     import { Avatar, Body } from "component-lib";
     import {
         allUsersStore,
+        chatIdentifiersEqual,
         currentUserIdStore,
         OpenChat,
+        selectedChatIdStore,
         selectedChatWebhooksStore,
         selectedCommunityMembersStore,
         type RehydratedMessagePreview,
@@ -29,7 +31,10 @@
             : client.getDisplayName(
                   preview.message.sender,
                   $selectedCommunityMembersStore,
-                  $selectedChatWebhooksStore,
+                  // the preview can be of a message in another chat, whose webhooks aren't held
+                  chatIdentifiersEqual(preview.chatId, $selectedChatIdStore)
+                      ? $selectedChatWebhooksStore
+                      : undefined,
               ),
     );
 </script>
@@ -52,6 +57,7 @@
             <ChatMessageContent
                 me={senderIsMe}
                 readonly
+                preview
                 messageContext={{
                     chatId: preview.chatId,
                     threadRootMessageIndex: preview.threadRootMessageIndex,

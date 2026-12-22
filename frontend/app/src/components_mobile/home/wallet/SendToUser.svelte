@@ -1,6 +1,7 @@
 <script lang="ts">
     import { i18nKey, interpolate } from "@src/i18n/i18n";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
+    import { toastStore } from "@src/stores/toast";
     import {
         Avatar,
         Body,
@@ -12,24 +13,18 @@
         Sheet,
         TextArea,
     } from "component-lib";
-    import {
-        formatTokens,
-        nowNanos,
-        OpenChat,
-        type CryptocurrencyContent,
-        type MessageContext,
-        type UserSummary,
-    } from "@client";
+    import { formatTokens, OpenChat, type UserSummary } from "@client";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import SendOutline from "svelte-material-icons/SendOutline.svelte";
     import ChevronRight from "svelte-material-icons/ChevronRight.svelte";
     import SelectUser from "../../SelectDirectUser.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import TokenInput from "../TokenInput.svelte";
     import TransferFeesMessage from "../TransferFeesMessage.svelte";
     import SuccessIcon from "./SuccessIcon.svelte";
-    import type { TokenState } from "./walletState.svelte";
+    import type { TokenState } from "@src/logic/wallet/walletState.svelte";
+    import { sendInDirectChat } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -41,44 +36,43 @@
     let { tokenState, onComplete }: Props = $props();
 
     let selectedUser = $state<UserSummary>();
-    let messageContext = $derived.by<MessageContext | undefined>(() => {
-        if (selectedUser === undefined) return undefined;
-        return { chatId: { kind: "direct_chat", userId: selectedUser.userId } };
-    });
     let validAmount = $state(false);
     // svelte-ignore state_referenced_locally
     let message = $state("");
     let valid = $derived(validAmount && selectedUser !== undefined);
-    let status = $state<"idle" | "sending" | "sent" | "error">("idle");
+    let status = $state<"idle" | "sending" | "sent">("idle");
     let busy = $derived(status === "sending");
 
-    function send() {
-        if (selectedUser === undefined || messageContext === undefined) return;
-
-        const content: CryptocurrencyContent = {
-            kind: "crypto_content",
-            caption: message === "" ? undefined : message,
-            transfer: {
-                kind: "pending",
-                ledger: tokenState.ledger,
-                token: tokenState.symbol,
-                recipient: selectedUser.userId,
-                amountE8s: tokenState.draftAmount,
-                feeE8s: tokenState.transferFees,
-                createdAtNanos: nowNanos(),
-            },
-        };
+    async function send() {
+        if (selectedUser === undefined) return;
 
         status = "sending";
 
-        client.sendMessageWithContent(messageContext, content, false).then((resp) => {
-            if (resp.kind === "success" || resp.kind === "transfer_success") {
+        const outcome = await sendInDirectChat(
+            client,
+            tokenState,
+            selectedUser.userId,
+            tokenState.draftAmount,
+            message,
+        );
+        switch (outcome.kind) {
+            case "sent":
                 status = "sent";
-            } else if ($pinNumberErrorMessageStore === undefined) {
-                status = "error";
-                //error = "errorSendingMessage";
-            }
-        });
+                break;
+            case "cancelled":
+                status = "idle";
+                break;
+            case "pin_failed":
+                status = "idle";
+                toastStore.showFailureToast(pinNumberErrorMessageStore);
+                break;
+            case "failed":
+                status = "idle";
+                toastStore.showFailureToast(outcome.message);
+                break;
+            default:
+                outcome satisfies never;
+        }
     }
 </script>
 

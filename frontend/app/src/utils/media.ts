@@ -108,3 +108,39 @@ export function getProxyAdjustedBlobUrl(blobUrl: string | undefined): string | u
 
     return blobUrl;
 }
+
+/**
+ * Whether the user has turned the microphone down for this site, as far as the browser can say (some
+ * can't be asked: then it isn't known to be). The message entries hide their mic once it has been.
+ */
+export async function microphoneDenied(): Promise<boolean> {
+    if (!("permissions" in navigator)) return false;
+    try {
+        const status = await navigator.permissions.query({ name: "microphone" });
+        return status.state === "denied";
+    } catch (err) {
+        console.log("Unable to check the microphone permission (probably unsupported)", err);
+        return false;
+    }
+}
+
+/**
+ * Saves a file message's file under its own name. The blob is on the canister's own origin, where a
+ * link's download attribute is ignored (the tab would go to the file), so it's fetched and saved
+ * from here; if that fails it opens in a new tab, as the old trees do.
+ */
+export async function saveFile(url: string, name: string): Promise<void> {
+    try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`status ${resp.status}`);
+        const local = URL.createObjectURL(await resp.blob());
+        const link = document.createElement("a");
+        link.href = local;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(local), 60_000);
+    } catch (err) {
+        console.warn("Couldn't download a file, opening it instead", err);
+        window.open(url, "_blank", "noopener");
+    }
+}

@@ -1,14 +1,6 @@
 <script lang="ts">
+    import { streakBand } from "@client";
     import { ColourVars } from "component-lib";
-
-    type Streak =
-        | "none"
-        | "three"
-        | "seven"
-        | "fourteen"
-        | "thirty"
-        | "one hundred"
-        | "three six five";
 
     interface Props {
         days?: number;
@@ -18,43 +10,8 @@
 
     let { days = 0, disabled = false }: Props = $props();
 
-    function streakFromDays(days: number): Streak {
-        return days < 3
-            ? "none"
-            : days < 7
-              ? "three"
-              : days < 14
-                ? "seven"
-                : days < 30
-                  ? "fourteen"
-                  : days < 100
-                    ? "thirty"
-                    : days < 365
-                      ? "one hundred"
-                      : "three six five";
-    }
-
-    function streakNumber(streak: Streak): 0 | 3 | 7 | 14 | 30 | 100 | 365 {
-        switch (streak) {
-            case "none":
-                return 0;
-            case "three":
-                return 3;
-            case "seven":
-                return 7;
-            case "fourteen":
-                return 14;
-            case "thirty":
-                return 30;
-            case "one hundred":
-                return 100;
-            case "three six five":
-                return 365;
-        }
-    }
-    let streak = $derived(streakFromDays(days));
-    let show = $derived(streak !== "none");
-    let num = $derived(streakNumber(streak));
+    let num = $derived(streakBand(days));
+    let show = $derived(num > 0);
     let nudge = $derived(num >= 100);
 </script>
 

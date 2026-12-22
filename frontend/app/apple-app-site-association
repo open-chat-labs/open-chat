@@ -1,5 +1,13 @@
 {
+    "applinks": {
+        "details": [
+            {
+                "appIDs": ["N59KSS69AU.com.oclabs.openchat"],
+                "components": [{ "/": "*" }]
+            }
+        ]
+    },
     "webcredentials": {
-        "apps": ["A468T66XSK.com.oclabs.openchat.dev"]
+        "apps": ["N59KSS69AU.com.oclabs.openchat"]
     }
 }

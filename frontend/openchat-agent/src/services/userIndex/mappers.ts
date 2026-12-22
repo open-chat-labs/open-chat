@@ -31,7 +31,6 @@ import type {
     SuspensionAction,
     SuspensionDetails,
     UnsuspendUserResponse,
-    UserMigrationResponse,
     UsersApiResponse,
     UserSummary,
     UserSummaryUpdate,
@@ -75,8 +74,8 @@ import type {
     UserIndexSubmitProofOfUniquePersonhoodResponse,
     UserIndexSuspendUserResponse,
     UserIndexUnsuspendUserResponse,
-    UserIndexUserMigrationResponse,
     UserIndexUserRegistrationCanisterResponse,
+    UserIndexUserResponse,
     UserIndexUsersResponse,
 } from "../../typebox";
 import { toRecord } from "../../utils/list";
@@ -178,6 +177,17 @@ export function userSearchResponse(value: UserIndexSearchResponse): UserSummary[
     throw new Error(`Unknown UserIndex.SearchResponse of ${value}`);
 }
 
+// The id of the user found, if there is one
+export function userIdResponse(value: UserIndexUserResponse): string | undefined {
+    if (value === "UserNotFound") {
+        return undefined;
+    }
+    if ("Success" in value) {
+        return principalBytesToString(value.Success.user_id);
+    }
+    throw new Error(`Unknown UserIndex.UserResponse of ${JSON.stringify(value)}`);
+}
+
 export function usersApiResponse(value: UserIndexUsersResponse): UsersApiResponse {
     if ("Success" in value) {
         const timestamp = value.Success.timestamp;
@@ -222,8 +232,7 @@ export function currentUserSummary(
         maxStreak: value.max_streak,
         backgroundId: value.profile_background_id,
         hideOnlineStatus: value.hide_online_status ?? false,
-        // Also kept on the cached current user, which a summary under a new id (the user having been
-        // migrated during the session) replaces, so that the next session maps them from the start
+        // Also kept on the cached current user, which the summary is merged into
         previousUserIds: mapOptional(value.previous_user_ids, (ids) =>
             ids.map(principalBytesToString),
         ),
@@ -303,49 +312,6 @@ export function userRegistrationCanisterResponse(
         return principalBytesToString(value.Success);
     }
     throw new Error(`Unexpected UserRegistrationCanisterResponse type received: ${value}`);
-}
-
-export function userMigrationResponse(
-    value: UserIndexUserMigrationResponse,
-): UserMigrationResponse {
-    if (value === "NotFound") {
-        return { kind: "not_found" };
-    }
-    const status = value.Success;
-    if (status === "Queued") {
-        return { kind: "queued" };
-    }
-    if ("Requested" in status) {
-        return {
-            kind: "requested",
-            multiUserCanisterId: principalBytesToString(status.Requested.multi_user_canister_id),
-            timestamp: status.Requested.timestamp,
-        };
-    }
-    if ("Started" in status) {
-        const { major, minor, patch } = status.Started.wasm_version;
-        return {
-            kind: "started",
-            multiUserCanisterId: principalBytesToString(status.Started.multi_user_canister_id),
-            timestamp: status.Started.timestamp,
-            userBytes: status.Started.user_bytes,
-            wasmVersion: `${major}.${minor}.${patch}`,
-        };
-    }
-    if ("Imported" in status) {
-        return {
-            kind: "imported",
-            multiUserCanisterId: principalBytesToString(status.Imported.multi_user_canister_id),
-            timestamp: status.Imported.timestamp,
-            newUserId: principalBytesToString(status.Imported.new_user_id),
-        };
-    }
-    return {
-        kind: "failed",
-        multiUserCanisterId: principalBytesToString(status.Failed.multi_user_canister_id),
-        timestamp: status.Failed.timestamp,
-        error: ocError(status.Failed.error),
-    };
 }
 
 export function currentUserResponse(value: UserIndexCurrentUserResponse): CurrentUserResponse {
@@ -738,6 +704,7 @@ export function apiCustomParamFields(param: CommandParam): ApiCommandParamType {
                     choices: param.choices.map((c) => ({
                         name: c.name,
                         value: c.value,
+                        visible_when: c.visible_when,
                     })),
                 },
             };
@@ -782,6 +749,11 @@ export function apiBotDefinition(domain: BotDefinition): ApiBotDefinition {
         default_subscriptions: mapOptional(domain.defaultSubscriptions, identity),
         data_encoding: mapOptional(domain.dataEncoding, apiDataEncoding),
         restricted_locations: mapOptional(domain.restrictedLocations, apiRestrictedLocations),
+        // a bot cached before its definition listed its apps has none
+        mini_apps:
+            (domain.miniApps ?? []).length > 0
+                ? domain.miniApps.map((app) => ({ name: app.name, image_url: app.imageUrl }))
+                : undefined,
     };
 }
 

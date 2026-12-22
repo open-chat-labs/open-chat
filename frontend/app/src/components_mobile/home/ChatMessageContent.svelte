@@ -1,9 +1,15 @@
 <script lang="ts">
-    import type { MessageContent, MessageContext, OgPreview, RehydratedMessagePreview } from "@client";
+    import type {
+        MessageContent,
+        MessageContext,
+        OgPreview,
+        RehydratedMessagePreview,
+        TwitchEmbed,
+    } from "@client";
     import { i18nKey } from "../../i18n/i18n";
     import AudioContent from "./AudioContent.svelte";
-    import BlockedContent from "./BlockedContent.svelte";
-    import BotPlaceholderContent from "./BotPlaceholderContent.svelte";
+    import BlockedContent from "@shared_components/home/BlockedContent.svelte";
+    import BotPlaceholderContent from "@shared_components/home/BotPlaceholderContent.svelte";
     import CryptoContent from "./CryptoContent.svelte";
     import DeletedContent from "./DeletedContent.svelte";
     import ModerationReportContent from "./ModerationReportContent.svelte";
@@ -14,16 +20,19 @@
     import MessageReminderContent from "./MessageReminderContent.svelte";
     import MessageReminderCreatedContent from "./MessageReminderCreatedContent.svelte";
     import P2PSwapContent from "./P2PSwapContent.svelte";
-    import PlaceholderContent from "./PlaceholderContent.svelte";
-    import RestrictedMessageContent from "./RestrictedMessageContent.svelte";
+    import PlaceholderContent from "@shared_components/home/PlaceholderContent.svelte";
+    import RestrictedMessageContent from "@shared_components/home/RestrictedMessageContent.svelte";
+    import UnsupportedContent from "@shared_components/home/UnsupportedContent.svelte";
     import PollContent from "./PollContent.svelte";
     import PrizeContent from "./PrizeContent.svelte";
-    import PrizeWinnerContent from "./PrizeWinnerContent.svelte";
+    import PrizeWinnerContent from "@shared_components/home/PrizeWinnerContent.svelte";
     import ProposalContent from "./proposals/ProposalContent.svelte";
     import ReportedMessageContent from "./ReportedMessageContent.svelte";
     import TextContent from "./TextContent.svelte";
     import UserReferralCardContent from "./UserReferralCardContent.svelte";
     import DailyResultContent from "./dailypuzzle/DailyResultContent.svelte";
+    import PriceChartContent from "./PriceChartContent.svelte";
+    import MiniAppContent from "./MiniAppContent.svelte";
     import VideoCallContent from "./VideoCallContent.svelte";
     import VideoContent from "./VideoContent.svelte";
 
@@ -35,6 +44,8 @@
         fill: boolean;
         reply?: boolean;
         pinned?: boolean;
+        // a preview of the message elsewhere, eg. where it's linked from another message
+        preview?: boolean;
         height?: number | undefined;
         readonly: boolean;
         senderId: string;
@@ -55,6 +66,7 @@
         onRegisterVote?: (vote: { type: "delete" | "register"; answerIndex: number }) => void;
         ogPreviews?: OgPreview[];
         messagePreviews?: RehydratedMessagePreview[];
+        twitchEmbeds?: TwitchEmbed[];
     }
 
     let {
@@ -65,6 +77,7 @@
         fill,
         reply = false,
         pinned = false,
+        preview = false,
         height = undefined,
         readonly,
         senderId,
@@ -84,11 +97,14 @@
         onRegisterVote,
         ogPreviews = [],
         messagePreviews = [],
+        twitchEmbeds = [],
     }: Props = $props();
 </script>
 
 {#if content.kind === "restricted_content"}
     <RestrictedMessageContent />
+{:else if content.kind === "unsupported_content"}
+    <UnsupportedContent />
 {:else if content.kind === "text_content"}
     <TextContent
         {me}
@@ -99,7 +115,8 @@
         {isPreview}
         {onRemovePreview}
         {ogPreviews}
-        {messagePreviews} />
+        {messagePreviews}
+        {twitchEmbeds} />
 {:else if content.kind === "image_content"}
     <ImageContent
         bind:contentWidth
@@ -202,4 +219,17 @@
     <UserReferralCardContent />
 {:else if content.kind === "daily_result"}
     <DailyResultContent {content} {intersecting} {me} {edited} {blockLevelMarkdown} />
+{:else if content.kind === "price_chart_content"}
+    <PriceChartContent {content} {reply} {me} />
+{:else if content.kind === "mini_app_content"}
+    <MiniAppContent
+        {content}
+        {messageContext}
+        {messageId}
+        {senderId}
+        {intersecting}
+        {reply}
+        {pinned}
+        {preview}
+        {blockLevelMarkdown} />
 {/if}

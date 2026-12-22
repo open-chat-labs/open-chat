@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "tauri-plugin-oc",
     platforms: [
-        .macOS(.v10_13),
+        .macOS(.v13),
         .iOS(.v16),
     ],
     products: [
@@ -17,7 +17,10 @@ let package = Package(
             targets: ["tauri-plugin-oc"]),
     ],
     dependencies: [
-        .package(name: "Tauri", path: "../.tauri/tauri-api")
+        .package(name: "Tauri", path: "../.tauri/tauri-api"),
+        .package(name: "PushCore", path: "PushCore"),
+        .package(name: "CallCore", path: "CallCore"),
+        .package(name: "ShareCore", path: "ShareCore"),
     ],
     targets: [
         // Targets are the basic building blocks of a package. A target can define a module or a test suite.
@@ -25,7 +28,10 @@ let package = Package(
         .target(
             name: "tauri-plugin-oc",
             dependencies: [
-                .byName(name: "Tauri")
+                .byName(name: "Tauri"),
+                .product(name: "PushCore", package: "PushCore"),
+                .product(name: "CallCore", package: "CallCore"),
+                .product(name: "ShareCore", package: "ShareCore"),
             ],
             path: "Sources")
     ]

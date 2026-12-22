@@ -6,6 +6,7 @@
         anonUserStore,
         chatListScopeStore,
         compareChats,
+        directChatUsers,
         OpenChat,
         publish,
         routeForChatIdentifier,
@@ -14,7 +15,6 @@
         type BotMatch,
         type GroupChatSummary,
         type GroupMatch,
-        type GroupSearchResponse,
         type UserSummary,
     } from "@client";
     import { navigate } from "@utils/navigation";
@@ -22,26 +22,22 @@
     import AccountMultiplePlusOutline from "svelte-material-icons/AccountMultiplePlusOutline.svelte";
     import FilteredUsername from "@shared_components/FilteredUsername.svelte";
     import MatchingUser from "../MatchingUser.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ChatListSearch from "./ChatListSearch.svelte";
-    import { updateGroupState } from "./createOrUpdateGroup/group.svelte";
+    import { updateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
     import SlidingPageContent from "./SlidingPageContent.svelte";
 
     const client = getContext<OpenChat>("client");
 
     let userAndBotsSearchResults: Promise<(UserSummary | BotMatch)[]> | undefined =
         $state(undefined);
-    let groupSearchResults: Promise<GroupSearchResponse> | undefined = $state(undefined);
+    let groupSearchResults: Promise<GroupMatch[]> | undefined = $state(undefined);
     let searchTerm: string = $state("");
     let searchTermLower = $derived(searchTerm.toLocaleLowerCase());
     let searchResultsAvailable: boolean = $state(false);
 
     let dms = $derived(
-        [...$serverDirectChatsStore.values()]
-            .sort(compareChats)
-            .map((c) => $allUsersStore.get(c.them.userId))
-            .filter((u) => u?.kind !== "bot" && userMatches(u))
-            .slice(0, 30),
+        directChatUsers($serverDirectChatsStore, $allUsersStore).filter(userMatches).slice(0, 30),
     );
 
     let myGroups = $derived(
@@ -159,20 +155,18 @@
         {/if}
 
         {#if groupSearchResults !== undefined}
-            {#await groupSearchResults then resp}
-                {#if resp.kind === "success"}
-                    {#if resp.matches.length > 0}
-                        <Column padding={["zero", "md"]} gap={"lg"}>
-                            <Body fontWeight={"bold"}>
-                                <Translatable resourceKey={i18nKey("Matching public groups")} />
-                            </Body>
-                            <Column gap={"sm"}>
-                                {#each resp.matches as match (match.chatId.groupId)}
-                                    {@render matched_group(match)}
-                                {/each}
-                            </Column>
+            {#await groupSearchResults then matches}
+                {#if matches.length > 0}
+                    <Column padding={["zero", "md"]} gap={"lg"}>
+                        <Body fontWeight={"bold"}>
+                            <Translatable resourceKey={i18nKey("Matching public groups")} />
+                        </Body>
+                        <Column gap={"sm"}>
+                            {#each matches as match (match.chatId.groupId)}
+                                {@render matched_group(match)}
+                            {/each}
                         </Column>
-                    {/if}
+                    </Column>
                 {/if}
             {/await}
         {/if}

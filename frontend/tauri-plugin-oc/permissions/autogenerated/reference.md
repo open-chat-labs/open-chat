@@ -9,7 +9,9 @@ Default permissions for the plugin
 - `allow-sign-up`
 - `allow-registerListener`
 - `allow-removeListener`
+- `allow-remove-listener`
 - `allow-get-fcm-token`
+- `allow-get-apns-device`
 - `allow-show-notification`
 - `allow-svelte-ready`
 - `allow-release-notifications`
@@ -34,8 +36,25 @@ Default permissions for the plugin
 - `allow-call-active`
 - `allow-call-ended`
 - `allow-set-call-speaker`
+- `allow-set-call-output`
+- `allow-set-call-pip`
 - `allow-set-call-ringback`
 - `allow-set-call-end-token`
+- `allow-native-call-join`
+- `allow-native-call-leave`
+- `allow-native-call-control`
+- `allow-get-store-update`
+- `allow-haptic`
+- `allow-get-window-insets`
+- `allow-get-font-scale`
+- `allow-set-system-bars-style`
+- `allow-share`
+- `allow-can-use-full-screen-intent`
+- `allow-open-full-screen-intent-settings`
+- `allow-stage-share-file`
+- `allow-can-share-files`
+- `allow-take-native-exit-reports`
+- `allow-set-app-language`
 
 ## Permission Table
 
@@ -120,6 +139,58 @@ Enables the call_ring_handled command without any pre-configured scope.
 <td>
 
 Denies the call_ring_handled command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-can-share-files`
+
+</td>
+<td>
+
+Enables the can_share_files command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-can-share-files`
+
+</td>
+<td>
+
+Denies the can_share_files command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-can-use-full-screen-intent`
+
+</td>
+<td>
+
+Enables the can_use_full_screen_intent command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-can-use-full-screen-intent`
+
+</td>
+<td>
+
+Denies the can_use_full_screen_intent command without any pre-configured scope.
 
 </td>
 </tr>
@@ -283,6 +354,32 @@ Denies the export_media command without any pre-configured scope.
 <tr>
 <td>
 
+`oc:allow-get-apns-device`
+
+</td>
+<td>
+
+Enables the get_apns_device command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-get-apns-device`
+
+</td>
+<td>
+
+Denies the get_apns_device command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `oc:allow-get-fcm-token`
 
 </td>
@@ -302,6 +399,32 @@ Enables the get_fcm_token command without any pre-configured scope.
 <td>
 
 Denies the get_fcm_token command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-get-font-scale`
+
+</td>
+<td>
+
+Enables the get_font_scale command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-get-font-scale`
+
+</td>
+<td>
+
+Denies the get_font_scale command without any pre-configured scope.
 
 </td>
 </tr>
@@ -439,6 +562,84 @@ Denies the get_shell_version command without any pre-configured scope.
 <tr>
 <td>
 
+`oc:allow-get-store-update`
+
+</td>
+<td>
+
+Enables the get_store_update command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-get-store-update`
+
+</td>
+<td>
+
+Denies the get_store_update command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-get-window-insets`
+
+</td>
+<td>
+
+Enables the get_window_insets command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-get-window-insets`
+
+</td>
+<td>
+
+Denies the get_window_insets command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-haptic`
+
+</td>
+<td>
+
+Enables the haptic command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-haptic`
+
+</td>
+<td>
+
+Denies the haptic command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `oc:allow-load-recent-media`
 
 </td>
@@ -484,6 +685,110 @@ Enables the minimize_app command without any pre-configured scope.
 <td>
 
 Denies the minimize_app command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-native-call-control`
+
+</td>
+<td>
+
+Enables the native_call_control command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-native-call-control`
+
+</td>
+<td>
+
+Denies the native_call_control command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-native-call-join`
+
+</td>
+<td>
+
+Enables the native_call_join command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-native-call-join`
+
+</td>
+<td>
+
+Denies the native_call_join command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-native-call-leave`
+
+</td>
+<td>
+
+Enables the native_call_leave command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-native-call-leave`
+
+</td>
+<td>
+
+Denies the native_call_leave command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-open-full-screen-intent-settings`
+
+</td>
+<td>
+
+Enables the open_full_screen_intent_settings command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-open-full-screen-intent-settings`
+
+</td>
+<td>
+
+Denies the open_full_screen_intent_settings command without any pre-configured scope.
 
 </td>
 </tr>
@@ -595,6 +900,32 @@ Denies the removeListener command without any pre-configured scope.
 <tr>
 <td>
 
+`oc:allow-remove-listener`
+
+</td>
+<td>
+
+Enables the remove_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-remove-listener`
+
+</td>
+<td>
+
+Denies the remove_listener command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `oc:allow-restart-app`
 
 </td>
@@ -640,6 +971,32 @@ Enables the save_media command without any pre-configured scope.
 <td>
 
 Denies the save_media command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-set-app-language`
+
+</td>
+<td>
+
+Enables the set_app_language command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-set-app-language`
+
+</td>
+<td>
+
+Denies the set_app_language command without any pre-configured scope.
 
 </td>
 </tr>
@@ -699,6 +1056,58 @@ Denies the set_call_end_token command without any pre-configured scope.
 <tr>
 <td>
 
+`oc:allow-set-call-output`
+
+</td>
+<td>
+
+Enables the set_call_output command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-set-call-output`
+
+</td>
+<td>
+
+Denies the set_call_output command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-set-call-pip`
+
+</td>
+<td>
+
+Enables the set_call_pip command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-set-call-pip`
+
+</td>
+<td>
+
+Denies the set_call_pip command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `oc:allow-set-call-ringback`
 
 </td>
@@ -744,6 +1153,58 @@ Enables the set_call_speaker command without any pre-configured scope.
 <td>
 
 Denies the set_call_speaker command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-set-system-bars-style`
+
+</td>
+<td>
+
+Enables the set_system_bars_style command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-set-system-bars-style`
+
+</td>
+<td>
+
+Denies the set_system_bars_style command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-share`
+
+</td>
+<td>
+
+Enables the share command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-share`
+
+</td>
+<td>
+
+Denies the share command without any pre-configured scope.
 
 </td>
 </tr>
@@ -829,6 +1290,32 @@ Denies the sign_up command without any pre-configured scope.
 <tr>
 <td>
 
+`oc:allow-stage-share-file`
+
+</td>
+<td>
+
+Enables the stage_share_file command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-stage-share-file`
+
+</td>
+<td>
+
+Denies the stage_share_file command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 `oc:allow-svelte-ready`
 
 </td>
@@ -848,6 +1335,32 @@ Enables the svelte_ready command without any pre-configured scope.
 <td>
 
 Denies the svelte_ready command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:allow-take-native-exit-reports`
+
+</td>
+<td>
+
+Enables the take_native_exit_reports command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`oc:deny-take-native-exit-reports`
+
+</td>
+<td>
+
+Denies the take_native_exit_reports command without any pre-configured scope.
 
 </td>
 </tr>

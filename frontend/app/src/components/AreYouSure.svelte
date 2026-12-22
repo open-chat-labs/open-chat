@@ -5,15 +5,16 @@
     import { i18nKey, interpolate } from "../i18n/i18n";
     import Button from "./Button.svelte";
     import ButtonGroup from "./ButtonGroup.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import Input from "./Input.svelte";
     import ModalContent from "./ModalContent.svelte";
     import Overlay from "./Overlay.svelte";
-    import Translatable from "./Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     interface Props {
         message?: ResourceKey | undefined;
         action: (yes: boolean) => Promise<void>;
+        dismiss?: () => void;
         doubleCheck?: { challenge: ResourceKey; response: ResourceKey } | undefined;
         title?: ResourceKey | undefined;
         yesLabel?: ResourceKey | undefined;
@@ -24,6 +25,7 @@
     let {
         message,
         action,
+        dismiss,
         doubleCheck,
         title = i18nKey("areYouSure"),
         yesLabel = i18nKey("yesPlease"),
@@ -50,7 +52,7 @@
     }
 </script>
 
-<Overlay>
+<Overlay onClose={dismiss}>
     <ModalContent hideBody={message === undefined && children === undefined}>
         {#snippet header()}
             {#if title !== undefined}

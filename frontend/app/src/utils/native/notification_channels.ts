@@ -1,9 +1,11 @@
 import { addPluginListener, invoke, PluginListener } from "@tauri-apps/api/core";
 import { isIosTauriApp } from "@shared";
 import { isPermissionGranted, requestPermission } from "@tauri-apps/plugin-notification";
-import { openUrl, showNotification } from "tauri-plugin-oc-api";
+import { getWindowInsets, openUrl, showNotification, type WindowInsets } from "tauri-plugin-oc-api";
 import { navigate } from "@utils/navigation";
-import { isLandingPagePath } from "@utils/urls";
+import { isLandingPagePath } from "@utils/landingPagePaths";
+import { coldStartIntents } from "./coldStart.svelte";
+import { chatOnScreen, type PushNotification } from "./push_notification";
 
 const TAURI_PLUGIN_NAME = "oc";
 const PUSH_NOTIFICATION_EVENT = "push-notification";
@@ -12,16 +14,6 @@ const NEW_FCM_TOKEN_EVENT = "fcm-token-refresh";
 const NOTIFICATION_TAP_EVENT = "notification-tap";
 const BACK_PRESS_EVENT = "back-pressed";
 const WINDOW_INSET_CHANGE_EVENT = "window-inset-change";
-
-type PushNotification = {
-    id: number;
-    type: "DM" | "GROUP" | "CHANNEL";
-    senderId?: string;
-    groupId?: string;
-    communityId?: string;
-    channelId?: number;
-    threadIndex?: number;
-};
 
 /**
  * Sets up a listener for push notifications. This function will ask for
@@ -58,50 +50,9 @@ export async function expectPushNotifications(): Promise<PluginListener> {
         TAURI_PLUGIN_NAME,
         PUSH_NOTIFICATION_EVENT,
         (notification: PushNotification) => {
-            const pathname = window.location.pathname;
-            switch (notification.type) {
-                case "DM": {
-                    // TODO handle threads, eventually, once supported by dm's
-                    const expectedPath = `/user/${notification.senderId}`;
-                    if (!pathname.startsWith(expectedPath)) {
-                        // We're not in the context of the user's chat, send
-                        // notification back to native code to be displayed!
-                        showNotification({ notificationId: notification.id });
-                    }
-                    break;
-                }
-                case "GROUP": {
-                    const expectedPath = `/group/${notification.groupId}`;
-                    const inThreadContext =
-                        notification.threadIndex !== undefined &&
-                        pathname.startsWith(`${expectedPath}/${notification.threadIndex}`);
-                    const inGroupContext = pathname.startsWith(expectedPath);
-
-                    // We're not in the context of the group or thread, send
-                    // notification back to native code to be displayed!
-                    if (!(inGroupContext || inThreadContext)) {
-                        showNotification({ notificationId: notification.id });
-                    }
-                    break;
-                }
-                case "CHANNEL": {
-                    const expectedPath = `/community/${notification.communityId}/channel/${notification.channelId}`;
-                    const inThreadContext =
-                        notification.threadIndex !== undefined &&
-                        pathname.startsWith(`${expectedPath}/${notification.threadIndex}`);
-                    const inChannelContext = pathname.startsWith(expectedPath);
-
-                    // We're not in the context of the channel or thread, send
-                    // notification back to native code to be displayed!
-                    if (!(inChannelContext || inThreadContext)) {
-                        showNotification({ notificationId: notification.id });
-                    }
-                    break;
-                }
-                default:
-                    console.error(
-                        "Not available or unknown notification type! I don't know how to handle it.",
-                    );
+            // Not shown when its chat is on screen, which renders the message itself
+            if (!chatOnScreen(notification, window.location.pathname)) {
+                showNotification({ notificationId: notification.id });
             }
         },
     );
@@ -117,9 +68,7 @@ function notificationPath(notification: PushNotification): string | null {
         case "DM":
             return notification.senderId ? `/user/${notification.senderId}` : null;
         case "GROUP":
-            return notification.groupId
-                ? `/group/${notification.groupId}${threadIndexPath}`
-                : null;
+            return notification.groupId ? `/group/${notification.groupId}${threadIndexPath}` : null;
         case "CHANNEL":
             return notification.communityId && notification.channelId
                 ? `/community/${notification.communityId}/channel/${notification.channelId}${threadIndexPath}`
@@ -127,18 +76,6 @@ function notificationPath(notification: PushNotification): string | null {
         default:
             return null;
     }
-}
-
-// Holds the route of a notification tapped during cold start (delivered before
-// the tap listener was registered). Consumed by Router.svelte's auto-selection
-// effect so it navigates to the tapped chat instead of the default chat —
-// same pattern as pendingColdStartUrl below.
-let pendingColdStartTapPath: string | null = null;
-
-export function consumePendingNotificationTap(): string | null {
-    const path = pendingColdStartTapPath;
-    pendingColdStartTapPath = null;
-    return path;
 }
 
 /**
@@ -179,7 +116,8 @@ export async function expectNotificationTap(): Promise<PluginListener> {
             const path = notificationPath(JSON.parse(pending.payload) as PushNotification);
             if (path) {
                 console.log("Notification tap: cold-start pending path stored", path);
-                pendingColdStartTapPath = path;
+                // parked for the router, which opens it once it can (coldStart.svelte.ts)
+                coldStartIntents.parkNotificationTap(path);
             }
         } catch (e) {
             console.error("Notification tap: failed to parse pending payload", pending.payload, e);
@@ -215,9 +153,7 @@ async function askForPermission(): Promise<boolean> {
  * @param handler the function to call when a new FCM token is received.
  * @returns
  */
-export async function expectNewFcmToken(
-    handler: (token: string) => void,
-): Promise<PluginListener> {
+export async function expectNewFcmToken(handler: (token: string) => void): Promise<PluginListener> {
     // Set up the listener for new FCM tokens! The native side sends
     // { fcmToken: "..." }, the handler wants the bare token.
     return addPluginListener(
@@ -251,15 +187,8 @@ export async function expectBackPress(handler: () => void): Promise<PluginListen
  * navigation type that the Android app is using, and if the software keyboard
  * is open/visible.
  */
-export interface WindowInsetChange {
-    isKeyboardOpen: boolean;
-    isGestureNavigation: boolean;
-    navHeightDp: number;
-    statusBarHeightDp: number;
-    keyboardHeightDp: number;
-    apiLevel: number;
-    osVersion: string;
-}
+/** The window-inset-change event's payload (Android). */
+export type WindowInsetChange = WindowInsets;
 
 /**
  * Use this function to detect keyboard open/close, or device nav type (buttons
@@ -274,7 +203,31 @@ export async function expectWindowInsetChange(
     return addPluginListener(TAURI_PLUGIN_NAME, WINDOW_INSET_CHANGE_EVENT, handler);
 }
 
+/**
+ * Follows the Android app's window insets: each change, and the current ones at once
+ * (`getWindowInsets`), since the app reports them as they happen and a listener that starts later
+ * would otherwise wait for the next change. They aren't held back for svelteReady, so this works
+ * before sign-in too. A shell older than `getWindowInsets` only has the changes.
+ */
+export async function followWindowInsets(
+    handler: (data: WindowInsetChange) => void,
+): Promise<PluginListener> {
+    // listening first, so a change between the two can't be missed; the current ones are at least
+    // as new as anything sent before
+    const listener = await expectWindowInsetChange(handler);
+    try {
+        const current = await getWindowInsets();
+        if (current !== undefined) handler(current);
+    } catch {
+        // an older shell: the next change brings them
+    }
+    return listener;
+}
+
 const DEEP_LINK_EVENT = "deep-link";
+// The iOS share extension opens the app with this link, to hand over a share rather than to go
+// anywhere (#10403). The share arrives as a share-target event.
+const SHARE_INBOX_PATH = "/share-inbox";
 
 /**
  * Call once on native app startup (inside isNativeApp() guard).
@@ -285,36 +238,35 @@ const DEEP_LINK_EVENT = "deep-link";
  * before handing it to tao and fires a "deep-link" event via OCPluginCompanion,
  * which we listen for here.
  */
-// Holds a deep link URL received during cold start. Set early in the app lifecycle
-// (before chats load); consumed by Router.svelte's auto-selection effect so it
-// navigates to the deep link instead of the default chat.
-let pendingColdStartUrl: string | null = null;
-
-export function consumePendingDeepLink(): string | null {
-    const url = pendingColdStartUrl;
-    pendingColdStartUrl = null;
-    return url;
+/**
+ * Opens a deep link, warm or cold start alike. Returns whether it navigated inside the app.
+ */
+export function openDeepLink(url: string): boolean {
+    try {
+        const { pathname, search } = new URL(url);
+        if (pathname === SHARE_INBOX_PATH) return false;
+        // Landing / marketing pages (blog, whitepaper, etc.) are not real
+        // in-app destinations. The OS delivers these oc.app links to us as
+        // deep links because oc.app is a verified associated domain - open
+        // them in an external browser tab instead of navigating in-app.
+        if (isLandingPagePath(pathname)) {
+            openUrl({ url }).catch((e) =>
+                console.error("Deep link: failed to open external URL", e),
+            );
+            return false;
+        }
+        navigate(pathname + search, "notification");
+        return true;
+    } catch {
+        console.error("Deep link: failed to parse URL", url);
+        return false;
+    }
 }
 
 export async function expectDeepLinks(): Promise<PluginListener> {
     const handleDeepLink = (url: string) => {
         console.log("Deep link: received warm-start event", url);
-        try {
-            const { pathname, search } = new URL(url);
-            // Landing / marketing pages (blog, whitepaper, etc.) are not real
-            // in-app destinations. The OS delivers these oc.app links to us as
-            // deep links because oc.app is a verified associated domain - open
-            // them in an external browser tab instead of navigating in-app.
-            if (isLandingPagePath(pathname)) {
-                openUrl({ url }).catch((e) =>
-                    console.error("Deep link: failed to open external URL", e),
-                );
-                return;
-            }
-            navigate(pathname + search, "notification");
-        } catch {
-            console.error("Deep link: failed to parse URL", url);
-        }
+        openDeepLink(url);
     };
 
     const listener = await addPluginListener(
@@ -326,11 +278,16 @@ export async function expectDeepLinks(): Promise<PluginListener> {
     // On Android deep links are intercepted natively (see the tao crash note
     // above) and re-fired as the plugin event handled just here. On iOS the
     // standard Tauri deep-link plugin works, so listen to it directly for
-    // openchat:// custom-scheme links.
+    // openchat:// custom-scheme links and oc.app universal links.
     if (isIosTauriApp()) {
         try {
-            const { onOpenUrl } = await import("@tauri-apps/plugin-deep-link");
+            const { getCurrent, onOpenUrl } = await import("@tauri-apps/plugin-deep-link");
             await onOpenUrl((urls) => urls.forEach(handleDeepLink));
+            // The link the app was started with, such as an oc.app link tapped in Messages.
+            // The plugin keeps the last link the app was opened with, so a reload of the web
+            // layer opens it again.
+            const [cold] = (await getCurrent()) ?? [];
+            if (cold) coldStartIntents.parkDeepLink(cold);
         } catch (e) {
             console.error("Deep link: failed to register iOS onOpenUrl listener", e);
         }
@@ -342,7 +299,8 @@ export async function expectDeepLinks(): Promise<PluginListener> {
         const pending = await invoke<{ url?: string }>("plugin:oc|get_pending_deep_link");
         if (pending?.url) {
             console.log("Deep link: cold-start pending URL stored", pending.url);
-            pendingColdStartUrl = pending.url;
+            // parked for the router, which opens it once it can (coldStart.svelte.ts)
+            coldStartIntents.parkDeepLink(pending.url);
         }
     } catch (e) {
         console.error("Deep link: get_pending_deep_link invoke failed", e);

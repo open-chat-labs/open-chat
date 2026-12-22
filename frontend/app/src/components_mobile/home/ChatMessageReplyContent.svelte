@@ -1,10 +1,11 @@
 <script lang="ts">
+    import Markdown from "@src/core/Markdown.svelte";
     import { Row, ChatCaption } from "component-lib";
     import type { MessageContent, MessageContext } from "@client";
     import { i18nKey } from "../../i18n/i18n";
     import AudioContent from "./AudioContent.svelte";
-    import BlockedContent from "./BlockedContent.svelte";
-    import BotPlaceholderContent from "./BotPlaceholderContent.svelte";
+    import BlockedContent from "@shared_components/home/BlockedContent.svelte";
+    import BotPlaceholderContent from "@shared_components/home/BotPlaceholderContent.svelte";
     import CryptoContent from "./CryptoContent.svelte";
     import DeletedContent from "./DeletedContent.svelte";
     import FileContent from "./FileContent.svelte";
@@ -15,14 +16,15 @@
     import MessageReminderCreatedContent from "./MessageReminderCreatedContent.svelte";
     import ModerationReportContent from "./ModerationReportContent.svelte";
     import P2PSwapContent from "./P2PSwapContent.svelte";
-    import PlaceholderContent from "./PlaceholderContent.svelte";
+    import PlaceholderContent from "@shared_components/home/PlaceholderContent.svelte";
     import PollContent from "./PollContent.svelte";
     import PrizeContent from "./PrizeContent.svelte";
-    import PrizeWinnerContent from "./PrizeWinnerContent.svelte";
+    import PrizeWinnerContent from "@shared_components/home/PrizeWinnerContent.svelte";
     import ProposalContent from "./proposals/ProposalContent.svelte";
     import ReportedMessageContent from "./ReportedMessageContent.svelte";
     import UserReferralCardContent from "./UserReferralCardContent.svelte";
     import DailyResultContent from "./dailypuzzle/DailyResultContent.svelte";
+    import PriceChartContent from "./PriceChartContent.svelte";
     import VideoCallContent from "./VideoCallContent.svelte";
     import VideoContent from "./VideoContent.svelte";
     import TextContentReply from "./TextContentReply.svelte";
@@ -181,4 +183,8 @@
     <UserReferralCardContent />
 {:else if content.kind === "daily_result"}
     <DailyResultContent {content} {intersecting} />
+{:else if content.kind === "price_chart_content"}
+    <PriceChartContent {content} reply />
+{:else if content.kind === "mini_app_content"}
+    <Markdown text={content.text} oneLine suppressLinks />
 {/if}

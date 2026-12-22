@@ -13,6 +13,8 @@ import type { OpenChatConfig } from "./config";
 import { snapshot } from "./snapshot.svelte";
 import { messagesRead, storageStore } from "./state";
 import { userStore } from "./state/users/state";
+import { background } from "./stores/background";
+import { connectionUnusableChanged } from "./stores/network";
 import { withPausedStores } from "./utils/stores";
 
 declare global {
@@ -80,6 +82,9 @@ export class WorkerAgent {
                 if (data.event.subkind === "users_loaded") {
                     userStore.addMany(data.event.users);
                 }
+                if (data.event.subkind === "connection_unusable") {
+                    connectionUnusableChanged(data.event.unusable);
+                }
                 if (data.event.subkind === "sync_head") {
                     onSyncHead({ userId: data.event.userId, version: data.event.version });
                 }
@@ -112,9 +117,9 @@ export class WorkerAgent {
             userGeekApiKey: config.userGeekApiKey,
             enableMultiCrypto: config.enableMultiCrypto,
             blobUrlPattern: config.blobUrlPattern,
+            priceServiceUrl: config.priceServiceUrl,
             canisterUrlPath: config.canisterUrlPath,
             proposalBotCanister: config.proposalBotCanister,
-            marketMakerCanister: config.marketMakerCanister,
             signInWithEmailCanister: config.signInWithEmailCanister,
             signInWithEthereumCanister: config.signInWithEthereumCanister,
             signInWithSolanaCanister: config.signInWithSolanaCanister,
@@ -130,18 +135,22 @@ export class WorkerAgent {
 
         this.send(initArgs);
 
+        // The worker judges the connection from its queries, and needs to know when the app is
+        // hidden, when their failures say nothing about the connection. Lives as long as the page.
+        background.subscribe((hidden) => {
+            this.send({ kind: "setAppHidden", hidden }).catch((err) =>
+                console.warn("Unable to tell the worker whether the app is hidden", err),
+            );
+        });
+
         window.setInterval(() => this.#monitorPendingRequests(), ONE_MINUTE_MILLIS);
     }
 
     send<Req extends WorkerRequest>(request: Req): Promise<WorkerResult<Req>> {
-        //eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        //@ts-ignore
         return new Promise<WorkerResult<Req>>(this.#sendRequestInternal(request));
     }
 
     stream<Req extends WorkerRequest>(request: Req): Stream<WorkerResult<Req>> {
-        //eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        //@ts-ignore
         return new Stream<WorkerResult<Req>>(this.#sendRequestInternal(request));
     }
 
@@ -204,6 +213,11 @@ export class WorkerAgent {
 
     #resolveError(data: WorkerError): void {
         const error = JSON.parse(data.error);
+        // The rejection's stack points into the worker, not at the caller, so name the request
+        // for the crash log and Rollbar
+        if (error !== null && typeof error === "object") {
+            error.requestKind = data.requestKind;
+        }
 
         // A request rejected because the session is gone only logged the user out if nobody
         // caught it and it reached the window's unhandledrejection handler. Background pollers

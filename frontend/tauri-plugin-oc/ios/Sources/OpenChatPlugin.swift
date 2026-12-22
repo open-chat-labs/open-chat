@@ -1,3 +1,5 @@
+import CallCore
+import ShareCore
 import SwiftRs
 import Tauri
 import UIKit
@@ -52,6 +54,31 @@ class ShowNotificationArgs: Decodable {
     let notificationId: Int?
 }
 
+class HapticArgs: Decodable {
+    let style: String?
+}
+
+class ShareArgs: Decodable {
+    let text: String
+    let title: String?
+}
+
+class ReleaseNotificationsArgs: Decodable {
+    let senderId: String?
+    let groupId: String?
+    let communityId: String?
+    let channelId: String?
+    let threadIndex: String?
+}
+
+class SetAppLanguageArgs: Decodable {
+    let language: String?
+}
+
+class CallRingHandledArgs: Decodable {
+    let messageId: String
+}
+
 class OpenChatPlugin: Plugin {
     private let passkeyAuth = PasskeyAuth()
     private let recentMedia = RecentMedia()
@@ -63,6 +90,9 @@ class OpenChatPlugin: Plugin {
     @objc public override func load(webview: WKWebView) {
         self.webview = webview
         OCCompanion.shared.plugin = self
+        Push.shared.install()
+        NativeCallBridge.shared.install()
+        ShareTarget.install()
 
         hideKeyboardAccessoryBar(webview)
 
@@ -129,6 +159,9 @@ class OpenChatPlugin: Plugin {
         center.addObserver(
             self, selector: #selector(orientationChanged(_:)),
             name: UIDevice.orientationDidChangeNotification, object: nil)
+        center.addObserver(
+            self, selector: #selector(contentSizeCategoryChanged(_:)),
+            name: UIContentSizeCategory.didChangeNotification, object: nil)
 
         // Report the initial insets once the window exists.
         DispatchQueue.main.async { [weak self] in
@@ -181,16 +214,85 @@ class OpenChatPlugin: Plugin {
         try passkeyAuth.handleSignIn(invoke)
     }
 
-    // No FCM on iOS (yet): remote push waits for the real Apple Developer
-    // account. A null token tells the frontend there is nothing to register.
+    // iOS pushes go through APNs, not FCM, so there is never an FCM token
     @objc func getFcmToken(_ invoke: Invoke) {
         invoke.resolve(["fcmToken": NSNull()])
     }
 
-    // On Android this re-displays a notification previously saved by the FCM
-    // service. There is no push pipeline on iOS yet, so there is never a saved
-    // notification to show.
+    // The APNs alert token, prefixed for the sandbox by a development build. Null if APNs gives
+    // none, e.g. without a network connection.
+    @objc func getApnsDevice(_ invoke: Invoke) {
+        Push.shared.requestAlertToken { token in
+            invoke.resolve([
+                "alertToken": token ?? NSNull(),
+                "voipToken": CallRinger.shared.voipToken ?? NSNull(),
+            ])
+        }
+    }
+
+    @objc func nativeCallJoin(_ invoke: Invoke) {
+        guard let args = try? invoke.parseArgs(NativeCallJoinArgs.self) else {
+            invoke.reject("Invalid native call arguments")
+            return
+        }
+        NativeCallBridge.shared.join(args) { result in
+            if let error = result["error"] as? String {
+                invoke.reject(error)
+            } else {
+                invoke.resolve(NativeCallBridge.flatten(result))
+            }
+        }
+    }
+
+    @objc func getPendingCallAction(_ invoke: Invoke) {
+        invoke.resolve(["payload": NativeCallBridge.shared.takePendingAction() ?? NSNull()])
+    }
+
+    @objc func callRingHandled(_ invoke: Invoke) {
+        if let args = try? invoke.parseArgs(CallRingHandledArgs.self) {
+            CallRinger.shared.joinedInApp(messageId: args.messageId)
+        }
+        invoke.resolve()
+    }
+
+    @objc func nativeCallLeave(_ invoke: Invoke) {
+        NativeCallBridge.shared.leave()
+        invoke.resolve()
+    }
+
+    @objc func nativeCallControl(_ invoke: Invoke) {
+        if let args = try? invoke.parseArgs(NativeCallControlArgs.self) {
+            NativeCallBridge.shared.control(args.kind, on: args.on)
+        }
+        invoke.resolve()
+    }
+
+    // The language chosen in the app, which the shell's own text follows (AppLanguage)
+    @objc func setAppLanguage(_ invoke: Invoke) {
+        AppLanguage.save(appCode: (try? invoke.parseArgs(SetAppLanguageArgs.self))?.language)
+        invoke.resolve()
+    }
+
+    @objc func setCallConfig(_ invoke: Invoke) {
+        if let args = try? invoke.parseArgs(CallConfigArgs.self) {
+            NativeCallBridge.shared.setConfig(videoBridgeUrl: args.videoBridgeUrl, username: args.username)
+        }
+        invoke.resolve()
+    }
+
+    @objc func setCallEndToken(_ invoke: Invoke) {
+        if let args = try? invoke.parseArgs(CallEndTokenArgs.self) {
+            NativeCallBridge.shared.setTeardown(
+                CallTeardown(token: args.token, kind: args.kind, sessionId: args.sessionId))
+        }
+        invoke.resolve()
+    }
+
+    // The web layer found a foreground push's chat isn't on screen, so it is shown
     @objc func showNotification(_ invoke: Invoke) {
+        if let id = (try? invoke.parseArgs(ShowNotificationArgs.self))?.notificationId {
+            Push.shared.present(id: id)
+        }
         invoke.resolve()
     }
 
@@ -200,9 +302,15 @@ class OpenChatPlugin: Plugin {
         invoke.resolve()
     }
 
-    // No push pipeline on iOS yet, so there are no per-conversation
-    // notifications to release. Success keeps shared frontend code happy.
+    // A chat was opened, so its delivered notifications go
     @objc func releaseNotifications(_ invoke: Invoke) {
+        if let args = try? invoke.parseArgs(ReleaseNotificationsArgs.self) {
+            let request = [
+                "senderId": args.senderId, "groupId": args.groupId, "communityId": args.communityId,
+                "channelId": args.channelId, "threadIndex": args.threadIndex,
+            ].compactMapValues { $0 }
+            Push.shared.release(request)
+        }
         invoke.resolve()
     }
 
@@ -217,6 +325,39 @@ class OpenChatPlugin: Plugin {
         invoke.resolve()
     }
 
+    // A haptic where the native design asks for one: UIKit's light impact
+    // (a tab tap) by default, its medium one for `style: "medium"` (a
+    // message's long-press menu opening).
+    @objc func haptic(_ invoke: Invoke) {
+        let style = (try? invoke.parseArgs(HapticArgs.self))?.style
+        let impact: UIImpactFeedbackGenerator.FeedbackStyle = style == "medium" ? .medium : .light
+        DispatchQueue.main.async {
+            UIImpactFeedbackGenerator(style: impact).impactOccurred()
+        }
+        invoke.resolve()
+    }
+
+    // The system share sheet for a link or some text. Resolves once it's up;
+    // what the user picks there isn't reported.
+    @objc func share(_ invoke: Invoke) throws {
+        let args = try invoke.parseArgs(ShareArgs.self)
+        DispatchQueue.main.async {
+            guard let presenter = self.manager.viewController else {
+                invoke.reject("No view to share from")
+                return
+            }
+            let sheet = UIActivityViewController(activityItems: [args.text], applicationActivities: nil)
+            // an iPad shows it as a popover, which needs somewhere to point
+            if let popover = sheet.popoverPresentationController {
+                popover.sourceView = presenter.view
+                popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.maxY, width: 0, height: 0)
+                popover.permittedArrowDirections = []
+            }
+            presenter.present(sheet, animated: true)
+            invoke.resolve()
+        }
+    }
+
     // Programmatic backgrounding is forbidden on iOS; the closest honest
     // behaviour is a no-op.
     @objc func minimizeApp(_ invoke: Invoke) {
@@ -226,19 +367,32 @@ class OpenChatPlugin: Plugin {
     // iOS cannot relaunch itself. Exiting at least guarantees the next launch
     // is fresh (used after an OTA update download). Review before store
     // submission — see IOS_PORT_STATUS.md.
-    @objc func restartApp(_ invoke: Invoke) {
-        invoke.resolve()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            exit(0)
-        }
-    }
-
     @objc func loadRecentMedia(_ invoke: Invoke) throws {
         try recentMedia.handleLoad(invoke)
     }
 
     @objc func exportMedia(_ invoke: Invoke) throws {
         try recentMedia.handleExport(invoke)
+    }
+
+    @objc func saveMedia(_ invoke: Invoke) throws {
+        try recentMedia.handleSave(invoke) { [weak self] in self?.manager.viewController }
+    }
+
+    // Dynamic Type as a factor of the default text size: how far the body style scales 17pt (its
+    // size at the default category). WKWebView doesn't scale the page's text itself.
+    @objc func getFontScale(_ invoke: Invoke) {
+        DispatchQueue.main.async { invoke.resolve(["scale": Self.fontScale()]) }
+    }
+
+    @objc private func contentSizeCategoryChanged(_ notification: Notification) {
+        OCCompanion.shared.trigger("font-scale-change", ["scale": Self.fontScale()])
+    }
+
+    private static func fontScale() -> Double {
+        let traits = UITraitCollection(
+            preferredContentSizeCategory: UIApplication.shared.preferredContentSizeCategory)
+        return Double(UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits) / 17)
     }
 
     @objc func enableViewportResize(_ invoke: Invoke) {
@@ -354,5 +508,7 @@ class OpenChatPlugin: Plugin {
 
 @_cdecl("init_plugin_oc")
 func initPluginOc() -> Plugin {
+    // As early as possible, so a tap that launched the app reaches the delegate
+    Push.shared.install()
     return OpenChatPlugin()
 }

@@ -17,8 +17,8 @@
     import FancyLoader from "../../icons/FancyLoader.svelte";
     import ModalContent from "../../ModalContent.svelte";
     import Overlay from "../../Overlay.svelte";
-    import Translatable from "../../Translatable.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import Congratulations from "../upgrade/Congratulations.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -39,9 +39,9 @@
 
         scope = $chatListScopeStore.kind;
         state = "converting";
-        client.convertGroupToCommunity(group, defaultChatRules("community")).then((id) => {
-            state = id ? "converted" : "error";
-            channelId = id;
+        client.convertGroupToCommunity(group, defaultChatRules("community")).then((outcome) => {
+            state = outcome.kind === "success" ? "converted" : "error";
+            channelId = outcome.kind === "success" ? outcome.channelId : undefined;
         });
     }
 

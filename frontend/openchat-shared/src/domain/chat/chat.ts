@@ -1,6 +1,7 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { ROLE_NONE } from "../../constants";
 import { emptyChatMetrics } from "../../utils";
+import type { ResourceKey } from "../../utils/i18n";
 import type { AccessControlled, AccessGateConfig, UpdatedRules, VersionedRules } from "../access";
 import type {
     CommandArg,
@@ -14,7 +15,7 @@ import type {
     CommunityIdentifier,
     CommunitySummary,
 } from "../community";
-import type { WalletConfig } from "../crypto";
+import type { PriceSubject, TokenPricePoint, WalletConfig } from "../crypto";
 import { type BlobReference, DataContentSchema, type DataContent } from "../data/data";
 import type { OCError } from "../error";
 import type { OptionUpdate } from "../optionUpdate";
@@ -23,6 +24,8 @@ import type {
     ChatPermissions,
     HasMembershipRole,
     MemberRole,
+    MessagePermission,
+    OptionalChatPermissions,
     Permissioned,
 } from "../permission";
 import type {
@@ -37,7 +40,7 @@ import type {
     UserSuspended,
 } from "../response";
 import type { ChatListScope, HasLevel } from "../structure";
-import type { Referral, UserSummary } from "../user/user";
+import type { Referral, User, UserSummary } from "../user/user";
 
 export type CallerNotInGroup = { kind: "caller_not_in_group" };
 export type CanisterNotFound = { kind: "canister_not_found" };
@@ -112,7 +115,15 @@ export type MessageContent =
     | MemeFighterContent
     | DailyResultContent
     | VideoCallContent
-    | EncryptedContent;
+    | EncryptedContent
+    | PriceChartContent
+    | MiniAppContent
+    | UnsupportedContent;
+
+// Content of a type this version of the app doesn't know, because the backend was released first
+export type UnsupportedContent = {
+    kind: "unsupported_content";
+};
 
 export type VideoCallParticipant = {
     userId: string;
@@ -121,6 +132,80 @@ export type VideoCallParticipant = {
 
 export type EncryptedContent = {
     kind: "encrypted_content";
+};
+
+/**
+ * A chart of token prices, which a bot sends and OpenChat draws, so that readers can see the price
+ * at any time. One token's prices are drawn in USD, several tokens' as their change since `start`.
+ */
+export type PriceChartContent = {
+    kind: "price_chart_content";
+    // eg. "CHAT · 30 days"
+    title: string;
+    // the time drawn: each line runs on flat from its last price to `end`
+    start: number;
+    end: number;
+    series: PriceChartSeries[];
+    // where the prices are from, credited with links under the chart
+    sources: PriceChartSource[];
+};
+
+/**
+ * A bot's card for a game, or another app, it hosts, whose buttons open the bot's app. Its text,
+ * app, player limit and whether others can watch never change. Its status is written only by
+ * OpenChat's MiniApp service, which also shows the card live while it runs the game (see
+ * `MiniAppLiveCard`). Only bots post them, and they can't be forwarded.
+ */
+export type MiniAppContent = {
+    kind: "mini_app_content";
+    // markdown, eg. "**Uno** · 2 to 4 players"
+    text: string;
+    // which of the bot's apps, by its name in the bot's definition (`MiniAppDefinition`), eg. "chess"
+    app: string;
+    maxPlayers?: number;
+    // whether people who aren't playing can watch: members, and anyone who can see a public chat
+    spectators: boolean;
+    // the size the app's designed for, in CSS pixels: the card shows the app at that aspect ratio,
+    // sized before it loads
+    appSize: MiniAppSize;
+    status: MiniAppStatus;
+};
+
+export type MiniAppSize = {
+    width: number;
+    height: number;
+};
+
+// As the card in the chat records it: who started the game and how it ended. Who's joined a game
+// that's taking players, and whose turn it is, are only shown live.
+export type MiniAppStatus =
+    | { kind: "open" }
+    // who the game started with, and the game's settings, fixed when it started, as JSON the bot
+    // chose: handed to its app, never read or shown by OpenChat
+    | { kind: "active"; players: string[]; settings: string | undefined }
+    // who the game started with, or no one if it never started, and eg. "Bob won", unless it was
+    // abandoned. The end state is how the game ended, as JSON the bot chose, which its app shows in
+    // the card; without one the card shows the app's image instead. The settings are as the card
+    // recorded them when the game started.
+    | {
+          kind: "finished";
+          players: string[];
+          result: string | undefined;
+          endState: string | undefined;
+          settings: string | undefined;
+      };
+
+export type PriceChartSeries = {
+    // a token OpenChat lists, by its ledger, or any other coin, by its CoinGecko id
+    token: PriceSubject;
+    symbol: string;
+    name: string;
+    points: TokenPricePoint[];
+};
+
+export type PriceChartSource = {
+    name: string;
+    url: string;
 };
 
 export type VideoCallContent = {
@@ -171,6 +256,41 @@ export function joinedCallType(
     return inProgress ?? requested;
 }
 
+/**
+ * What a chat's call button offers: leave the call this user is in there, join the one running
+ * there as the type it was started as, a broadcast for a new call in a public chat, or a choice of
+ * audio or video for a new call in a private one. None when the user can't start a call there
+ * (`canStart`: the permission, not blocked) or, for a broadcast, on a platform that can't host one
+ * yet (`canStartBroadcast`: iOS, #10445).
+ */
+export type CallOffer =
+    | { kind: "none" }
+    | { kind: "leave" }
+    | { kind: "join"; callType: VideoCallType }
+    | { kind: "broadcast" }
+    | { kind: "choose" };
+
+export function callOffer({
+    canStart,
+    isPublic,
+    inProgress,
+    inCall,
+    canStartBroadcast,
+}: {
+    canStart: boolean;
+    isPublic: boolean;
+    inProgress?: VideoCallType;
+    inCall: boolean;
+    canStartBroadcast: boolean;
+}): CallOffer {
+    if (inProgress !== undefined) {
+        return inCall ? { kind: "leave" } : { kind: "join", callType: inProgress };
+    }
+    if (!canStart) return { kind: "none" };
+    if (isPublic) return canStartBroadcast ? { kind: "broadcast" } : { kind: "none" };
+    return { kind: "choose" };
+}
+
 // An audio call is joined with the camera off whatever the user's camera setting says
 export function startVideoOff(callType: VideoCallType, cameraOn: boolean): boolean {
     return callType === "audio" || !cameraOn;
@@ -183,11 +303,14 @@ export interface PrizeContentInitial {
     uniquePersonOnly: boolean;
     streakOnly: number;
     minChitEarned: number;
+    /** How long a claimer must have been registered for, in ms; 0 for no minimum. */
+    minAccountAgeMs: number;
+    /** Users who can't claim it. Sent to the chat, which never returns it to anyone. */
+    excludedUsers: string[];
     endDate: bigint;
     caption?: string;
     transfer: PendingCryptocurrencyTransfer;
     prizes: bigint[];
-    requiresCaptcha: boolean;
     fees: bigint;
     amount: bigint;
 }
@@ -201,7 +324,7 @@ export interface P2PSwapContentInitial {
     caption?: string;
     expiresIn: bigint;
     // An ICRC-1 textual account to take the funds from, for spending from a wallet OpenChat does
-    // not control. Left undefined to spend from the user's own canister.
+    // not control. Left undefined to spend from the user's wallet.
     fromAccount?: string;
     // The external wallet a draft of this offer intends to fund it from, by its `SignerWallet`
     // id. Purely the UI's note to itself: a draft carries the intent until the moment the message
@@ -306,6 +429,16 @@ export function canRetryMessage(content: MessageContent): boolean {
     );
 }
 
+// What a queued message goes with besides itself, which the message doesn't hold: whom it
+// mentions, and the rules the user accepted as it was sent
+export type QueuedSendExtras = { mentioned: User[]; acceptedRules: AcceptedRules | undefined };
+
+// A failed message as it's kept on the device. `queued`: it was sent without a connection and is
+// waiting to go once the app is back online, rather than failed (only the new UIs queue them, see
+// `OpenChatConfig.queueOfflineSends`), with what it goes with; `true` if it was kept by a version
+// that didn't keep those (#10811).
+export type StoredFailedMessage = EventWrapper<Message> & { queued?: true | QueuedSendExtras };
+
 export type IndexRange = [number, number];
 
 export const PlaceholderContentSchema = Type.Object({
@@ -391,7 +524,7 @@ export type PendingCryptocurrencyTransfer = {
     memo?: bigint;
     createdAtNanos: bigint;
     // An ICRC-1 textual account to take the funds from, for spending from a wallet OpenChat does
-    // not control. Left undefined to spend from the user's own canister.
+    // not control. Left undefined to spend from the user's wallet.
     fromAccount?: string;
     // The external wallet a draft of this transfer intends to spend from, by its `SignerWallet`
     // id. Purely the UI's note to itself: a draft carries the intent until the moment the message
@@ -489,11 +622,15 @@ export const PrizeContentSchema = Type.Object({
     streakOnly: Type.Number(),
     winnerCount: Type.Number(),
     userIsWinner: Type.Boolean(),
+    // The token's symbol, for display. Several ledgers can share a symbol, so the token itself is
+    // looked up by `ledger`.
     token: Type.String(),
+    ledger: Type.String(),
     endDate: Type.BigInt(),
     caption: Type.Optional(Type.String()),
-    requiresCaptcha: Type.Boolean(),
     minChitEarned: Type.Number(),
+    // How long a claimer must have been registered for, in ms; none for no minimum
+    minAccountAgeMs: Type.Optional(Type.Number()),
 });
 export type PrizeContent = Static<typeof PrizeContentSchema>;
 
@@ -726,6 +863,27 @@ export const BlockedContentSchema = Type.Object({
 });
 export type BlockedContent = Static<typeof BlockedContentSchema>;
 
+/** Why a message is reported. */
+export type ReportReason =
+    | "threat"
+    | "child"
+    | "nonConsensual"
+    | "sexual"
+    | "selfHarm"
+    | "violence"
+    | "scam";
+
+/** The reasons the report dialogs offer, in the order they're listed. */
+export const REPORT_REASONS: readonly ReportReason[] = [
+    "threat",
+    "child",
+    "nonConsensual",
+    "sexual",
+    "selfHarm",
+    "violence",
+    "scam",
+];
+
 export type ModerationReportContent = {
     kind: "moderation_report_content";
     reportIndex: bigint | undefined;
@@ -735,6 +893,8 @@ export type ModerationReportContent = {
     messageId: bigint;
     sender: string;
     reporters: string[];
+    // The reasons the reporters gave, each once. Optional for cached content that pre-dates it
+    reasons?: ReportReason[];
     flaggedCategories: number;
     classificationFailed: boolean;
     authorityReport: AuthorityReportState | undefined;
@@ -942,6 +1102,8 @@ export type RehydratedReplyContext = {
     isThreadRoot: boolean;
     sourceContext: MessageContext;
     moderationFlags?: number;
+    // The quoted message's, eg. to show the account a bridge bot relayed it from as its author
+    senderContext?: SenderContext;
 };
 
 export type EnhancedReplyContext = RehydratedReplyContext & {
@@ -983,6 +1145,70 @@ export type BotMessageContext = {
     kind: "bot";
     command?: BotContextCommand;
     finalised: boolean;
+    // Set on the messages a bridge bot relays from another platform, eg. Discord: the author's account
+    // there, whose profile comes from the UserIndex's registry
+    bridgedFrom?: BridgedUserId;
+};
+
+export type BridgePlatform = "discord" | "telegram" | "twitch";
+
+// An account on another platform, eg. Discord, whose messages a bridge bot relays into OpenChat
+export type BridgedUserId = {
+    kind: BridgePlatform;
+    id: string;
+};
+
+// The latest profile of a bridged account, from the UserIndex's registry
+export type BridgedUser =
+    | { kind: "discord"; profile: DiscordUser }
+    | { kind: "telegram"; profile: TelegramUser }
+    | { kind: "twitch"; profile: TwitchUser };
+
+export type BridgedUserSummary = {
+    user: BridgedUser;
+    // The OpenChat user who has linked the account to themself, if any, so its messages show as theirs
+    linkedUserId?: string;
+    // When the profile or the link last changed
+    updated: bigint;
+};
+
+// A one-time code for a user to pass to a platform's bridge bot, to link their account there to
+// their OpenChat account
+export type BridgedUserLinkCode = {
+    kind: "success";
+    code: string;
+    expires: bigint;
+};
+
+export type DiscordUser = {
+    // The user's Discord snowflake id
+    id: string;
+    username: string;
+    // Their global display name
+    displayName?: string;
+    // The hash of the user's global avatar, which the CDN url is built from
+    avatar?: string;
+};
+
+export type TelegramUser = {
+    // The sender's Telegram id, negative if a chat sent the message
+    id: string;
+    username?: string;
+    displayName: string;
+    // Telegram's `file_unique_id` for the user's profile photo, which the bridge copies to its CDN,
+    // as the urls of Telegram's own copies contain the bot's token. A new photo has a new id.
+    photoId?: string;
+};
+
+export type TwitchUser = {
+    // The user's Twitch id
+    id: string;
+    // Their login, which their channel's url is built from
+    login: string;
+    // The name shown in chat
+    displayName: string;
+    // The path of their profile image on Twitch's CDN, static-cdn.jtvnw.net
+    profileImage?: string;
 };
 
 export type WebhookContext = {
@@ -1310,6 +1536,12 @@ export type GroupChatCreated = {
     created_by: string;
 };
 
+/** When a group or channel was created, and by whom: its first event's (`GroupChatCreated`). */
+export type GroupCreation = {
+    timestamp: bigint;
+    createdBy: string;
+};
+
 export type DirectChatCreated = {
     kind: "direct_chat_created";
 };
@@ -1342,10 +1574,6 @@ export type EventsSuccessResult<T extends ChatEvent> = {
 export type UpdatesResult = {
     directChatsAddedUpdated: DirectChatSummary[];
     directChatsRemoved: string[];
-    // Each of `directChatsRemoved` which was moved rather than deleted, onto the other user's new
-    // id after they were migrated to a MultiUser canister, mapped to that id. The chat under the new
-    // id is in `directChatsAddedUpdated`, and its cached events have been moved onto it.
-    directChatsMoved: Map<string, string>;
     groupsAddedUpdated: GroupChatSummary[];
     groupsRemoved: string[];
     communitiesAddedUpdated: CommunitySummary[];
@@ -1365,6 +1593,7 @@ export type UpdatesResult = {
     installedBots: Map<string, GrantedBotPermissions> | undefined;
     bitcoinAddress: string | undefined;
     oneSecAddress: string | undefined;
+    solanaAddress: string | undefined;
     streakInsurance: OptionUpdate<StreakInsurance>;
     updatedEvents: Map<string, UpdatedEvent[]>;
     suspensionChanged: boolean | undefined;
@@ -1394,6 +1623,7 @@ export type ChatStateFull = {
     installedBots: Map<string, GrantedBotPermissions>;
     bitcoinAddress: string | undefined;
     oneSecAddress: string | undefined;
+    solanaAddress: string | undefined;
     streakInsurance: StreakInsurance | undefined;
     premiumItems: Set<PremiumItem>;
 };
@@ -1534,6 +1764,7 @@ export type InitialStateResponse = {
     bots: Map<string, GrantedBotPermissions>;
     bitcoinAddress: string | undefined;
     oneSecAddress: string | undefined;
+    solanaAddress: string | undefined;
     streakInsurance?: StreakInsurance;
     premiumItems: Set<PremiumItem>;
     pinnedChats: ChatIdentifier[];
@@ -1623,6 +1854,7 @@ export type UpdatesSuccessResponse = {
     botsRemoved: string[];
     bitcoinAddress: string | undefined;
     oneSecAddress: string | undefined;
+    solanaAddress: string | undefined;
     streakInsurance: OptionUpdate<StreakInsurance>;
     premiumItems: Set<PremiumItem> | undefined;
     pinnedChats: ChatIdentifier[] | undefined;
@@ -1722,7 +1954,18 @@ export type ThreadSyncDetails = {
     readUpTo?: number;
     latestEventIndex: number;
     latestMessageIndex: number;
+    // How many of the latest replies, counting back from the newest, are the user's own (absent
+    // from older canisters and caches, meaning none are known to be)
+    myLatestReplies?: number;
 };
+
+/**
+ * The index of a thread's latest reply that can be unread: the user's own replies after everyone
+ * else's can't be, while another person's reply always can.
+ */
+export function latestUnreadableReply(thread: ThreadSyncDetails): number {
+    return thread.latestMessageIndex - (thread.myLatestReplies ?? 0);
+}
 
 export type Member = {
     role: MemberRole;
@@ -1759,11 +2002,19 @@ export type GroupChatDetails = {
     moreMembersAfter?: string;
     blockedUsers: Set<string>;
     invitedUsers: Set<string>;
-    pinnedMessages: Set<number>;
+    // The pinned messages' indexes, each with when it was pinned and by whom
+    pinnedMessages: Map<number, PinDetails>;
     rules: VersionedRules;
     timestamp: bigint;
     bots: InstalledBotDetails[];
     webhooks: WebhookDetails[];
+};
+
+// When a message was pinned and who pinned it. Who isn't known for messages pinned before the
+// backend recorded it, and neither is known for a pin just made here.
+export type PinDetails = {
+    timestamp?: bigint;
+    pinnedBy?: string;
 };
 
 export type GroupChatDetailsUpdates = {
@@ -1772,7 +2023,7 @@ export type GroupChatDetailsUpdates = {
     blockedUsersAdded: Set<string>;
     blockedUsersRemoved: Set<string>;
     pinnedMessagesRemoved: Set<number>;
-    pinnedMessagesAdded: Set<number>;
+    pinnedMessagesAdded: Map<number, PinDetails>;
     rules?: VersionedRules;
     invitedUsers?: Set<string>;
     timestamp: bigint;
@@ -1875,6 +2126,8 @@ export type ChatMembership = {
     role: ChatPermissionRole;
     mentions: Mention[];
     latestThreads: ThreadSyncDetails[];
+    // How far the user has read threads `latestThreads` doesn't list (yet), by root message index
+    unlistedThreadsRead?: Record<number, number>;
     myMetrics: Metrics;
     notificationsMuted: boolean;
     atEveryoneMuted: boolean;
@@ -1986,6 +2239,7 @@ export type GroupCanisterThreadDetails = {
     lastUpdated: bigint;
     latestEventIndex: number;
     latestMessageIndex: number;
+    myLatestReplies?: number;
 };
 
 export type GroupSubtype = GovernanceProposalsSubtype | undefined;
@@ -2028,10 +2282,22 @@ export type CandidateChannel = CandidateGroupChat;
 
 export type CreateGroupResponse = CreateGroupSuccess | OCError | Offline;
 
-export type CreateGroupSuccess = {
+// A new group or channel. The client shows it before its first sync, so a group comes with its
+// LocalUserIndex, which access tokens are requested from. A channel uses its community's.
+export type CreateGroupSuccess = CreatedGroup | CreatedChannel;
+
+export type CreatedGroup = {
     kind: "success";
-    canisterId: MultiUserChatIdentifier;
+    canisterId: GroupChatIdentifier;
+    localUserIndex: string;
 };
+
+export type CreatedChannel = { kind: "success"; canisterId: ChannelIdentifier };
+
+// By the new chat's id, which a worker of any version returns
+export function isCreatedGroup(created: CreateGroupSuccess): created is CreatedGroup {
+    return created.canisterId.kind === "group_chat";
+}
 
 export type CreateGroupInternalError = InternalError;
 
@@ -2299,6 +2565,7 @@ export type LeaveGroupResponse = Success | OCError | Offline;
 export type JoinGroupResponse =
     | (Success & { group: MultiUserChat })
     | SuccessJoinedCommunity
+    | JoinedCommunityNotChannel
     | GateCheckFailed
     | Failure
     | Offline
@@ -2307,6 +2574,13 @@ export type JoinGroupResponse =
 export type SuccessJoinedCommunity = {
     kind: "success_joined_community";
     community: CommunitySummary;
+};
+
+// joining a channel joined its community, but the channel refused the user
+export type JoinedCommunityNotChannel = {
+    kind: "joined_community_not_channel";
+    community: CommunitySummary;
+    channelFailure: GateCheckFailed | OCError;
 };
 
 export type MarkReadRequest = {
@@ -2347,6 +2621,44 @@ export type UpdateGroupResponse =
     | { kind: "access_gate_invalid" }
     | Offline
     | OCError;
+
+/** What an edit changes about a group. A field left out stays as it is. */
+export type GroupChanges = {
+    name?: string;
+    description?: string;
+    rules?: UpdatedRules;
+    permissions?: OptionalChatPermissions;
+    /** A new avatar's bytes, or "set_to_none" to remove it. */
+    avatar?: OptionUpdate<Uint8Array>;
+    eventsTimeToLive?: OptionUpdate<bigint>;
+    gateConfig?: AccessGateConfig;
+    isPublic?: boolean;
+    messagesVisibleToNonMembers?: boolean;
+    externalUrl?: string;
+};
+
+/**
+ * A change the user has to confirm before it is saved: renaming a verified group, which loses its
+ * verification, or making a group public or private
+ */
+export type GroupChangeConfirmation = "verified_name" | "visibility";
+
+export type UpdateGroupOutcome =
+    | { kind: "success" }
+    | { kind: "unchanged" }
+    | { kind: "needs_confirmation"; confirmation: GroupChangeConfirmation }
+    | { kind: "failed"; message: ResourceKey };
+
+/** `created_without_invites` means the group was created but inviting the chosen users failed */
+/** Converting a group to a community, or importing it into one: the channel it became. */
+export type GroupMoveOutcome =
+    | { kind: "success"; channelId: ChannelIdentifier }
+    | { kind: "failed"; message: ResourceKey };
+
+export type CreateGroupOutcome =
+    | { kind: "created"; chatId: MultiUserChatIdentifier }
+    | { kind: "created_without_invites"; chatId: MultiUserChatIdentifier; message: ResourceKey }
+    | { kind: "failed"; message: ResourceKey };
 
 export type UpdatePermissionsResponse =
     | "success"
@@ -2417,6 +2729,16 @@ export type ResetInviteCodeSuccess = {
     code: string;
 };
 
+/** A group's or community's invite link, as the backend last reported it */
+export type InviteLink =
+    | { kind: "public" } // anyone can join, so the link carries no code
+    | { kind: "none" } // a private channel: it has no invite link of its own
+    | { kind: "disabled" }
+    | { kind: "enabled"; code: string };
+
+/** The link after an invite link operation, or why it failed, in which case the link is unchanged */
+export type InviteLinkOutcome = InviteLink | { kind: "failed"; message: ResourceKey };
+
 export type ThreadPreviewsResponse = ThreadPreviewsSuccess | OCError | Offline;
 
 export type ThreadPreviewsSuccess = {
@@ -2450,7 +2772,46 @@ export type Metrics = {
     reactions: number;
 };
 
-export type RegisterProposalVoteResponse = Success | OCError | Offline | Failure;
+export type RegisterProposalVoteResponse =
+    | Success
+    | OCError
+    | Offline
+    | Failure
+    | NeuronVotesFailed;
+
+/** None of the user's neurons could vote on the proposal */
+export type NeuronVotesFailed = {
+    kind: "neuron_votes_failed";
+    failures: NeuronVoteFailure[];
+};
+
+export type NeuronVoteFailure = {
+    neuronId: string;
+    reason: NeuronVoteFailureReason;
+};
+
+/**
+ * Governance only says a neuron isn't eligible, since its ballot is fixed when the proposal is
+ * submitted, so `dissolve_delay_too_short` is worked out from the neuron's current dissolve delay
+ */
+export type NeuronVoteFailureReason =
+    | { kind: "dissolve_delay_too_short"; dissolveDelaySeconds: bigint; minimumSeconds: bigint }
+    | { kind: "not_eligible" }
+    | { kind: "rejected"; message: string }
+    | { kind: "call_failed" };
+
+/** How a vote on a proposal went. `skipped` means nothing was sent because the user has already voted or a vote is in flight */
+export type ProposalVoteOutcome =
+    | { kind: "voted" }
+    | { kind: "skipped" }
+    | { kind: "no_eligible_neurons" }
+    | { kind: "neuron_votes_failed"; failures: NeuronVoteFailureMessage[] }
+    | { kind: "failed"; message: ResourceKey };
+
+export type NeuronVoteFailureMessage = {
+    neuronId: string;
+    reason: ResourceKey;
+};
 
 export type ListNervousSystemFunctionsResponse = {
     reservedIds: bigint[];
@@ -2547,6 +2908,8 @@ export type SetGroupModerationFlagsResponse =
 
 export type MarkPinnedMessagesReadResponse = Success | OCError | Offline;
 export type ClaimPrizeResponse = Success | OCError | Failure | Offline;
+/** What claiming a prize came to, with what to tell the user if it failed. */
+export type ClaimPrizeOutcome = Success | { kind: "failed"; message: ResourceKey };
 export type DeclineInvitationResponse = Success | OCError | Offline;
 
 export type PublicGroupSummaryResponse =
@@ -2559,6 +2922,115 @@ export type PublicGroupSummaryResponse =
 export type GroupMoved = { kind: "group_moved"; location: ChannelIdentifier };
 
 export type TipMessageResponse = Success | OCError | Failure;
+
+/**
+ * How tipping a message went. `pin_failed` means the PIN the user entered was refused; the message
+ * to show for that is in the PIN failure store, since it counts down to the next attempt.
+ */
+export type TipOutcome =
+    | { kind: "tipped" }
+    | { kind: "cancelled" }
+    | { kind: "pin_failed" }
+    | { kind: "failed"; message: ResourceKey };
+
+/**
+ * How sending tokens to a user in a message went. `pin_failed` means the PIN the user entered was
+ * refused; the message to show for that is in the PIN failure store, since it counts down to the
+ * next attempt. `sent` carries the ledger block the transfer went in, when the backend says.
+ */
+export type CryptoTransferOutcome =
+    | { kind: "sent"; blockIndex?: bigint }
+    | { kind: "cancelled" }
+    | { kind: "pin_failed" }
+    | { kind: "failed"; message: ResourceKey };
+
+/**
+ * How a message sent from the composer went, up to the moment it shows in the chat. `posted`: it
+ * shows (a failure after that shows on the message, which can be retried). Anything else: nothing
+ * was sent, and the draft is the user's to keep. `busy`: a send from the same chat or thread is
+ * still on its way to the chat, so this one wasn't started.
+ *
+ * A payment the new UIs send waits for the backend's answer instead (#11026). `pin_failed`: refused
+ * for its PIN (`pinNumberFailureStore` has why), and it's back in the draft. `payment_unconfirmed`:
+ * it failed some other way, so it may have been made: it's gone from the draft, not to be sent twice.
+ */
+export type SendMessageOutcome =
+    | { kind: "posted" }
+    | { kind: "rules_declined" }
+    | { kind: "pin_cancelled" }
+    | { kind: "pin_failed" }
+    | { kind: "payment_unconfirmed" }
+    | { kind: "throttled" }
+    | { kind: "busy" }
+    | { kind: "failed" };
+
+/**
+ * What a send does when the chat refuses it because the user hasn't accepted its rules, or its
+ * community's, which the client took to be accepted (they were changed to need accepting again
+ * since it last synced). `fail`: the message shows as failed, with Retry, as the old UIs have it.
+ * `prompt`: the latest rules are loaded and the user is asked to accept them, as before any send
+ * that needs them; accepted, the message is sent again with the acceptance; declined, it stays
+ * failed. `asked`: the new UIs' send that has just asked (or needs no asking): refused, it stays
+ * failed without asking again. With `prompt` and `asked` a message refused for the rules is sent
+ * again by itself once the user accepts them on another send in the chat; with `fail` it isn't.
+ */
+export type RulesRefusedSend = "fail" | "prompt" | "asked";
+
+/**
+ * How forwarding a message to several chats at once went. `forwarded`: every chat has it (and the
+ * note). `throttled`: it would take more sends than the send throttle allows in the next minute, so
+ * nothing was sent. `failed`: some chat didn't get it.
+ */
+export type ForwardMessageOutcome =
+    | { kind: "forwarded" }
+    | { kind: "throttled" }
+    | { kind: "failed" };
+
+/**
+ * How sending what the user typed in a direct chat with a bot went. `sent`: it shows in the chat
+ * and went to the bot as its direct-message command. `no_direct_command`: the bot takes no direct
+ * messages (or isn't known yet), so nothing was sent and the draft is the user's to keep.
+ */
+export type DirectBotMessageOutcome = { kind: "sent" } | { kind: "no_direct_command" };
+
+/**
+ * How attaching a file the user picked, dropped or pasted went. `attached`: it's the draft's
+ * attachment. `not_permitted`: the user may not send that kind of content there (`permission`
+ * names it). `failed`: it couldn't be prepared (too big, unreadable), `message` says why.
+ */
+export type AttachFileOutcome =
+    | { kind: "attached" }
+    | { kind: "not_permitted"; permission: MessagePermission }
+    | { kind: "failed"; message: ResourceKey };
+
+/**
+ * How preparing a file the user picked to send went: `prepared`, as `content`, which is the
+ * caller's to send; or refused as `AttachFileOutcome` says.
+ */
+export type PrepareAttachmentOutcome =
+    | { kind: "prepared"; content: AttachmentContent }
+    | Exclude<AttachFileOutcome, { kind: "attached" }>;
+
+/**
+ * What toggling a reaction on a message did: added it, took the user's own off again, or neither
+ * (it was undone).
+ */
+export type ReactionToggled = "added" | "removed" | "failed";
+
+// What the app needs to enter a call's room
+export type VideoCallRoom = {
+    token: string;
+    roomName: string;
+    messageId: bigint;
+    callType: VideoCallType;
+    // the call was already running, so this user is joining it rather than starting it
+    joining: boolean;
+};
+
+export type VideoCallOutcome =
+    | { kind: "joined" }
+    | { kind: "no_meeting" }
+    | { kind: "failed"; message: ResourceKey };
 
 export type GroupAndCommunitySummaryUpdatesArgs = {
     canisterId: string;
@@ -2780,3 +3252,14 @@ export type RehydratedMessagePreview = {
 export type GenericPreview = LinkPreviewBase & {
     kind: "generic";
 };
+
+// A link to a Twitch channel, video or clip, which plays in the message. It comes from the
+// message's text (utils/twitch.ts), not from the sender, so it works for bridged messages too.
+// `url` is the link as written in the text, which an OgPreview of it shares.
+export type TwitchEmbed = LinkPreviewBase &
+    (
+        | { kind: "twitch_channel"; login: string }
+        // `time` is where the video starts, as Twitch writes it, eg. 1h2m3s
+        | { kind: "twitch_video"; videoId: string; time: string | undefined }
+        | { kind: "twitch_clip"; slug: string }
+    );

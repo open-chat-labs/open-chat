@@ -4,7 +4,7 @@ import {
     neonLight,
     type ThemeColourHexMap,
     type ThemeMode,
-} from "component-lib";
+} from "component-lib/theme";
 import type { Theme } from "../types";
 
 // Bridges a v2 (component-lib) colour map onto the v1 theme structure so that

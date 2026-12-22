@@ -5,16 +5,27 @@
     import {
         allUsersStore,
         AvatarSize,
+        BRIDGE_PLATFORM_NAMES,
+        bridgedAuthorName,
+        bridgedFrom,
+        bridgedUserKey,
+        bridgedUsersStore,
         chatListScopeStore,
         fullWidth,
+        linkedAuthor,
         mobileWidth,
         routeForMessage,
         selectedChatIdStore,
         selectedChatWebhooksStore,
         selectedCommunityMembersStore,
+        shouldShowAsMe,
     } from "@client";
     import { navigate } from "@utils/navigation";
     import { getContext } from "svelte";
+    import { _ } from "svelte-i18n";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import { toastStore } from "@src/stores/toast";
+    import { i18nKey } from "../../../i18n/i18n";
     import { rtlStore } from "../../../stores/rtl";
     import Avatar from "../../Avatar.svelte";
     import Link from "../../Link.svelte";
@@ -27,27 +38,40 @@
 
     interface Props {
         chatId: MultiUserChatIdentifier;
+        canUnpin: boolean;
         user: CreatedUser;
         senderId: string;
         msg: Message;
         timestamp: bigint;
     }
 
-    let { chatId, user, senderId, msg, timestamp }: Props = $props();
+    let { chatId, canUnpin, user, senderId, msg, timestamp }: Props = $props();
 
-    let crypto = msg.content.kind === "crypto_content";
+    const crypto = msg.content.kind === "crypto_content";
 
     let sender = $derived(findUser(msg.sender, $allUsersStore, $selectedChatWebhooksStore));
+    // Who the message is shown as from, as in the chat: the OpenChat user who linked the account a
+    // bridge bot relayed it from, or else the account itself
+    let bridged = $derived(bridgedFrom(msg.senderContext));
+    let bridgedUser = $derived(
+        bridged !== undefined ? $bridgedUsersStore.get(bridgedUserKey(bridged)!) : undefined,
+    );
+    let linkedUser = $derived(linkedAuthor(bridgedUser, $allUsersStore));
     let username = $derived(
-        client.getDisplayName(
-            msg.sender,
-            $selectedCommunityMembersStore,
-            $selectedChatWebhooksStore,
-        ),
+        bridged !== undefined && linkedUser === undefined
+            ? (bridgedAuthorName(bridgedUser) ??
+              $_("bridgedUserUnknown", {
+                  values: { platform: BRIDGE_PLATFORM_NAMES[bridged.kind] },
+              }))
+            : client.getDisplayName(
+                  linkedUser?.userId ?? msg.sender,
+                  $selectedCommunityMembersStore,
+                  $selectedChatWebhooksStore,
+              ),
     );
     let deleted = $derived(msg.content.kind === "deleted_content");
     let fill = $derived(client.fillMessage(msg));
-    let me = $derived(user.userId === senderId);
+    let me = $derived(shouldShowAsMe(user.userId === senderId, linkedUser?.userId, user.userId));
     let modal = $derived(!$fullWidth);
 
     function openUserProfile(e: Event) {
@@ -57,7 +81,7 @@
         e.target?.dispatchEvent(
             new CustomEvent<ProfileLinkClickedEvent>("profile-clicked", {
                 detail: {
-                    userId: sender.userId,
+                    userId: linkedUser?.userId ?? sender.userId,
                     chatButton: !me,
                     inGlobalContext: false,
                 },
@@ -80,58 +104,77 @@
             );
         }
     }
+
+    async function unpinMessage() {
+        if (!(await client.unpinMessage(chatId, msg.messageIndex))) {
+            toastStore.showFailureToast(i18nKey("unpinMessageFailed"));
+        }
+    }
 </script>
 
 <div class="message-row" class:me onclick={goToMessageIndex}>
     <div class="avatar" onclick={openUserProfile}>
         <Avatar
-            url={client.userAvatarUrl(sender)}
-            userId={sender?.userId}
+            url={linkedUser !== undefined
+                ? client.userAvatarUrl(linkedUser)
+                : bridged !== undefined
+                  ? client.bridgedAvatarUrl(bridged, bridgedUser)
+                  : client.userAvatarUrl(sender)}
+            userId={(linkedUser ?? sender)?.userId}
             size={$mobileWidth ? AvatarSize.Small : AvatarSize.Default} />
     </div>
-    <IntersectionObserver>
-        {#snippet children(intersecting)}
-            <div
-                class="message-bubble"
-                class:fill={fill && !deleted}
-                class:me
-                class:deleted
-                class:crypto
-                class:rtl={$rtlStore}>
-                {#if !deleted}
-                    <div class="sender" class:fill class:rtl={$rtlStore}>
-                        <Link underline={"never"} onClick={openUserProfile}>
-                            <h4 class="username" class:fill class:crypto>{username}</h4>
-                        </Link>
-                    </div>
-                {/if}
-                {#if msg.repliesTo !== undefined && !deleted}
-                    {#if msg.repliesTo.kind === "rehydrated_reply_context"}
-                        <RepliesTo {intersecting} readonly {chatId} repliesTo={msg.repliesTo} />
-                    {:else}
-                        <UnresolvedReply />
+    <div class="bubble-column">
+        <IntersectionObserver>
+            {#snippet children(intersecting)}
+                <div
+                    class="message-bubble"
+                    class:fill={fill && !deleted}
+                    class:me
+                    class:deleted
+                    class:crypto
+                    class:rtl={$rtlStore}>
+                    {#if !deleted}
+                        <div class="sender" class:fill class:rtl={$rtlStore}>
+                            <Link underline={"never"} onClick={openUserProfile}>
+                                <h4 class="username" class:fill class:crypto>{username}</h4>
+                            </Link>
+                        </div>
                     {/if}
-                {/if}
+                    {#if msg.repliesTo !== undefined && !deleted}
+                        {#if msg.repliesTo.kind === "rehydrated_reply_context"}
+                            <RepliesTo {intersecting} readonly {chatId} repliesTo={msg.repliesTo} />
+                        {:else}
+                            <UnresolvedReply />
+                        {/if}
+                    {/if}
 
-                <ChatMessageContent
-                    readonly
-                    pinned
-                    {senderId}
-                    {fill}
-                    {timestamp}
-                    failed={false}
-                    messageContext={{ chatId }}
-                    edited={msg.edited}
-                    messageIndex={msg.messageIndex}
-                    messageId={msg.messageId}
-                    {me}
-                    {intersecting}
-                    content={msg.content}
-                    blockLevelMarkdown={msg.blockLevelMarkdown}
-                    ogPreviews={msg.ogPreviews} />
+                    <ChatMessageContent
+                        readonly
+                        pinned
+                        {senderId}
+                        {fill}
+                        {timestamp}
+                        failed={false}
+                        messageContext={{ chatId }}
+                        edited={msg.edited}
+                        messageIndex={msg.messageIndex}
+                        messageId={msg.messageId}
+                        {me}
+                        {intersecting}
+                        content={msg.content}
+                        blockLevelMarkdown={msg.blockLevelMarkdown}
+                        ogPreviews={msg.ogPreviews} />
+                </div>
+            {/snippet}
+        </IntersectionObserver>
+        {#if canUnpin}
+            <div class="unpin">
+                <Link underline={"never"} onClick={unpinMessage}>
+                    <Translatable resourceKey={i18nKey("unpinMessage")} />
+                </Link>
             </div>
-        {/snippet}
-    </IntersectionObserver>
+        {/if}
+    </div>
 </div>
 
 <style lang="scss">
@@ -177,6 +220,22 @@
 
             @include mobile() {
                 flex: 0 0 $avatar-width-mob;
+            }
+        }
+
+        .bubble-column {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            min-width: 0;
+        }
+
+        .unpin {
+            @include font(light, normal, fs-70);
+            margin-top: $sp2;
+
+            :global(a) {
+                color: var(--text-secondary);
             }
         }
     }

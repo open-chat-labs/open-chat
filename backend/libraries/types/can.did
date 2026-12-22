@@ -210,7 +210,6 @@ type SelectedGroupUpdates = record {
     blocked_users_added : vec UserId;
     blocked_users_removed : vec UserId;
     invited_users : opt vec UserId;
-    pinned_messages_added : vec MessageIndex;
     pinned_messages_removed : vec MessageIndex;
     chat_rules : opt VersionedRules;
 };
@@ -324,6 +323,7 @@ type ModerationReportContent = record {
     message_id : MessageId;
     sender : UserId;
     reporters : vec UserId;
+    reasons : vec ReportReason;
     flagged_categories : nat32;
     classification_failed : bool;
     auto_sanctioned : bool;
@@ -334,6 +334,16 @@ type ModerationReportContent = record {
     reported_at : TimestampMillis;
     status : ModerationReportStatus;
     authority_report : opt AuthorityReportState;
+};
+
+type ReportReason = variant {
+    Threat;
+    ChildSexualAbuse;
+    NonConsensualSexual;
+    Sexual;
+    SelfHarm;
+    Violence;
+    Scam;
 };
 
 type ModerationReportStatus = variant {
@@ -585,6 +595,8 @@ type MessageContentInitial = variant {
     MessageReminder : MessageReminder;
     Encrypted : EncryptedContent;
     Custom : CustomMessageContent;
+    PriceChart : PriceChartContent;
+    MiniApp : MiniAppContent;
 };
 
 type MessageContent = variant {
@@ -607,6 +619,8 @@ type MessageContent = variant {
     VideoCall : VideoCallContent;
     Encrypted : EncryptedContent;
     Custom : CustomMessageContent;
+    PriceChart : PriceChartContent;
+    MiniApp : MiniAppContent;
     ReportedMessage : ReportedMessage;
 };
 
@@ -1078,6 +1092,7 @@ type GroupPermissions = record {
     invite_users : PermissionRole;
     add_members : PermissionRole;
     react_to_messages : PermissionRole;
+    tip_messages : PermissionRole;
     mention_all_members : PermissionRole;
     start_video_call : PermissionRole;
     message_permissions : MessagePermissions;
@@ -1114,6 +1129,7 @@ type OptionalGroupPermissions = record {
     invite_users : opt PermissionRole;
     add_members : opt PermissionRole;
     react_to_messages : opt PermissionRole;
+    tip_messages : opt PermissionRole;
     mention_all_members : opt PermissionRole;
     start_video_call : opt PermissionRole;
     message_permissions : opt OptionalMessagePermissions;
@@ -1283,7 +1299,6 @@ type PrizeContentInitial = record {
     lifetime_diamond_only : bool;
     unique_person_only : bool;
     streak_only : nat16;
-    requires_captcha : bool;
 };
 
 type PrizeContent = record {
@@ -1302,6 +1317,7 @@ type PrizeContent = record {
     streak_only : nat16;
     requires_captcha : bool;
     min_chit_earned : nat32;
+    min_account_age : opt Milliseconds;
 };
 
 type PrizeWinnerContent = record {
@@ -1490,6 +1506,63 @@ type EncryptedContent = record {
 type CustomMessageContent = record {
     kind : text;
     data : blob;
+};
+
+type PriceChartContent = record {
+    title : text;
+    start : TimestampMillis;
+    end : TimestampMillis;
+    series : vec PriceChartSeries;
+    sources : vec PriceChartSource;
+};
+
+type PriceChartSeries = record {
+    token : PriceChartToken;
+    symbol : text;
+    name : text;
+    points : vec record { TimestampMillis; float64 };
+};
+
+type PriceChartToken = variant {
+    Ledger : CanisterId;
+    Coin : text;
+};
+
+type PriceChartSource = record {
+    name : text;
+    url : text;
+};
+
+type MiniAppContent = record {
+    text : text;
+    app : text;
+    max_players : opt nat32;
+    spectators : bool;
+    app_size : MiniAppSize;
+    status : MiniAppStatus;
+};
+
+type MiniAppSize = record {
+    width : nat32;
+    height : nat32;
+};
+
+type MiniAppStatus = variant {
+    Open;
+    Active : MiniAppActive;
+    Finished : MiniAppFinished;
+};
+
+type MiniAppActive = record {
+    players : vec UserId;
+    settings : opt text;
+};
+
+type MiniAppFinished = record {
+    players : vec UserId;
+    result : opt text;
+    end_state : opt text;
+    settings : opt text;
 };
 
 type EncryptedMessageContentType = variant {
@@ -1927,6 +2000,12 @@ type BotCommandParam = record {
     placeholder : opt text;
     required : bool;
     param_type : BotCommandParamType;
+    visible_when : opt BotCommandParamCondition;
+};
+
+type BotCommandParamCondition = record {
+    param : text;
+    values : vec text;
 };
 
 type BotCommandParamType = variant {
@@ -1948,6 +2027,7 @@ type StringParam = record {
 type StringParamChoice = record {
     name : text;
     value : text;
+    visible_when : opt BotCommandParamCondition;
 };
 
 type IntegerParam = record {
@@ -1959,6 +2039,7 @@ type IntegerParam = record {
 type IntegerParamChoice = record {
     name : text;
     value : int;
+    visible_when : opt BotCommandParamCondition;
 };
 
 type DecimalParam = record {
@@ -1970,6 +2051,7 @@ type DecimalParam = record {
 type DecimalParamChoice = record {
     name : text;
     value : float64;
+    visible_when : opt BotCommandParamCondition;
 };
 
 type DateTimeParam = record {
@@ -2020,6 +2102,7 @@ type MessagePermission = variant {
     Prize;
     P2pSwap;
     VideoCall;
+    MiniApp;
 };
 
 type BotGroupConfig = record {
@@ -2042,6 +2125,13 @@ type WebhookDetails = record {
 type BotMessageContext = record {
     command : opt BotCommand;
     finalised : bool;
+    bridged_from : opt BridgedUserId;
+};
+
+type BridgedUserId = variant {
+    Discord : nat64;
+    Telegram : int64;
+    Twitch : nat64;
 };
 
 type SenderContext = variant {

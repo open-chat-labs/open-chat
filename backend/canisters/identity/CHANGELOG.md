@@ -6,9 +6,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2263](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2263-identity)] - 2026-12-15
+
+### Changed
+
+- Linking a device with a code only accepts a passkey as the device's sign-in ([#10965](https://github.com/open-chat-labs/open-chat/pull/10965))
+
+## [[2.0.2255](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2255-identity)] - 2026-12-10
+
+### Added
+
+- Add `email_principals_never_used` to the metrics ([#10948](https://github.com/open-chat-labs/open-chat/pull/10948))
+
+### Changed
+
+- An email given when registering is no longer linked to the account by the Identity canister ([#10948](https://github.com/open-chat-labs/open-chat/pull/10948))
+
+## [[2.0.2251](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2251-identity)] - 2026-12-08
+
+### Changed
+
+- Check the expiry of a verified account linking code when it is used ([#10929](https://github.com/open-chat-labs/open-chat/pull/10929))
+
+## [[2.0.2240](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2240-identity)] - 2026-11-25
+
+### Changed
+
+- Keep a session signed in by linking with a code working for 30 days, not 5 minutes ([#10616](https://github.com/open-chat-labs/open-chat/pull/10616))
+
+### Removed
+
+- Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+
+### Fixed
+
+- Ignore temp keys once they expire, not up to a day later when they're removed ([#10616](https://github.com/open-chat-labs/open-chat/pull/10616))
+
+## [[2.0.2162](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2162-identity)] - 2026-10-20
+
+### Added
+
+- Add `c2c_user_index` for the UserIndex's events ([#10019](https://github.com/open-chat-labs/open-chat/pull/10019))
+
 ### Changed
 
 - Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
+- Stop tracking the async work in progress, since nothing reads it any more ([#9972](https://github.com/open-chat-labs/open-chat/pull/9972))
 
 ### Removed
 

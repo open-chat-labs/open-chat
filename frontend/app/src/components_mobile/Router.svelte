@@ -1,17 +1,16 @@
 
 <script lang="ts">
     import { initNavigationHistoryTracking, navigate } from "@src/utils/navigation";
-    import { consumePendingCallAction, runCallAction } from "@utils/native/call_bridge";
-    import {
-        consumePendingDeepLink,
-        consumePendingNotificationTap,
-    } from "@utils/native/notification_channels";
+    import { runCallAction } from "@utils/native/call_bridge";
+    import { consumeColdStartIntent } from "@utils/native/coldStart.svelte";
+    import { openDeepLink } from "@utils/native/notification_channels";
     import { handleLinkClick, removeQueryStringParam } from "@src/utils/urls";
     import type { TransitionType } from "component-lib";
-    import { type ChatIdentifier, type CommunityIdentifier, OpenChat, type RouteParams, adminRoute, chatIdentifiersEqual, chatListRoute, chatListScopeStore, chatsInitialisedStore, communitesRoute, communitiesStore, communityIdentifiersEqual, exploringStore, globalDirectChatSelectedRoute, globalGroupChatSelectedRoute, isMessageIndexRoute, messageIndexStore, notFoundStore, notificationsRoute, profileSummaryRoute, publish, routeKindStore, routeStore, routerReadyStore, selectedChannelRoute, selectedChatIdStore, selectedCommunityIdStore, selectedCommunityRoute, selectedServerChatStore, shareRoute, threadMessageIndexStore, threadOpenStore, walletRoute, welcomeRoute } from "@client";
+    import { type ChatIdentifier, type CommunityIdentifier, mobileWidth, OpenChat, type RouteParams, adminRoute, chatIdentifiersEqual, chatListRoute, chatListScopeStore, chatsInitialisedStore, communitesRoute, communitiesStore, communityIdentifiersEqual, exploringStore, globalDirectChatSelectedRoute, globalGroupChatSelectedRoute, isMessageIndexRoute, messageIndexStore, notFoundStore, notificationsRoute, profileSummaryRoute, publish, routeKindStore, routeStore, routerReadyStore, selectedChannelRoute, selectedChatIdStore, selectedCommunityIdStore, selectedCommunityRoute, shareRoute, threadMessageIndexStore, threadOpenStore, walletRoute, welcomeRoute } from "@client";
     import page from "page";
     import { type Component, getContext, onMount, tick, untrack } from "svelte";
     import Home from "./home/HomeRoute.svelte";
+    import EmailLinkPage from "./EmailLinkPage.svelte";
     import NotFound from "./NotFound.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -217,6 +216,12 @@
             track,
             () => (route = Home),
         );
+        // the page an emailed link opens (the landing pages' /home, which this tree doesn't have)
+        page(
+            "/home",
+            parsePathParams(() => ({ kind: "home_route", scope: { kind: "none" } })),
+            () => (route = EmailLinkPage),
+        );
         // legacy route
         page(
             "/:chatId/:messageIndex?/:threadMessageIndex?",
@@ -289,7 +294,7 @@
                 client.setSelectedCommunity(id).then((preview) => {
                     if (preview && $selectedChatIdStore === undefined) {
                         // if we are previewing the community we need to select the first chat manually
-                        client.selectDefaultChat();
+                        client.selectDefaultChat(mobileWidth.value);
                     }
                 });
             });
@@ -338,27 +343,20 @@
             $chatListScopeStore.kind !== "none" &&
             !$exploringStore
         ) {
-            // An answered native ring beats any other cold-start intent.
-            const callAction = consumePendingCallAction();
-            const deepLink = callAction === null ? consumePendingDeepLink() : null;
-            const tapPath =
-                callAction === null && deepLink === null ? consumePendingNotificationTap() : null;
-            if (callAction) {
-                untrack(() => runCallAction(callAction));
-            } else if (deepLink) {
+            // An answered native ring beats any other cold-start intent. Taken untracked, so taking
+            // it doesn't run this again and fall through to the default chat.
+            const intent = untrack(consumeColdStartIntent);
+            if (intent?.kind === "call") {
+                untrack(() => runCallAction(intent.action));
+            } else if (intent?.kind === "deep_link") {
                 untrack(() => {
-                    try {
-                        const { pathname, search } = new URL(deepLink);
-                        navigate(pathname + search, "notification");
-                    } catch {
-                        console.error("Deep link: failed to parse cold-start URL", deepLink);
-                        client.selectDefaultChat();
-                    }
+                    // a landing page link opens outside the app, so show the default chat here
+                    if (!openDeepLink(intent.url)) client.selectDefaultChat(mobileWidth.value);
                 });
-            } else if (tapPath) {
-                untrack(() => navigate(tapPath, "notification"));
+            } else if (intent?.kind === "notification") {
+                untrack(() => navigate(intent.path, "notification"));
             } else {
-                client.selectDefaultChat();
+                client.selectDefaultChat(mobileWidth.value);
             }
         }
     });
@@ -388,10 +386,9 @@
         }
     });
 
-    // clear selected chat
+    // forget the previous chat once none is selected
     $effect(() => {
         if ($selectedChatIdStore === undefined) {
-            selectedServerChatStore.set(undefined);
             previousChatId = undefined;
         }
     });

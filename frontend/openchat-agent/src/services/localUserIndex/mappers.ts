@@ -51,7 +51,6 @@ import type {
     LocalUserIndexPayForPremiumItemResponse,
     LocalUserIndexPayForPremiumItemSuccessResult,
     LocalUserIndexRegisterUserResponse,
-    SuccessOnly,
     VerifiedCredentialGateArgs as TVerifiedCredentialGateArgs,
     VideoCallType as TVideoCallType,
 } from "../../typebox";
@@ -142,6 +141,9 @@ export function apiAccessTokenType(domain: AccessTokenType): LocalUserIndexAcces
 
         case "translate":
             return "Translate";
+
+        case "mini_app_chat":
+            return { MiniAppChat: { chat: apiChatIdentifier(domain.chatId) } };
 
         case "bot_action_by_command":
             return {
@@ -418,6 +420,19 @@ export function joinChannelResponse(
                 kind: "success_joined_community",
                 community: communitySummary(value.SuccessJoinedCommunity),
             };
+        } else if ("JoinedCommunityNotChannel" in value) {
+            const { community, channel_failure } = value.JoinedCommunityNotChannel;
+            return {
+                kind: "joined_community_not_channel",
+                community: communitySummary(community),
+                channelFailure:
+                    "GateCheckFailed" in channel_failure
+                        ? {
+                              kind: "gate_check_failed",
+                              reason: gateCheckFailedReason(channel_failure.GateCheckFailed),
+                          }
+                        : ocError(channel_failure.Error),
+            };
         } else if ("GateCheckFailed" in value) {
             return {
                 kind: "gate_check_failed",
@@ -534,9 +549,4 @@ export function apiVerifiedCredentialArgs(
         credential_jwts: domain.credentialJwts,
         credential_jwt: domain.credentialJwts[0],
     };
-}
-
-export function withdrawFromIcpSwapResponse(value: SuccessOnly): boolean {
-    console.log("Withdraw from ICPSwap response", value);
-    return value === "Success";
 }

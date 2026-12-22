@@ -1,5 +1,6 @@
 import { dequal } from "dequal";
 import {
+    configKeys,
     publish,
     ScreenWidth,
     type Dimensions,
@@ -17,7 +18,8 @@ import { LocalStorageStore } from "../localStorageStore";
 import { routeStore } from "../path/stores";
 import { notEq } from "../utils";
 
-function translateScale(scale: FontScale): number {
+/** How much the font size setting scales text by: its five steps, 0.75 to 1.25. */
+export function fontScaleFactor(scale: FontScale): number {
     if (scale === 0) return 0.75;
     if (scale === 1) return 0.875;
     if (scale === 2) return 1;
@@ -95,14 +97,14 @@ export const baseFontSize = derived(mobileWidth, (mobileWidth) => {
 });
 
 export const fontScaleStore = new LocalStorageStore<FontScale>(
-    "openchat_font_size",
+    configKeys.fontSize,
     2,
     (fs) => fs.toString(),
     (fs) => Number(fs) as FontScale,
 );
 
 export const fontSize = derived([baseFontSize, fontScaleStore], ([baseFontSize, fontScale]) => {
-    return baseFontSize * translateScale(fontScale);
+    return baseFontSize * fontScaleFactor(fontScale);
 });
 function someHomeRoute(route: RouteParams["kind"]): boolean {
     return (

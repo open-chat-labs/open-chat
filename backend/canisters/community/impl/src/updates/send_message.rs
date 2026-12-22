@@ -1,5 +1,6 @@
 use crate::activity_notifications::handle_activity_notification;
-use crate::guards::caller_is_local_user_index;
+use crate::guards::{caller_is_local_user_index, caller_is_proposals_bot};
+use crate::linked_users::on_linked_user_found;
 use crate::model::members::CommunityMembers;
 use crate::model::user_groups::UserGroup;
 use crate::timer_job_types::{
@@ -21,6 +22,7 @@ use group_community_common::{NewP2PSwap, prize_refund, validate_prize};
 use itertools::Itertools;
 use lazy_static::lazy_static;
 use ledger_utils::{TransferRecipient, UserTransfer};
+use multi_user_canister::{CommunityCanisterEvent, MessageActivity, MessageActivityEvent};
 use oc_error_codes::OCErrorCode;
 use regex_lite::Regex;
 use std::str::FromStr;
@@ -28,10 +30,9 @@ use tracing::error;
 use types::{
     Achievement, BotCaller, BotPermissions, Caller, CanisterId, ChannelId, ChannelMessageNotification,
     ChannelUserNotificationPayload, Chat, CommunityId, CompletedCryptoTransaction, EventIndex, EventWrapper, Message,
-    MessageContent, MessageContentInitial, MessageContentType, MessageIndex, OCResult, P2PSwapLocation, TimestampMillis, User,
-    UserId, UserIdAndPrincipal, UserType, Version, icrc2,
+    MessageContent, MessageContentInitial, MessageContentType, MessageId, MessageIndex, OCResult, P2PSwapLocation,
+    TimestampMillis, User, UserId, UserIdAndPrincipal, UserType, Version, icrc2,
 };
-use user_canister::{CommunityCanisterEvent, MessageActivity, MessageActivityEvent};
 
 #[update(msgpack = true)]
 #[trace]
@@ -48,7 +49,8 @@ async fn send_message(args: Args) -> Response {
     }
 }
 
-#[update(msgpack = true)]
+// Only the ProposalsBot calls this
+#[update(guard = "caller_is_proposals_bot", msgpack = true)]
 #[trace]
 fn c2c_send_message(args: C2CArgs) -> C2CResponse {
     match execute_update(|state| c2c_send_message_impl(args, state)) {
@@ -68,6 +70,7 @@ fn c2c_bot_send_message_impl(args: c2c_bot_send_message::Args, state: &mut Runti
     let bot_caller = BotCaller {
         bot: args.bot_id,
         initiator: args.initiator.clone(),
+        bridged_from: args.bridged_from.as_ref().map(|b| b.id()),
     };
     let args: Args = args.into();
 
@@ -129,7 +132,6 @@ pub(crate) fn send_message_impl(
         },
         finalised,
         args.og_previews,
-        &state.data.migrated_user_ids,
         now,
     )?;
 
@@ -138,11 +140,13 @@ pub(crate) fn send_message_impl(
         &caller,
         args.sender_name,
         display_name.or(args.sender_display_name),
+        args.sender_avatar_id,
         channel.id,
         channel.chat.name.value.clone(),
         channel.chat.avatar.as_ref().map(|d| d.id),
         args.thread_root_message_index,
         users_mentioned,
+        args.message_filter_failed.is_some(),
         args.new_achievement,
         now,
         state,
@@ -157,7 +161,7 @@ fn c2c_send_message_impl(args: C2CArgs, state: &mut RuntimeState) -> OCResult<Su
         return Err(OCErrorCode::InitiatorNotAuthorized.into());
     }
 
-    send_message_with_completed_transfer(&caller, args, false, state)
+    send_message_with_completed_transfer(&caller, args, None, false, state)
 }
 
 // Sends a message whose content has been validated already, and whose transfer, if it holds one,
@@ -165,6 +169,7 @@ fn c2c_send_message_impl(args: C2CArgs, state: &mut RuntimeState) -> OCResult<Su
 pub(crate) fn send_message_with_completed_transfer(
     caller: &Caller,
     args: C2CArgs,
+    sender_avatar_id: Option<u128>,
     new_achievement: bool,
     state: &mut RuntimeState,
 ) -> OCResult<SuccessResult> {
@@ -201,7 +206,6 @@ pub(crate) fn send_message_with_completed_transfer(
             },
             true,
             args.og_previews,
-            &state.data.migrated_user_ids,
             now,
         )?;
 
@@ -210,11 +214,13 @@ pub(crate) fn send_message_with_completed_transfer(
             caller,
             args.sender_name,
             display_name.or(args.sender_display_name),
+            sender_avatar_id,
             channel.id,
             channel.chat.name.value.clone(),
             channel.chat.avatar.as_ref().map(|d| d.id),
             args.thread_root_message_index,
             users_mentioned,
+            args.message_filter_failed.is_some(),
             new_achievement,
             now,
             state,
@@ -264,11 +270,14 @@ fn process_send_message_result(
     caller: &Caller,
     sender_username: String,
     sender_display_name: Option<String>,
+    sender_avatar_id: Option<u128>,
     channel_id: ChannelId,
     channel_name: String,
     channel_avatar_id: Option<u128>,
     thread_root_message_index: Option<MessageIndex>,
     users_mentioned: UsersMentioned,
+    // Whether notifications of the message, and its mentions, were suppressed
+    suppressed: bool,
     new_achievement: bool,
     now: TimestampMillis,
     state: &mut RuntimeState,
@@ -319,9 +328,54 @@ fn process_send_message_result(
             file_name: content.notification_file_name(),
             community_avatar_id: state.data.avatar.as_ref().map(|d| d.id),
             channel_avatar_id,
+            sender_avatar_id,
             crypto_transfer: content.notification_crypto_transfer_details(&users_mentioned.mentioned_directly),
             call: None,
         });
+
+        // Whoever replied, which for a reply a bridge bot relayed is the bot
+        let relayed_from = message_event.event.bot_context().and_then(|b| b.bridged_from);
+        let replier = caller.initiator().or(relayed_from.map(|_| sender));
+        // Who the message replied to is for (its sender, or whoever used the command a bot's message
+        // responds to), and the account it was relayed from, if it was. A deleted message is for no one,
+        // as is one that can't be found.
+        let replied_to = message_event
+            .event
+            .replies_to
+            .as_ref()
+            .filter(|r| r.chat_if_other.is_none())
+            .zip(state.data.channels.get(&channel_id))
+            .and_then(|(r, channel)| {
+                channel
+                    .chat
+                    .events
+                    .message_internal(EventIndex::default(), thread_root_message_index, r.event_index.into())
+            })
+            .filter(|(m, _)| !m.is_deleted())
+            .map(|(m, _)| (m.reply_recipient(), m.bridged_from()));
+
+        // A reply to a message a bridge bot relayed is for whoever linked the account it came from,
+        // unless it was relayed from that account too
+        if let Some((_, Some(account))) = replied_to
+            && relayed_from != Some(account)
+        {
+            let reply = ReplyToRelayedMessage {
+                channel_id,
+                thread_root_message_index,
+                message_index,
+                message_id,
+                event_index,
+                sender,
+                // A bot replying unprompted counts as the replier, but makes no activity
+                replier: replier.unwrap_or(sender),
+                activity: replier.is_some(),
+                notification: (!suppressed).then(|| notification.clone()),
+            };
+            on_linked_user_found(account, state, move |linked_user, state| {
+                tell_linked_user_of_reply(linked_user, reply, state)
+            });
+        }
+
         state.push_notification(Some(sender), result.users_to_notify, notification);
 
         if new_achievement && !caller.is_bot() {
@@ -359,25 +413,12 @@ fn process_send_message_result(
                 }
             }
 
-            if let Some(replying_to_event_index) = message_event
-                .event
-                .replies_to
-                .as_ref()
-                .filter(|r| r.chat_if_other.is_none())
-                .map(|r| r.event_index)
-                && let Some((message, _)) = channel.chat.events.message_internal(
-                    EventIndex::default(),
-                    thread_root_message_index,
-                    replying_to_event_index.into(),
-                )
-                && caller.initiator().map(|i| i != message.sender).unwrap_or_default()
-                && channel
-                    .chat
-                    .members
-                    .get(&message.sender)
-                    .is_some_and(|m| !m.user_type().is_bot())
+            if let Some(replier) = replier
+                && let Some((sender_id, None)) = replied_to
+                && sender_id != replier
+                && channel.chat.members.get(&sender_id).is_some_and(|m| !m.user_type().is_bot())
             {
-                activity_events.push((message.sender, MessageActivity::QuoteReply));
+                activity_events.push((sender_id, MessageActivity::QuoteReply));
             }
         }
 
@@ -409,6 +450,73 @@ fn process_send_message_result(
         timestamp: now,
         expires_at,
         transfer: None,
+    }
+}
+
+// A reply to a message a bridge bot relayed, of which whoever linked the account it came from is to
+// be told once they're found
+struct ReplyToRelayedMessage {
+    channel_id: ChannelId,
+    thread_root_message_index: Option<MessageIndex>,
+    message_index: MessageIndex,
+    message_id: MessageId,
+    event_index: EventIndex,
+    sender: UserId,
+    replier: UserId,
+    // Whether the reply is activity, as it is for a sender if someone made it
+    activity: bool,
+    // The reply's notification, unless notifications of it were suppressed
+    notification: Option<ChannelUserNotificationPayload>,
+}
+
+// Tells whoever linked the account the message replied to came from of the reply, as its sender
+// would have been told, if they're in the channel, unless they replied themselves or are a bot
+fn tell_linked_user_of_reply(linked_user: UserId, reply: ReplyToRelayedMessage, state: &mut RuntimeState) {
+    let now = state.env.now();
+    let Some(channel) = state.data.channels.get_mut(&reply.channel_id) else {
+        return;
+    };
+    if linked_user == reply.replier
+        || !channel
+            .chat
+            .members
+            .get(&linked_user)
+            .is_some_and(|m| !m.user_type().is_bot())
+    {
+        return;
+    }
+
+    // They're mentioned in the reply, unless notifications of it were suppressed
+    if let Some(notification) = reply.notification
+        && let Some(notify) = channel.chat.mention_linked_user_replied_to(
+            linked_user,
+            reply.thread_root_message_index,
+            reply.message_index,
+            reply.message_id,
+            now,
+        )
+    {
+        state.mark_activity_for_user(linked_user);
+        if notify {
+            state.push_notification(Some(reply.sender), vec![linked_user], notification);
+        }
+    }
+
+    if reply.activity {
+        state.push_event_to_user(
+            linked_user,
+            CommunityCanisterEvent::MessageActivity(MessageActivityEvent {
+                chat: Chat::Channel(state.env.canister_id().into(), reply.channel_id),
+                thread_root_message_index: reply.thread_root_message_index,
+                message_index: reply.message_index,
+                message_id: reply.message_id,
+                event_index: reply.event_index,
+                activity: MessageActivity::QuoteReply,
+                timestamp: now,
+                user_id: Some(reply.sender),
+            }),
+            now,
+        );
     }
 }
 
@@ -561,22 +669,6 @@ async fn send_message_with_transfer(args: Args) -> OCResult<SuccessResult> {
                 .swap
                 .create(swap.escrow_canister_id, swap.local_user_index_canister_id, swap.now)
                 .await;
-
-            // Once the swap exists it may pay out or refund to the member's wallet, so it is recorded
-            // against them in their canister, just as a swap created via their canister is
-            if let Some(swap_id) = match &result {
-                Ok((swap_id, _)) => Some(*swap_id),
-                Err((_, swap_id)) => *swap_id,
-            } {
-                mutate_state(|state| {
-                    let now = state.env.now();
-                    state.push_event_to_user(
-                        user.user_id,
-                        CommunityCanisterEvent::P2PSwapCreated(Box::new(swap.swap.created(swap_id, swap.now))),
-                        now,
-                    )
-                });
-            }
 
             let (swap_id, completed) = match result {
                 Ok(ok) => ok,
@@ -759,7 +851,13 @@ fn send_message_holding_transfer(
         message_filter_failed: args.message_filter_failed,
     };
 
-    let result = send_message_with_completed_transfer(&Caller::User(user), c2c_args, args.new_achievement, state)?;
+    let result = send_message_with_completed_transfer(
+        &Caller::User(user),
+        c2c_args,
+        args.sender_avatar_id,
+        args.new_achievement,
+        state,
+    )?;
 
     Ok(SuccessResult {
         transfer: Some(transfer),

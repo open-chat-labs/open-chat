@@ -1,6 +1,6 @@
 <script lang="ts">
     import { i18nKey, interpolate, supportedLanguagesByCode } from "@src/i18n/i18n";
-    import { communitySearchState } from "@src/stores/search.svelte";
+    import { topCommunities } from "@src/stores/search.svelte";
     import {
         Body,
         BodySmall,
@@ -20,7 +20,6 @@
         type CommunitySummary,
         type OpenChat,
     } from "@client";
-    import { communityPreviewState } from "@src/utils/preview.svelte";
     import { navigate } from "@utils/navigation";
     import { getContext, onMount } from "svelte";
     import { _ } from "svelte-i18n";
@@ -29,39 +28,34 @@
     import Translate from "svelte-material-icons/Translate.svelte";
     import MulticolourText from "../MulticolourText.svelte";
     import SparkleBoxOutline from "../SparkleBoxOutline.svelte";
-    import Translatable from "../Translatable.svelte";
-    import { updateCommunityState } from "./communities/createOrUpdate/community.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import { openCommunityCreation } from "./communities/createOrUpdate/createCommunity";
     import CommunityBanner from "./communities/explore/CommunityBanner.svelte";
     import CommunityMatchComponent from "./communities/explore/CommunityMatch.svelte";
 
     const client = getContext<OpenChat>("client");
 
     let ocCommunity = $state<CommunitySummary>();
-    let highlightCommunity = $derived(ocCommunity ?? communitySearchState.results[0]);
+    // the top of explore's ranking, kept here: explore's own results (communitySearchState) are
+    // left alone
+    let topMatches = $state<CommunityMatch[]>([]);
+    let highlightCommunity = $derived(ocCommunity ?? topMatches[0]);
 
     onMount(() => {
         searchCommunities();
         client.getOpenChatCommunity().then((c) => (ocCommunity = c));
-        return () => {
-            communitySearchState.reset();
-        };
     });
 
     function createCommunity() {
-        updateCommunityState.createCommunity(client);
+        openCommunityCreation(client);
     }
 
-    function searchCommunities() {
-        communitySearchState.reset();
-        client.exploreCommunities(undefined, 0, 3, 0, []).then((results) => {
-            if (results.kind === "success") {
-                communitySearchState.results = results.matches;
-                communitySearchState.total = results.total;
-            }
-        });
+    async function searchCommunities() {
+        const top = await topCommunities(client, 3);
+        if (top !== undefined) topMatches = top.matches;
     }
     function goToCommunity(id: CommunityIdentifier) {
-        communityPreviewState.setOrigin(id.communityId, "/welcome");
+        client.setCommunityPreviewOrigin(id.communityId, "/welcome");
         navigate(`/community/${id.communityId}`);
     }
 </script>
@@ -168,7 +162,7 @@
                 </Body>
             </Container>
             <Container direction={"vertical"} gap={"xs"}>
-                {#each communitySearchState.results as community}
+                {#each topMatches as community}
                     <CommunityMatchComponent
                         onClick={() => goToCommunity(community.id)}
                         {community} />

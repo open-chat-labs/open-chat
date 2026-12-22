@@ -1,13 +1,13 @@
 <script lang="ts">
     import type { OpenChat, SignerWallet, TokenInfo } from "@client";
-    import { cryptoBalanceStore, mobileWidth } from "@client";
+    import { cryptoBalanceStore, mobileWidth, swapAcceptCost, walletApprovalFee } from "@client";
     import { getContext } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import Button from "../Button.svelte";
     import ButtonGroup from "../ButtonGroup.svelte";
     import ModalContent from "../ModalContent.svelte";
     import Overlay from "../Overlay.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import AccountInfo from "./AccountInfo.svelte";
     import ExternalWalletApproval from "./ExternalWalletApproval.svelte";
     import SourceWalletSelector from "./SourceWalletSelector.svelte";
@@ -29,9 +29,8 @@
     let { token0, token1, amount0, amount1, onClose, onAccept }: Props = $props();
     let ledger1 = $derived(token1.ledger);
 
-    let refreshing = false;
-    let error: string | undefined = undefined;
-    //@ts-ignore
+    const refreshing = false;
+    const error: string | undefined = undefined;
     let balanceWithRefresh: BalanceWithRefresh;
     // The external wallet the swap will be funded from, or undefined for the user's own OpenChat
     // account, which is where it has always been funded from
@@ -63,18 +62,23 @@
     }
 
     let cryptoBalance = $derived($cryptoBalanceStore.get(ledger1) ?? 0n);
-    // Symbol, decimals and fee come from the swap message itself, not the registry: the
-    // message carries the TokenInfo the canister charges from (it debits token1.fee from the
-    // content), so this cannot drift from the real charge and cannot meet a ledger the registry
-    // has never heard of.
+    // `token0` and `token1` are the offer's tokens as the registry has them (`swapTokens`), not
+    // the swap message's own: their symbol, decimals and fee are the registry's.
     let symbol0 = $derived(token0.symbol);
     let symbol1 = $derived(token1.symbol);
-    let transferFees = $derived(BigInt(2) * token1.fee);
+    // Token1 is deposited in the escrow canister along with the fee for paying it out, so the
+    // deposit costs two fees
+    let depositFees = $derived(BigInt(2) * token1.fee);
+    // The wallet also pays for the approval it makes before the deposit is pulled from it
+    let approvalFee = $derived(walletApprovalFee(token1.fee));
+    // what accepting takes on top of the amount: the deposit fees and the approval fee
+    let transferFees = $derived(swapAcceptCost(amount1, token1.fee).fees);
     // An OpenChat balance which cannot cover the swap is no obstacle when an external wallet is
     // paying instead
     let insufficient = $derived(
-        sourceWallet === undefined && cryptoBalance <= amount1 + transferFees,
+        sourceWallet === undefined && cryptoBalance < amount1 + transferFees,
     );
+    let feeCount = $derived(approvalFee > 0n ? 3 : 2);
     let valid = $derived(error === undefined && !insufficient);
     let amount0Text = $derived(client.formatTokens(amount0, token0.decimals));
     let amount1Text = $derived(client.formatTokens(amount1 + transferFees, token1.decimals));
@@ -112,6 +116,7 @@
                                 resourceKey={i18nKey("p2pSwap.insufficientBalanceMessage", {
                                     amount: amount1Text,
                                     token: symbol1,
+                                    fees: feeCount,
                                 })} />
                         </p>
                         <AccountInfo ledger={ledger1} />
@@ -123,6 +128,7 @@
                                 token: symbol1,
                                 amountOther: amount0Text,
                                 tokenOther: symbol0,
+                                fees: feeCount,
                             })} />
                     {/if}
                     {#if sourceWallet !== undefined}
@@ -131,7 +137,7 @@
                             wallet={sourceWallet}
                             ledger={ledger1}
                             amount={amount1}
-                            fees={transferFees} />
+                            fees={depositFees} />
                     {/if}
                 </div>
             </form>

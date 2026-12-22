@@ -1,13 +1,10 @@
-import {
-    type InterpolationValues,
-    type Level,
-    type MessageFormatter,
-    type ResourceKey,
-} from "@client";
-import { _, getLocaleFromNavigator, init, locale, register } from "svelte-i18n";
-import { get, writable } from "svelte/store";
-import { configKeys } from "../utils/config";
+import type { InterpolationValues, Level, MessageFormatter, ResourceKey } from "@client";
+import { _, getLocaleFromNavigator, init, locale, register, waitLocale } from "svelte-i18n";
+import { derived, get, writable } from "svelte/store";
+import { configKeys } from "@shared";
+import { toastStore } from "../stores/toast";
 import { withEnglishFallback } from "./localeFallback";
+import { interpolateWith } from "./levelWords";
 
 export const translationCodes: Record<string, string> = {
     cn: "zh-cn",
@@ -129,6 +126,22 @@ function registerLocaleLoaders() {
     register("pl", () => import("./pl.json"));
     register("fa", () => import("./fa.json"));
     register("ar", () => import("./ar.json"));
+    for (const [code, load] of addedLoaders) register(code, load);
+}
+
+// More of each locale's strings, which a UI adds for itself (openchatUi.ts)
+const addedLoaders: [string, () => Promise<object>][] = [];
+
+/**
+ * Registers loaders for more of each locale's strings, loaded with the app's own from now on. The
+ * current locale's load now: svelte-i18n loads a locale only as it's set.
+ */
+export function addLocaleLoaders(loaders: Record<string, () => Promise<object>>): void {
+    for (const [code, load] of Object.entries(loaders)) {
+        addedLoaders.push([code, load]);
+        register(code, load);
+    }
+    waitLocale().catch((err) => console.error("Locale failed to load", err));
 }
 
 registerLocaleLoaders();
@@ -143,14 +156,53 @@ export function getStoredLocale(): string {
     return setDialectIfMatchesBrowserLocale(fromStorage);
 }
 
+// the language last picked, until it's loaded: one picked before it may still be loading
+const picked = writable<string | undefined>(undefined);
+
+/**
+ * The locale a language menu shows: the one picked while it loads, then the app's. A menu that
+ * kept a pick that failed to load couldn't have it picked again.
+ */
+export const menuLocale = derived([picked, locale], ([$picked, $locale]) => $picked ?? $locale);
+
+/** Switches the app's language. If it can't be loaded the app stays as it was, and says so. */
 export async function setLocale(code: string): Promise<void> {
     code = setDialectIfMatchesBrowserLocale(code);
-
-    localStorage.setItem(configKeys.locale, code);
-
-    if (get(locale) !== code) {
-        await locale.set(code);
+    picked.set(code);
+    try {
+        // Loaded before it's set: while `set` waits for a load, svelte-i18n says it's loading, which
+        // takes the whole app down, and any dialog and form that was open with it
+        await waitLocale(code);
+    } catch (err) {
+        console.error("Locale failed to load", code, err);
+        // svelte-i18n drops the loaders it tried
+        registerLocaleLoaders();
+        if (get(picked) === code) {
+            picked.set(undefined);
+            toastStore.showFailureToast(i18nKey("bots.miniApp.refusals.unavailable"));
+        }
+        return;
     }
+    if (get(picked) !== code) return;
+    localStorage.setItem(configKeys.locale, code);
+    await locale.set(code);
+    picked.set(undefined);
+}
+
+/**
+ * What a menu of the app's languages shows and does (the sign-in dialog's, the web profile's), for
+ * the app in `current` (menuLocale).
+ */
+export function languageMenu(current: string | null | undefined): {
+    languages: { code: string; name: string }[];
+    language: string;
+    onLanguage: (code: string) => void;
+} {
+    return {
+        languages: supportedLanguages,
+        language: languageCode(current),
+        onLanguage: (code) => void setLocale(code),
+    };
 }
 
 export function i18nFormatter(str: string): string {
@@ -180,23 +232,18 @@ withEnglishFallback(
     registerLocaleLoaders,
 ).then((loaded) => localeLoadFailed.set(!loaded));
 
-export function interpolate(
-    formatter: MessageFormatter,
-    { key, params, level, lowercase }: ResourceKey,
-): string {
-    if (level !== undefined) {
-        const levelTxt = formatter(`level.${level}`);
-        const p = params ?? {};
-        return formatter(key, {
-            values: { ...p, level: lowercase ? levelTxt.toLowerCase() : levelTxt },
-        });
-    } else {
-        const result = formatter(key, { values: params });
-        if (typeof result !== "string") {
-            return key;
-        }
-        return result;
-    }
+/** The old trees' (components/, components_mobile/) text for a resource key: {level} from `level.*`. */
+export function interpolate(formatter: MessageFormatter, resourceKey: ResourceKey): string {
+    return interpolateWith(formatter, resourceKey, "level");
+}
+
+/**
+ * The new UIs' (src/web, src/native) text for a resource key: a key with a level is its whole
+ * phrase for that level, `levelText.<key>.<level>`, correct in every language. The old trees keep
+ * `interpolate`.
+ */
+export function interpolateNewUi(formatter: MessageFormatter, resourceKey: ResourceKey): string {
+    return interpolateWith(formatter, resourceKey, "levelText");
 }
 
 export const editmode = writable<boolean>(false);

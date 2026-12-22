@@ -126,7 +126,7 @@ fn prepare(args: &Args, state: &RuntimeState) -> OCResult<PrepareResult> {
     }
 
     if let OptionUpdate::SetToSome(gate_config) = &args.gate_config
-        && !gate_config.validate(state.data.test_mode)
+        && !gate_config.validate(state.data.gate_config.value.as_ref().map(|g| g.gate()), state.data.test_mode)
     {
         return Err(OCErrorCode::InvalidAccessGate.into());
     }

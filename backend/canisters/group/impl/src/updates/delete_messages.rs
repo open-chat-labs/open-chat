@@ -5,10 +5,11 @@ use crate::{RuntimeState, TimerJob, execute_update, execute_update_async, mutate
 use canister_api_macros::update;
 use canister_tracing_macros::trace;
 use constants::MINUTE_IN_MS;
+use group_canister::DeleteMessages;
 use group_canister::{c2c_bot_delete_messages, delete_messages::*};
 use ic_principal::Principal;
 use oc_error_codes::OCErrorCode;
-use types::{Achievement, BotCaller, BotPermissions, Caller, CanisterId, ChatPermission, OCResult};
+use types::{Achievement, BotCaller, BotInitiator, BotPermissions, Caller, CanisterId, ChatPermission, OCResult};
 use user_index_canister_c2c_client::lookup_user;
 
 #[update(msgpack = true)]
@@ -47,6 +48,7 @@ fn c2c_bot_delete_messages_impl(args: c2c_bot_delete_messages::Args, state: &mut
     let bot_caller = BotCaller {
         bot: args.bot_id,
         initiator: args.initiator.clone(),
+        bridged_from: None,
     };
 
     let args = Args {
@@ -56,12 +58,25 @@ fn c2c_bot_delete_messages_impl(args: c2c_bot_delete_messages::Args, state: &mut
         new_achievement: false,
     };
 
+    // Without the DeleteMessages permission a bot can still delete its own messages autonomously, as
+    // it can edit them, if it's installed to act autonomously, which needs no particular permission
     if !state.data.is_bot_permitted(
         &bot_caller.bot,
         &bot_caller.initiator,
         &BotPermissions::from_chat_permission(ChatPermission::DeleteMessages),
     ) {
-        return Err(OCErrorCode::InitiatorNotAuthorized.into());
+        if !matches!(bot_caller.initiator, BotInitiator::Autonomous)
+            || !state
+                .data
+                .is_bot_permitted(&bot_caller.bot, &bot_caller.initiator, &BotPermissions::default())
+        {
+            return Err(OCErrorCode::InitiatorNotAuthorized.into());
+        }
+        state
+            .data
+            .chat
+            .events
+            .check_deletable_as_own_by(args.thread_root_message_index, &args.message_ids, bot_caller.bot)?;
     }
 
     commit(Some(Caller::BotV2(bot_caller)), args, state)
@@ -79,6 +94,17 @@ fn prepare(state: &RuntimeState) -> OCResult<PrepareResult> {
     })
 }
 
+// Deletes the messages as the UserIndex does, as the platform moderator
+pub(crate) fn delete_messages_as_platform_moderator(args: DeleteMessages, state: &mut RuntimeState) -> OCResult {
+    let args = Args {
+        thread_root_message_index: args.thread_root_message_index,
+        message_ids: args.message_ids,
+        as_platform_moderator: Some(true),
+        new_achievement: false,
+    };
+    commit(None, args, state)
+}
+
 fn commit(ext_caller: Option<Caller>, args: Args, state: &mut RuntimeState) -> OCResult {
     let caller = state.verified_caller(ext_caller)?;
     let agent = caller.agent();
@@ -90,22 +116,16 @@ fn commit(ext_caller: Option<Caller>, args: Args, state: &mut RuntimeState) -> O
         args.message_ids,
         args.as_platform_moderator.unwrap_or_default(),
         now,
-        &state.data.migrated_user_ids,
     )?;
 
     let remove_deleted_message_content_at = now + (5 * MINUTE_IN_MS);
-    for message_id in results.iter().filter_map(|(message_id, result)| {
-        // Including their messages sent under an earlier id, from before they were migrated
-        if let Ok(success) = result {
-            state
-                .data
-                .migrated_user_ids
-                .is_same_user(success.sender, agent)
-                .then_some(message_id)
-        } else {
-            None
-        }
-    }) {
+    for message_id in
+        results.iter().filter_map(
+            |(message_id, result)| {
+                if let Ok(success) = result { (success.sender == agent).then_some(message_id) } else { None }
+            },
+        )
+    {
         // After 5 minutes hard delete those messages where the deleter was the message sender
         state.data.timer_jobs.enqueue_job(
             TimerJob::HardDeleteMessageContent(HardDeleteMessageContentJob {
@@ -122,7 +142,7 @@ fn commit(ext_caller: Option<Caller>, args: Args, state: &mut RuntimeState) -> O
     }
 
     for result in results.into_iter().filter_map(|(_, result)| result.ok()) {
-        state.push_bot_notification(result.bot_notification);
+        state.push_bot_notifications(result.bot_notifications);
     }
 
     handle_activity_notification(state);

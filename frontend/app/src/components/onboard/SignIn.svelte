@@ -1,7 +1,7 @@
 <script lang="ts">
     import { i18nKey } from "@src/i18n/i18n";
-    import { configKeys } from "@src/utils/config";
-    import { EmailSigninHandler } from "@src/utils/signin";
+    import { configKeys } from "@shared";
+    import { copyEmailCode } from "@src/utils/signin";
     import {
         AuthProvider,
         identityStateStore,
@@ -13,9 +13,9 @@
     import Button from "../Button.svelte";
     import ButtonGroup from "../ButtonGroup.svelte";
     import ErrorMessage from "../ErrorMessage.svelte";
-    import EmailSigninFeedback from "../home/EmailSigninFeedback.svelte";
+    import EmailSigninFeedback from "@shared_components/home/EmailSigninFeedback.svelte";
     import ChooseSignInOption from "../home/profile/ChooseSignInOption.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -32,7 +32,9 @@
     let emailInvalid = $state(false);
     let email = $state(localStorage.getItem(configKeys.selectedAuthEmail) ?? "");
     let verificationCode: string | undefined = $state(undefined);
-    let emailSigninHandler = new EmailSigninHandler(client, "registration", true);
+    // the emailed link being waited on (still waited on after this closes, as before)
+    let emailLink: AbortController | undefined = undefined;
+    let polling = $state(false);
     let restrictTo = $derived(new Set($querystringStore.getAll("auth")));
     let loggingInWithEmail = $derived(
         loginState === "logging-in" && $selectedAuthProviderStore === AuthProvider.EMAIL,
@@ -75,24 +77,29 @@
 
         if (provider === AuthProvider.EMAIL) {
             verificationCode = undefined;
-            emailSigninHandler.generateMagicLink(email).then((resp) => {
-                if (resp.kind === "success") {
+            emailLink?.abort();
+            const link = new AbortController();
+            emailLink = link;
+            // signed in by the link, the identity store closes this
+            client.requestEmailSignIn(email, link.signal).then((resp) => {
+                if (resp.kind === "sent") {
                     verificationCode = resp.code;
-                } else if (resp.kind === "email_invalid") {
-                    error = "loginDialog.invalidEmail";
-                } else if (resp.kind === "failed_to_send_email") {
-                    console.debug("generateMagicLink failed_to_send_email", resp.error);
-                    error = "loginDialog.failedToSendEmail";
-                } else {
-                    error = "loginDialog.unexpectedError";
+                    polling = true;
+                    resp.signedIn.then(() => {
+                        if (emailLink === link) polling = false;
+                    });
+                } else if (resp.kind === "failed") {
+                    error = resp.reason.key;
                 }
             });
         } else if (provider === AuthProvider.PASSKEY) {
-            if (client.isNativeApp()) {
-                client.signInWithAndroidWebAuthn();
-            } else {
-                client.signInWithWebAuthn();
-            }
+            // a cancelled prompt or a passkey we don't recognise goes back to the options; signed
+            // in, the identity store closes this
+            client.signIn({ kind: "passkey" }).then((outcome) => {
+                if (outcome.kind === "cancelled" || outcome.kind === "failed") {
+                    loginState = "options";
+                }
+            });
         } else if (provider === AuthProvider.ETH) {
             console.log("Logging in with ETH");
         } else if (provider === AuthProvider.SOL) {
@@ -104,7 +111,9 @@
 
     function cancelLink() {
         client.gaTrack("email_signin_cancelled", "registration");
-        emailSigninHandler.stopPolling();
+        emailLink?.abort();
+        emailLink = undefined;
+        polling = false;
         loginState = "options";
     }
 </script>
@@ -114,8 +123,8 @@
 {:else if loggingInWithEmail}
     <EmailSigninFeedback
         code={verificationCode}
-        polling={$emailSigninHandler}
-        onCopy={(code) => emailSigninHandler.copyCode(code)} />
+        {polling}
+        onCopy={copyEmailCode} />
     {#if error !== undefined}
         <ErrorMessage><Translatable resourceKey={i18nKey(error)} /></ErrorMessage>
     {/if}

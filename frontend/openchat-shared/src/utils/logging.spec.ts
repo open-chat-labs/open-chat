@@ -1,8 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
     evalRefusedInInjectedCode,
+    inititaliseLogger,
     normaliseSourceMapUrls,
     thrownByDocumentScript,
+    thrownByUserScript,
     uncaughtReason,
 } from "./logging";
 
@@ -150,6 +152,31 @@ describe("thrownByDocumentScript", () => {
     });
 });
 
+// Invariant: a throw from a Safari user script is not reported; one that passes through our code
+// still is (Rollbar #32169).
+describe("thrownByUserScript", () => {
+    function payload(...filenames: unknown[]) {
+        return { body: { trace: { frames: filenames.map((filename) => ({ filename })) } } };
+    }
+
+    test("matches a stack of user-script frames with none of ours (#32169)", () => {
+        expect(
+            thrownByUserScript(
+                payload("(unknown)", "user-script:17", "[native code]", "user-script:17"),
+            ),
+        ).toBe(true);
+    });
+
+    test("leaves a stack that runs through our scripts alone", () => {
+        expect(
+            thrownByUserScript(payload("user-script:17", "http://dynamichost/main-abc.js")),
+        ).toBe(false);
+        expect(thrownByUserScript(payload("https://oc.app/main-abc.js"))).toBe(false);
+        expect(thrownByUserScript(payload("(unknown)"))).toBe(false);
+        expect(thrownByUserScript(undefined)).toBe(false);
+    });
+});
+
 // Invariant: our CSP refusing an eval in injected code with no script URL is not reported; an
 // eval refused in a script of ours still is (Rollbar #29957, Safari frames `:234:30`).
 describe("evalRefusedInInjectedCode", () => {
@@ -199,5 +226,37 @@ describe("evalRefusedInInjectedCode", () => {
     test("only applies to EvalError", () => {
         expect(evalRefusedInInjectedCode(payload("TypeError", ":234"))).toBe(false);
         expect(evalRefusedInInjectedCode(payload("EvalError"))).toBe(false);
+    });
+});
+
+// With no body the app isn't on screen, so there's no user to report it for (#9932)
+describe("an error raised once the document has no body", () => {
+    const body = document.body;
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        document.documentElement.appendChild(body);
+        vi.restoreAllMocks();
+    });
+
+    test("is not reported", () => {
+        const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        vi.spyOn(console, "debug").mockImplementation(() => undefined);
+        const logger = inititaliseLogger("", "test", "test");
+
+        logger.error("Top level boundary error: ", new TypeError("boom"));
+        expect(reported).toHaveBeenCalledOnce();
+
+        body.remove();
+        logger.error("Top level boundary error: ", new TypeError("boom"));
+        expect(reported).toHaveBeenCalledOnce();
+    });
+
+    // A worker has no document at all, and its errors go through the same logger
+    test("is still reported from a worker, which has no document", () => {
+        vi.stubGlobal("document", undefined);
+        const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        inititaliseLogger("", "test", "test").error("Worker error: ", new TypeError("boom"));
+        expect(reported).toHaveBeenCalledOnce();
     });
 });

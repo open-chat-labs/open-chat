@@ -20,6 +20,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use types::{BuildVersion, CanisterId, Cycles, Milliseconds, OCResult, TimestampMillis, Timestamped, UserId};
 use utils::env::Environment;
+use utils::idempotency_checker::IdempotencyChecker;
 use x509_parser::prelude::{FromDer, SubjectPublicKeyInfo};
 
 mod guards;
@@ -83,7 +84,7 @@ impl RuntimeState {
 
     pub fn caller_auth_principal(&self) -> Principal {
         let caller = self.env.caller();
-        self.data.user_principals.unwrap_temp_key_or(caller)
+        self.data.user_principals.unwrap_temp_key_or(caller, self.env.now())
     }
 
     pub fn verify_new_identity(&self, args: VerifyNewIdentityArgs) -> Result<VerifyNewIdentitySuccess, VerifyNewIdentityError> {
@@ -197,6 +198,10 @@ impl RuntimeState {
                 cycles_dispenser: self.data.cycles_dispenser_canister_id,
             },
             account_linking_codes_count: self.data.account_linking_codes.len(),
+            email_principals_never_used: self
+                .data
+                .user_principals
+                .count_never_used(self.data.sign_in_with_email_canister_id),
         }
     }
 }
@@ -220,6 +225,8 @@ struct Data {
     rng_seed: [u8; 32],
     test_mode: bool,
     account_linking_codes: AccountLinkingCodes,
+    #[serde(default)]
+    idempotency_checker: IdempotencyChecker,
 }
 
 impl Data {
@@ -251,6 +258,7 @@ impl Data {
             rng_seed: [0; 32],
             test_mode,
             account_linking_codes: AccountLinkingCodes::default(),
+            idempotency_checker: IdempotencyChecker::default(),
         }
     }
 
@@ -312,6 +320,7 @@ pub struct Metrics {
     pub oc_public_key: String,
     pub canister_ids: CanisterIds,
     pub account_linking_codes_count: usize,
+    pub email_principals_never_used: u32,
 }
 
 #[derive(Serialize, Debug)]

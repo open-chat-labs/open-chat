@@ -1,10 +1,10 @@
 use crate::{
     RuntimeState,
-    guards::caller_is_user_canister_or_group_index,
+    guards::caller_is_multi_user_canister_or_group_index,
     model::moderation::{self, ModerationAlert},
     model::reported_messages::{
-        AddReportArgs, AddReportResult, AutomatedOutcome, ModerationAction, RecordOutcomeResult, build_message_to_reporter,
-        build_message_to_sender,
+        AddReportArgs, AddReportResult, AutomatedOutcome, ModerationAction, RecordOutcomeResult, ReportedMessage,
+        build_message_to_reporter, build_message_to_sender, latest_chat,
     },
     mutate_state, read_state,
     timer_job_types::{ProcessReportClassification, TimerJob},
@@ -14,7 +14,7 @@ use canister_tracing_macros::trace;
 use constants::MINUTE_IN_MS;
 use group_community_common::openai_moderation;
 use tracing::{error, warn};
-use types::ModerationCategories;
+use types::{ModerationCategories, TimestampMillis};
 use user_index_canister::c2c_report_message::{Response::*, *};
 
 // How many times classification is attempted before the failure is recorded on the outcome and
@@ -29,9 +29,20 @@ enum ReportAction {
     CsamProtectionOnly(u64),
 }
 
-#[update(guard = "caller_is_user_canister_or_group_index", msgpack = true)]
+#[update(guard = "caller_is_multi_user_canister_or_group_index", msgpack = true)]
 #[trace]
-fn c2c_report_message(args: Args) -> Response {
+fn c2c_report_message(mut args: Args) -> Response {
+    // Until the jobs replacing the ids users had before being migrated to a MultiUser canister (#9929)
+    // and moving direct chats off them (#9933) have completed everywhere, a chat can still name the
+    // sender, or the other user in a direct chat, by an old id. Remove along with the rest of the
+    // mapping of old ids to new once they have.
+    read_state(|state| {
+        let migrated_user_ids = &state.data.migrated_user_ids;
+        args.reporter = migrated_user_ids.latest(args.reporter);
+        args.message.sender = migrated_user_ids.latest(args.message.sender);
+        args.chat_id = latest_chat(args.chat_id, migrated_user_ids);
+    });
+
     match mutate_state(|state| add_report(&args, state)) {
         Ok(ReportAction::CsamAssertion(report_index)) => {
             // The reporter asserts the content is CSAM: quarantine the media in the vault
@@ -42,7 +53,7 @@ fn c2c_report_message(args: Args) -> Response {
             // set even for private group chats so the deleted content is locked behind the
             // read-gate (both are applied in one message by handle_moderation_result).
             mutate_state(|state| {
-                handle_moderation_result(report_index, ModerationCategories::SEXUAL_MINORS, false, false, state);
+                handle_moderation_result(report_index, ModerationCategories::SEXUAL_MINORS, false, state);
             });
             Success
         }
@@ -57,11 +68,11 @@ fn c2c_report_message(args: Args) -> Response {
                 // The message has already been classified by the active moderation pipeline
                 // (only public messages are, and only flagged categories are stored): reuse
                 // that judgement rather than calling the OpenAI API again
-                mutate_state(|state| handle_moderation_result(report_index, categories, false, true, state));
+                mutate_state(|state| handle_moderation_result(report_index, categories, false, state));
             } else {
                 // The classification inputs were persisted in `add_report`, so if this call is
                 // lost to an upgrade the classification is resumed in post_upgrade
-                utils::async_work::spawn_tracked(process_report(report_index));
+                ic_cdk::futures::spawn_migratory(process_report(report_index));
             }
             Success
         }
@@ -96,6 +107,7 @@ fn add_report(args: &Args, state: &mut RuntimeState) -> Result<ReportAction, Res
         already_deleted: args.already_deleted,
         reporter: args.reporter,
         csam,
+        reason: args.reason,
         timestamp: state.env.now(),
     };
     match state.data.reported_messages.add_report(add_report_args) {
@@ -161,7 +173,7 @@ fn apply_csam_assertion_protection(report_index: u64, state: &mut RuntimeState) 
         report.message_id,
         ModerationCategories::SEXUAL_MINORS.bits(),
         report.already_deleted,
-        &mut state.data.fire_and_forget_handler,
+        state,
     );
     if report.moderation_channel_message_id.is_some() {
         // The alert card was posted before the media was vaulted: flip it to the quarantined
@@ -170,28 +182,33 @@ fn apply_csam_assertion_protection(report_index: u64, state: &mut RuntimeState) 
     } else {
         // A FlaggedOnly outcome never posted an alert; the assertion escalated it (see
         // assert_csam_if_unverdicted) and the alert is posted now so a verdict can happen
-        moderation::post_moderation_alert(
-            ModerationAlert {
-                report_index: Some(report_index),
-                chat_id: report.chat_id,
-                thread_root_message_index: report.thread_root_message_index,
-                message_index: report.message_index,
-                message_id: report.message_id,
-                sender: report.sender,
-                reporters: report.reports.keys().copied().collect(),
-                categories: ModerationCategories::SEXUAL_MINORS,
-                classification_failed: false,
-                auto_sanctioned: true,
-                content_excerpt: None,
-                blob_references: report.blob_references.clone(),
-                media_matches: Vec::new(),
-                authority_report: None,
-                is_blocked_attempt: false,
-                status: types::ModerationReportStatus::Pending,
-                timestamp: state.env.now(),
-            },
-            state,
-        );
+        let alert = csam_assertion_alert(report_index, &report, state.env.now());
+        moderation::post_moderation_alert(alert, state);
+    }
+}
+
+// The first alert for a report a CSAM assertion escalated. The message has been deleted by now,
+// so the excerpt stored when it was classified is all the moderator has to judge
+fn csam_assertion_alert(report_index: u64, report: &ReportedMessage, now: TimestampMillis) -> ModerationAlert {
+    ModerationAlert {
+        report_index: Some(report_index),
+        chat_id: report.chat_id,
+        thread_root_message_index: report.thread_root_message_index,
+        message_index: report.message_index,
+        message_id: report.message_id,
+        sender: report.sender,
+        reporters: report.reports.keys().copied().collect(),
+        reasons: report.reasons_given(),
+        categories: ModerationCategories::SEXUAL_MINORS,
+        classification_failed: false,
+        auto_sanctioned: true,
+        content_excerpt: report.content_excerpt.clone(),
+        blob_references: report.blob_references.clone(),
+        media_matches: Vec::new(),
+        authority_report: None,
+        is_blocked_attempt: false,
+        status: types::ModerationReportStatus::Pending,
+        timestamp: now,
     }
 }
 
@@ -219,7 +236,7 @@ pub(crate) async fn process_report(report_index: u64) {
     };
 
     mutate_state(|state| match result {
-        Ok(categories) => handle_moderation_result(report_index, categories, false, true, state),
+        Ok(categories) => handle_moderation_result(report_index, categories, false, state),
         Err(error) => {
             error!(?error, report_index, "Failed to classify reported message");
             let Some(attempts) = state.data.reported_messages.record_classification_failure(report_index) else {
@@ -239,17 +256,20 @@ pub(crate) async fn process_report(report_index: u64) {
             } else {
                 // Retries exhausted: record the failure on the outcome, so that it cannot be
                 // mistaken for a clean classification, and hand the report to the moderators
-                handle_moderation_result(report_index, ModerationCategories::default(), true, true, state);
+                handle_moderation_result(report_index, ModerationCategories::default(), true, state);
             }
         }
     });
 }
 
+// Never suspends the sender: a reported message is classified on its own text, without the
+// conversation around it, so even a CSAM flag only protects (delete + quarantine) and escalates.
+// The suspension waits for a moderator's verdict. (Media hash matches, which do suspend at
+// detection, arrive via c2c_csam_detected.)
 fn handle_moderation_result(
     report_index: u64,
     categories: ModerationCategories,
     classification_failed: bool,
-    suspend_sender: bool,
     state: &mut RuntimeState,
 ) {
     // The pending classification is removed when the outcome is recorded, so if it is missing
@@ -269,16 +289,11 @@ fn handle_moderation_result(
         error!(report_index, "Report outcome already recorded");
         return;
     };
-    let Some((chat_id, thread_root_message_index, message_id, sender, already_deleted)) =
-        state.data.reported_messages.get(report_index).map(|r| {
-            (
-                r.chat_id,
-                r.thread_root_message_index,
-                r.message_id,
-                r.sender,
-                r.already_deleted,
-            )
-        })
+    let Some((chat_id, thread_root_message_index, message_id, already_deleted)) = state
+        .data
+        .reported_messages
+        .get(report_index)
+        .map(|r| (r.chat_id, r.thread_root_message_index, r.message_id, r.already_deleted))
     else {
         error!(report_index, "Report not found");
         return;
@@ -302,13 +317,7 @@ fn handle_moderation_result(
     // build (public chats only - private messages are classified but not flagged). CSAM is
     // flagged whatever the chat's visibility, in the same message as the deletion below.
     if !categories.is_empty() && is_public && !is_csam {
-        moderation::set_message_moderation_flags(
-            chat_id,
-            thread_root_message_index,
-            message_id,
-            categories.bits(),
-            &mut state.data.fire_and_forget_handler,
-        );
+        moderation::set_message_moderation_flags(chat_id, thread_root_message_index, message_id, categories.bits(), state);
     }
 
     // Store the media references on the report: verdicts may need them for quarantine even
@@ -333,18 +342,15 @@ fn handle_moderation_result(
             message_id,
             categories.bits(),
             already_deleted,
-            &mut state.data.fire_and_forget_handler,
+            state,
         );
-        if suspend_sender {
-            moderation::suspend_sender(sender, Some(report_index), now, state);
-        }
     }
 
     let outcome = AutomatedOutcome {
         timestamp: now,
         flagged_categories: categories.bits(),
         action,
-        sanctioned: is_csam && suspend_sender,
+        sanctioned: false,
         classification_failed,
         human_verdict: None,
     };
@@ -373,6 +379,7 @@ fn handle_moderation_result(
                 message_id: reported_message.message_id,
                 sender: reported_message.sender,
                 reporters: reported_message.reports.keys().copied().collect(),
+                reasons: reported_message.reasons_given(),
                 categories,
                 classification_failed,
                 auto_sanctioned: is_csam,
@@ -393,10 +400,7 @@ fn handle_moderation_result(
 
     if is_csam {
         // Inform the sender that their message has violated the platform rules
-        state.push_event_to_local_user_index(
-            reported_message.sender,
-            build_message_to_sender(&reported_message, suspend_sender),
-        );
+        state.push_event_to_local_user_index(reported_message.sender, build_message_to_sender(&reported_message, false));
     }
 
     // Inform each reporter of the outcome of their report
@@ -419,4 +423,57 @@ fn human_review_categories() -> ModerationCategories {
         | ModerationCategories::VIOLENCE_GRAPHIC
         | ModerationCategories::SELF_HARM
         | ModerationCategories::ILLICIT
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::reported_messages::ReportedMessages;
+    use candid::Principal;
+    use types::{Chat, MessageContent, ReportReason, TextContent};
+
+    // Invariant 2 of #10393: the alert posted when a CSAM assertion escalates a report that has no
+    // alert (a legacy FlaggedOnly outcome) includes the excerpt stored when it was classified
+    #[test]
+    fn csam_assertion_alert_includes_the_stored_excerpt() {
+        let mut reported_messages = ReportedMessages::default();
+        let AddReportResult::New(index) = reported_messages.add_report(AddReportArgs {
+            chat_id: Chat::Group(Principal::from_slice(&[1; 10]).into()),
+            thread_root_message_index: None,
+            message_index: 1.into(),
+            message_id: 1u64.into(),
+            sender: Principal::from_slice(&[2; 10]).into(),
+            reporter: Principal::from_slice(&[3; 10]).into(),
+            already_deleted: false,
+            csam: false,
+            reason: Some(ReportReason::Sexual),
+            timestamp: 1,
+        }) else {
+            panic!("Expected AddReportResult::New");
+        };
+        reported_messages.add_pending_classification(
+            index,
+            MessageContent::Text(TextContent {
+                text: "the reported text".to_string(),
+            }),
+            true,
+        );
+        reported_messages.record_outcome(
+            index,
+            AutomatedOutcome {
+                timestamp: 2,
+                flagged_categories: ModerationCategories::SEXUAL.bits(),
+                action: ModerationAction::FlaggedOnly,
+                sanctioned: false,
+                classification_failed: false,
+                human_verdict: None,
+            },
+        );
+
+        let alert = csam_assertion_alert(index, reported_messages.get(index).unwrap(), 3);
+
+        assert_eq!(alert.content_excerpt.as_deref(), Some("the reported text"));
+        // Invariant 1 of #10717: the moderators' alert shows the reason the reporter picked
+        assert_eq!(alert.reasons, vec![ReportReason::Sexual]);
+    }
 }

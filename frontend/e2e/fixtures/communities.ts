@@ -1,0 +1,142 @@
+import { expect } from "@playwright/test";
+import type { User } from "./users";
+
+/**
+ * Creates a community owned by `owner`, a Diamond member, through the owner's client, with one
+ * public channel, "general": the setup for specs about something else. Its fields are the app's new
+ * community's (app/src/stores/community.ts, createCandidateCommunity). `rules` are switched on, and
+ * `invitees` (user ids) invited. With `membersMakePrivateChannels`, any member can make one.
+ */
+export async function createCommunity(
+    owner: User,
+    name: string,
+    settings: {
+        public?: boolean;
+        rules?: string;
+        invitees?: string[];
+        membersMakePrivateChannels?: boolean;
+    } = {},
+): Promise<string> {
+    const asked = {
+        name,
+        public: true,
+        rules: "",
+        invitees: [] as string[],
+        membersMakePrivateChannels: false,
+        ...settings,
+    };
+    const outcome = await owner.page.evaluate(async (asked) => {
+        const { name, public: open, rules, invitees, membersMakePrivateChannels } = asked;
+        const client = window.__ocTest!.client;
+        const MEMBER = 1;
+        const ADMIN = 3;
+        const OWNER = 4;
+        const community = {
+            kind: "community",
+            id: { kind: "community", communityId: "" },
+            name,
+            description: `${name}, made by the e2e suite`,
+            memberCount: 1,
+            avatar: {},
+            banner: {},
+            gateConfig: { gate: { kind: "no_gate" }, expiry: undefined },
+            public: open,
+            permissions: {
+                changeRoles: ADMIN,
+                updateDetails: ADMIN,
+                inviteUsers: ADMIN,
+                removeMembers: ADMIN,
+                createPublicChannel: ADMIN,
+                createPrivateChannel: membersMakePrivateChannels ? MEMBER : ADMIN,
+                manageUserGroups: ADMIN,
+            },
+            historyVisible: true,
+            frozen: false,
+            level: "community",
+            lastUpdated: BigInt(0),
+            latestEventIndex: 0,
+            channels: [],
+            membership: {
+                role: OWNER,
+                joined: BigInt(0),
+                archived: false,
+                pinned: [],
+                index: 0,
+                displayName: undefined,
+                rulesAccepted: false,
+                lapsed: false,
+            },
+            primaryLanguage: "en",
+            metrics: {},
+            userGroups: new Map(),
+            localUserIndex: "",
+            isInvited: false,
+            verified: false,
+            moderationFlags: 0,
+        };
+        return client.createCommunity(
+            { community, rules: { text: rules, enabled: rules !== "" } },
+            ["general"],
+            invitees,
+        );
+    }, asked);
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
+    return outcome.id!.communityId;
+}
+
+/**
+ * Deletes every channel of `owner`'s community, through the owner's client: someone who isn't a
+ * member then has no channel of it to open, as in a community whose channels are all private.
+ */
+export async function deleteChannels(owner: User, communityId: string): Promise<void> {
+    const deleted = await owner.page.evaluate(async (communityId) => {
+        const client = window.__ocTest!.client;
+        const community = await client.getCommunitySummary({ kind: "community", communityId });
+        const channels = community?.channels ?? [];
+        const done = await Promise.all(channels.map((c) => client.deleteGroup(c.id, true)));
+        return channels.length > 0 && done.every((d) => d);
+    }, communityId);
+    expect(deleted, "the community's channels were deleted").toBe(true);
+}
+
+/**
+ * Adds a public channel to `owner`'s community, with any other `settings` of a candidate's,
+ * through the owner's client. Returns its channel id.
+ */
+export async function createChannel(
+    owner: User,
+    communityId: string,
+    name: string,
+    settings: Record<string, unknown> = {},
+): Promise<number> {
+    const outcome = await owner.page.evaluate(
+        async ({ communityId, name, settings }) => {
+            const client = window.__ocTest!.client;
+            const blank = client.createCandidateGroup("group", false)!;
+            return client.createGroup(
+                {
+                    ...blank,
+                    id: { kind: "channel", communityId, channelId: 0 },
+                    level: "channel" as const,
+                    name,
+                    public: true,
+                    ...settings,
+                },
+                [],
+            );
+        },
+        { communityId, name, settings },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
+    return outcome.chatId!.channelId;
+}
+
+/** As `createChannel`, one that shows `externalUrl` in place of messages. */
+export function createExternalChannel(
+    owner: User,
+    communityId: string,
+    name: string,
+    externalUrl: string,
+): Promise<number> {
+    return createChannel(owner, communityId, name, { externalUrl });
+}

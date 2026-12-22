@@ -1,21 +1,48 @@
+import { Principal } from "@icp-sdk/core/principal";
 import { describe, expect, test } from "vitest";
-import { withdrawCryptoResponse } from "./mappersV2";
+import type { UserSwapTokensExchangeArgs, UserTokenSwapsTokenSwap } from "../../typebox";
+import { tokenSwapsResponse } from "./mappersV2";
 
-describe("withdrawCryptoResponse", () => {
-    // Invariant: every variant of the canister's withdraw_crypto_v2 response maps to a value.
-    // The Error variant used to fall through to "Unexpected ApiWithdrawCryptocurrencyResponse
-    // type received", so a declined withdrawal surfaced as a crash (Rollbar #31567).
-    test("maps the Error variant to an OCError", () => {
-        expect(withdrawCryptoResponse({ Error: [1234, "insufficient funds"] })).toEqual({
-            kind: "error",
-            code: 1234,
-            message: "insufficient funds",
+const ICP_LEDGER = "ryjl3-tyaaa-aaaaa-aaaba-cai";
+const CHAT_LEDGER = "2ouva-viaaa-aaaaq-aaamq-cai";
+const POOL = "uushh-3aaaa-aaaar-qb7fa-cai";
+
+const bytes = (text: string) => Principal.fromText(text).toUint8Array();
+
+function swap(swapId: bigint, exchange_args: UserSwapTokensExchangeArgs): UserTokenSwapsTokenSwap {
+    return {
+        args: {
+            swap_id: swapId,
+            input_token: { ledger: bytes(CHAT_LEDGER) },
+            output_token: { ledger: bytes(ICP_LEDGER) },
+            exchange_args,
+        },
+        started: 1n,
+        icrc2: true,
+        success: true,
+    } as unknown as UserTokenSwapsTokenSwap;
+}
+
+describe("mapping the swaps a user's canister has recorded", () => {
+    // Swaps made by a user's old canister can be via an exchange no longer supported
+    test("maps a swap via Sonic or KongSwap with no exchange, rather than failing the page", () => {
+        const exchange = { swap_canister_id: bytes(POOL), zero_for_one: false };
+        const response = tokenSwapsResponse({
+            Success: {
+                total: 3,
+                swaps: [
+                    swap(1n, { KongSwap: exchange }),
+                    swap(2n, { Sonic: exchange }),
+                    swap(3n, { ICPSwap: exchange }),
+                ],
+            },
         });
-    });
 
-    test("still rejects a shape it does not know", () => {
-        expect(() => withdrawCryptoResponse({} as never)).toThrow(
-            "Unexpected ApiWithdrawCryptocurrencyResponse type received",
-        );
+        expect(response.total).toBe(3);
+        expect(response.swaps.map((s) => s.exchangeArgs)).toEqual([
+            undefined,
+            undefined,
+            { dex: "icpswap", swapCanisterId: POOL, zeroForOne: false },
+        ]);
     });
 });

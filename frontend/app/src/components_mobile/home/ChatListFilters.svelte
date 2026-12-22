@@ -1,11 +1,12 @@
 <script module lang="ts">
-    export type ChatListFilter = "all" | "unread" | "groups" | "direct";
+    import type { ChatListFilter as Filter } from "@src/logic/chats/chatListFilter";
+    export type ChatListFilter = Filter;
 </script>
 
 <script lang="ts">
     import { i18nKey } from "@src/i18n/i18n";
     import { Container, transition, Chip } from "component-lib";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     interface Props {
         filter: ChatListFilter;

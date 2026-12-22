@@ -5,8 +5,9 @@
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import { i18nKey } from "../../i18n/i18n";
+    import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
     import { now } from "../../stores/time";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import DisappearLabel from "./DisappearLabel.svelte";
     import VisibilityLabel from "./VisibilityLabel.svelte";
 
@@ -18,22 +19,13 @@
 
     let { chat }: Props = $props();
 
-    let userId = $derived(chat.kind === "direct_chat" ? chat.them.userId : "");
-    let isBot = $derived($allUsersStore.get(userId)?.kind === "bot");
-    let isSuspended = $derived($allUsersStore.get(userId)?.suspended ?? false);
-    let subtext = $derived(isSuspended ? $_("accountSuspended") : "");
-    let checkLastOnline = $derived(!isSuspended && !isBot && chat.kind === "direct_chat");
-
-    $effect(() => {
-        if (checkLastOnline && chat.kind === "direct_chat") {
-            client.getLastOnlineDate(chat.them.userId, $now).then((lastOnline) => {
-                if (lastOnline !== undefined && lastOnline !== 0) {
-                    [subtext] = client.formatLastOnlineDate($_, $now, lastOnline);
-                } else {
-                    subtext = "";
-                }
-            });
-        }
+    // a DM's line: when they were last online, or that the account is suspended (LastOnline)
+    const lastOnline = new LastOnline(client, {
+        userId: () => (chat.kind === "direct_chat" ? chat.them.userId : undefined),
+        user: () =>
+            chat.kind === "direct_chat" ? $allUsersStore.get(chat.them.userId) : undefined,
+        now: () => $now,
+        formatter: () => $_,
     });
 </script>
 
@@ -42,7 +34,7 @@
         {#if chat.eventsTTL !== undefined}
             <DisappearLabel ttl={chat.eventsTTL} />
         {/if}
-        {subtext}
+        {lastOnline.text}
     </Container>
 {:else if chat.kind === "group_chat" || chat.kind === "channel"}
     <Container gap={"xs"} crossAxisAlignment={"center"}>

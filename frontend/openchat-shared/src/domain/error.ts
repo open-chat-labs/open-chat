@@ -4,6 +4,12 @@ export type OCError = {
     message: string | undefined;
 };
 
+/**
+ * An error approving a payment to be pulled from the wallet. The approval comes before anything is
+ * paid, so the payment certainly wasn't made, which the same codes sent by a canister can't say.
+ */
+export type PaymentNotApproved = OCError & { notApproved: true };
+
 export class UnsupportedValueError extends Error {
     constructor(msg: string, value: never) {
         super(`${msg}: ${value}`);
@@ -83,6 +89,16 @@ export class CanisterUnavailableError extends HttpError {
     }
 }
 
+// Whether the call failed because the canister is gone for good. A deleted group's or community's
+// canister is left uninstalled rather than deleted, but either means the same here.
+export function isCanisterGoneError(error: unknown): boolean {
+    return (
+        error instanceof DestinationInvalidError ||
+        (error instanceof CanisterUnavailableError &&
+            error.rejectErrorCode === ICErrorCode.CanisterWasmModuleNotFound)
+    );
+}
+
 // The canister has no such method, eg. because it hasn't yet been upgraded to a version which has
 // it. Retrying won't change that within the lifetime of a request.
 export class CanisterMethodNotFoundError extends HttpError {
@@ -147,6 +163,7 @@ export enum ErrorCode {
     InitiatorNotInCommunity = 104,
     InitiatorLapsed = 105,
     InitiatorBlocked = 106,
+    BotNotAuthenticated = 107,
 
     // Invalid
     ChatNotFound = 200,
@@ -244,7 +261,6 @@ export enum ErrorCode {
     TextTooLong = 292,
     MessageHardDeleted = 293,
     InvalidMessageType = 294,
-    ApiKeyNotFound = 295,
     TooManyUsers = 296,
     VideoCallNotFound = 297,
     PrizeNotFound = 298,
@@ -286,6 +302,11 @@ export enum ErrorCode {
     NoEligibleNeurons = 334,
     ProposalNotFound = 335,
     ProposalNotAcceptingVotes = 336,
+    IdentityLinkRequestNotFound = 337,
+    InvalidBotActionScope = 338,
+    WebhookNotFound = 339,
+    InvalidWebhook = 340,
+    InvalidOriginatingCanister = 341,
     LinkingCodeNotFound = 342,
     MaxLinkedIdentitiesLimitReached = 343,
     ItemNotFound = 344,
@@ -293,7 +314,10 @@ export enum ErrorCode {
     ProfileBackgroundTooBig = 346,
     LedgerNotFound = 347,
     PrizeUserNotElligible = 348,
+    NoEventsToDelete = 349,
     InsufficientAllowance = 350,
+    LimitReached = 354,
+    UserMovedToNewSubnet = 355,
 
     // InternalError
     C2CError = 500,

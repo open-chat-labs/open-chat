@@ -2,9 +2,8 @@
 <script lang="ts">
     import { navigate } from "@utils/navigation";
     import Typing from "@shared_components/Typing.svelte";
-    import { trackedEffect } from "@src/utils/effects.svelte";
     import type { ProfileLinkClickedEvent } from "@webcomponents/profileLink";
-    import { AvatarSize, type ChatIdentifier, chatIdentifiersEqual, chatListScopeStore, type ChatType, currentUserIdStore, currentUserStore, type EnhancedReplyContext, iconSize, localUpdates, type Member, type Message, type MessageReminderCreatedContent, mobileWidth, OpenChat, publish, routeForMessage, routeStore, screenWidth, ScreenWidth, selectedChatBlockedUsersStore, selectedChatMembersStore, selectedChatWebhooksStore, selectedCommunityMembersStore, type SelectedEmoji, selectedServerChatStore, type SenderContext, translationsStore, unconfirmedReadByThem, undeletingMessagesStore, type UserSummary } from "@client";
+    import { allUsersStore, AvatarSize, type ChatIdentifier, chatIdentifiersEqual, chatListScopeStore, chatSummariesStore, type ChatType, BRIDGE_PLATFORM_NAMES, bridgedAuthorName, bridgedFrom, bridgedUserKey, bridgedUsersStore, currentUserIdStore, emojiReaction, type EnhancedReplyContext, extractTwitchEmbeds, iconSize, linkedAuthor, localUpdates, type Member, type Message, messageContentDimensions, messageMenu, messageReadByThem, messageReplyContext, type MessageReminderCreatedContent, mobileWidth, OpenChat, publish, routeForMessage, routeStore, screenWidth, ScreenWidth, selectedChatBlockedUsersStore, selectedChatMembersStore, selectedChatSummaryStore, selectedChatWebhooksStore, selectedCommunityMembersStore, type SelectedEmoji, selectedServerChatStore, type SenderContext, shouldShowAsMe, threadsFollowedByMeStore, tipRecipient, translationsStore, unconfirmedReadByThem, undeletingMessagesStore, type UserSummary } from "@client";
     import { getContext, onDestroy, onMount, tick } from "svelte";
     import { _, locale } from "svelte-i18n";
     import Close from "svelte-material-icons/Close.svelte";
@@ -16,11 +15,13 @@
     import { quickReactions } from "../../stores/quickReactions";
     import { rtlStore } from "../../stores/rtl";
     import { dclickReply } from "../../stores/settings";
+    import { messageDoubleClickAction } from "@src/logic/conversation/messageDoubleClick";
     import { now } from "../../stores/time";
     import { toastStore } from "../../stores/toast";
     import { isTouchOnlyDevice } from "../../utils/devices";
     import { reservedMediaWidth } from "../../utils/media";
     import { canShareMessage } from "../../utils/share";
+    import { disableTipsFeature } from "../../utils/features";
     import {
         autoTranslatableText,
         languageName as cachedLanguageName,
@@ -28,13 +29,14 @@
     } from "../../utils/onDeviceTranslation.svelte";
     import { removeQueryStringParam } from "../../utils/urls";
     import Avatar from "../Avatar.svelte";
+    import { BRIDGE_PLATFORM_ICONS } from "@src/utils/bridgedAccounts";
     import BotMessageContext from "../bots/BotMessageContext.svelte";
     import BotProfile, { type BotProfileProps } from "../bots/BotProfile.svelte";
     import HoverIcon from "../HoverIcon.svelte";
     import Link from "../Link.svelte";
     import ModalContent from "../ModalContent.svelte";
     import Overlay from "../Overlay.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ChatMessageContent from "./ChatMessageContent.svelte";
     import ChatMessageMenu from "./ChatMessageMenu.svelte";
     import EmojiPicker from "./EmojiPickerWrapper.svelte";
@@ -44,7 +46,7 @@
     import Badges from "./profile/Badges.svelte";
     import BotBadge from "./profile/BotBadge.svelte";
     import RoleIcon from "./profile/RoleIcon.svelte";
-    import WithRole from "./profile/WithRole.svelte";
+    import WithRole from "@shared_components/home/profile/WithRole.svelte";
     import ReminderBuilder from "./ReminderBuilder.svelte";
     import RepliesTo from "./RepliesTo.svelte";
     import ReportMessage from "./ReportMessage.svelte";
@@ -53,6 +55,7 @@
     import TipBuilder from "./TipBuilder.svelte";
     import TipThumbnail from "./TipThumbnail.svelte";
     import UnresolvedReply from "./UnresolvedReply.svelte";
+    import { threadRootIndexFor } from "@src/logic/conversation/threadTimeline";
 
     const client = getContext<OpenChat>("client");
 
@@ -80,6 +83,7 @@
         canDelete: boolean;
         canQuoteReply: boolean;
         canReact: boolean;
+        canTipMessages: boolean;
         publicGroup: boolean;
         editing: boolean;
         canStartThread: boolean;
@@ -125,6 +129,7 @@
         canDelete,
         canQuoteReply,
         canReact,
+        canTipMessages,
         publicGroup,
         editing,
         canStartThread,
@@ -146,12 +151,12 @@
     }: Props = $props();
 
     let msgElement: HTMLElement | undefined;
-    let messageMenu: ChatMessageMenu | undefined;
+    let menuComponent: ChatMessageMenu | undefined;
 
-    let multiUserChat = chatType === "group_chat" || chatType === "channel";
+    const multiUserChat = chatType === "group_chat" || chatType === "channel";
     let showEmojiPicker = $state(false);
-    let debug = false;
-    let crypto =
+    const debug = false;
+    const crypto =
         msg.content.kind === "crypto_content" ||
         msg.content.kind === "prize_content" ||
         msg.content.kind === "p2p_swap_content";
@@ -160,16 +165,13 @@
     let tipping: string | undefined = $state(undefined);
     let percentageExpired = $state(100);
     let botProfile: BotProfileProps | undefined = $state(undefined);
-    let confirmedReadByThem = $derived(client.messageIsReadByThem(chatId, msg.messageIndex));
-    let readByThem = $derived(confirmedReadByThem || $unconfirmedReadByThem.has(msg.messageId));
-    let streak = $derived(sender?.streak ?? 0);
-    let chitEarned = $derived(sender?.totalChitEarned ?? 0);
-    let hasAchievedMaxStreak = $derived((sender?.maxStreak ?? 0) >= 365);
-
-    trackedEffect("read-by-them", () => {
-        if (confirmedReadByThem && $unconfirmedReadByThem.has(msg.messageId)) {
-            unconfirmedReadByThem.delete(msg.messageId);
-        }
+    // follows the selected chat (a DM's rows are always in it), so the ticks change as the server
+    // confirms them; a thread preview's row is in a group, which has none
+    let readByThem = $derived.by(() => {
+        const chat = chatIdentifiersEqual($selectedChatSummaryStore?.id, chatId)
+            ? $selectedChatSummaryStore
+            : chatSummariesStore.value.get(chatId);
+        return chat !== undefined && messageReadByThem(chat, msg, $unconfirmedReadByThem);
     });
 
     onMount(() => {
@@ -178,7 +180,9 @@
                 if (observer !== undefined && msgElement !== undefined) {
                     try {
                         observer.observe(msgElement);
-                    } catch {}
+                    } catch {
+                        // the element may already be detached; nothing to observe
+                    }
                 }
             });
         }
@@ -198,12 +202,8 @@
         }
     });
 
-    let inert = $derived(
-        msg.content.kind === "deleted_content" ||
-            msg.content.kind === "blocked_content" ||
-            msg.content.kind === "restricted_content" ||
-            collapsed,
-    );
+    // `offered` is worked out at the end, from what it reads
+    let inert = $derived.by(() => offered.inert);
     let autoTranslateText = $derived(
         autoTranslatableText(chatId, {
             mine: me,
@@ -224,6 +224,10 @@
             : onDeviceTranslator.translationFor(msg.messageId, autoTranslateText),
     );
     let showOriginal = $state(false);
+    // Twitch links play in the message, from the text, so a relayed message's do too
+    let twitchEmbeds = $derived(
+        msg.content.kind === "text_content" ? extractTwitchEmbeds(msg.content.text) : [],
+    );
     let displayContent = $derived(
         autoTranslation !== undefined && !showOriginal
             ? client.applyTranslation(msg.content, autoTranslation.text)
@@ -253,18 +257,11 @@
     });
 
     function createReplyContext(): EnhancedReplyContext {
-        return {
-            kind: "rehydrated_reply_context",
-            senderId: msg.sender,
-            eventIndex: eventIndex,
-            content: msg.content,
+        return messageReplyContext(
+            { event: msg, index: eventIndex, timestamp },
             sender,
-            messageId: msg.messageId,
-            messageIndex: msg.messageIndex,
-            edited: msg.edited,
-            isThreadRoot: msg.thread !== undefined,
-            sourceContext: messageContext,
-        };
+            messageContext,
+        );
     }
 
     function reply() {
@@ -296,11 +293,14 @@
     }
 
     function doubleClickMessage() {
-        if (failed || msg.deleted || !$dclickReply) return;
-
-        if (me) {
+        const action = messageDoubleClickAction(
+            $dclickReply,
+            { mine: me, deleted: msg.deleted },
+            offered.actions,
+        );
+        if (action === "edit") {
             editMessage();
-        } else if (confirmed) {
+        } else if (action === "reply") {
             reply();
         }
     }
@@ -310,54 +310,29 @@
     }
 
     function selectReaction(selected: SelectedEmoji) {
-        if (selected.kind === "native") {
-            toggleReaction(false, selected.unicode);
-        } else {
-            toggleReaction(false, `@CE(${selected.code})`);
-        }
+        toggleReaction(false, emojiReaction(selected));
     }
 
     function selectQuickReaction(unicode: string) {
         toggleReaction(true, unicode);
     }
 
-    function toggleReaction(isQuickReaction: boolean, reaction: string) {
-        if (canReact) {
-            const kind = client.containsReaction($currentUserIdStore, reaction, msg.reactions)
-                ? "remove"
-                : "add";
-
-            client
-                .selectReaction(
-                    chatId,
-                    $currentUserIdStore,
-                    threadRootMessageIndex,
-                    msg.messageId,
-                    reaction,
-                    $currentUserStore.username,
-                    $currentUserStore.displayName,
-                    kind,
-                )
-                .then((success) => {
-                    if (success && kind === "add") {
-                        client.trackEvent("reacted_to_message");
-
-                        if (isQuickReaction) {
-                            // Note: Manually selected reactions do not increment
-                            // their fav counter by default, so we do it manually.
-                            // Also refresh loaded reactions.
-                            quickReactions.incrementFavourite(reaction);
-                        }
-
-                        quickReactions.reload();
-                    }
-                });
-        }
+    async function toggleReaction(isQuickReaction: boolean, reaction: string) {
         showEmojiPicker = false;
+        if (!canReact) return;
+        if ((await client.toggleReaction(messageContext, msg, reaction)) === "added") {
+            if (isQuickReaction) {
+                // Note: Manually selected reactions do not increment
+                // their fav counter by default, so we do it manually.
+                // Also refresh loaded reactions.
+                quickReactions.incrementFavourite(reaction);
+            }
+            quickReactions.reload();
+        }
     }
 
     function openUserProfile(ev: Event) {
-        if (sender?.kind === "bot") {
+        if (sender?.kind === "bot" && linkedUser === undefined) {
             botProfile = {
                 botId: sender.userId,
                 chatId,
@@ -367,7 +342,7 @@
             ev.target?.dispatchEvent(
                 new CustomEvent<ProfileLinkClickedEvent>("profile-clicked", {
                     detail: {
-                        userId: msg.sender,
+                        userId: linkedUser?.userId ?? msg.sender,
                         chatButton: multiUserChat,
                         inGlobalContext: false,
                     },
@@ -404,19 +379,30 @@
         showRemindMe = true;
     }
     let maxWidthFraction = $derived($screenWidth === ScreenWidth.ExtraLarge ? 0.7 : 0.8);
-    let mediaDimensions = $derived(client.extractDimensionsFromMessageContent(msg.content));
+    let mediaDimensions = $derived(messageContentDimensions(msg.content, mobileWidth.value));
     let mediaWidth = $derived(
         mediaDimensions !== undefined
             ? reservedMediaWidth(mediaDimensions.width, mediaDimensions.height)
             : undefined,
     );
-    let canTip = $derived(!me && confirmed && !inert && !failed);
-    let inThread = $derived(threadRootMessage !== undefined);
-    let threadRootMessageIndex = $derived(
-        threadRootMessage?.messageId === msg.messageId
-            ? undefined
-            : threadRootMessage?.messageIndex,
+    let bridged = $derived(bridgedFrom(senderContext));
+    let bridgedUser = $derived(
+        bridged !== undefined ? $bridgedUsersStore.get(bridgedUserKey(bridged)!) : undefined,
     );
+    // The OpenChat user who linked the account the message was relayed from, shown as its author
+    let linkedUser = $derived(linkedAuthor(bridgedUser, $allUsersStore));
+    // A linked account's messages carry its OpenChat user's badges, not the bridge bot's
+    let author = $derived(linkedUser ?? sender);
+    // Those relayed from the user's own linked account look like their own messages. Editing,
+    // deleting and the menu still go by `me`, as the bridge bot sent them, except for the options
+    // aimed at the author.
+    let showAsMe = $derived(shouldShowAsMe(me, linkedUser?.userId, $currentUserIdStore));
+    let streak = $derived(author?.streak ?? 0);
+    let chitEarned = $derived(author?.totalChitEarned ?? 0);
+    let hasAchievedMaxStreak = $derived((author?.maxStreak ?? 0) >= 365);
+    let inThread = $derived(threadRootMessage !== undefined);
+    // the root, shown at the head of its thread, is the chat's message
+    let threadRootMessageIndex = $derived(threadRootIndexFor(threadRootMessage, msg));
     let fill = $derived(client.fillMessage(msg));
     let showAvatar = $derived($screenWidth !== ScreenWidth.ExtraExtraSmall);
     let translated = $derived($translationsStore.has(msg.messageId));
@@ -427,49 +413,88 @@
     let isProposal = $derived(msg.content.kind === "proposal_content");
     let isPrize = $derived(msg.content.kind === "prize_content");
     let isP2PSwap = $derived(msg.content.kind === "p2p_swap_content");
-    let canEdit = $derived(
-        me && supportsEdit && !msg.deleted && client.contentTypeSupportsEdit(msg.content.kind),
-    );
+    let canEdit = $derived.by(() => offered.canEdit);
     let undeleting = $derived($undeletingMessagesStore.has(msg.messageId));
-    let deletedByMe = $derived(
-        msg.content.kind === "deleted_content" && msg.content.deletedBy == $currentUserIdStore,
-    );
-    let permanentlyDeleted = $derived(
-        deletedByMe &&
-            me &&
-            msg.content.kind === "deleted_content" &&
-            Number(msg.content.timestamp) < $now - 5 * 60 * 1000,
-    );
-    let canRevealDeleted = $derived(deletedByMe && !undeleting && !permanentlyDeleted);
-    let canRevealBlocked = $derived(msg.content.kind === "blocked_content");
     let messageContext = $derived({ chatId, threadRootMessageIndex });
     let ephemeral = $derived(localUpdates.isEphemeral(messageContext, msg.messageId));
-    let showChatMenu = $derived(
-        (!inert || canRevealDeleted || canRevealBlocked) && !readonly && !ephemeral,
-    );
-    let canUndelete = $derived(msg.deleted && msg.content.kind !== "deleted_content");
+    let showChatMenu = $derived.by(() => offered.menu);
     let senderDisplayName = $derived(
-        client.getDisplayName(
-            msg.sender,
-            $selectedCommunityMembersStore,
-            $selectedChatWebhooksStore,
-        ),
+        bridged !== undefined && linkedUser === undefined
+            ? (bridgedAuthorName(bridgedUser) ??
+              $_("bridgedUserUnknown", { values: { platform: BRIDGE_PLATFORM_NAMES[bridged.kind] } }))
+            : client.getDisplayName(
+                  linkedUser?.userId ?? msg.sender,
+                  $selectedCommunityMembersStore,
+                  $selectedChatWebhooksStore,
+              ),
     );
-    // The details held can be for another chat, e.g. until the next chat's details load, or when
-    // a thread preview shows a message from a chat other than the one selected
+    // The details held can be for another chat, when a thread preview shows a message from a chat
+    // other than the one selected
     let chatMembers = $derived(
         chatIdentifiersEqual($selectedServerChatStore?.chatId, chatId)
             ? $selectedChatMembersStore
             : new Map<string, Member>(),
     );
-    let tips = $derived(msg.tips ? Object.entries(msg.tips) : []);
-    let canBlockUser = $derived(canBlockUsers && !$selectedChatBlockedUsersStore.has(msg.sender));
-    let edited = $derived(
-        msg.edited && (senderContext?.kind !== "bot" || !senderContext.finalised),
+    // The sender, unless a bot, or for a relayed message whoever linked its account, if they're in
+    // the chat. A message relayed from the user's own linked account is shown as theirs, so isn't
+    // tipped. Only the members held count. In a chat too big for all of them to be held, the client
+    // looks the linked user up among its members, so until they're found the message can't be
+    // tipped. Nor can it in a thread preview from another chat, whose members aren't held.
+    let tipTo = $derived(
+        tipRecipient(msg, sender, $bridgedUsersStore, (userId) => chatMembers.has(userId)),
     );
-    let canShare = $derived(canShareMessage(msg.content));
-    let canForward = $derived(client.canForward(msg.content));
-    let canTranslate = $derived((client.getMessageText(msg.content) ?? "").length > 0);
+    let canTip = $derived.by(() => offered.canTip);
+    let tips = $derived(msg.tips ? Object.entries(msg.tips) : []);
+    // A bot finalises a message it streams by editing it, so that isn't shown as an edit. A bridge
+    // bot sends its messages finalised, and only edits them to relay an edit made on the other
+    // platform.
+    let edited = $derived(
+        msg.edited &&
+            (senderContext?.kind !== "bot" || !senderContext.finalised || bridged !== undefined),
+    );
+
+    // what the message offers: its menu, reactions, edit and tip (messageMenu)
+    let offered = $derived(
+        messageMenu({
+            message: msg,
+            userId: $currentUserIdStore,
+            showAsMe,
+            chatKind: chatType,
+            publicGroup,
+            confirmed,
+            failed,
+            collapsed,
+            readonly,
+            ephemeral,
+            pinned,
+            translated,
+            undeleting,
+            now: $now,
+            thread:
+                threadRootMessage === undefined
+                    ? undefined
+                    : {
+                          following:
+                              $threadsFollowedByMeStore
+                                  .get(chatId)
+                                  ?.has(threadRootMessage.messageIndex) ?? false,
+                      },
+            supportsEdit,
+            supportsReply,
+            shareable: canShareMessage(msg.content),
+            tipRecipient: tipTo,
+            tipsEnabled: !disableTipsFeature,
+            permissions: {
+                send: canQuoteReply,
+                react: canReact,
+                pin: canPin,
+                tip: canTipMessages,
+                deleteOthers: canDelete,
+                blockSender: canBlockUsers && !$selectedChatBlockedUsersStore.has(msg.sender),
+                startThread: canStartThread,
+            },
+        }),
+    );
 </script>
 
 
@@ -477,8 +502,13 @@
     <BotProfile {...botProfile} />
 {/if}
 
-{#if tipping !== undefined}
-    <TipBuilder ledger={tipping} onClose={() => (tipping = undefined)} {msg} {messageContext} />
+{#if tipping !== undefined && tipTo !== undefined}
+    <TipBuilder
+        ledger={tipping}
+        onClose={() => (tipping = undefined)}
+        {msg}
+        {messageContext}
+        recipient={tipTo} />
 {/if}
 
 {#if showEmojiPicker && canReact}
@@ -538,7 +568,7 @@
                 <div
                     bind:this={msgElement}
                     class="message"
-                    class:me
+                    class:me={showAsMe}
                     data-index={failed ? "" : msg.messageIndex}
                     data-id={failed ? "" : msg.messageId}
                     id={failed ? "" : `event-${eventIndex}`}>
@@ -550,8 +580,18 @@
                                 <div class="avatar" onclick={openUserProfile}>
                                     <Avatar
                                         maxStreak={hasAchievedMaxStreak}
-                                        url={client.userAvatarUrl(sender)}
+                                        url={linkedUser !== undefined
+                                            ? client.userAvatarUrl(linkedUser)
+                                            : bridged !== undefined
+                                              ? client.bridgedAvatarUrl(bridged, bridgedUser)
+                                              : client.userAvatarUrl(sender)}
                                         userId={msg.sender}
+                                        badge={bridged !== undefined
+                                            ? {
+                                                  url: BRIDGE_PLATFORM_ICONS[bridged.kind],
+                                                  label: BRIDGE_PLATFORM_NAMES[bridged.kind],
+                                              }
+                                            : undefined}
                                         size={$mobileWidth
                                             ? AvatarSize.Small
                                             : AvatarSize.Default} />
@@ -570,12 +610,12 @@
                         <!-- svelte-ignore a11y_no_static_element_interactions -->
                         <div
                             ondblclick={doubleClickMessage}
-                            use:longpress={() => messageMenu?.showMenu()}
+                            use:longpress={() => menuComponent?.showMenu()}
                             class="message-bubble"
                             class:focused
                             class:editing
                             class:fill={fill && !inert}
-                            class:me
+                            class:me={showAsMe}
                             class:inert
                             class:collapsed
                             class:first
@@ -594,12 +634,14 @@
                                         </h4>
 
                                         <Badges
-                                            uniquePerson={sender?.isUniquePerson}
-                                            diamondStatus={sender?.diamondStatus}
+                                            uniquePerson={author?.isUniquePerson}
+                                            diamondStatus={author?.diamondStatus}
                                             {streak}
                                             {chitEarned} />
+                                        <!-- A relayed message's author isn't a bot -->
                                         <BotBadge
-                                            bot={senderContext?.kind === "bot"}
+                                            bot={senderContext?.kind === "bot" &&
+                                                bridged === undefined}
                                             webhook={senderContext?.kind === "webhook"} />
                                         {#if sender !== undefined && multiUserChat}
                                             <WithRole
@@ -633,7 +675,7 @@
                                     <div>
                                         <ForwardIcon
                                             size={$iconSize}
-                                            color={me
+                                            color={showAsMe
                                                 ? "var(--currentChat-msg-me-muted)"
                                                 : "var(--currentChat-msg-muted)"} />
                                     </div>
@@ -658,7 +700,7 @@
                                 senderId={msg.sender}
                                 {readonly}
                                 {fill}
-                                {me}
+                                me={showAsMe}
                                 {messageContext}
                                 {collapsed}
                                 {undeleting}
@@ -674,7 +716,8 @@
                                 {onRegisterVote}
                                 {onExpandMessage}
                                 ogPreviews={msg.ogPreviews}
-                                messagePreviews={msg.messagePreviews} />
+                                messagePreviews={msg.messagePreviews}
+                                {twitchEmbeds} />
 
                             {#snippet timeAndTicks()}
                                 <TimeAndTicks
@@ -684,7 +727,7 @@
                                     {timestamp}
                                     {expiresAt}
                                     {percentageExpired}
-                                    {me}
+                                    me={showAsMe}
                                     bot={sender?.kind === "bot"}
                                     {accepted}
                                     {failed}
@@ -752,8 +795,6 @@
                                 <pre>thread: {JSON.stringify(msg.thread, null, 4)}</pre>
                                 <pre>senderContext: {JSON.stringify(senderContext, null, 4)}</pre>
                                 <pre>inert: {inert}</pre>
-                                <pre>canRevealDeleted: {canRevealDeleted}</pre>
-                                <pre>canlRevealBlocked: {canRevealBlocked}</pre>
                                 <pre>readonly: {readonly}</pre>
                                 <pre>showChatMenu: {showChatMenu}</pre>
                                 <pre>intersecting: {intersecting}</pre>
@@ -763,33 +804,14 @@
 
                         {#if showChatMenu && intersecting}
                             <ChatMessageMenu
-                                bind:this={messageMenu}
+                                bind:this={menuComponent}
                                 {chatId}
-                                {isProposal}
                                 {inert}
-                                {publicGroup}
-                                {confirmed}
                                 {failed}
-                                {canShare}
                                 {me}
-                                {canPin}
-                                {canTip}
-                                {pinned}
-                                {supportsReply}
-                                {canQuoteReply}
+                                actions={offered.actions}
                                 {threadRootMessage}
-                                {canStartThread}
-                                {multiUserChat}
                                 {msg}
-                                {canForward}
-                                {canBlockUser}
-                                {canEdit}
-                                {canDelete}
-                                {canUndelete}
-                                {canRevealDeleted}
-                                {canRevealBlocked}
-                                translatable={canTranslate}
-                                {translated}
                                 {selectQuickReaction}
                                 showEmojiPicker={() => {
                                     showEmojiPicker = true;
@@ -833,12 +855,12 @@
                             $routeStore.open}
                         {threadSummary}
                         indent={showAvatar}
-                        {me}
+                        me={showAsMe}
                         url={msgUrl} />
                 {/if}
 
                 {#if msg.reactions.length > 0 && !inert}
-                    <div class="message-reactions" class:me class:indent={showAvatar}>
+                    <div class="message-reactions" class:me={showAsMe} class:indent={showAvatar}>
                         {#each msg.reactions as { reaction, userIds } (reaction)}
                             <MessageReaction
                                 onClick={() => toggleReaction(false, reaction)}

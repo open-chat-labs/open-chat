@@ -6,17 +6,93 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Removed
+
+- Remove the one-off which moved what the replaced queues held onto the event queues, now that it has run ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the fire-and-forget handler, which nothing has sent through since the switch to event queues ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+
+## [[2.0.2177](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2177-storage_index)] - 2026-10-22
+
+### Changed
+
+- Send sync events and vault ops to the buckets at their `c2c_storage_index` endpoint, from one queue per bucket ([#10023](https://github.com/open-chat-labs/open-chat/pull/10023))
+- Report CSAM upload matches to the UserIndex as events ([#10033](https://github.com/open-chat-labs/open-chat/pull/10033))
+- Call the buckets' and the UserIndex's event endpoints best-effort ([#10050](https://github.com/open-chat-labs/open-chat/pull/10050))
+
+### Removed
+
+- Remove `allocated_bucket_v2_json` ([#10152](https://github.com/open-chat-labs/open-chat/pull/10152))
+
+### Fixed
+
+- Wait out a failed batch's retry delay, rather than retrying it whenever anything else is queued ([#10069](https://github.com/open-chat-labs/open-chat/pull/10069))
+
+## [[2.0.2160](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2160-storage_index)] - 2026-10-20
+
+### Added
+
+- Add `c2c_user_index` and `c2c_group_index` for the UserIndex's and GroupIndex's events ([#10019](https://github.com/open-chat-labs/open-chat/pull/10019))
+- Take vault ops as events from the UserIndex ([#10029](https://github.com/open-chat-labs/open-chat/pull/10029))
+- Add `c2c_storage_bucket` for the buckets' events ([#10045](https://github.com/open-chat-labs/open-chat/pull/10045))
+
+### Changed
+
+- Create bucket canisters with cycles via the CMC rather than ICP ([#10039](https://github.com/open-chat-labs/open-chat/pull/10039))
+
+## [[2.0.2150](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2150-storage_index)] - 2026-10-16
+
+### Changed
+
+- Await work inside timers rather than spawning a task from them ([#9971](https://github.com/open-chat-labs/open-chat/pull/9971))
+- Stop tracking the async work in progress, since nothing reads it any more ([#9972](https://github.com/open-chat-labs/open-chat/pull/9972))
+
+### Removed
+
+- Remove the one-off which let the GroupIndex remove files, now that it has run ([#9871](https://github.com/open-chat-labs/open-chat/pull/9871))
+- Remove `c2c_user_ids_migrated`, which passed users' migrations on to the storage buckets ([#9922](https://github.com/open-chat-labs/open-chat/pull/9922))
+
+## [[2.0.2118](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2118-storage_index)] - 2026-10-08
+
+### Added
+
+- Let the GroupIndex remove the files sent in deleted groups and communities ([#9849](https://github.com/open-chat-labs/open-chat/pull/9849))
+
+### Removed
+
+- Remove the one-off files backfill, which has completed in prod ([#9813](https://github.com/open-chat-labs/open-chat/pull/9813))
+- Remove the retrying of `c2c_user_ids_migrated` until each bucket has it, now that every bucket has ([#9823](https://github.com/open-chat-labs/open-chat/pull/9823))
+
+## [[2.0.2105](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2105-storage_index)] - 2026-10-06
+
+### Added
+
+- Add `c2c_user_ids_migrated` for the UserIndex to pass migrated users' old and new ids on to every bucket ([#9790](https://github.com/open-chat-labs/open-chat/pull/9790))
+
+### Changed
+
+- Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
+
+### Removed
+
+- Remove the one-off files reconciliation and `total_blob_bytes` recompute, which have run in prod ([#9788](https://github.com/open-chat-labs/open-chat/pull/9788))
+
+### Fixed
+
+- Report each bucket's stable memory, not its heap memory, as `stable_memory_used` in the metrics ([#9776](https://github.com/open-chat-labs/open-chat/pull/9776))
+- Charge forwarders for the forwarded copies whose references were removed, once, removing the oldest files of those it takes over their limit ([#9780](https://github.com/open-chat-labs/open-chat/pull/9780))
+
+## [[2.0.2096](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2096-storage_index)] - 2026-10-05
+
 ### Changed
 
 - Decode only the `canister_status` fields needed when checking whether buckets are full ([#9618](https://github.com/open-chat-labs/open-chat/pull/9618))
-- Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
 
 ### Fixed
 
 - Drop the index's references to files the buckets report removing, so evicting a user's oldest files lowers their `bytes_used` ([#9760](https://github.com/open-chat-labs/open-chat/pull/9760))
 - Count each blob once towards `total_blob_bytes`, however many users reference it ([#9761](https://github.com/open-chat-labs/open-chat/pull/9761))
 - Remove the references to files the buckets no longer hold, once, by checking every reference with its bucket ([#9765](https://github.com/open-chat-labs/open-chat/pull/9765))
-- Report each bucket's stable memory, not its heap memory, as `stable_memory_used` in the metrics ([#9776](https://github.com/open-chat-labs/open-chat/pull/9776))
 
 ## [[2.0.2067](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2067-storage_index)] - 2026-09-29
 

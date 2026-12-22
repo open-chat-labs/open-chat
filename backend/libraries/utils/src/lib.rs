@@ -1,6 +1,5 @@
-pub mod async_work;
+pub mod apns_device_store;
 pub mod canister;
-pub mod canister_event_sync_queue;
 pub mod canister_timers;
 pub mod case_insensitive_hash_map;
 pub mod cycles;
@@ -14,9 +13,9 @@ pub mod hasher;
 pub mod idempotency_checker;
 pub mod iterator_extensions;
 pub mod memory;
-pub mod mentions;
 pub mod migrated_user_ids;
 pub mod min_heap;
+pub mod payment_retries;
 pub mod regular_jobs;
 pub mod text_validation;
 pub mod time;

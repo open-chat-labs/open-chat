@@ -1,4 +1,4 @@
-import type { ApiOptionUpdate, ApiOptionUpdateV2, OptionUpdate } from "@shared";
+import { random32, type ApiOptionUpdate, type ApiOptionUpdateV2, type OptionUpdate } from "@shared";
 import { UnsupportedValueError } from "@shared/domain/error";
 import { Principal } from "@icp-sdk/core/principal";
 import type { ApiPrincipal } from "../services";
@@ -48,6 +48,11 @@ export function apiOptionUpdateV2<A, B>(
     if (domain === undefined) return "NoChange";
     if (domain === "set_to_none") return "SetToNone";
     return { SetToSome: mapper(domain.value) };
+}
+
+// a group's, channel's or community's new avatar or banner, as its update call takes it
+export function apiImage(data: Uint8Array): { id: bigint; mime_type: string; data: Uint8Array } {
+    return { id: BigInt(random32()), mime_type: "image/jpg", data };
 }
 
 export function identity<T>(x: T): T {

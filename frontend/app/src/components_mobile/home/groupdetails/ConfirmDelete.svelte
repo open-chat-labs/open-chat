@@ -3,6 +3,7 @@
     import { Body, Button, ColourVars, Container, H2, Input } from "component-lib";
     import {
         chatListScopeStore,
+        mobileWidth,
         OpenChat,
         publish,
         routeForChatIdentifier,
@@ -15,7 +16,7 @@
     import Delete from "svelte-material-icons/DeleteForeverOutline.svelte";
     import { i18nKey } from "../../../i18n/i18n";
     import MulticolourText from "../../MulticolourText.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import SlidingPageContent from "../SlidingPageContent.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -37,7 +38,7 @@
             navigate(routeForScope($chatListScopeStore));
         }
         client
-            .deleteGroup(chat.id)
+            .deleteGroup(chat.id, mobileWidth.value)
             .then((success) => {
                 if (success) {
                     toastStore.showSuccessToast(

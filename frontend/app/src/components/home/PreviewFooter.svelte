@@ -1,13 +1,14 @@
 
 <script lang="ts">
     import { navigate } from "@utils/navigation";
-    import { chatListScopeStore, isLocked, mobileWidth, type MultiUserChat, type OpenChat, platformModeratorStore, publish, ROLE_NONE, routeForScope, selectedCommunitySummaryStore } from "@client";
+    import { isLocked, mobileWidth, type MultiUserChat, type OpenChat, platformModeratorStore, publish, isPreviewingCommunity, selectedCommunitySummaryStore } from "@client";
     import { getContext } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import { toastStore } from "../../stores/toast";
     import Button from "../Button.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import AccessGateIconsForChat from "./access/AccessGateIconsForChat.svelte";
+    import { freezeLabel, freezeTarget, setFrozen } from "@src/logic/moderation/freeze";
 
     const client = getContext<OpenChat>("client");
 
@@ -21,8 +22,8 @@
 
     let isFrozen = $derived(client.isChatOrCommunityFrozen(chat, $selectedCommunitySummaryStore));
     let previewingCommunity = $derived(
-        $selectedCommunitySummaryStore?.membership.role === ROLE_NONE ||
-            $selectedCommunitySummaryStore?.membership.lapsed,
+        $selectedCommunitySummaryStore !== undefined &&
+            isPreviewingCommunity($selectedCommunitySummaryStore),
     );
     let gates = $derived(client.accessGatesForChat(chat));
     let locked = $derived(gates.some((g) => isLocked(g)));
@@ -30,89 +31,25 @@
     let freezingInProgress = $state(false);
 
     function joinGroup() {
-        publish("joinGroup", {
-            group: chat,
-            select: false,
-        });
+        publish("joinGroup", chat);
     }
 
+    // a channel of a community being previewed cancels the community's preview (client.cancelPreview)
     function cancelPreview() {
-        if (previewingCommunity && $selectedCommunitySummaryStore) {
-            client.removeCommunity($selectedCommunitySummaryStore.id);
-            navigate(routeForScope(client.getDefaultScope()));
-        } else {
-            if (!chat.public) {
-                client.declineInvitation(chat.id);
-            }
-            client.removePreviewedChat(chat.id);
-            if ($mobileWidth || !client.selectDefaultChat(false)) {
-                navigate(routeForScope($chatListScopeStore));
-            }
+        const path = client.cancelPreview(chat.id);
+        if (previewingCommunity || $mobileWidth || !client.selectDefaultChat(false)) {
+            navigate(path);
         }
     }
 
-    function freeze() {
+    // freezing a channel freezes its community (logic/moderation/freeze)
+    async function setChatFrozen(frozen: boolean) {
+        const target = freezeTarget(chat.id);
         freezingInProgress = true;
-        switch (chat.kind) {
-            case "group_chat":
-                client
-                    .freezeGroup(chat.id, undefined)
-                    .then((success) => {
-                        if (!success) {
-                            toastStore.showFailureToast(i18nKey("failedToFreezeGroup"));
-                        } else {
-                            toastStore.showSuccessToast(i18nKey("chatFrozen"));
-                        }
-                    })
-                    .finally(() => (freezingInProgress = false));
-                break;
-
-            case "channel":
-                if ($selectedCommunitySummaryStore) {
-                    client
-                        .freezeCommunity($selectedCommunitySummaryStore.id, undefined)
-                        .then((success) => {
-                            if (!success) {
-                                toastStore.showFailureToast(i18nKey("failedToFreezeCommunity"));
-                            } else {
-                                toastStore.showSuccessToast(i18nKey("communityFrozen"));
-                            }
-                        })
-                        .finally(() => (freezingInProgress = false));
-                }
-                break;
-        }
-    }
-
-    function unfreeze() {
-        freezingInProgress = true;
-
-        switch (chat.kind) {
-            case "group_chat":
-                client
-                    .unfreezeGroup(chat.id)
-                    .then((success) => {
-                        if (!success) {
-                            toastStore.showFailureToast(i18nKey("failedToUnfreezeGroup"));
-                        } else {
-                            toastStore.showSuccessToast(i18nKey("Chat unfrozen"));
-                        }
-                    })
-                    .finally(() => (freezingInProgress = false));
-
-            case "channel":
-                if ($selectedCommunitySummaryStore) {
-                    client
-                        .unfreezeCommunity($selectedCommunitySummaryStore.id)
-                        .then((success) => {
-                            if (!success) {
-                                toastStore.showFailureToast(i18nKey("failedToUnfreezeCommunity"));
-                            } else {
-                                toastStore.showSuccessToast(i18nKey("communityUnfrozen"));
-                            }
-                        })
-                        .finally(() => (freezingInProgress = false));
-                }
+        try {
+            toastStore.showOutcome(await setFrozen(client, target, frozen));
+        } finally {
+            freezingInProgress = false;
         }
     }
 </script>
@@ -128,18 +65,12 @@
     {/if}
     {#if $platformModeratorStore}
         {#if isFrozen}
-            <Button loading={freezingInProgress} secondary small onClick={unfreeze}>
-                <Translatable
-                    resourceKey={chat.kind === "group_chat"
-                        ? i18nKey("unfreezeGroup")
-                        : i18nKey("unfreezeCommunity")} />
+            <Button loading={freezingInProgress} secondary small onClick={() => setChatFrozen(false)}>
+                <Translatable resourceKey={freezeLabel(freezeTarget(chat.id).kind, true)} />
             </Button>
         {:else}
-            <Button loading={freezingInProgress} secondary small onClick={freeze}>
-                <Translatable
-                    resourceKey={chat.kind === "group_chat"
-                        ? i18nKey("freezeGroup")
-                        : i18nKey("freezeCommunity")} />
+            <Button loading={freezingInProgress} secondary small onClick={() => setChatFrozen(true)}>
+                <Translatable resourceKey={freezeLabel(freezeTarget(chat.id).kind, false)} />
             </Button>
         {/if}
     {/if}

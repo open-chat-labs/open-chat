@@ -1,4 +1,4 @@
-<script module>
+<script module lang="ts">
     export type Tab = {
         title: ResourceKey;
         snippet: Snippet;
@@ -9,7 +9,7 @@
     import { Body, BodySmall, Row, transition } from "component-lib";
     import type { ResourceKey } from "@client";
     import type { Snippet } from "svelte";
-    import Translatable from "./Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     interface Props {
         tabs: Tab[];

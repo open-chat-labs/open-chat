@@ -2,11 +2,11 @@
     import { Column, CommonButton, Row, Sheet, Subtitle } from "component-lib";
     import { iconSize, type MemeFighterContent as MemeFighterContentType } from "@client";
     import { onDestroy, tick } from "svelte";
-    import { startMemeMaker } from "@src/utils/memeFighter";
+    import { memeFighterContent, startMemeMaker } from "@src/utils/memeFighter";
     import { i18nKey } from "../../i18n/i18n";
     import { currentTheme } from "../../theme/themes";
-    import Translatable from "../Translatable.svelte";
-    import MemeFighter from "../icons/MemeFighter.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import MemeFighter from "@shared_components/icons/MemeFighter.svelte";
     import { keyboard } from "@src/stores/keyboard.svelte";
 
     interface Props {
@@ -21,7 +21,7 @@
     let memeUrl = $state(undefined as string | undefined);
     let iframe: HTMLIFrameElement;
     let img: HTMLImageElement | undefined = $state();
-    let placeholder = "/assets/memefighter.svg";
+    const placeholder = "/assets/memefighter.svg";
 
     let stopListening: (() => void) | undefined;
 
@@ -51,13 +51,7 @@
     function send() {
         if (memeUrl !== undefined && img !== undefined) {
             const rect = img.getBoundingClientRect();
-            const content: MemeFighterContentType = {
-                kind: "meme_fighter_content",
-                url: memeUrl,
-                width: rect.width,
-                height: rect.height,
-            };
-            onSend(content);
+            onSend(memeFighterContent(memeUrl, rect));
             open = false;
         }
     }

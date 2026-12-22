@@ -12,12 +12,16 @@
         ExpandingTextArea,
     } from "component-lib";
     import {
+        allowsVoteChange,
+        MAX_POLL_ANSWER_BYTES as MAX_ANSWER_LENGTH,
+        MAX_POLL_ANSWERS as MAX_ANSWERS,
+        MAX_POLL_QUESTION_LENGTH as MAX_QUESTION_LENGTH,
+        newPollContent,
         ONE_DAY,
         OpenChat,
+        pollAnswers,
         publish,
         type MessageContext,
-        type PollContent,
-        type TotalPollVotes,
     } from "@client";
     import { dragHandle, dragHandleZone, type DndEvent } from "svelte-dnd-action";
     import { getContext, onMount } from "svelte";
@@ -28,15 +32,11 @@
     import UnfoldMoreHorizontal from "svelte-material-icons/UnfoldMoreHorizontal.svelte";
     import { i18nKey, interpolate } from "../../i18n/i18n";
     import Setting from "../Setting.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import DurationSelector from "./DurationSelector.svelte";
     import SlidingPageContent from "./SlidingPageContent.svelte";
     import { keyboard } from "@stores/keyboard.svelte";
     import { flip } from "svelte/animate";
-
-    const MAX_QUESTION_LENGTH = 250;
-    const MAX_ANSWER_LENGTH = 75;
-    const MAX_ANSWERS = 10;
 
     const client = getContext<OpenChat>("client");
     const flipDurationMs = 100;
@@ -69,13 +69,8 @@
 
     let anchoredSheet: AnchoredSheet;
     let poll: CandidatePoll = $state(emptyPoll());
-    let enoughAnswers = $derived(poll.pollAnswers.filter((a) => !isAnswerEmpty(a)).length >= 2);
-    let uniqueAnswers = $derived.by(() => {
-        const a = poll.pollAnswers.map((a) => a.value.toUpperCase());
-        return a.length === new Set(a).size;
-    });
     let validQuestion = $derived(poll.pollQuestion.length > 0);
-    let validAnswers = $derived(enoughAnswers && uniqueAnswers);
+    let validAnswers = $derived(pollAnswers(poll.pollAnswers.map((a) => a.value)).valid);
     let valid = $derived(validQuestion && validAnswers);
 
     type ShortStatusKeys = {
@@ -90,7 +85,7 @@
         return {
             visibility: poll.anonymous ? "poll.anonymous" : "poll.app.public",
             voteType: poll.allowMultipleVotesPerUser ? "poll.app.multiVote" : "poll.app.singleVote",
-            voteEdit: poll.allowUserToChangeVote
+            voteEdit: allowsVoteChange(poll)
                 ? "poll.app.canChangeVote"
                 : "poll.app.cantChangeVote",
             viewResults: poll.showVotesBeforeEndDate ? undefined : "poll.app.resultsWillShow",
@@ -180,47 +175,21 @@
         poll.pollAnswers = e.detail.items;
     }
 
-    function createPollVotes(): TotalPollVotes {
-        if (poll.anonymous) {
-            return { kind: "anonymous_poll_votes", votes: {} };
-        } else if (poll.showVotesBeforeEndDate) {
-            return { kind: "visible_poll_votes", votes: {} };
-        } else {
-            return { kind: "hidden_poll_votes", votes: 0 };
-        }
-    }
-
-    function createPollContent(): PollContent | undefined {
-        return {
-            kind: "poll_content",
-            votes: {
-                total: createPollVotes(),
-                user: [],
-            },
-            config: {
+    function start() {
+        const content = newPollContent(
+            {
+                question: poll.pollQuestion,
+                answers: poll.pollAnswers.map((a) => a.value),
+                anonymous: poll.anonymous,
+                showVotesBeforeEndDate: poll.showVotesBeforeEndDate,
                 allowMultipleVotesPerUser: poll.allowMultipleVotesPerUser,
                 allowUserToChangeVote: poll.allowUserToChangeVote,
-                text: poll.pollQuestion === "" ? undefined : poll.pollQuestion,
-                showVotesBeforeEndDate: poll.showVotesBeforeEndDate,
-                endDate: BigInt(+new Date()) + poll.duration,
-                anonymous: poll.anonymous,
-                options: [
-                    ...poll.pollAnswers
-                        .filter(({ value }) => value.length > 0)
-                        .map((a) => a.value)
-                        .values(),
-                ],
+                durationMs: Number(poll.duration),
             },
-            ended: false,
-        };
-    }
-
-    function start() {
-        const poll = createPollContent();
-        if (poll) {
-            client.sendMessageWithContent(messageContext, poll, false);
-            onClose();
-        }
+            Date.now(),
+        );
+        client.sendMessageWithContent(messageContext, content, false);
+        onClose();
     }
 
     function back() {
@@ -399,14 +368,18 @@
                     </Setting>
 
                     <Setting
-                        toggle={() => (poll.allowUserToChangeVote = !poll.allowUserToChangeVote)}
+                        toggle={() => {
+                            if (!poll.allowMultipleVotesPerUser)
+                                poll.allowUserToChangeVote = !poll.allowUserToChangeVote;
+                        }}
                         info={"poll.app.settings.changeVoteInfo"}>
                         <Switch
                             onChange={() =>
                                 (poll.allowUserToChangeVote = !poll.allowUserToChangeVote)}
                             width={"fill"}
                             reverse
-                            checked={!poll.allowUserToChangeVote}>
+                            disabled={poll.allowMultipleVotesPerUser}
+                            checked={!allowsVoteChange(poll)}>
                             <Translatable
                                 resourceKey={i18nKey("poll.app.settings.changeVoteLabel")} />
                         </Switch>

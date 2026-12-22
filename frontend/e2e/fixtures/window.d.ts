@@ -1,0 +1,129 @@
+// What the suite uses of the app's OC_E2E hook (app/src/utils/openchatClient.ts): the user's own
+// OpenChat client. Only the members the suite calls are declared, in the shapes it relies on.
+type GroupId = { kind: "group_chat"; groupId: string };
+type ChannelId = { kind: "channel"; communityId: string; channelId: number };
+
+declare global {
+    interface Window {
+        __ocTest?: {
+            client: {
+                getCurrentUser(): Promise<{
+                    kind: string;
+                    userId?: string;
+                    cryptoAccount?: string;
+                    diamondStatus?: { kind: string };
+                }>;
+                /** Who the user's own wallet belongs to */
+                OcIdentityPrincipal: string;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
+                getExternalAchievements(): Promise<Record<string, unknown>[]>;
+                diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
+                payForDiamondMembership(
+                    ledger: string,
+                    duration: "lifetime",
+                    recurring: boolean,
+                    expectedPriceE8s: bigint,
+                ): Promise<{ kind: string }>;
+                createCandidateGroup(
+                    level: "group",
+                    embeddedContent: boolean,
+                ): Record<string, unknown> & { name: string };
+                createGroup(
+                    candidate: Record<string, unknown> & { level: "channel" },
+                    invitees: string[],
+                ): Promise<{ kind: string; chatId?: ChannelId }>;
+                createGroup(
+                    candidate: Record<string, unknown>,
+                    invitees: string[],
+                ): Promise<{ kind: string; chatId?: GroupId }>;
+                updateGroup(
+                    original: Record<string, unknown>,
+                    candidate: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
+                setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
+                addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
+                isPreviewing(chatId: GroupId): boolean;
+                lookupChatSummary(
+                    chatId: GroupId,
+                ): { membership?: { latestThreads?: { readUpTo?: number }[] } } | undefined;
+                reportedMessages(userId: string | undefined): Promise<string>;
+                registerWebhook(
+                    chatId: GroupId,
+                    name: string,
+                    avatarUrl: string | undefined,
+                ): Promise<{ id: string; secret: string } | undefined>;
+                exploreBots(
+                    searchTerm: string | undefined,
+                    pageIndex: number,
+                    pageSize: number,
+                    location: GroupId,
+                    excludeInstalled: boolean,
+                ): Promise<{ kind: string; matches?: { id: string; name: string }[] }>;
+                installBot(
+                    location: GroupId,
+                    botId: string,
+                    grantedPermissions: {
+                        command: Record<string, string[]>;
+                        autonomous: undefined;
+                    },
+                ): Promise<boolean>;
+                getBotDefinition(endpoint: string): Promise<{ kind: string }>;
+                registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
+                setPinNumber(
+                    verification: { kind: "no_verification" },
+                    newPin: string,
+                ): Promise<{ kind: string }>;
+                refreshAccountBalance(
+                    ledger: string,
+                    allowCached?: boolean,
+                ): Promise<bigint | undefined>;
+                createCommunity(
+                    candidate: {
+                        community: Record<string, unknown>;
+                        rules: Record<string, unknown>;
+                    },
+                    defaultChannels: string[],
+                    invitees: string[],
+                ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
+                getCommunitySummary(id: {
+                    kind: "community";
+                    communityId: string;
+                }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                deleteGroup(chatId: ChannelId, narrow: boolean): Promise<boolean>;
+                changeRole(
+                    chatId: GroupId,
+                    userId: string,
+                    newRole: number,
+                    oldRole: number,
+                ): Promise<boolean>;
+                sendContent(
+                    context: { chatId: GroupId },
+                    content: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
+                forwardMessageToChats(
+                    chatIds: GroupId[],
+                    msg: {
+                        content: Record<string, unknown>;
+                        blockLevelMarkdown: boolean;
+                        ogPreviews: [];
+                    },
+                    note: string,
+                ): Promise<{ kind: string }>;
+                setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
+                setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;
+                createAccountLinkingCode(): Promise<{ value: string } | undefined>;
+                getAuthenticationPrincipals(): Promise<unknown[]>;
+                /** A platform moderator's: whether the user was suspended */
+                suspendUser(userId: string, reason: string): Promise<boolean>;
+                markAllReadForCurrentScope(): void;
+            };
+        };
+        /** The app's last call to `setSelectedChat`, where a spec records it */
+        __ocSelecting?: Promise<void>;
+    }
+}
+
+export {};

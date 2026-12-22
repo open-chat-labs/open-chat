@@ -4,8 +4,8 @@
     import { BodySmall, Container, CopyCard, H2 } from "component-lib";
     import { OpenChat, type BotClientConfigData } from "@client";
     import { getContext, onMount } from "svelte";
-    import Translatable from "../../Translatable.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import SlidingPageContent from "../SlidingPageContent.svelte";
 
     const client = getContext<OpenChat>("client");

@@ -1,7 +1,7 @@
 <script lang="ts">
     import { ChatCaption, Column, ColourVars, Row, Spinner } from "component-lib";
     import { type ResourceKey } from "@client";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import TextContent from "./TextContent.svelte";
 
     interface Props {
@@ -22,13 +22,17 @@
                     foregroundColour={ColourVars.primarySurface} />
             </Row>
         {/if}
-        <TextContent me>
-            {#snippet content()}
-                <ChatCaption colour={failed ? "validationError" : "primaryAccent"}>
-                    <Translatable resourceKey={text} />
-                </ChatCaption>
-            {/snippet}
-        </TextContent>
+        <!-- TextContent renders a full-width spacer beside its text, which in this row would
+             squeeze the text to nothing -->
+        <Column width="fill">
+            <TextContent me>
+                {#snippet content()}
+                    <ChatCaption colour={failed ? "validationError" : "primaryAccent"}>
+                        <Translatable resourceKey={text} />
+                    </ChatCaption>
+                {/snippet}
+            </TextContent>
+        </Column>
     </Row>
 </Column>
 

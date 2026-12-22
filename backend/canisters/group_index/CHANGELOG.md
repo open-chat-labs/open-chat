@@ -6,10 +6,101 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2243](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2243-group_index)] - 2026-12-02
+
+### Added
+
+- Add support for the new MiniApp message content type ([#10300](https://github.com/open-chat-labs/open-chat/pull/10300))
+- Pass a report's reason on to the UserIndex ([#10741](https://github.com/open-chat-labs/open-chat/pull/10741))
+
+## [[2.0.2198](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2198-group_index)] - 2026-10-27
+
+### Added
+
+- Add support for the new PriceChart message content type ([#10267](https://github.com/open-chat-labs/open-chat/pull/10267))
+
+## [[2.0.2193](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2193-group_index)] - 2026-10-26
+
+### Added
+
+- Add Twitch as a supported platform for bridged chats ([#10214](https://github.com/open-chat-labs/open-chat/pull/10214))
+
+### Removed
+
+- Remove the one-off which moved what the replaced queue held onto the event queue, now that it has run ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the fire-and-forget handler, which nothing has sent through since the switch to event queues, along with the relays of CSAM detections and moderation referrals ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+
+## [[2.0.2179](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2179-group_index)] - 2026-10-22
+
+### Changed
+
+- Send accessor removals to the StorageIndex at its `c2c_group_index` endpoint ([#10023](https://github.com/open-chat-labs/open-chat/pull/10023))
+- Tell the LocalUserIndexes to delete groups through their event queue ([#10033](https://github.com/open-chat-labs/open-chat/pull/10033))
+- Call the StorageIndex's event endpoints best-effort ([#10050](https://github.com/open-chat-labs/open-chat/pull/10050))
+
+### Removed
+
+- Remove the one-off which moved the pending deleted group and community notifications onto the user canister events queue, now that it has run ([#10056](https://github.com/open-chat-labs/open-chat/pull/10056))
+
+### Fixed
+
+- Wait out a failed batch's retry delay, rather than retrying it whenever anything else is queued ([#10069](https://github.com/open-chat-labs/open-chat/pull/10069))
+
+## [[2.0.2168](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2168-group_index)] - 2026-10-20
+
+### Added
+
+- Add `c2c_local_index` for the LocalUserIndexes' events: groups' and communities' activity, completed imports and uninstalled communities ([#10029](https://github.com/open-chat-labs/open-chat/pull/10029))
+
+### Changed
+
+- Stop tracking the async work in progress, since nothing reads it any more ([#9972](https://github.com/open-chat-labs/open-chat/pull/9972))
+- Tell the members of a deleted group or community through events batched per MultiUser canister, rather than a call per member ([#10010](https://github.com/open-chat-labs/open-chat/pull/10010))
+
+### Removed
+
+- Remove the one-off which replaced old user ids in the descriptions of public groups and communities, now that it has run ([#9965](https://github.com/open-chat-labs/open-chat/pull/9965))
+- Remove the cache of users' latest ids ([#9970](https://github.com/open-chat-labs/open-chat/pull/9970))
+
+## [[2.0.2144](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2144-group_index)] - 2026-10-14
+
+### Changed
+
+- Replace old user ids mentioned in the descriptions of public groups and communities ([#9954](https://github.com/open-chat-labs/open-chat/pull/9954))
+
+## [[2.0.2135](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2135-group_index)] - 2026-10-12
+
+### Changed
+
+- Pass on the new `tip_messages` permission when creating a group ([#9902](https://github.com/open-chat-labs/open-chat/pull/9902))
+
+### Removed
+
+- Remove the one-off which queued the chats deleted so far to have their files removed, now that it has run ([#9871](https://github.com/open-chat-labs/open-chat/pull/9871))
+
+### Fixed
+
+- Don't leave a group or community name reserved when creating it fails ([#9901](https://github.com/open-chat-labs/open-chat/pull/9901))
+
+## [[2.0.2120](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2120-group_index)] - 2026-10-08
+
+### Added
+
+- Remove the files sent in deleted groups and communities, including those deleted before now ([#9849](https://github.com/open-chat-labs/open-chat/pull/9849))
+
+### Removed
+
+- Remove the one-off which handed each old LocalGroupIndex over to its LocalUserIndex, which has run in prod ([#9813](https://github.com/open-chat-labs/open-chat/pull/9813))
+
+## [[2.0.2099](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2099-group_index)] - 2026-10-06
+
 ### Changed
 
 - Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
 - Hand each old LocalGroupIndex over to its LocalUserIndex to reclaim the canisters it alone controls ([#9773](https://github.com/open-chat-labs/open-chat/pull/9773))
+- Instantiate the msgpack (de)serializers of widely shared types once, in `types`, cutting the code by 106KB ([#9804](https://github.com/open-chat-labs/open-chat/pull/9804))
+- Bump the rmp-serde fork to one which reads numbers before visiting them, cutting the code by 370KB ([#9808](https://github.com/open-chat-labs/open-chat/pull/9808))
 
 ## [[2.0.2084](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2084-group_index)] - 2026-10-02
 

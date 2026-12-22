@@ -2,6 +2,8 @@
     import { scrollLimits, menuCloser } from "component-lib";
     import {
         allUsersStore,
+        anythingUnread,
+        chatMatchesSearch,
         type BotMatch,
         chatIdentifiersEqual,
         chatIdentifierToString,
@@ -10,9 +12,7 @@
         chatListScopeStore,
         chatSummariesListStore,
         type ChatSummary as ChatSummaryType,
-        type CombinedUnreadCounts,
         currentUserIdStore,
-        emptyCombinedUnreadCounts,
         type GroupMatch,
         type GroupSearchResponse,
         mobileWidth,
@@ -21,7 +21,7 @@
         publish,
         ROLE_NONE,
         routeForChatIdentifier,
-        routeForScope,
+        scopeUnreadCounts,
         selectedChatIdStore,
         selectedCommunitySummaryStore,
         unreadCommunityChannelCountsStore,
@@ -36,14 +36,15 @@
     import Button from "../Button.svelte";
     import ButtonGroup from "../ButtonGroup.svelte";
     import FilteredUsername from "@shared_components/FilteredUsername.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ChatListSearch from "./ChatListSearch.svelte";
     import ChatListSectionButton from "./ChatListSectionButton.svelte";
     import ChatSummary from "./ChatSummary.svelte";
     import BrowseChannels from "./communities/details/BrowseChannels.svelte";
     import DirectAndGroupChatsHeader from "./communities/DirectAndGroupChatsHeader.svelte";
     import FavouriteChatsHeader from "./communities/FavouriteChatsHeader.svelte";
-    import PreviewWrapper from "./communities/PreviewWrapper.svelte";
+    import { communityJoin } from "@src/logic/join/joinFlow.svelte";
+    import { showJoinStep } from "@src/utils/join";
     import SelectedCommunityHeader from "./communities/SelectedCommunityHeader.svelte";
     import Badges from "./profile/Badges.svelte";
     import SearchResult from "./SearchResult.svelte";
@@ -78,20 +79,18 @@
         }
     });
 
-    function anythingUnread(unread: CombinedUnreadCounts): boolean {
-        return (
-            unread.chats.muted +
-                unread.chats.unmuted +
-                unread.threads.muted +
-                unread.threads.unmuted >
-            0
-        );
-    }
-
     function cancelPreview() {
         if ($selectedCommunitySummaryStore) {
-            client.removeCommunity($selectedCommunitySummaryStore.id);
-            navigate(routeForScope(client.getDefaultScope()));
+            navigate(client.cancelPreview($selectedCommunitySummaryStore.id));
+        }
+    }
+
+    async function joinCommunity() {
+        if ($selectedCommunitySummaryStore) {
+            showJoinStep(
+                await communityJoin.join(client, $selectedCommunitySummaryStore),
+                "community",
+            );
         }
     }
 
@@ -150,24 +149,13 @@
     let user = $derived($allUsersStore.get($currentUserIdStore));
     let lowercaseSearch = $derived(searchTerm.toLowerCase());
     let showBrowseChannels = $derived($chatListScopeStore.kind === "community");
-    let unreadCounts = $derived.by(() => {
-        switch ($chatListScopeStore.kind) {
-            case "chats": {
-                return $unreadDirectAndGroupCountsStore;
-            }
-            case "favourite": {
-                return $unreadFavouriteCountsStore;
-            }
-            case "community": {
-                return (
-                    $unreadCommunityChannelCountsStore.get($chatListScopeStore.id) ??
-                    emptyCombinedUnreadCounts()
-                );
-            }
-            default:
-                return emptyCombinedUnreadCounts();
-        }
-    });
+    let unreadCounts = $derived(
+        scopeUnreadCounts($chatListScopeStore, {
+            directAndGroup: $unreadDirectAndGroupCountsStore,
+            favourite: $unreadFavouriteCountsStore,
+            communityChannels: $unreadCommunityChannelCountsStore,
+        }),
+    );
     let canMarkAllRead = $derived(anythingUnread(unreadCounts));
     $effect(() => {
         if ($numberOfThreadsStore === 0) {
@@ -181,7 +169,9 @@
     });
     let allMatchingChats = $derived(
         searchTerm !== ""
-            ? $chatSummariesListStore.filter((c) => client.chatMatchesSearch(lowercaseSearch, c))
+            ? $chatSummariesListStore.filter((c) =>
+                  chatMatchesSearch(lowercaseSearch, c, $allUsersStore),
+              )
             : $chatSummariesListStore,
     );
     let chats = $derived(allMatchingChats.slice(0, chatsToShow));
@@ -335,23 +325,18 @@
     </div>
     <ActiveCallSummary />
     {#if showPreview}
-        <PreviewWrapper>
-            {#snippet children(joiningCommunity, joinCommunity)}
-                <div class="join">
-                    <ButtonGroup align="center">
-                        <Button secondary small onClick={cancelPreview}>
-                            <Translatable resourceKey={i18nKey("leave")} />
-                        </Button>
-                        <Button
-                            loading={joiningCommunity}
-                            disabled={joiningCommunity}
-                            onClick={joinCommunity}
-                            ><Translatable
-                                resourceKey={i18nKey("communities.joinCommunity")} /></Button>
-                    </ButtonGroup>
-                </div>
-            {/snippet}
-        </PreviewWrapper>
+        <div class="join">
+            <ButtonGroup align="center">
+                <Button secondary small onClick={cancelPreview}>
+                    <Translatable resourceKey={i18nKey("leave")} />
+                </Button>
+                <Button
+                    loading={communityJoin.joining !== undefined}
+                    disabled={communityJoin.joining !== undefined}
+                    onClick={joinCommunity}
+                    ><Translatable resourceKey={i18nKey("communities.joinCommunity")} /></Button>
+            </ButtonGroup>
+        </div>
     {/if}
 {/if}
 

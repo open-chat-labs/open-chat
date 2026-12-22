@@ -1,13 +1,11 @@
 <script lang="ts">
     import {
-        type ChatIdentifier,
         iconSize,
         localUpdates,
         routeForChatIdentifier,
-        subscribe,
     } from "@client";
     import { navigate } from "@utils/navigation";
-    import { onMount } from "svelte";
+    import { BUG_REPORT_CHANNEL } from "@utils/support";
     import { _ } from "svelte-i18n";
     import Bug from "svelte-material-icons/Bug.svelte";
     import Close from "svelte-material-icons/Close.svelte";
@@ -16,7 +14,7 @@
     import { i18nKey, interpolate } from "../i18n/i18n";
     import { toastStore } from "../stores/toast";
     import Tooltip from "./tooltip/Tooltip.svelte";
-    import Translatable from "./Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     let reactiveResourceKey = $derived($toastStore?.resourceKey);
 
@@ -29,30 +27,12 @@
         ) {
             const msg = interpolate($_, $reactiveResourceKey);
             const withDetail = `${msg} (${$toastStore.err})`;
-            const chatId = {
-                kind: "channel",
-                communityId: "dgegb-daaaa-aaaar-arlhq-cai",
-                channelId: 2235218862,
-            } as ChatIdentifier;
+            const chatId = BUG_REPORT_CHANNEL;
             navigate(routeForChatIdentifier("community", chatId));
             localUpdates.draftMessages.setTextContent({ chatId }, withDetail);
             toastStore.hideToast();
         }
     }
-
-    onMount(() => {
-        const unsubs = [
-            subscribe("showFailureToast", ({ resourceKey, err }) =>
-                toastStore.showFailureToast(resourceKey, err),
-            ),
-            subscribe("showSuccessToast", (resourceKey) =>
-                toastStore.showSuccessToast(resourceKey),
-            ),
-        ];
-        return () => {
-            unsubs.forEach((u) => u());
-        };
-    });
 </script>
 
 {#if $toastStore && $reactiveResourceKey}

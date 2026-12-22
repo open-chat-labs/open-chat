@@ -13,7 +13,7 @@
     import { i18nKey } from "../../../i18n/i18n";
     import FancyLoader from "../../icons/FancyLoader.svelte";
     import MulticolourText from "../../MulticolourText.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import SlidingPageContent from "../SlidingPageContent.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -26,7 +26,7 @@
 
     let state: "idle" | "converting" | "error" = $state("idle");
 
-    let steps: string[] = [
+    const steps: string[] = [
         "freeze the existing group",
         "create a new community with the same name as the group",
         "add a public channel to the community with the same name as the group",
@@ -38,9 +38,12 @@
 
     function convert() {
         state = "converting";
-        client.convertGroupToCommunity(chat, defaultChatRules("community")).then((id) => {
-            if (id !== undefined) {
-                publish("convertedGroupToCommunity", { name: chat.name, channelId: id });
+        client.convertGroupToCommunity(chat, defaultChatRules("community")).then((outcome) => {
+            if (outcome.kind === "success") {
+                publish("convertedGroupToCommunity", {
+                    name: chat.name,
+                    channelId: outcome.channelId,
+                });
             } else {
                 state = "error";
             }

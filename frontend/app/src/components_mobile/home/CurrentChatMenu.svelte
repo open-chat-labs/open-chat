@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { disableMakeProposalFeature } from "@src/utils/features";
+    import { makeProposalTo } from "@src/logic/proposal/makeProposalOffer";
     import { MenuItem } from "component-lib";
     import {
         allUsersStore,
@@ -19,7 +19,9 @@
     import { i18nKey } from "../../i18n/i18n";
     import { canDeleteDirectChat, publishDeleteDirectChat } from "../../utils/directChat";
     import { toastStore } from "../../stores/toast";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import { setFrozen } from "@src/logic/moderation/freeze";
+    import { unsuspendUser as unsuspend } from "@src/logic/moderation/chatModeration";
 
     const client = getContext<OpenChat>("client");
 
@@ -40,17 +42,7 @@
             ? selectedChatSummary.them.userId
             : undefined,
     );
-    let governanceCanisterId = $derived(
-        selectedChatSummary.kind !== "direct_chat" &&
-            selectedChatSummary.subtype?.kind === "governance_proposals"
-            ? selectedChatSummary.subtype.governanceCanisterId
-            : undefined,
-    );
-    let canMakeProposals = $derived(
-        !disableMakeProposalFeature &&
-            (client.tryGetNervousSystem(governanceCanisterId)?.submittingProposalsEnabled ?? false),
-    );
-    // let canMakeProposals = $derived(true);
+    let canMakeProposals = $derived(makeProposalTo(client, selectedChatSummary) !== undefined);
     let userId = $derived(
         selectedChatSummary.kind === "direct_chat" ? selectedChatSummary.them.userId : "",
     );
@@ -97,28 +89,11 @@
         publish("showProposalFilters");
     }
 
-    function blockUser() {
-        if (selectedChatSummary.kind === "direct_chat") {
-            client.blockUserFromDirectChat(selectedChatSummary.them.userId).then((success) => {
-                if (success) {
-                    toastStore.showSuccessToast(i18nKey("blockUserSucceeded"));
-                } else {
-                    toastStore.showFailureToast(i18nKey("blockUserFailed"));
-                }
-            });
-        }
-    }
-
-    function unblockUser() {
-        if (selectedChatSummary.kind === "direct_chat") {
-            client.unblockUserFromDirectChat(selectedChatSummary.them.userId).then((success) => {
-                if (success) {
-                    toastStore.showSuccessToast(i18nKey("unblockUserSucceeded"));
-                } else {
-                    toastStore.showFailureToast(i18nKey("unblockUserFailed"));
-                }
-            });
-        }
+    async function blockUser(blocking: boolean) {
+        if (selectedChatSummary.kind !== "direct_chat") return;
+        toastStore.showOutcome(
+            await client.setBlockedInDirectChat(selectedChatSummary.them.userId, blocking),
+        );
     }
 
     function leaveGroup() {
@@ -130,23 +105,12 @@
         });
     }
 
-    function freezeGroup() {
-        if (selectedChatSummary.id.kind === "group_chat") {
-            client.freezeGroup(selectedChatSummary.id, undefined).then((success) => {
-                if (!success) {
-                    toastStore.showFailureToast(i18nKey("failedToFreezeGroup"));
-                }
-            });
-        }
-    }
-
-    function unfreezeGroup() {
-        if (selectedChatSummary.id.kind === "group_chat") {
-            client.unfreezeGroup(selectedChatSummary.id).then((success) => {
-                if (!success) {
-                    toastStore.showFailureToast(i18nKey("failedToUnfreezeGroup"));
-                }
-            });
+    async function setGroupFrozen(frozen: boolean) {
+        if (selectedChatSummary.kind === "group_chat") {
+            const target = { kind: "group" as const, id: selectedChatSummary.id };
+            const outcome = await setFrozen(client, target, frozen);
+            // this menu says only when it fails (the timeline shows the change)
+            if (outcome.kind === "failed") toastStore.showOutcome(outcome);
         }
     }
 
@@ -154,14 +118,8 @@
         publish("suspendUser", userId);
     }
 
-    function unsuspendUser() {
-        client.unsuspendUser(userId).then((success) => {
-            if (success) {
-                toastStore.showSuccessToast(i18nKey("unsuspendedUser"));
-            } else {
-                toastStore.showFailureToast(i18nKey("failedToUnsuspendUser"));
-            }
-        });
+    async function unsuspendUser() {
+        toastStore.showOutcome(await unsuspend(client, userId));
     }
 
     function makeProposal() {
@@ -223,11 +181,11 @@
 
     {#if $platformModeratorStore && selectedChatSummary.kind === "group_chat"}
         {#if client.isChatFrozen(selectedChatSummary.id)}
-            <MenuItem danger onclick={unfreezeGroup}>
+            <MenuItem danger onclick={() => setGroupFrozen(false)}>
                 <Translatable resourceKey={i18nKey("unfreezeGroup")} />
             </MenuItem>
         {:else}
-            <MenuItem danger onclick={freezeGroup}>
+            <MenuItem danger onclick={() => setGroupFrozen(true)}>
                 <Translatable resourceKey={i18nKey("freezeGroup")} />
             </MenuItem>
         {/if}
@@ -253,11 +211,11 @@
         {/if}
     {/if}
     {#if blocked}
-        <MenuItem onclick={unblockUser}>
+        <MenuItem onclick={() => blockUser(false)}>
             <Translatable resourceKey={i18nKey("unblockUser")} />
         </MenuItem>
     {:else}
-        <MenuItem onclick={blockUser}>
+        <MenuItem onclick={() => blockUser(true)}>
             <Translatable resourceKey={i18nKey("blockUser")} />
         </MenuItem>
     {/if}

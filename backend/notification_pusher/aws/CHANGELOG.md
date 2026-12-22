@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2221](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2221-notification_pusher)] - 2026-11-10
+
+### Added
+
+- Send a call's ring to an iPhone's VoIP token through PushKit, only inside the ring window ([#10447](https://github.com/open-chat-labs/open-chat/pull/10447))
+
+## [[2.0.2210](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2210-notification_pusher)] - 2026-11-05
+
+### Added
+
+- Push to iOS devices straight through APNs, with a token-based `.p8` key, and remove tokens APNs rejects ([#10409](https://github.com/open-chat-labs/open-chat/pull/10409))
+
+### Changed
+
+- Push each bot's notifications from its own queue, with timeouts and retries for up to 5 minutes, so a slow or unreachable bot only delays its own ([#10065](https://github.com/open-chat-labs/open-chat/pull/10065))
+- A bad APNs key is logged and the pusher runs without iOS pushes, instead of failing to start ([#10411](https://github.com/open-chat-labs/open-chat/pull/10411))
+
+### Fixed
+
+- Keep the bot notifications not yet delivered, to send again after a restart ([#10065](https://github.com/open-chat-labs/open-chat/pull/10065))
+- Post bot notifications to `{endpoint}/notify` without dropping the endpoint's path ([#10065](https://github.com/open-chat-labs/open-chat/pull/10065))
+
 ## [[2.0.2092](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2092-notification_pusher)] - 2026-10-02
 
 ### Changed

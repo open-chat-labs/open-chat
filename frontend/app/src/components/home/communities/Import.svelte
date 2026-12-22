@@ -15,7 +15,7 @@
     import ButtonGroup from "../../ButtonGroup.svelte";
     import ModalContent from "../../ModalContent.svelte";
     import Overlay from "../../Overlay.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -38,12 +38,12 @@
         importing = true;
         client
             .importToCommunity(groupId, selected.id)
-            .then((channelId) => {
-                if (channelId === undefined) {
-                    toastStore.showFailureToast(i18nKey("communities.errors.importFailed"));
+            .then((outcome) => {
+                if (outcome.kind === "failed") {
+                    toastStore.showFailureToast(outcome.message);
                 } else {
                     onCancel();
-                    publish("successfulImport", channelId);
+                    publish("successfulImport", outcome.channelId);
                 }
             })
             .finally(() => (importing = false));

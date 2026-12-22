@@ -7,10 +7,10 @@
     import Plus from "svelte-material-icons/Plus.svelte";
     import { SvelteSet } from "svelte/reactivity";
     import { i18nKey, interpolate } from "../../../../i18n/i18n";
-    import Translatable from "../../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import SlidingPageContent from "../../SlidingPageContent.svelte";
     import UserGroupRow from "./UserGroupRow.svelte";
-    import { CommunityState } from "./communityState.svelte";
+    import { CommunityState } from "@src/logic/groupOrCommunity/communityState.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -19,7 +19,7 @@
     }
 
     let { community }: Props = $props();
-    let communityState = new CommunityState(client, community);
+    const communityState = new CommunityState(client, community);
 
     let searchTerm = $state("");
 

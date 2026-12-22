@@ -7,6 +7,7 @@
         type PublicProfile,
         type UserSummary,
         currentUserIdStore,
+        lastOnlineStatus,
         mobileWidth,
         selectedChatMembersStore,
         selectedChatSummaryStore,
@@ -17,7 +18,7 @@
     import EditableAvatar from "@src/components/EditableAvatar.svelte";
     import EditableImageWrapper from "@src/components/EditableImageWrapper.svelte";
     import HoverIcon from "@src/components/HoverIcon.svelte";
-    import ChooseImage from "@src/components/icons/ChooseImage.svelte";
+    import ChooseImage from "@src/components_shared/icons/ChooseImage.svelte";
     import PremiumItemComponent from "@src/components/PremiumItem.svelte";
     import { getContext, onMount } from "svelte";
     import { _ } from "svelte-i18n";
@@ -26,13 +27,13 @@
     import { i18nKey } from "../../../i18n/i18n";
     import { toastStore } from "../../../stores/toast";
     import Avatar from "../../Avatar.svelte";
-    import Translatable from "../../Translatable.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import Badges from "./Badges.svelte";
     import ChitBalance from "./ChitBalance.svelte";
     import CustomBackgroundOverlay from "./CustomBackgroundOverlay.svelte";
     import RoleIcon from "./RoleIcon.svelte";
-    import WithRole from "./WithRole.svelte";
+    import WithRole from "@shared_components/home/profile/WithRole.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -59,18 +60,14 @@
     onMount(async () => {
         try {
             lastOnline = await client.getLastOnlineDate(user.userId, Date.now());
-        } catch (e: any) {
+        } catch (e) {
             client.logError("Failed to load user profile", e);
             onClose?.();
         }
     });
 
     function formatDate(timestamp: bigint): string {
-        const date = new Date(Number(timestamp));
-        return date.toLocaleDateString(undefined, {
-            month: "short",
-            year: "numeric",
-        });
+        return client.toMonthYearString(new Date(Number(timestamp)));
     }
 
     let readonly = $derived(user.userId !== $currentUserIdStore);
@@ -78,11 +75,7 @@
     let me = $derived(user.userId === $currentUserIdStore);
     let isSuspended = $derived(user?.suspended ?? false);
     let modal = $derived($mobileWidth);
-    let [status, online] = $derived(
-        lastOnline !== undefined && lastOnline !== 0
-            ? client.formatLastOnlineDate($_, Date.now(), lastOnline)
-            : ["", false],
-    );
+    let [status, online] = $derived(lastOnlineStatus($_, Date.now(), lastOnline));
     let avatarUrl = $derived(
         profile !== undefined
             ? client.buildUserAvatarUrl(

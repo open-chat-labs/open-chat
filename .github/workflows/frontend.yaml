@@ -18,6 +18,11 @@ concurrency:
 # are independent and each takes minutes, so running them one after another (or concurrently on
 # one 4-core runner, where they contend for CPU) roughly doubles the wall-clock time.
 # `install-and-test` at the bottom is the required status check; it gates on both.
+# The token these jobs get. `pull-requests: read` is for the `changes` job, which lists a PR's files
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   # Backend-only PRs have nothing here to check. `install-and-test` is a required status check,
   # so it must still run on every PR (a workflow-level `paths:` filter would leave the check
@@ -66,6 +71,9 @@ jobs:
       - name: Lint, type check and test
         run: npm run check:ci
         env:
+          # svelte-check over the whole app runs alongside the other checks and outgrew Node's
+          # default heap (it ran out of memory on PR CI); the runner has room for more
+          NODE_OPTIONS: --max-old-space-size=6144
           NODE_ENV: ci
           OC_USERGEEK_APIKEY: DUMMY_USERGEEK_APIKEY
           OC_ROLLBAR_ACCESS_TOKEN: DUMMY_ROLLBAR_ACCESS_TOKEN
@@ -105,6 +113,10 @@ jobs:
           OC_WEBSITE_VERSION: 1.0.0
           OC_METERED_APIKEY: DUMMY_METERED_APIKEY
           OC_VAPID_PUBLIC_KEY: DUMMY_VAPID_PUBLIC_KEY
+
+        # Only the e2e suite's dev server exposes the client to tests (#10550 invariant 3)
+      - name: The e2e test hook isn't in the build
+        run: "! grep -rl --include='*.js' __ocTest app/build"
 
   # The required status check. It runs even when the jobs above fail or are skipped (`always()`),
   # because a skipped job satisfies branch protection and this one must not be skipped just

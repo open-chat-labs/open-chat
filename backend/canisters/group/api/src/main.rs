@@ -40,14 +40,13 @@ fn main() {
     generate_ts_method!(group, delete_history);
     generate_ts_method!(group, delete_webhook);
     generate_ts_method!(group, disable_invite_code);
-    generate_ts_method!(group, edit_message_v2);
+    generate_ts_method!(group, edit_message_text);
     generate_ts_method!(group, enable_invite_code);
     generate_ts_method!(group, follow_thread);
     generate_ts_method!(group, join_video_call);
     generate_ts_method!(group, pin_message_v2);
     generate_ts_method!(group, regenerate_webhook);
     generate_ts_method!(group, register_poll_vote);
-    generate_ts_method!(group, register_proposal_vote);
     generate_ts_method!(group, register_proposal_vote_v2);
     generate_ts_method!(group, register_webhook);
     generate_ts_method!(group, remove_participant);

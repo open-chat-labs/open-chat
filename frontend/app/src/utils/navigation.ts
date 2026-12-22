@@ -1,10 +1,14 @@
 import { publish, routeStore, routerReadyStore, subscribe } from "@client";
 import type { RouteParams } from "@shared";
 import page from "page";
+import { tick } from "svelte";
 import { get } from "svelte/store";
 import { getHistoryStateAction, onPopstate, syncCurrentHistoryState } from "./history";
 
-export type NavigationIntent = "in-app" | "notification" | "auto";
+// "overlay" opens something that sits over the current page and is linked to by a query param (the
+// new web UI's ?profile): it gets its own history entry, so Back closes it. "dismiss" closes one,
+// going back to the entry it was opened from when there is one.
+export type NavigationIntent = "in-app" | "notification" | "auto" | "overlay" | "dismiss";
 export type NavigationMode = "push" | "pop" | "replace";
 
 type PendingNavigation = {
@@ -28,9 +32,9 @@ const ROUTE_MATCHERS: Array<{ regexp: RegExp; kind: RouteParams["kind"] }> = (
     [
         { path: "/", kind: "chat_list_route" },
         { path: "/share", kind: "share_route" },
-        { path: "/admin", kind: "admin_route" },
+        { path: "/admin/:section?", kind: "admin_route" },
         { path: "/welcome", kind: "welcome_route" },
-        { path: "/wallet", kind: "wallet_route" },
+        { path: "/wallet/:segment?", kind: "wallet_route" },
         { path: "/communities", kind: "communities_route" },
         { path: "/chats", kind: "chat_list_route" },
         { path: "/notifications", kind: "notifications_route" },
@@ -76,7 +80,21 @@ const ROUTE_MATCHERS: Array<{ regexp: RegExp; kind: RouteParams["kind"] }> = (
     kind,
 }));
 
-function pathToRouteKind(path: string): RouteParams["kind"] {
+// The new web UI's wallet: /wallet (all activity), a token page under it, and the send / receive /
+// swap / recipients views under either
+const WALLET_VIEWS = ["send", "receive", "swap", "recipients"];
+
+function walletViewOf(path: string): string {
+    const segment = path.split(/[?#]/)[0].split("/").filter(Boolean)[1];
+    if (segment === undefined) return "all";
+    return WALLET_VIEWS.includes(segment) ? segment : "token";
+}
+
+function walletDepth(view: string): number {
+    return view === "all" ? 0 : view === "token" ? 1 : 2;
+}
+
+export function pathToRouteKind(path: string): RouteParams["kind"] {
     const pathname = path.split(/[?#]/)[0];
     for (const { regexp, kind } of ROUTE_MATCHERS) {
         if (regexp.test(pathname)) return kind;
@@ -152,17 +170,18 @@ export function parentRoute(from: RouteParams): string | null {
     switch (from.kind) {
         case "selected_channel_route":
             return `/community/${from.communityId.communityId}`;
+        case "wallet_route":
+            // the new web UI's wallet views and token pages sit under /wallet
+            return from.view !== "all" ? "/wallet" : "/chats";
         case "selected_community_route":
         case "global_chat_selected_route":
         case "notifications_route":
         case "profile_summary_route":
-        case "wallet_route":
         case "communities_route":
         case "admin_route":
         case "share_route":
         case "welcome_route":
         case "favourites_route":
-        case "explore_groups_route":
             return "/chats";
         case "chat_list_route":
         case "not_found_route":
@@ -212,8 +231,19 @@ export function navigationMode(
     intent: NavigationIntent = "in-app",
 ): NavigationMode {
     if (intent === "notification" || intent === "auto") return "replace";
+    if (intent === "overlay") return "push";
+    if (intent === "dismiss") return "pop";
 
     const toKind = pathToRouteKind(to);
+    // The wallet's depth only, so going back pops to the nearest shallower wallet entry, whichever
+    // token it was on. Fine while Send / Receive / Swap only lead back to the token they came from.
+    if (from.kind === "wallet_route" && toKind === "wallet_route") {
+        const fromDepth = walletDepth(from.view);
+        const toDepth = walletDepth(walletViewOf(to));
+        if (toDepth > fromDepth) return "push";
+        if (toDepth < fromDepth) return "pop";
+        return "replace";
+    }
     const fromIsRootTab = from.kind === ROOT_TAB;
     const fromIsNonRootTab = TAB_ROUTES.includes(from.kind) && !fromIsRootTab;
     const fromIsChat = ["global_chat_selected_route", "selected_channel_route"].includes(from.kind);
@@ -340,17 +370,31 @@ function popTargetMatches(behind: string, to: string, toKind: RouteParams["kind"
     return toBase === undefined || chatBasePath(behind, toKind) === toBase;
 }
 
-function doNavigate(to: string, intent: NavigationIntent, retries = 0) {
+/**
+ * How a navigation that leaves the dialogs open (navigateUnderDialogs) goes: as navigationMode
+ * says, but never a pop. A pop goes back through history (history.go), and the popstate that
+ * fires closes the dialogs, as Back does. So it pushes instead, or replaces within the same chat
+ * (closing a thread …).
+ */
+export function navigationModeUnderDialogs(to: string, from: RouteParams): NavigationMode {
+    const mode = navigationMode(to, from, "in-app");
+    if (mode !== "pop") return mode;
+    return isSameChat(from, to) ? "replace" : "push";
+}
+
+function doNavigate(to: string, intent: NavigationIntent, retries = 0, underDialogs = false) {
     if (!get(routerReadyStore)) {
         if (retries >= 10) {
             console.error("ROUTER: router not ready after 10 retries, giving up");
             return;
         }
         console.debug("ROUTER: router not ready, retrying in 100ms");
-        window.setTimeout(() => doNavigate(to, intent, retries + 1), 100);
+        window.setTimeout(() => doNavigate(to, intent, retries + 1, underDialogs), 100);
         return;
     }
-    const mode = navigationMode(to, routeStore.value, intent);
+    const mode = underDialogs
+        ? navigationModeUnderDialogs(to, routeStore.value)
+        : navigationMode(to, routeStore.value, intent);
     console.debug("ROUTER: navigating", { from: routeStore.value, to, mode, intent });
     switch (mode) {
         case "push":
@@ -429,6 +473,41 @@ export function navigate(to: string, intent: NavigationIntent = "in-app") {
 
     // This will close any open modal stack if necessary and then call flushPendingNavigation
     publish("closeModalStack", undefined);
+}
+
+/**
+ * navigate(), once Svelte has applied the changes pending now (a chat just created is in the chat
+ * list by then). `to` is read then.
+ */
+export async function navigateAfterTick(to: () => string): Promise<void> {
+    await tick();
+    navigate(to());
+}
+
+/**
+ * Replaces the current history entry's URL with another for the same page (a screen keeping its
+ * own state in the query, as Explore's search), leaving open whatever dialogs are over it: unlike
+ * navigate(), the modal stack isn't closed first. Nothing happens while a navigation is waiting
+ * on the modal stack, as the page is about to change: false then, true when the URL is replaced.
+ */
+export function replaceQuery(to: string): boolean {
+    if (pendingNavigation !== null) return false;
+    doNavigate(to, "auto");
+    return true;
+}
+
+/**
+ * Navigates leaving open the dialogs over the page: unlike navigate(), the modal stack isn't
+ * closed first. For a dialog that hands off to one for another page (the new web UI's Manage for a
+ * community opening a channel's, which reads the open chat). Nothing happens while a navigation
+ * is waiting on the modal stack, as the page is about to change: false then, true when it goes.
+ * It never goes back through history, whose popstate would close them
+ * (navigationModeUnderDialogs).
+ */
+export function navigateUnderDialogs(to: string): boolean {
+    if (pendingNavigation !== null) return false;
+    doNavigate(to, "in-app", 0, true);
+    return true;
 }
 
 /**

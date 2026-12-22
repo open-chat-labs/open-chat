@@ -276,11 +276,20 @@ pub struct SelectedGroupUpdates {
     pub invited_users: Option<Vec<UserId>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<MessageIndex>>", optional)]
-    pub pinned_messages_added: Vec<MessageIndex>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<MessageIndex>>", optional)]
     pub pinned_messages_removed: Vec<MessageIndex>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
+    pub pinned_messages_added2: Vec<PinnedMessage>,
     pub chat_rules: Option<VersionedRules>,
+}
+
+#[ts_export]
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PinnedMessage {
+    pub message_index: MessageIndex,
+    pub timestamp: TimestampMillis,
+    // Not recorded for messages pinned before the pinner was
+    pub pinned_by: Option<UserId>,
 }
 
 impl SelectedGroupUpdates {
@@ -293,7 +302,7 @@ impl SelectedGroupUpdates {
             || !self.blocked_users_added.is_empty()
             || !self.blocked_users_removed.is_empty()
             || self.invited_users.is_some()
-            || !self.pinned_messages_added.is_empty()
+            || !self.pinned_messages_added2.is_empty()
             || !self.pinned_messages_removed.is_empty()
             || self.chat_rules.is_some()
     }
@@ -379,6 +388,11 @@ pub struct GroupCanisterThreadDetails {
     pub latest_event: EventIndex,
     pub latest_message: MessageIndex,
     pub last_updated: TimestampMillis,
+    // How many of the thread's latest replies, counting back from the newest, the member the
+    // summary is for sent themselves, so that those don't count as unread
+    #[serde(default, skip_serializing_if = "is_default")]
+    #[ts(as = "Option<u32>", optional)]
+    pub my_latest_replies: u32,
 }
 
 impl From<&GroupCanisterThreadDetails> for ThreadSyncDetails {

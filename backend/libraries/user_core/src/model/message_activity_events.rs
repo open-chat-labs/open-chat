@@ -1,3 +1,4 @@
+use multi_user_canister::{MessageActivity, MessageActivityEvent, MessageActivitySummary};
 use serde::{Deserialize, Serialize};
 use stable_memory_map::{
     Entry, KeyPrefix, MessageActivityEventId, MessageActivityEventIdKeyPrefix, MessageActivityEventKey,
@@ -5,7 +6,6 @@ use stable_memory_map::{
 };
 use std::ops::RangeInclusive;
 use types::{Chat, EventIndex, MessageId, MessageIndex, TimestampMillis, UserId};
-use user_canister::{MessageActivity, MessageActivityEvent, MessageActivitySummary};
 
 // The events in the user's message activity feed, of which no more than `MAX_EVENTS` are kept.
 // They are stored in the stable memory map for small entries, keyed by timestamp, with a second
@@ -23,12 +23,18 @@ pub struct MessageActivityEvents {
 impl MessageActivityEvents {
     const MAX_EVENTS: u32 = 1000;
 
-    pub fn push(&mut self, event: MessageActivityEvent, now: TimestampMillis) {
+    pub fn push(&mut self, mut event: MessageActivityEvent, now: TimestampMillis) {
         let id = event_id(&event);
         let id_key = MessageActivityEventIdKeyPrefix::new().create_key(&id);
         let prefix = MessageActivityEventKeyPrefix::new();
 
         with_map_mut(|m| {
+            // Events come from each chat's canister in batches, so this one may have happened
+            // before the newest already here. A client asks for the events newer than the newest
+            // it has, so the event is filed after that one, or the client would never be given it.
+            let newest = m.range(all_keys()).next_back().map_or(0, |(k, _)| k.timestamp());
+            event.timestamp = event.timestamp.max(newest.saturating_add(1));
+
             let timestamp_bytes = event.timestamp.to_be_bytes().to_vec();
             let previous_timestamp = match m.entry(id_key) {
                 Entry::Occupied(e) => Some(timestamp_from_bytes(&e.insert(timestamp_bytes).into_value())),
@@ -55,8 +61,9 @@ impl MessageActivityEvents {
         self.last_updated = now;
     }
 
+    // Never moves backwards, so that marking an older event read can't make newer ones unread
     pub fn mark_read_up_to(&mut self, read_up_to: TimestampMillis, now: TimestampMillis) {
-        self.read_up_to = read_up_to;
+        self.read_up_to = self.read_up_to.max(read_up_to);
         self.last_updated = now;
     }
 
@@ -282,6 +289,50 @@ mod tests {
         assert_eq!(summary.unread_count, 5);
         assert_eq!(summary.latest_event_timestamp, 200);
         assert_eq!(events.last_updated(), 300);
+    }
+
+    // #10709 invariant 1: marking activity read never moves the read-up-to time backwards
+    #[test]
+    fn mark_read_up_to_never_moves_backwards() {
+        init_stable_memory_map();
+        let mut events = MessageActivityEvents::default();
+
+        for i in 1..=20u32 {
+            events.push(random_event(i, MessageActivity::QuoteReply, i as u64 * 10), i as u64 * 10);
+        }
+        events.mark_read_up_to(150, 300);
+        events.mark_read_up_to(100, 400);
+
+        let summary = events.summary();
+        assert_eq!(summary.read_up_to, 150);
+        assert_eq!(summary.unread_count, 5);
+    }
+
+    // Events come from each chat's canister in batches, so one can arrive after a later one from
+    // another chat. A client asks for the events newer than the newest it has
+    #[test]
+    fn event_arriving_after_a_newer_one_is_newer_than_it() {
+        init_stable_memory_map();
+        let mut events = MessageActivityEvents::default();
+
+        events.push(random_event(1, MessageActivity::Mention, 200), 200);
+        let client_has_up_to = events.summary().latest_event_timestamp;
+        events.mark_read_up_to(client_has_up_to, 210);
+
+        // Happened before the mention, arrived after it
+        events.push(random_event(2, MessageActivity::Reaction, 100), 220);
+
+        let newer = events.latest_events(client_has_up_to);
+        assert_eq!(newer.len(), 1);
+        assert_eq!(newer[0].message_index, 2.into());
+        let summary = events.summary();
+        assert_eq!(summary.unread_count, 1);
+        assert!(summary.latest_event_timestamp > client_has_up_to);
+
+        // and it's still the event that the next one for the same message replaces
+        events.push(random_event(2, MessageActivity::Reaction, 300), 300);
+        assert_eq!(events.len(), 2);
+        assert_eq!(events.latest_events(0).len(), 2);
     }
 
     fn random_event(message_index: u32, activity: MessageActivity, timestamp: TimestampMillis) -> MessageActivityEvent {

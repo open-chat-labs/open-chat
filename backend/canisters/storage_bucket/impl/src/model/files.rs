@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 use stable_memory_map::StableMemoryMap;
 use std::cmp::Ordering;
 use std::collections::btree_map::Entry::{Occupied, Vacant};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use storage_bucket_canister::upload_chunk_v2::Args as UploadChunkArgs;
-use types::{AccessorId, CanisterId, FileAdded, FileId, FileMetaData, FileRemoved, Hash, TimestampMillis};
+use types::{AccessorId, CanisterId, FileAdded, FileId, FileMetaData, FileRemoved, Hash, TimestampMillis, UserId};
 use utils::file_id::generate_file_id;
 use utils::hasher::hash_bytes;
 
@@ -40,6 +40,13 @@ pub struct Files {
     // copy of the same bytes re-declares its own source), so this cannot grow past the blobs.
     #[serde(default)]
     source_hashes: BTreeMap<Hash, BTreeSet<Hash>>,
+    // Accessors to be removed from the files naming them, oldest first. Each is a deleted group or
+    // community, which the files sent in it name as their only accessor, so those files are removed.
+    #[serde(default)]
+    accessor_removals: VecDeque<AccessorId>,
+    // The number of files removed through their last accessor being removed
+    #[serde(default)]
+    accessor_removal_files_removed: u64,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -57,9 +64,10 @@ pub struct File {
 }
 
 impl File {
+    // An accessor which is the id of a user sharing a canister with others is held by that canister
     pub fn can_be_removed_by(&self, principal: Principal) -> bool {
         // TODO accessors should have roles rather than always being allowed to remove files
-        self.owner == principal || self.accessors.contains(&principal)
+        self.owner == principal || self.accessors.iter().any(|a| UserId::from(*a).canister_id() == principal)
     }
 
     pub fn meta_data(&self) -> FileMetaData {
@@ -89,12 +97,6 @@ impl Files {
     // Bytes in the range [start, end), reading only the stable memory chunks which overlap it
     pub fn blob_range(&self, hash: &Hash, start: usize, end: usize) -> Vec<u8> {
         self.blobs.get_range(hash, start, end)
-    }
-
-    pub fn owner(&self, file_id: &FileId) -> Option<Principal> {
-        self.get(file_id)
-            .map(|f| f.owner)
-            .or_else(|| self.pending_files.get(file_id).map(|f| f.owner))
     }
 
     pub fn put_chunk(&mut self, args: PutChunkArgs) -> PutChunkResult {
@@ -239,10 +241,35 @@ impl Files {
         self.pending_files.remove(file_id).is_some()
     }
 
-    pub fn remove_accessor(&mut self, accessor_id: &AccessorId) -> Vec<FileRemoved> {
+    pub fn queue_accessor_removals(&mut self, accessor_ids: impl IntoIterator<Item = AccessorId>) {
+        self.accessor_removals.extend(accessor_ids);
+    }
+
+    pub fn accessor_removals_queued(&self) -> bool {
+        !self.accessor_removals.is_empty()
+    }
+
+    // Removes the oldest queued accessor from at most `max_files` of the files linked to it, and
+    // removes it from the queue once no more files are. Returns the files removed, or None if no
+    // removals are queued.
+    pub fn remove_next_queued_accessor(&mut self, max_files: usize) -> Option<Vec<FileRemoved>> {
+        let accessor_id = *self.accessor_removals.front()?;
+        let (files_removed, complete) = self.remove_accessor(&accessor_id, max_files);
+        if complete {
+            self.accessor_removals.pop_front();
+        }
+        self.accessor_removal_files_removed += files_removed.len() as u64;
+        Some(files_removed)
+    }
+
+    // Removes the accessor from at most `max_files` of the files linked to it, removing each file
+    // it was the last accessor of. Returns the files removed, and whether no more files are linked
+    // to it.
+    fn remove_accessor(&mut self, accessor_id: &AccessorId, max_files: usize) -> (Vec<FileRemoved>, bool) {
         let mut files_removed = Vec::new();
 
-        let file_ids = self.accessors_map.remove(*accessor_id);
+        let file_ids = self.accessors_map.remove(*accessor_id, max_files);
+        let complete = file_ids.len() < max_files;
         for file_id in file_ids {
             // Only write the file back if it still has other accessors, otherwise it is removed
             let has_other_accessors = self.files.update(&file_id, |file| {
@@ -259,7 +286,7 @@ impl Files {
             }
         }
 
-        files_removed
+        (files_removed, complete)
     }
 
     pub fn remove_expired_files(&mut self, now: TimestampMillis, max_count: usize) -> Vec<FileRemoved> {
@@ -314,6 +341,8 @@ impl Files {
             total_file_bytes: self.total_file_bytes,
             expiration_queue_len: self.expiration_queue.len() as u64,
             source_hashes: self.source_hashes.len() as u64,
+            accessor_removals_queued: self.accessor_removals.len() as u64,
+            accessor_removal_files_removed: self.accessor_removal_files_removed,
         }
     }
 
@@ -678,6 +707,8 @@ pub struct Metrics {
     pub total_file_bytes: u64,
     pub expiration_queue_len: u64,
     pub source_hashes: u64,
+    pub accessor_removals_queued: u64,
+    pub accessor_removal_files_removed: u64,
 }
 
 #[cfg(test)]
@@ -772,7 +803,8 @@ mod tests {
         assert_eq!(files.vault_pin(&1).map(|(h, _)| h), Some(hash));
 
         // File reference released, the pin's reference must survive it
-        let removed = files.remove_accessor(&Principal::from_slice(&[1]));
+        files.queue_accessor_removals([Principal::from_slice(&[1])]);
+        let removed = files.remove_next_queued_accessor(10).unwrap();
         assert_eq!(removed.len(), 1);
         assert!(files.get(&1).is_none());
         assert!(files.blobs.exists(&hash));
@@ -793,12 +825,45 @@ mod tests {
         put_as(&mut files, owner, Vec::new(), 2, b"private".to_vec(), None);
         put_as(&mut files, other_owner, Vec::new(), 3, b"other".to_vec(), None);
 
-        let removed = files.remove_accessor(&accessor);
+        files.queue_accessor_removals([accessor]);
+        let removed = files.remove_next_queued_accessor(10).unwrap();
         assert_eq!(removed.iter().map(|f| f.file_id).collect::<Vec<_>>(), vec![1]);
         assert!(files.get(&2).is_some());
         assert!(files.get(&3).is_some());
         assert_eq!(files.accessors_map.get(owner), vec![2]);
         assert_eq!(files.accessors_map.get(other_owner), vec![3]);
+    }
+
+    #[test]
+    fn a_queued_accessor_is_removed_a_few_files_at_a_time() {
+        let mut files = files();
+        let owner = Principal::from_slice(&[1]);
+        let group = canister(2);
+        let other_group = canister(3);
+        let user = canister(4);
+
+        put_as(&mut files, owner, vec![group], 1, b"one".to_vec(), None);
+        put_as(&mut files, owner, vec![group], 2, b"two".to_vec(), None);
+        // Named by another accessor too, so it lives on through that one
+        put_as(&mut files, owner, vec![group, user], 3, b"three".to_vec(), None);
+        put_as(&mut files, owner, vec![other_group], 4, b"four".to_vec(), None);
+
+        // Two files at a time, so the removal stays queued until no more files are linked to it
+        files.queue_accessor_removals([group]);
+        let mut removed = Vec::new();
+        while let Some(files_removed) = files.remove_next_queued_accessor(2) {
+            removed.extend(files_removed.into_iter().map(|f| f.file_id));
+        }
+        files.check_invariants();
+
+        assert_eq!(removed, vec![1, 2]);
+        assert!(!files.accessor_removals_queued());
+        assert_eq!(files.metrics().accessor_removal_files_removed, 2);
+        assert!(files.get(&1).is_none());
+        assert!(files.get(&2).is_none());
+        assert_eq!(files.get(&3).unwrap().accessors, BTreeSet::from([user]));
+        assert!(files.get(&4).is_some());
+        assert!(files.accessors_map.get(group).is_empty());
     }
 
     #[test]
@@ -814,6 +879,25 @@ mod tests {
         files.remove_file(1);
         assert!(files.accessors_map.get(owner).is_empty());
         assert!(files.accessors_map.get(accessor).is_empty());
+    }
+
+    fn canister(i: u8) -> CanisterId {
+        CanisterId::from_slice(&[0, 0, 0, 0, 0, 0, 0, i, 1, 1])
+    }
+
+    // A direct message's files name the users in it as accessors, so the MultiUser canister holding
+    // one of them may remove them
+    #[test]
+    fn the_canister_holding_an_accessor_can_remove_its_files() {
+        let mut files = files();
+        let owner = Principal::from_slice(&[1]);
+        let multi_user_canister = canister(2);
+        let user_id = UserId::new_indexed(multi_user_canister, 3);
+
+        put_as(&mut files, owner, vec![user_id.as_principal()], 1, b"one".to_vec(), None);
+
+        assert!(matches!(files.remove(canister(4), 1), RemoveFileResult::NotAuthorized));
+        assert!(matches!(files.remove(multi_user_canister, 1), RemoveFileResult::Success(_)));
     }
 
     #[test]

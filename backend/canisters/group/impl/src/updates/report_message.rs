@@ -62,6 +62,7 @@ fn build_c2c_args(args: &Args, state: &RuntimeState) -> OCResult<(c2c_report_mes
                 already_deleted: args.delete,
                 is_public: state.data.chat.is_public.value,
                 csam: args.csam,
+                reason: args.reason,
             },
             member.user(),
             state.data.group_index_canister_id,
@@ -77,9 +78,11 @@ fn delete_message(args: &Args, reporter: UserIdAndPrincipal, state: &mut Runtime
         vec![args.message_id],
         false,
         state.env.now(),
-        &state.data.migrated_user_ids,
-    ) && results.iter().any(|(_, r)| r.is_ok())
-    {
-        handle_activity_notification(state);
+    ) {
+        let deleted: Vec<_> = results.into_iter().filter_map(|(_, r)| r.ok()).collect();
+        if !deleted.is_empty() {
+            state.push_bot_notifications(deleted.into_iter().flat_map(|d| d.bot_notifications));
+            handle_activity_notification(state);
+        }
     }
 }

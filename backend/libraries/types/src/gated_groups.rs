@@ -273,7 +273,10 @@ impl From<&AccessGateNonComposite> for AccessGateExpiryBehaviour {
 }
 
 impl AccessGateConfig {
-    pub fn validate(&self, test_mode: bool) -> bool {
+    /// `current_gate` is the gate saved before this update (None when creating). A payment leaf
+    /// identical to one in it is kept even below the minimum price, so a gate saved before the
+    /// minimum doesn't block other edits.
+    pub fn validate(&self, current_gate: Option<&AccessGate>, test_mode: bool) -> bool {
         pub const DAY_IN_MS: Milliseconds = 1000 * 60 * 60 * 24;
 
         if let Some(expiry) = self.expiry {
@@ -288,18 +291,36 @@ impl AccessGateConfig {
             }
         }
 
-        self.gate.validate()
+        self.gate.validate(current_gate)
     }
 }
 
 impl AccessGate {
-    pub fn validate(&self) -> bool {
+    pub fn validate(&self, current_gate: Option<&AccessGate>) -> bool {
+        let current_payments = current_gate.map(|g| g.payment_gates()).unwrap_or_default();
         if let AccessGate::Composite(g) = self
             && (g.inner.is_empty() || g.inner.len() > 10)
         {
             return false;
         }
-        true
+        self.payment_gates()
+            .into_iter()
+            .all(|p| p.meets_minimum_price() || current_payments.contains(&p))
+    }
+
+    fn payment_gates(&self) -> Vec<&PaymentGate> {
+        match self {
+            AccessGate::Payment(p) => vec![p],
+            AccessGate::Composite(g) => g
+                .inner
+                .iter()
+                .filter_map(|i| match i {
+                    AccessGateNonComposite::Payment(p) => Some(p),
+                    _ => None,
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
     }
 
     pub fn is_payment_gate(&self) -> bool {
@@ -342,6 +363,21 @@ pub struct PaymentGate {
     pub ledger_canister_id: CanisterId,
     pub amount: u128,
     pub fee: u128,
+}
+
+impl PaymentGate {
+    /// The lowest price a payment gate may be saved with, in the ledger's transfer fees
+    pub const MIN_PRICE_IN_FEES: u128 = 100;
+
+    pub fn meets_minimum_price(&self) -> bool {
+        self.amount >= self.fee.saturating_mul(Self::MIN_PRICE_IN_FEES)
+    }
+
+    /// The amount pulled from the joiner: the price less the approval's fee and the transfer's fee.
+    /// None when the price doesn't cover those two fees.
+    pub fn transfer_from_amount(&self) -> Option<u128> {
+        self.amount.checked_sub(self.fee.saturating_mul(2))
+    }
 }
 
 #[ts_export]
@@ -397,5 +433,94 @@ impl VerifiedCredentialGateArgs {
             credential_jwts.push(self.credential_jwt.clone());
         }
         credential_jwts
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FEE: u128 = 10_000;
+
+    fn payment_gate(amount: u128) -> PaymentGate {
+        PaymentGate {
+            ledger_canister_id: CanisterId::from_slice(&[1; 10]),
+            amount,
+            fee: FEE,
+        }
+    }
+
+    fn config(gate: AccessGate) -> AccessGateConfig {
+        AccessGateConfig { gate, expiry: None }
+    }
+
+    // Invariant (#10706): a payment gate below the minimum price can't be saved. Every endpoint that
+    // saves a gate (create/update group, community and channel) refuses a config that fails `validate`.
+    #[test]
+    fn payment_gate_below_minimum_price_is_invalid() {
+        let below = payment_gate(PaymentGate::MIN_PRICE_IN_FEES * FEE - 1);
+        let at = payment_gate(PaymentGate::MIN_PRICE_IN_FEES * FEE);
+
+        assert!(!config(AccessGate::Payment(below.clone())).validate(None, false));
+        assert!(config(AccessGate::Payment(at.clone())).validate(None, false));
+
+        let composite = |p: PaymentGate| {
+            config(AccessGate::Composite(CompositeGate {
+                inner: vec![AccessGateNonComposite::DiamondMember, AccessGateNonComposite::Payment(p)],
+                and: false,
+            }))
+        };
+        assert!(!composite(below).validate(None, false));
+        assert!(composite(at).validate(None, false));
+    }
+
+    // Invariant 4 (#10706): an edit that keeps a payment leaf saved before the minimum, unchanged,
+    // still saves (eg. a new expiry, or another rule changed in its composite gate). A new or changed
+    // payment leaf below the minimum is still refused.
+    #[test]
+    fn unchanged_payment_leaf_below_minimum_price_is_kept() {
+        let cheap = payment_gate(50 * FEE);
+        let composite = |inner: Vec<AccessGateNonComposite>| AccessGate::Composite(CompositeGate { inner, and: false });
+        let current = composite(vec![
+            AccessGateNonComposite::DiamondMember,
+            AccessGateNonComposite::Payment(cheap.clone()),
+        ]);
+
+        // a new expiry on the same gate
+        let same = AccessGateConfig {
+            gate: current.clone(),
+            expiry: Some(1),
+        };
+        assert!(same.validate(Some(&current), true));
+
+        // another rule changed, the cheap leaf kept
+        let other_rule_changed = config(composite(vec![
+            AccessGateNonComposite::LifetimeDiamondMember,
+            AccessGateNonComposite::Payment(cheap.clone()),
+        ]));
+        assert!(other_rule_changed.validate(Some(&current), false));
+
+        // a plain gate kept as it was
+        let plain = AccessGate::Payment(cheap.clone());
+        assert!(config(plain.clone()).validate(Some(&plain), false));
+
+        // the cheap leaf's price changed, or a new cheap leaf added, is refused
+        let changed = config(composite(vec![
+            AccessGateNonComposite::DiamondMember,
+            AccessGateNonComposite::Payment(payment_gate(60 * FEE)),
+        ]));
+        assert!(!changed.validate(Some(&current), false));
+        assert!(!config(AccessGate::Payment(payment_gate(60 * FEE))).validate(Some(&plain), false));
+        // and with nothing saved before (creating), the cheap leaf itself is refused
+        assert!(!config(plain).validate(None, false));
+    }
+
+    // Invariant (#10706): the gate payout never underflows. A gate priced under the two fees the join
+    // costs (approval and transfer) has no amount to transfer, rather than one that wraps.
+    #[test]
+    fn payment_gate_transfer_amount_never_underflows() {
+        assert_eq!(payment_gate(2 * FEE - 1).transfer_from_amount(), None);
+        assert_eq!(payment_gate(2 * FEE).transfer_from_amount(), Some(0));
+        assert_eq!(payment_gate(100 * FEE).transfer_from_amount(), Some(98 * FEE));
     }
 }

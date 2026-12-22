@@ -1,10 +1,8 @@
 <script lang="ts">
     import {
         dailyPuzzleStore,
-        descriptionFromHex,
         publish,
-        stateFor,
-        todaysPuzzle,
+        mobileWidth,
         type DailyResultContent,
         type OpenChat,
     } from "@client";
@@ -12,15 +10,16 @@
     import AlertCircleOutline from "svelte-material-icons/AlertCircleOutline.svelte";
     import CheckCircleOutline from "svelte-material-icons/CheckCircleOutline.svelte";
     import { i18nKey } from "../../../i18n/i18n";
-    import { formatSolveTime, gameNameKey, tierKey } from "../../../utils/dailyPuzzle.svelte";
-    import { dailyPuzzleGame } from "../../../utils/dailyPuzzleGames";
+    import { formatSolveTime, gameNameKey, tierKey } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
+    import { dailyPuzzleGame, resultCardBoard } from "@src/core/dailyPuzzle/registry";
     import {
         cardNumbers,
+        cardOffersPlay,
         verificationFrom,
         type CardVerification,
-    } from "../../../utils/dailyResultCard";
+    } from "@src/logic/dailyPuzzle/dailyResultCard";
     import Button from "../../Button.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ContentCaption from "../ContentCaption.svelte";
 
     interface Props {
@@ -36,15 +35,7 @@
 
     // undefined = a game this build does not know how to render
     let def = $derived(dailyPuzzleGame(content.gameId));
-    let Pictogram = $derived(def?.Pictogram);
-    let model = $derived.by(() => {
-        if (def === undefined) return undefined;
-        try {
-            return def.game.parse(descriptionFromHex(content.layout));
-        } catch {
-            return undefined;
-        }
-    });
+    let board = $derived(resultCardBoard(content));
 
     // Checked against the daily canister's results index the first time the card scrolls into
     // view. The numbers shown are the row's; the payload's are a claim and are never shown.
@@ -62,11 +53,7 @@
         }
     });
 
-    let isCurrent = $derived.by(() => {
-        const puzzle = todaysPuzzle($dailyPuzzleStore, content.gameId);
-        return puzzle?.enabled === true && puzzle.number === content.number;
-    });
-    let viewerSolved = $derived(stateFor($dailyPuzzleStore, content.gameId)?.solved !== undefined);
+    let offersPlay = $derived(cardOffersPlay($dailyPuzzleStore, content));
 </script>
 
 <div class="card">
@@ -82,49 +69,43 @@
         </div>
     </div>
     <div class="row">
-        {#if model !== undefined && Pictogram !== undefined}
+        {#if board !== undefined}
             <div class="pictogram">
-                <Pictogram {model} />
+                <board.Pictogram {board} />
             </div>
         {/if}
         <div class="stats" class:unverified={verification.kind === "unverified"}>
             <div class="stat">
                 <span class="value mono"
-                    >{numbers ? formatSolveTime(numbers.solveTimeMs) : "–"}</span
-                >
+                    >{numbers ? formatSolveTime(numbers.solveTimeMs) : "–"}</span>
                 <span class="label"
-                    ><Translatable resourceKey={i18nKey("dailyPuzzle.card.time")} /></span
-                >
+                    ><Translatable resourceKey={i18nKey("dailyPuzzle.card.time")} /></span>
             </div>
             <div class="stat">
                 <span class="value">{numbers?.hintsUsed ?? "–"}</span>
                 <span class="label"
-                    ><Translatable resourceKey={i18nKey("dailyPuzzle.card.hints")} /></span
-                >
+                    ><Translatable resourceKey={i18nKey("dailyPuzzle.card.hints")} /></span>
             </div>
             <div class="stat">
                 <span class="value">{numbers?.streak ?? "–"}</span>
                 <span class="label"
-                    ><Translatable resourceKey={i18nKey("dailyPuzzle.card.dayStreak")} /></span
-                >
+                    ><Translatable resourceKey={i18nKey("dailyPuzzle.card.dayStreak")} /></span>
             </div>
-            <div class="stat verification" class:verified={verification.kind === "verified"}>
-                {#if verification.kind === "verified"}
-                    <span class="icon"
-                        ><CheckCircleOutline size={"1.2em"} color={"currentColor"} /></span
-                    >
-                    <span class="label"
-                        ><Translatable resourceKey={i18nKey("dailyPuzzle.verified")} /></span
-                    >
-                {:else if verification.kind === "unverified"}
-                    <span class="icon"
-                        ><AlertCircleOutline size={"1.2em"} color={"currentColor"} /></span
-                    >
-                    <span class="label"
-                        ><Translatable resourceKey={i18nKey("dailyPuzzle.unverified")} /></span
-                    >
-                {/if}
-            </div>
+            {#if !$mobileWidth}
+                <div class="stat verification" class:verified={verification.kind === "verified"}>
+                    {#if verification.kind === "verified"}
+                        <span class="icon"
+                            ><CheckCircleOutline size={"1.2em"} color={"currentColor"} /></span>
+                        <span class="label"
+                            ><Translatable resourceKey={i18nKey("dailyPuzzle.verified")} /></span>
+                    {:else if verification.kind === "unverified"}
+                        <span class="icon"
+                            ><AlertCircleOutline size={"1.2em"} color={"currentColor"} /></span>
+                        <span class="label"
+                            ><Translatable resourceKey={i18nKey("dailyPuzzle.unverified")} /></span>
+                    {/if}
+                </div>
+            {/if}
         </div>
     </div>
     {#if content.caption}
@@ -135,7 +116,7 @@
         <div class="note">
             <Translatable resourceKey={i18nKey("dailyPuzzle.needsNewerApp")} />
         </div>
-    {:else if isCurrent && !viewerSolved}
+    {:else if offersPlay}
         <div class="play">
             <Button fill small onClick={() => publish("dailyPuzzle", { gameId: content.gameId })}>
                 <Translatable resourceKey={i18nKey("dailyPuzzle.play")} />
@@ -184,6 +165,14 @@
         height: 160px;
     }
 
+    @include mobile() {
+        .pictogram {
+            flex: 0 0 100%;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
     .stats {
         display: flex;
         flex-direction: column;
@@ -192,6 +181,12 @@
         &.unverified .stat:not(.verification) {
             opacity: 0.5;
         }
+
+        @include mobile() {
+            flex-direction: row;
+            justify-content: space-around;
+            width: 100%;
+        }
     }
 
     .stat {
@@ -199,6 +194,10 @@
         flex-direction: column;
         gap: $sp1;
         align-items: flex-start;
+
+        @include mobile() {
+            align-items: center;
+        }
     }
 
     .value {

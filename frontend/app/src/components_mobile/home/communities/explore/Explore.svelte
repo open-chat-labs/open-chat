@@ -1,6 +1,5 @@
 <script lang="ts">
     import { disableRestrictedContent } from "@src/utils/features";
-    import { communityPreviewState } from "@src/utils/preview.svelte";
     import {
         Body,
         Button,
@@ -44,13 +43,14 @@
     import {
         botSearchState,
         communitySearchState,
+        searchCommunities as searchCommunitiesPage,
         SearchState,
     } from "../../../../stores/search.svelte";
     import FancyLoader from "../../../icons/FancyLoader.svelte";
-    import Translatable from "../../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import AnonFooter from "../../AnonFooter.svelte";
     import NothingToSee from "../../NothingToSee.svelte";
-    import { updateCommunityState } from "../createOrUpdate/community.svelte";
+    import { openCommunityCreation } from "../createOrUpdate/createCommunity";
     import BotCard from "./BotCard.svelte";
     import BotFilters from "./BotFilters.svelte";
     import CommunityCard from "./CommunityCard.svelte";
@@ -84,7 +84,7 @@
     }
 
     function createCommunity() {
-        updateCommunityState.createCommunity(client);
+        openCommunityCreation(client);
     }
 
     function registerBot() {
@@ -99,37 +99,21 @@
         }
     }
 
-    function searchCommunities(
+    async function searchCommunities(
         filters: {
             languages: string[];
             flags: number;
         },
         reset = false,
     ) {
-        if (reset) {
-            communitySearchState.reset();
-        } else {
-            communitySearchState.nextPage();
-        }
-        client
-            .exploreCommunities(
-                communitySearchState.term === "" ? undefined : communitySearchState.term,
-                communitySearchState.index,
-                32,
-                disableRestrictedContent ? 0 : filters.flags ?? 0,
-                filters.languages,
-            )
-            .then((results) => {
-                if (results.kind === "success") {
-                    if (reset) {
-                        communitySearchState.results = results.matches;
-                    } else {
-                        communitySearchState.appendResults(results.matches);
-                    }
-                    communitySearchState.total = results.total;
-                }
-            })
-            .finally(() => (searching = false));
+        const outcome = await searchCommunitiesPage(client, {
+            term: communitySearchState.term,
+            page: reset ? "first" : "next",
+            pageSize: 32,
+            flags: disableRestrictedContent ? 0 : filters.flags ?? 0,
+            languages: filters.languages,
+        });
+        if (outcome !== "superseded") searching = false;
     }
 
     function searchBots(showUnpublished: boolean) {
@@ -215,7 +199,7 @@
     let loading = $derived(searching && searchState.results.length === 0);
 
     function goToCommunity(community: CommunityMatch) {
-        communityPreviewState.setOrigin(community.id.communityId, "/communities");
+        client.setCommunityPreviewOrigin(community.id.communityId, "/communities");
         navigate(`/community/${community.id.communityId}`);
     }
 

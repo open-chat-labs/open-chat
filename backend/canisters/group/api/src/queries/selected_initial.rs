@@ -2,7 +2,7 @@ use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
 use types::{
-    EventIndex, GroupMember, InstalledBotDetails, MessageIndex, TimestampMillis, UserId, VersionedRules, WebhookDetails,
+    EventIndex, GroupMember, InstalledBotDetails, PinnedMessage, TimestampMillis, UserId, VersionedRules, WebhookDetails,
 };
 
 #[ts_export(group, selected_initial)]
@@ -45,23 +45,11 @@ pub struct SuccessResult {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<UserId>>", optional)]
     pub invited_users: Vec<UserId>,
+    // In the order they were pinned
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<MessageIndex>>", optional)]
-    pub pinned_messages: Vec<MessageIndex>,
+    #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
+    pub pinned_messages2: Vec<PinnedMessage>,
     #[serde(default, skip_serializing_if = "VersionedRules::is_empty")]
     #[ts(as = "Option<VersionedRules>", optional)]
     pub chat_rules: VersionedRules,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // Clients which predate `max_members` send no args at all
-    #[test]
-    fn args_without_max_members_are_read() {
-        let bytes = msgpack::serialize_then_unwrap(types::Empty {});
-        let args: Args = msgpack::deserialize_then_unwrap(&bytes);
-        assert!(args.max_members.is_none());
-    }
 }

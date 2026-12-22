@@ -1,4 +1,5 @@
 use crate::model::moderation;
+use crate::model::pending_payments_queue::PendingPayment;
 use crate::model::reported_messages::build_restoration_message_to_sender;
 use crate::updates::c2c_report_message::process_report;
 use crate::updates::pay_for_diamond_membership::pay_for_diamond_membership_impl;
@@ -13,56 +14,29 @@ use oc_error_codes::OCErrorCode;
 use serde::{Deserialize, Serialize};
 use tracing::{error, info};
 use types::{
-    ChatId, CommunityId, DiamondMembershipFees, DiamondMembershipPlanDuration, MessageContentInitial, Milliseconds,
-    TextContent, TimestampMillis, UserId,
+    DiamondMembershipFees, DiamondMembershipPlanDuration, MessageContentInitial, Milliseconds, TextContent, TimestampMillis,
+    UserId,
 };
 
 #[derive(Serialize, Deserialize, Clone)]
 pub enum TimerJob {
     RecurringDiamondMembershipPayment(RecurringDiamondMembershipPayment),
     SetUserSuspended(SetUserSuspended),
-    SetUserSuspendedInGroup(SetUserSuspendedInGroup),
-    SetUserSuspendedInCommunity(SetUserSuspendedInCommunity),
     UnsuspendUser(UnsuspendUser),
     ProcessReportClassification(ProcessReportClassification),
+    RetryPayment(Box<RetryPaymentJob>),
+    SettleBridgedUserDeposit(SettleBridgedUserDeposit),
 }
 
-impl TimerJob {
-    // Moves a job for a user onto the new id they were given when migrated to a MultiUser canister
-    pub fn migrate_user_id(&mut self, old_user_id: UserId, new_user_id: UserId) {
-        let user_id = match self {
-            TimerJob::RecurringDiamondMembershipPayment(job) => &mut job.user_id,
-            TimerJob::SetUserSuspended(job) => &mut job.user_id,
-            TimerJob::SetUserSuspendedInGroup(job) => &mut job.user_id,
-            TimerJob::SetUserSuspendedInCommunity(job) => &mut job.user_id,
-            TimerJob::UnsuspendUser(job) => &mut job.user_id,
-            TimerJob::ProcessReportClassification(_) => return,
-        };
-        if *user_id == old_user_id {
-            *user_id = new_user_id;
-        }
-    }
+// Settles funds held for an account on another platform, if they're still held
+#[derive(Serialize, Deserialize, Clone)]
+pub struct SettleBridgedUserDeposit {
+    pub deposit_id: u64,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct RecurringDiamondMembershipPayment {
     pub user_id: UserId,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-pub struct SetUserSuspendedInGroup {
-    pub user_id: UserId,
-    pub group: ChatId,
-    pub suspended: bool,
-    pub attempt: usize,
-}
-
-#[derive(Serialize, Deserialize, Clone)]
-pub struct SetUserSuspendedInCommunity {
-    pub user_id: UserId,
-    pub community: CommunityId,
-    pub suspended: bool,
-    pub attempt: usize,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -110,22 +84,36 @@ pub struct ProcessReportClassification {
     pub report_index: u64,
 }
 
+// Retries a payment, after a failed attempt to call into its ledger
+#[derive(Serialize, Deserialize, Clone)]
+pub struct RetryPaymentJob {
+    pub payment: PendingPayment,
+    // The number of attempts at the payment which have failed to call into its ledger so far
+    pub failures: u32,
+}
+
 impl Job for TimerJob {
     fn execute(self) {
         match self {
             TimerJob::RecurringDiamondMembershipPayment(job) => job.execute(),
             TimerJob::SetUserSuspended(job) => job.execute(),
-            TimerJob::SetUserSuspendedInGroup(job) => job.execute(),
-            TimerJob::SetUserSuspendedInCommunity(job) => job.execute(),
             TimerJob::UnsuspendUser(job) => job.execute(),
             TimerJob::ProcessReportClassification(job) => job.execute(),
+            TimerJob::RetryPayment(job) => job.execute(),
+            TimerJob::SettleBridgedUserDeposit(job) => job.execute(),
         }
+    }
+}
+
+impl Job for SettleBridgedUserDeposit {
+    fn execute(self) {
+        mutate_state(|state| state.settle_bridged_user_deposit(self.deposit_id));
     }
 }
 
 impl Job for ProcessReportClassification {
     fn execute(self) {
-        utils::async_work::spawn_tracked(process_report(self.report_index));
+        ic_cdk::futures::spawn_migratory(process_report(self.report_index));
     }
 }
 
@@ -146,7 +134,7 @@ impl Job for RecurringDiamondMembershipPayment {
                         .map(|duration| (duration, d.pay_in_chat(), fees))
                 })
         }) {
-            utils::async_work::spawn_tracked(pay_for_diamond_membership(self.user_id, duration, fees, pay_in_chat));
+            ic_cdk::futures::spawn_migratory(pay_for_diamond_membership(self.user_id, duration, fees, pay_in_chat));
         }
 
         async fn pay_for_diamond_membership(
@@ -240,7 +228,7 @@ If you would like to extend your Diamond membership you will need to approve the
 
 impl Job for SetUserSuspended {
     fn execute(self) {
-        utils::async_work::spawn_tracked(suspend_user(self));
+        ic_cdk::futures::spawn_migratory(suspend_user(self));
 
         // A suspension which silently fails to apply (eg. the user canister is stopped mid
         // upgrade) leaves a sanctioned user active, so retry rather than dropping it
@@ -275,74 +263,6 @@ impl Job for SetUserSuspended {
     }
 }
 
-impl Job for SetUserSuspendedInGroup {
-    fn execute(self) {
-        utils::async_work::spawn_tracked(set_user_suspended_in_group(
-            self.user_id,
-            self.group,
-            self.suspended,
-            self.attempt,
-        ));
-
-        async fn set_user_suspended_in_group(user_id: UserId, group: ChatId, suspended: bool, attempt: usize) {
-            let args = group_canister::c2c_set_user_suspended::Args { user_id, suspended };
-            if group_canister_c2c_client::c2c_set_user_suspended(group.into(), &args)
-                .await
-                .is_err()
-                && attempt < 10
-            {
-                mutate_state(|state| {
-                    let now = state.env.now();
-                    state.data.timer_jobs.enqueue_job(
-                        TimerJob::SetUserSuspendedInGroup(SetUserSuspendedInGroup {
-                            user_id,
-                            group,
-                            suspended,
-                            attempt: attempt + 1,
-                        }),
-                        now + (30 * SECOND_IN_MS), // Try again in 30 seconds
-                        now,
-                    );
-                });
-            }
-        }
-    }
-}
-
-impl Job for SetUserSuspendedInCommunity {
-    fn execute(self) {
-        utils::async_work::spawn_tracked(set_user_suspended_in_community(
-            self.user_id,
-            self.community,
-            self.suspended,
-            self.attempt,
-        ));
-
-        async fn set_user_suspended_in_community(user_id: UserId, community: CommunityId, suspended: bool, attempt: usize) {
-            let args = community_canister::c2c_set_user_suspended::Args { user_id, suspended };
-            if community_canister_c2c_client::c2c_set_user_suspended(community.into(), &args)
-                .await
-                .is_err()
-                && attempt < 10
-            {
-                mutate_state(|state| {
-                    let now = state.env.now();
-                    state.data.timer_jobs.enqueue_job(
-                        TimerJob::SetUserSuspendedInCommunity(SetUserSuspendedInCommunity {
-                            user_id,
-                            community,
-                            suspended,
-                            attempt: attempt + 1,
-                        }),
-                        now + (30 * SECOND_IN_MS), // Try again in 30 seconds
-                        now,
-                    );
-                });
-            }
-        }
-    }
-}
-
 impl Job for UnsuspendUser {
     fn execute(self) {
         // Only lift the suspension this job was scheduled for. A durational suspension can
@@ -371,7 +291,7 @@ impl Job for UnsuspendUser {
             return;
         }
 
-        utils::async_work::spawn_tracked(unsuspend_user(self));
+        ic_cdk::futures::spawn_migratory(unsuspend_user(self));
 
         async fn unsuspend_user(job: UnsuspendUser) {
             match unsuspend_user_impl(job.user_id).await {
@@ -418,28 +338,8 @@ impl Job for UnsuspendUser {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use candid::Principal;
-
-    #[test]
-    fn only_jobs_for_the_migrated_user_are_moved_onto_their_new_id() {
-        let old_user_id: UserId = Principal::from_slice(&[1]).into();
-        let other_user_id: UserId = Principal::from_slice(&[2]).into();
-        let new_user_id: UserId = Principal::from_slice(&[3]).into();
-        let job = |user_id| TimerJob::RecurringDiamondMembershipPayment(RecurringDiamondMembershipPayment { user_id });
-        let user_id = |job: &TimerJob| match job {
-            TimerJob::RecurringDiamondMembershipPayment(j) => j.user_id,
-            _ => unreachable!(),
-        };
-
-        let mut migrated = job(old_user_id);
-        let mut other = job(other_user_id);
-        migrated.migrate_user_id(old_user_id, new_user_id);
-        other.migrate_user_id(old_user_id, new_user_id);
-
-        assert_eq!(user_id(&migrated), new_user_id);
-        assert_eq!(user_id(&other), other_user_id);
+impl Job for RetryPaymentJob {
+    fn execute(self) {
+        crate::jobs::make_pending_payments::retry(self.payment, self.failures);
     }
 }

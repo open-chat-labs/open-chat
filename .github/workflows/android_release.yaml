@@ -2,14 +2,32 @@ name: Android Release
 
 on:
     workflow_dispatch:
+        inputs:
+            version:
+                description: 'App version, e.g. 2.0.2268. At least the live website version, and one Play has never been sent'
+                required: true
+            layout:
+                description: 'Mobile UI the build ships. A tagged release always ships v2'
+                type: choice
+                options:
+                    - v2
+                    - v3-mobile
+                default: v2
     # push:
     #     branches:
     #         - the_big_fork
     release:
         types: [published]
 
+# The token this job gets. `contents: write` is for attaching the APK to the release and editing its notes
+permissions:
+    contents: write
+
 jobs:
     build-android:
+        # Releases are tagged per platform (vX.Y.Z-android, vX.Y.Z-ios), and a
+        # published release of either kind fires every release workflow.
+        if: github.event_name != 'release' || endsWith(github.ref_name, '-android')
         runs-on: ubuntu-latest
         defaults:
             run:
@@ -17,31 +35,33 @@ jobs:
 
         steps:
             - uses: actions/checkout@v4
+              with:
+                  # android_native_version.sh diffs against earlier android tags.
+                  fetch-depth: 0
 
             - name: Extract Version
               id: extract_version
+              env:
+                  INPUT_VERSION: ${{ inputs.version }}
               run: |
-                  if [ "${{ github.event_name }}" == "release" ]; then
+                  if [ "$GITHUB_EVENT_NAME" == "release" ]; then
                     # Extract version from vX.Y.Z-android format
                     # Remove 'v' prefix and strip everything after the hyphen
                     VERSION=${GITHUB_REF_NAME#v}
                     VERSION=${VERSION%%-*}
                   else
-                    VERSION="manual-build-${{ github.run_number }}"
+                    VERSION="$INPUT_VERSION"
+                  fi
+                  if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                    echo "::error::Version '$VERSION' is not X.Y.Z"
+                    exit 1
                   fi
                   echo "VERSION=$VERSION" >> $GITHUB_ENV
                   echo "Detected version: $VERSION"
 
                   # Gradle derives versionCode from this name, so only the
-                  # name is passed. A workflow_dispatch build has no release
-                  # version and falls back to tauri.properties, which keeps
-                  # manual builds visibly distinct from releases.
-                  if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                    echo "OC_ANDROID_VERSION_NAME=$VERSION" >> $GITHUB_ENV
-                    echo "Release version: $VERSION"
-                  else
-                    echo "Not a release version, using tauri.properties defaults"
-                  fi
+                  # name is passed.
+                  echo "OC_ANDROID_VERSION_NAME=$VERSION" >> $GITHUB_ENV
 
             - name: Free Disk Space
               run: |
@@ -192,7 +212,6 @@ jobs:
                     echo "OC_REGISTRY_CANISTER=$(jq -r '.registry.ic' $CANISTERS_JSON)" >> .env
                     echo "OC_STORAGE_INDEX_CANISTER=$(jq -r '.storage_index.ic' $CANISTERS_JSON)" >> .env
                     echo "OC_PROPOSALS_BOT_CANISTER=$(jq -r '.proposals_bot.ic' $CANISTERS_JSON)" >> .env
-                    echo "OC_MARKET_MAKER_CANISTER=$(jq -r '.market_maker.ic' $CANISTERS_JSON)" >> .env
                     echo "OC_SIGN_IN_WITH_EMAIL_CANISTER=$(jq -r '.sign_in_with_email.ic' $CANISTERS_JSON)" >> .env
                     echo "OC_SIGN_IN_WITH_ETHEREUM_CANISTER=$(jq -r '.sign_in_with_ethereum.ic' $CANISTERS_JSON)" >> .env
                     echo "OC_SIGN_IN_WITH_SOLANA_CANISTER=$(jq -r '.sign_in_with_solana.ic' $CANISTERS_JSON)" >> .env
@@ -219,6 +238,11 @@ jobs:
                   # at a major bump, which is what marks a bundle an older shell
                   # cannot run. See tauri-plugin-oc/OTA_UPDATES.md.
                   OC_OTA_UPDATES: 'minor'
+                  # "v4" builds in v3 mobile (src/native), which the app then
+                  # always mounts (selectLayout), and app/build_android.sh turns
+                  # over-the-air updates off for it. Empty on a release event, so
+                  # a tagged build keeps v2 until the cutover (#10383).
+                  OC_NATIVE_LAYOUT: ${{ inputs.layout == 'v3-mobile' && 'v4' || '' }}
 
             - name: Clean Build Directories
               # The gradle outputs too, not just the rust target: the AAB is
@@ -249,6 +273,7 @@ jobs:
                   OC_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
                   OC_APP_STORE: 'true'
                   OC_OTA_UPDATES: 'patch'
+                  OC_NATIVE_LAYOUT: ${{ inputs.layout == 'v3-mobile' && 'v4' || '' }}
 
             - name: Verify signing certificate
               run: |
@@ -299,6 +324,18 @@ jobs:
               with:
                   files: |
                       frontend/openchat_${{ env.VERSION }}_full.apk
+
+            # Written after the APK is attached, so a client never reads a
+            # marker for a release it cannot download yet. Replaces any marker
+            # a previous run of this workflow left.
+            - name: Record Native Version
+              if: github.event_name == 'release'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh release view "$GITHUB_REF_NAME" --json body --jq .body \
+                    | bash app/android_native_version.sh "$VERSION" > release_notes.md
+                  gh release edit "$GITHUB_REF_NAME" --notes-file release_notes.md
 
             - name: Notify Release
               if: github.event_name == 'release'

@@ -1,5 +1,4 @@
 use crate::updates::c2c_notify_low_balance::top_up_and_retry_if_out_of_cycles;
-use crate::updates::c2c_verify_sign_in_proof::verify_sign_in_proof;
 use crate::{guards::caller_is_openchat_user, read_state};
 use canister_api_macros::update;
 use canister_tracing_macros::trace;
@@ -19,19 +18,11 @@ async fn claim_prize(args: Args) -> PrizeClaimResponse {
             user_id,
             diamond_membership_expires_at,
             unique_person_proof,
+            date_created,
             ..
         },
-        user_reauthenticated,
         now,
-    ) = read_state(|state| {
-        let user = state.calling_user();
-        let now = state.env.now();
-        let user_reauthenticated = args
-            .sign_in_proof_jwt
-            .is_some_and(|jwt| verify_sign_in_proof(&jwt, user.principal, state.data.oc_key_pair.public_key_pem(), now));
-
-        (user, user_reauthenticated, now)
-    });
+    ) = read_state(|state| (state.calling_user(), state.env.now()));
 
     let is_unique_person = unique_person_proof.is_some();
     let diamond_status = match diamond_membership_expires_at {
@@ -52,7 +43,7 @@ async fn claim_prize(args: Args) -> PrizeClaimResponse {
                 total_chit_earned,
                 streak: chit.streak,
                 streak_ends: chit.streak_ends,
-                user_reauthenticated,
+                account_created: date_created,
             };
             let canister_id = CanisterId::from(chat_id);
             top_up_and_retry_if_out_of_cycles(canister_id, || {
@@ -70,7 +61,7 @@ async fn claim_prize(args: Args) -> PrizeClaimResponse {
                 total_chit_earned,
                 streak: chit.streak,
                 streak_ends: chit.streak_ends,
-                user_reauthenticated,
+                account_created: date_created,
             };
             let canister_id = CanisterId::from(community_id);
             top_up_and_retry_if_out_of_cycles(canister_id, || {

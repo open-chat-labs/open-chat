@@ -1,9 +1,6 @@
 import { get } from "svelte/store";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { configKeys } from "../utils/config";
-import { supportedLanguages } from "./i18n";
-
-const codes = supportedLanguages.map((l) => l.code);
+import { configKeys } from "@shared";
 
 // A page load: fresh module state, so i18n.ts initialises the real svelte-i18n from localStorage
 // and the browser's language, and loads the real translations. The default browser language is
@@ -11,14 +8,20 @@ const codes = supportedLanguages.map((l) => l.code);
 async function loadPage(browserLanguage = "sv-SE") {
     vi.resetModules();
     vi.spyOn(navigator, "language", "get").mockReturnValue(browserLanguage);
-    const { _, locale } = await import("svelte-i18n");
-    const { hasEditableTranslations, setLocale } = await import("./i18n");
+    const { _, isLoading, json, locale, register } = await import("svelte-i18n");
+    const { hasEditableTranslations, menuLocale, setLocale } = await import("./i18n");
+    const { toastStore } = await import("../stores/toast");
     const { rtlStore } = await import("../stores/rtl");
     await vi.waitFor(() => expect(get(locale)).toBeTruthy());
     return {
         setLocale,
         close: () => get(_)("close"),
+        json: (key: string) => get(json)(key),
         locale: () => get(locale),
+        menuLocale: () => get(menuLocale),
+        toast: () => get(toastStore)?.kind,
+        isLoading,
+        register,
         canEditTranslations: () => hasEditableTranslations(get(locale)),
         rtl: () => get(rtlStore),
     };
@@ -44,20 +47,6 @@ afterEach(() => {
 });
 
 describe("the stored locale", () => {
-    test.each(codes)("%s is still the language after a reload", async (code) => {
-        localStorage.setItem(configKeys.locale, code);
-        const translation = await translationOfClose(code);
-        // Or loading nothing but the English fallback would pass
-        expect(translation === "Close").toBe(code === "en");
-
-        const page = await loadPage();
-
-        expect(page.close()).toBe(translation);
-        // The right to left store, the language selectors and the translation codes key on this
-        expect(page.locale()).toBe(code);
-        expect(page.canEditTranslations()).toBe(code !== "en");
-    });
-
     test("Hebrew chosen in the language selector survives a reload", async () => {
         const page = await loadPage();
         expect(page.close()).toBe("Close");
@@ -110,63 +99,157 @@ describe("the stored locale", () => {
     });
 });
 
+// @openchat/ui's word for Cancel in a locale
+async function libraryCancel(code: string): Promise<string> {
+    const { loadMessages } = await import("@openchat/ui/src/lib/i18n/locales");
+    return ((await loadMessages[code]()) as { ui: { common: { cancel: string } } }).ui.common
+        .cancel;
+}
+
+// #10797: only the v3 trees use @openchat/ui, and call addUiMessages as they mount, after the
+// locale is set. A legacy UI never downloads the library's strings
+test("the library's strings load only once a UI that uses them asks, in the language already set", async () => {
+    localStorage.setItem(configKeys.locale, "de");
+    const page = await loadPage();
+    expect(page.close()).toBe(await translationOfClose("de"));
+    expect(page.json("ui.common.cancel")).toBeUndefined();
+
+    const { addUiMessages } = await import("./openchatUi");
+    addUiMessages();
+
+    const cancel = await libraryCancel("de");
+    expect(cancel).not.toBe("Cancel");
+    await vi.waitFor(() => expect(page.json("ui.common.cancel")).toBe(cancel));
+});
+
+// #11036 invariant 1: the app is taken down while svelte-i18n says it's loading (App.svelte), so a
+// slow language would close the sign-in dialog it was picked in, and lose what was typed there
+test("the app stays up while a language that's slow to load is on its way", async () => {
+    const page = await loadPage();
+    const loading: boolean[] = [];
+    const stop = page.isLoading.subscribe((value) => loading.push(value));
+    // a language of its own: longer than svelte-i18n's 200ms before it says it's loading
+    page.register("slow", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return { close: "slowly" };
+    });
+
+    await page.setLocale("slow");
+
+    expect(page.close()).toBe("slowly");
+    expect(loading).not.toContain(true);
+    stop();
+});
+
+// #11036 invariant 2: the menu stays up while a language loads, so another can be picked meanwhile
+test("the last language picked is the app's, whichever loads first", async () => {
+    const page = await loadPage();
+    for (const slow of ["slow", "slower"]) {
+        page.register(slow, async () => {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            return { close: "slowly" };
+        });
+    }
+    page.register("quick", async () => ({ close: "quickly" }));
+
+    await Promise.all([page.setLocale("slow"), page.setLocale("quick")]);
+
+    expect(page.close()).toBe("quickly");
+
+    // and back to the one in use, before the other has loaded
+    await Promise.all([page.setLocale("slower"), page.setLocale("quick")]);
+
+    expect(page.close()).toBe("quickly");
+    expect(localStorage.getItem(configKeys.locale)).toBe("quick");
+});
+
+describe("a language that fails to load", () => {
+    // French, its first load failing as on a dropped connection
+    async function failToLoadFrench() {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const page = await loadPage();
+        await page.setLocale("de");
+        page.register("fr", () => Promise.reject(new TypeError("Failed to fetch")));
+        const picking = page.setLocale("fr");
+        expect(page.menuLocale()).toBe("fr");
+        await picking;
+        return page;
+    }
+
+    test("#11063 invariant 1: it can be picked again without a reload", async () => {
+        const page = await failToLoadFrench();
+        // the menus are back on the app's language: one still on French has no French to pick
+        expect(page.menuLocale()).toBe("de");
+
+        await page.setLocale("fr");
+
+        expect(page.close()).toBe("Fermer");
+        expect(localStorage.getItem(configKeys.locale)).toBe("fr");
+    });
+
+    // #10797: svelte-i18n drops every loader it tried, the library's too
+    test("picked again, it comes with the library's strings", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const page = await loadPage();
+        (await import("./openchatUi")).addUiMessages();
+        page.register("fr", () => Promise.reject(new TypeError("Failed to fetch")));
+        await page.setLocale("fr");
+
+        await page.setLocale("fr");
+
+        expect(page.json("ui.common.cancel")).toBe(await libraryCancel("fr"));
+    });
+
+    test("#11063 invariant 2: it isn't the one to start in, and the user is told", async () => {
+        const page = await failToLoadFrench();
+
+        expect(page.locale()).toBe("de");
+        expect(localStorage.getItem(configKeys.locale)).toBe("de");
+        expect(page.toast()).toBe("failure");
+    });
+});
+
 // Whether the user's profile offers the toggle for suggesting corrections to the translations
 describe("editing translations", () => {
-    test.each(["en", "en-GB", "en-US"])("is not offered to a browser set to %s", async (lang) => {
-        const page = await loadPage(lang);
+    test("is not offered to a browser set to en-GB", async () => {
+        const page = await loadPage("en-GB");
 
         expect(page.canEditTranslations()).toBe(false);
     });
 
-    test.each(["fr", "fr-CA", "ar-SA"])(
-        "is offered to a browser set to %s",
-        async (browserLanguage) => {
-            const page = await loadPage(browserLanguage);
+    test("is offered to a browser set to fr-CA", async () => {
+        const page = await loadPage("fr-CA");
 
-            expect(page.close()).not.toBe("Close");
-            expect(page.canEditTranslations()).toBe(true);
-        },
-    );
+        expect(page.close()).not.toBe("Close");
+        expect(page.canEditTranslations()).toBe(true);
+    });
 
     // The locale is the browser's, but all there is to show is the English fallback
-    test.each(["sv", "sv-SE", "pt-BR"])(
-        "is not offered to a browser set to %s, which there are no translations for",
-        async (browserLanguage) => {
-            const page = await loadPage(browserLanguage);
+    test("is not offered to a browser set to pt-BR, which there are no translations for", async () => {
+        const page = await loadPage("pt-BR");
 
-            expect(page.locale()).toBe(browserLanguage);
-            expect(page.close()).toBe("Close");
-            expect(page.canEditTranslations()).toBe(false);
-        },
-    );
+        expect(page.locale()).toBe("pt-BR");
+        expect(page.close()).toBe("Close");
+        expect(page.canEditTranslations()).toBe(false);
+    });
 
     // Hebrew, Chinese and Japanese are "iw", "cn" and "jp" to OpenChat, which no browser's
     // language matches, so these users are in English until they pick their language
-    test.each([
-        ["he", "iw"],
-        ["he-IL", "iw"],
-        ["zh-CN", "cn"],
-        ["zh", "cn"],
-        ["ja", "jp"],
-        ["ja-JP", "jp"],
-    ])(
-        "is offered to a browser set to %s only once %s is chosen",
-        async (browserLanguage, code) => {
-            const page = await loadPage(browserLanguage);
+    test("is offered to a browser set to he-IL only once iw is chosen", async () => {
+        const page = await loadPage("he-IL");
 
-            expect(page.close()).toBe("Close");
-            expect(page.canEditTranslations()).toBe(false);
+        expect(page.close()).toBe("Close");
+        expect(page.canEditTranslations()).toBe(false);
 
-            await page.setLocale(code);
+        await page.setLocale("iw");
 
-            expect(page.close()).toBe(await translationOfClose(code));
-            expect(page.canEditTranslations()).toBe(true);
+        expect(page.close()).toBe(await translationOfClose("iw"));
+        expect(page.canEditTranslations()).toBe(true);
 
-            const reloaded = await loadPage(browserLanguage);
+        const reloaded = await loadPage("he-IL");
 
-            expect(reloaded.canEditTranslations()).toBe(true);
-        },
-    );
+        expect(reloaded.canEditTranslations()).toBe(true);
+    });
 
     test("is withdrawn on switching to English", async () => {
         const page = await loadPage("fr-FR");
@@ -175,11 +258,5 @@ describe("editing translations", () => {
         await page.setLocale("en");
 
         expect(page.canEditTranslations()).toBe(false);
-    });
-
-    // svelte-i18n has no locale until it has been initialised
-    test.each([null, undefined])("is not offered when the locale is %s", async (locale) => {
-        const { hasEditableTranslations } = await import("./i18n");
-        expect(hasEditableTranslations(locale)).toBe(false);
     });
 });

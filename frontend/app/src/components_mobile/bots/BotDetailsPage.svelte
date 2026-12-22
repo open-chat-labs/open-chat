@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { IconComponent } from "@src/utils/iconComponent";
     import { i18nKey } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import {
@@ -32,7 +33,7 @@
         type ExternalBot,
         type ExternalBotPermissions,
         type GrantedBotPermissions,
-        type MessagePermission,
+        type BotMessagePermission,
     } from "@client";
     import { getContext } from "svelte";
     import AccountGroup from "svelte-material-icons/AccountGroup.svelte";
@@ -44,10 +45,10 @@
     import DeleteOutline from "svelte-material-icons/DeleteOutline.svelte";
     import ForumOutline from "svelte-material-icons/ForumOutline.svelte";
     import ThumbUp from "svelte-material-icons/ThumbUpOutline.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
-    import Bitcoin from "../icons/Bitcoin.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
+    import Bitcoin from "@shared_components/icons/Bitcoin.svelte";
     import MulticolourText from "../MulticolourText.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import BotCommands from "./BotCommands.svelte";
     import BotsPermissionInfo from "./BotsPermissionInfo.svelte";
     import OwnedLocationSelector from "./OwnedLocationSelector.svelte";
@@ -136,7 +137,7 @@
         }} />
 {/if}
 
-{#snippet metaDatum(title: string, Icon: any, label: string)}
+{#snippet metaDatum(title: string, Icon: IconComponent, label: string)}
     <Container
         crossAxisAlignment={"center"}
         mainAxisAlignment={"center"}
@@ -339,9 +340,9 @@
 
 {#snippet permList(
     name: string,
-    Icon: any,
-    requested: (BotChatPermission | BotCommunityPermission | MessagePermission)[],
-    granted: (BotChatPermission | BotCommunityPermission | MessagePermission)[] | undefined,
+    Icon: IconComponent,
+    requested: (BotChatPermission | BotCommunityPermission | BotMessagePermission)[],
+    granted: (BotChatPermission | BotCommunityPermission | BotMessagePermission)[] | undefined,
     labelPrefix: string = "",
 )}
     <Container wrap crossAxisAlignment={"center"} gap={"xs"}>

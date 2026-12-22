@@ -2,86 +2,78 @@
     import {
         chatListScopeStore,
         isLocked,
-        ROLE_NONE,
-        routeForScope,
+        isPreviewingCommunity,
         selectedCommunitySummaryStore,
-        type ChatListScope,
         type OpenChat,
     } from "@client";
     import { navigate } from "@utils/navigation";
     import { getContext } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import Button from "../Button.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import CommunityCard from "./communities/explore/CommunityCard.svelte";
-    import PreviewWrapper from "./communities/PreviewWrapper.svelte";
+    import { communityJoin } from "@src/logic/join/joinFlow.svelte";
+    import { showJoinStep } from "@src/utils/join";
+    import { noChatSelectedText } from "@src/logic/chats/noChatSelected";
 
     const client = getContext<OpenChat>("client");
 
     function cancelPreview() {
         if ($selectedCommunitySummaryStore) {
-            client.removeCommunity($selectedCommunitySummaryStore.id);
-            navigate(routeForScope(client.getDefaultScope()));
+            navigate(client.cancelPreview($selectedCommunitySummaryStore.id));
         }
     }
 
-    function getMessageForScope(scope: ChatListScope["kind"]): [string, string] {
-        switch (scope) {
-            case "community":
-                return ["noChannelSelected", "selectAChannel"];
-            case "favourite":
-                return ["noChatSelected", "selectAFavourite"];
-            default:
-                return ["noChatSelected", "selectAChat"];
+    async function joinCommunity() {
+        if ($selectedCommunitySummaryStore) {
+            showJoinStep(
+                await communityJoin.join(client, $selectedCommunitySummaryStore),
+                "community",
+            );
         }
     }
+
     let previewingCommunity = $derived(
-        $selectedCommunitySummaryStore?.membership.role === ROLE_NONE ||
-            $selectedCommunitySummaryStore?.membership.lapsed,
+        $selectedCommunitySummaryStore !== undefined &&
+            isPreviewingCommunity($selectedCommunitySummaryStore),
     );
     let locked = $derived(isLocked($selectedCommunitySummaryStore?.gateConfig?.gate));
-    let [title, message] = $derived(getMessageForScope($chatListScopeStore.kind));
+    let text = $derived(noChatSelectedText($chatListScopeStore.kind));
 </script>
 
 {#if previewingCommunity && $selectedCommunitySummaryStore !== undefined}
     <div class="wrapper community">
-        <PreviewWrapper>
-            {#snippet children(joiningCommunity, joinCommunity)}
-                {#if $selectedCommunitySummaryStore !== undefined}
-                    <CommunityCard
-                        id={$selectedCommunitySummaryStore.id.communityId}
-                        name={$selectedCommunitySummaryStore.name}
-                        description={$selectedCommunitySummaryStore.description}
-                        banner={$selectedCommunitySummaryStore.banner}
-                        memberCount={0}
-                        channelCount={0}
-                        language={$selectedCommunitySummaryStore.primaryLanguage}
-                        flags={0}
-                        header
-                        gateConfig={$selectedCommunitySummaryStore.gateConfig}
-                        avatar={$selectedCommunitySummaryStore.avatar}
-                        verified={$selectedCommunitySummaryStore.verified} />
-                    <div class="join">
-                        <Button
-                            loading={joiningCommunity}
-                            disabled={locked || joiningCommunity}
-                            onClick={joinCommunity}
-                            ><Translatable
-                                resourceKey={locked
-                                    ? i18nKey("access.lockedGate", undefined, "community", true)
-                                    : i18nKey("communities.joinCommunity")} /></Button>
-                        <Button secondary small onClick={cancelPreview}>
-                            <Translatable resourceKey={i18nKey("leave")} />
-                        </Button>
-                    </div>
-                {/if}
-            {/snippet}
-        </PreviewWrapper>
+        <CommunityCard
+            id={$selectedCommunitySummaryStore.id.communityId}
+            name={$selectedCommunitySummaryStore.name}
+            description={$selectedCommunitySummaryStore.description}
+            banner={$selectedCommunitySummaryStore.banner}
+            memberCount={0}
+            channelCount={0}
+            language={$selectedCommunitySummaryStore.primaryLanguage}
+            flags={0}
+            header
+            gateConfig={$selectedCommunitySummaryStore.gateConfig}
+            avatar={$selectedCommunitySummaryStore.avatar}
+            verified={$selectedCommunitySummaryStore.verified} />
+        <div class="join">
+            <Button
+                loading={communityJoin.joining !== undefined}
+                disabled={locked || communityJoin.joining !== undefined}
+                onClick={joinCommunity}
+                ><Translatable
+                    resourceKey={locked
+                        ? i18nKey("access.lockedGate", undefined, "community", true)
+                        : i18nKey("communities.joinCommunity")} /></Button>
+            <Button secondary small onClick={cancelPreview}>
+                <Translatable resourceKey={i18nKey("leave")} />
+            </Button>
+        </div>
     </div>
 {:else}
     <div class="wrapper">
-        <h2 class="title"><Translatable resourceKey={i18nKey(title)} /></h2>
-        <p class="subtitle"><Translatable resourceKey={i18nKey(message)} /></p>
+        <h2 class="title"><Translatable resourceKey={text.title} /></h2>
+        <p class="subtitle"><Translatable resourceKey={text.body} /></p>
         {#if $chatListScopeStore.kind === "community"}
             <Button><Translatable resourceKey={i18nKey("communities.browseChannels")} /></Button>
         {/if}

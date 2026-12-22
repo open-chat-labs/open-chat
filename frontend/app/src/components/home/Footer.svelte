@@ -18,17 +18,19 @@
         type OpenChat,
         type SelectedEmoji,
         type User,
+        type SendMessageOutcome,
     } from "@client";
     import { getContext, onMount, tick } from "svelte";
     import { _ } from "svelte-i18n";
     import Close from "svelte-material-icons/Close.svelte";
     import { i18nKey } from "../../i18n/i18n";
+    import { attachRefusal } from "@src/logic/composer/composer";
     import { toastStore } from "../../stores/toast";
     import EphemeralMessage from "../bots/EphemeralMessage.svelte";
     import HoverIcon from "../HoverIcon.svelte";
     import ModalContent from "../ModalContent.svelte";
     import Progress from "../Progress.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import DraftMediaMessage from "./DraftMediaMessage.svelte";
     import EmojiPicker from "./EmojiPickerWrapper.svelte";
     import MessageEntry from "./MessageEntry.svelte";
@@ -56,7 +58,10 @@
         onStartTyping: () => void;
         onStopTyping: () => void;
         onCancelEdit: () => void;
-        onSendMessage: (args: [string | undefined, User[], boolean]) => void;
+        // a send returns its outcome, which the entry waits for; an edit doesn't wait
+        onSendMessage: (
+            args: [string | undefined, User[], boolean],
+        ) => Promise<SendMessageOutcome> | "nothing_sent";
         onClearAttachment: () => void;
         onTokenTransfer: (args: { ledger?: string; amount?: bigint }) => void;
         onCreatePrizeMessage?: () => void;
@@ -98,7 +103,6 @@
 
     let ephemeralMessageEvent = $state<EphemeralMessageEvent>();
     let messageAction: MessageAction = $state(undefined);
-    //@ts-ignore
     let messageEntry: MessageEntry;
 
     onMount(() => {
@@ -118,30 +122,19 @@
         ephemeralMessageEvent = ev;
     }
 
-    function messageContentFromDataTransferItemList(items: DataTransferItem[]) {
+    async function messageContentFromDataTransferItemList(items: DataTransferItem[]) {
         const file = fileFromDataTransferItems(items);
         if (file) {
-            // Captured now: preparing a video can take a while and the chat may change under it
-            const context = messageContext;
-            client
-                .messageContentFromFile(file, context)
-                .then((content) => {
-                    let permission = client.contentTypeToPermission(content.kind);
-                    if (client.canSendMessage(context.chatId, mode, permission)) {
-                        onFileSelected(content, context);
-                    } else {
-                        const errorMessage = i18nKey("permissions.notPermitted", {
-                            permission: $_(`permissions.threadPermissions.${permission}`),
-                        });
-                        toastStore.showFailureToast(errorMessage);
-                    }
-                })
-                .catch((err) => toastStore.showFailureToast(i18nKey(err)));
+            // the chat it was pasted in, whichever is open once the file is ready
+            const outcome = await client.attachFile(file, messageContext);
+            if (outcome.kind !== "attached") {
+                toastStore.showFailureToast(attachRefusal(outcome, $_));
+            }
         }
     }
 
     function onDataTransfer(data: DataTransfer): void {
-        messageContentFromDataTransferItemList([...data.items]);
+        void messageContentFromDataTransferItemList([...data.items]);
     }
 
     function onPaste(e: ClipboardEvent) {

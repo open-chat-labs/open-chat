@@ -9,6 +9,7 @@
 </script>
 
 <script lang="ts">
+    import { unreadLit } from "@src/logic/chats/unreadMark";
     import { disableChit } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { disableWalletFeature } from "@src/utils/features";
@@ -16,6 +17,7 @@
     import {
         allUsersStore,
         chitStateStore,
+        dailyChitClaimable,
         currentUserIdStore,
         favouritesStore,
         mergeListOfCombinedUnreadCounts,
@@ -24,7 +26,6 @@
         unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
         unreadFavouriteCountsStore,
-        type UnreadCounts,
     } from "@client";
     import { navigate } from "@utils/navigation";
     import { getContext } from "svelte";
@@ -55,13 +56,13 @@
     );
     const iconSize = "1.5rem";
     let claimChitAvailable = $derived(
-        !$disableChit && $chitStateStore.nextDailyChitClaim < $now500,
+        !$disableChit && dailyChitClaimable($chitStateStore.nextDailyChitClaim, $now500),
     );
 
-    let chatIndicator = $derived.by(() => showIndicator($unreadDirectAndGroupCountsStore.chats));
-    let communityIndicator = $derived(showIndicator(unreadCommunities.chats));
+    let chatIndicator = $derived.by(() => unreadLit($unreadDirectAndGroupCountsStore.chats));
+    let communityIndicator = $derived(unreadLit(unreadCommunities.chats));
     let favouritesIndicator = $derived(
-        showIndicator(client.mergeCombinedUnreadCounts($unreadFavouriteCountsStore)),
+        unreadLit(client.mergeCombinedUnreadCounts($unreadFavouriteCountsStore)),
     );
     let activityIndicator = $derived.by(() => {
         return $messageActivitySummaryStore.unreadCount > 0;
@@ -79,21 +80,18 @@
     let numIcons = $derived(activeItems.length);
     let selectionIndex = $derived(activeItems.indexOf(props.selection));
 
-    function showIndicator({ mentions, unmuted }: UnreadCounts): boolean {
-        return unmuted > 0 || mentions;
-    }
-
     function itemSelected(s: Selection) {
         switch (s) {
             case "chats":
                 navigate("/chats");
                 break;
-            case "communities":
+            case "communities": {
                 const selected = client.selectDefaultCommunity();
                 if (!selected) {
                     navigate("/welcome");
                 }
                 break;
+            }
             case "favourites":
                 navigate("/favourite");
                 break;

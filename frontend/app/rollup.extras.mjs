@@ -22,13 +22,21 @@ function generateCspHashValue(text) {
 // frame-src is scheme-only rather than an origin list because external content channels
 // (ExternalContent.svelte) frame whatever https url a community owner sets. Known framed
 // origins: openchat.daily.co (video calls), maker.memefighter.app (MemeBuilder),
-// www.youtube.com and docs.google.com (blog/whitepaper embeds), www.googletagmanager.com
-// (noscript GTM). `https:` still blocks javascript:, data:, blob: and http frames.
+// www.youtube.com and docs.google.com (blog/whitepaper embeds), player.twitch.tv and
+// clips.twitch.tv (TwitchPlayer, a Twitch link's player in a message), www.googletagmanager.com
+// (noscript GTM). `https:` still blocks javascript:, data:, blob: and http frames. `'self'` is
+// for the Architecture page, which frames the canister map served beside the app at /canisters
+// (CanisterMapFrame.svelte), on local http builds too. Development builds also allow http frames
+// from this machine, for a bot's mini app run locally (utils/miniApp.ts).
 // img-src, media-src and the native-only connect-src `asset: *` are out of scope of #9338.
-export function generateCspForScripts(inlineScripts, development) {
+// `isNative` is passed explicitly for the OTA bundles, which are built by the website build.
+export function generateCspForScripts(
+    inlineScripts,
+    development,
+    isNative = process.env.OC_APP_TYPE === "android" || process.env.OC_APP_TYPE === "ios",
+) {
     const cspHashValues = inlineScripts.map(generateCspHashValue);
     const production = !development;
-    const isNative = process.env.OC_APP_TYPE === "android" || process.env.OC_APP_TYPE === "ios";
     const csp = `
         default-src 'self';
         img-src * 'self' data: blob:${isNative && development ? ` ${process.env.OC_IC_URL}` : ""}${isNative ? " asset: http://asset.localhost content: *" : ""};
@@ -36,12 +44,12 @@ export function generateCspForScripts(inlineScripts, development) {
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com/ https://cdnjs.cloudflare.com/;
         style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com/ https://cdnjs.cloudflare.com/;
         font-src 'self' https://fonts.gstatic.com/ data:;
-        frame-src https:;
+        frame-src 'self' https:${development ? " http://localhost:* http://127.0.0.1:* http://*.localhost:*" : ""};
         object-src 'none';
         base-uri 'self';
         form-action 'self';${production ? "\nupgrade-insecure-requests;" : ""}
         script-src 'self' https://www.instagram.com https://scripts.wobbl3.com/ https://api.rollbar.com/api/ ${cspHashValues.join(" ")} ${development ? "http://localhost:* http://127.0.0.1:*" : ""};
-        connect-src 'self'${development ? " ws: http:" : ""}${production || isNative ? " wss: https:" : ""}${isNative ? " ipc: http://ipc.localhost http://asset.localhost asset: *" : ""};`;
+        connect-src 'self'${development ? " ws: http: https://*.daily.co wss://*.daily.co" : ""}${production || isNative ? " wss: https:" : ""}${isNative ? " ipc: http://ipc.localhost http://asset.localhost asset: *" : ""};`;
 
     return csp;
 }
@@ -55,10 +63,12 @@ export function initEnv() {
     if (dfxNetwork) {
         const dfxJsonPath = path.join(__dirname, "../..", "dfx.json");
         const dfxJson = JSON.parse(fs.readFileSync(dfxJsonPath));
+        // OC_CANISTER_IDS_PATH: another replica's canisters, such as the e2e suite's (frontend/e2e)
         const canisterPath =
-            dfxJson["networks"][dfxNetwork]["type"] === "persistent"
+            process.env.OC_CANISTER_IDS_PATH ??
+            (dfxJson["networks"][dfxNetwork]["type"] === "persistent"
                 ? path.join(__dirname, "../..", "canister_ids.json")
-                : path.join(__dirname, "../..", ".dfx", dfxNetwork, "canister_ids.json");
+                : path.join(__dirname, "../..", ".dfx", dfxNetwork, "canister_ids.json"));
 
         if (fs.existsSync(canisterPath)) {
             const canisters = JSON.parse(fs.readFileSync(canisterPath));
@@ -73,7 +83,6 @@ export function initEnv() {
             process.env.OC_AIRDROP_BOT_CANISTER = canisters.airdrop_bot?.[dfxNetwork] ?? "";
             process.env.OC_STORAGE_INDEX_CANISTER = canisters.storage_index[dfxNetwork];
             process.env.OC_REGISTRY_CANISTER = canisters.registry[dfxNetwork];
-            process.env.OC_MARKET_MAKER_CANISTER = canisters.market_maker[dfxNetwork];
             process.env.OC_SIGN_IN_WITH_EMAIL_CANISTER = canisters.sign_in_with_email[dfxNetwork];
             process.env.OC_SIGN_IN_WITH_ETHEREUM_CANISTER =
                 canisters.sign_in_with_ethereum[dfxNetwork];
@@ -91,7 +100,6 @@ export function initEnv() {
             console.log("AirdropBotCanisterId: ", process.env.OC_AIRDROP_BOT_CANISTER);
             console.log("StorageIndex: ", process.env.OC_STORAGE_INDEX_CANISTER);
             console.log("Registry: ", process.env.OC_REGISTRY_CANISTER);
-            console.log("MarketMaker: ", process.env.OC_MARKET_MAKER_CANISTER);
             console.log("SignInWithEmail: ", process.env.OC_SIGN_IN_WITH_EMAIL_CANISTER);
             console.log("SignInWithEthereum: ", process.env.OC_SIGN_IN_WITH_ETHEREUM_CANISTER);
             console.log("SignInWithSolana: ", process.env.OC_SIGN_IN_WITH_SOLANA_CANISTER);
@@ -152,77 +160,139 @@ export function initEnv() {
     };
 }
 
-// Cache for the graph-based lazy-reachability check.  Shared across all manualChunks
-// calls within a single build so each module is only traversed once.  Reset via the
-// resetManualChunksCache plugin below before each Rollup build so that watch-mode
-// rebuilds always start with a clean slate.
-const lazyModuleCache = new Map();
-
-// The desktop and mobile App trees are loaded from main.ts via dynamic import() so
-// that only the selected tree is fetched. For chunking purposes they are still
-// treated as roots: a node_modules package statically reachable from either tree
-// belongs in the shared, separately-cached vendor chunk, exactly as it did when the
-// trees were imported statically. Without this, every dependency would count as
-// "only dynamically reachable" and the vendor chunk would dissolve into the app chunks.
 const DESKTOP_APP_ROOT = "/src/components/App.svelte";
 const MOBILE_APP_ROOT = "/src/components_mobile/App.svelte";
-const APP_ROOTS = [DESKTOP_APP_ROOT, MOBILE_APP_ROOT];
-function isAppRoot(id) {
-    return APP_ROOTS.some((root) => id.endsWith(root));
-}
+const WEB_APP_ROOT = "/src/web/App.svelte";
+const NATIVE_APP_ROOT = "/src/native/App.svelte";
 
-// Returns true when every path from `id` back to a bundle entry point passes through
-// at least one dynamic import(), meaning the module will never be loaded on the initial
-// page render.  Circular imports are handled by optimistically treating a module as lazy
-// while its own reachability is still being computed (the sentinel value).
-function isOnlyDynamicallyReachable(id, getModuleInfo) {
-    const cached = lazyModuleCache.get(id);
-    if (cached !== undefined) return cached;
+// The ways the app can start, and the modules each one starts from: main.ts picks a tree and loads
+// its App, which in the new trees then loads its first screens. For a user those are nearly always
+// the chat list and a conversation, with the skeletons that stand in for them; for a visitor who
+// has never signed in, the website's pages, or the native tree's start screen (App has it). The
+// legacy trees' App imports its screens itself.
+const STARTS = {
+    desktop: { tree: "desktop", roots: [DESKTOP_APP_ROOT] },
+    mobile: { tree: "mobile", roots: [MOBILE_APP_ROOT] },
+    webUser: {
+        tree: "web",
+        roots: [
+            WEB_APP_ROOT,
+            "/src/web/features/chats/ChatsScreen.svelte",
+            "/src/web/features/conversation/ConversationScreen.svelte",
+            "/src/web/features/app/skeletons/ChatsSkeleton.svelte",
+            "/src/web/features/app/skeletons/ConversationRegionSkeleton.svelte",
+            "/src/web/features/app/skeletons/ThreadRegionSkeleton.svelte",
+        ],
+    },
+    webVisitor: {
+        tree: "web",
+        roots: [WEB_APP_ROOT, "/src/web/features/marketing/MarketingScreen.svelte"],
+    },
+    nativeUser: {
+        tree: "native",
+        roots: [
+            NATIVE_APP_ROOT,
+            "/src/native/features/chats/ChatsScreen.svelte",
+            "/src/native/features/conversation/ConversationScreen.svelte",
+        ],
+    },
+    nativeVisitor: { tree: "native", roots: [NATIVE_APP_ROOT] },
+};
 
-    // Sentinel: treat as lazy while we compute (handles cycles correctly — if a cycle
-    // exists entirely within lazy modules the optimistic true will be confirmed, and if
-    // the cycle includes a statically-reachable module the sentinel will be overwritten
-    // with false once a non-lazy importer is found).
-    lazyModuleCache.set(id, true);
+const LEGACY_TREES = new Set(["desktop", "mobile"]);
 
-    const info = getModuleInfo(id);
-    if (!info || info.isEntry || isAppRoot(id)) {
-        lazyModuleCache.set(id, false);
-        return false;
-    }
+// The chunk of each module some start needs, worked out once per build. Reset by
+// resetManualChunksCache below, so that watch-mode rebuilds start again.
+let startupChunks = undefined;
 
-    // No static importers and at least one dynamic importer → only reachable via
-    // dynamic import().  Guard against orphaned/unreachable modules (zero importers of
-    // any kind) by requiring at least one dynamic importer.
-    if (info.importers.length === 0) {
-        const result = info.dynamicImporters.length > 0;
-        lazyModuleCache.set(id, result);
-        return result;
-    }
+const isDependency = (id) => /node_modules|\/component-lib\/|^\0/.test(id);
 
-    // Lazy only when every static importer is itself only lazily reachable.
-    const result = info.importers.every((importer) =>
-        isOnlyDynamicallyReachable(importer, getModuleInfo),
-    );
-    lazyModuleCache.set(id, result);
-    return result;
-}
-
-// Put external dependencies into their own bundle so that they get cached separately.
-// Any node_modules package that is exclusively reachable through dynamic import() calls
-// (i.e. no static import path exists from any entry point) is left out of the vendor
-// chunk so Rollup can co-locate it with the lazy chunk that first requires it.  This
-// automatically covers transitive deps of lazy flows like wallet sign-in or meme builder
-// without needing to maintain a manual exclusion list.
-export function manualChunks(id, { getModuleInfo }) {
-    if (id.includes("node_modules")) {
-        if (isOnlyDynamicallyReachable(id, getModuleInfo)) {
-            // Return undefined — Rollup places this module in whichever lazy chunk
-            // imports it (or a shared lazy chunk when multiple lazy importers exist).
-            return undefined;
+// Groups the modules the starts need by exactly which of them need each one: what only the web
+// tree's user needs is one chunk, what they share with the native tree's is another, and so on. So
+// each start downloads all it needs and nothing it doesn't, in a few chunks the startup script can
+// ask for at once. Left to itself Rollup makes a chunk for every combination of lazy screens that
+// share a module, which was 130 requests before a chat showed.
+//
+// A module's imports are needed by at least the starts it is, so these chunks can't import each
+// other in a circle. Dependencies are kept apart from the app's own code, which changes with every
+// release, so that they stay cached from one to the next.
+//
+// A module some other tree uses too, but not to start, is grouped apart, or one of that tree's
+// screens would bring the whole of the group with it. What only the legacy trees start with is too
+// much to bring even so, and is left to Rollup.
+//
+// `built` is the trees the build has. The others' modules are still in Rollup's graph, which drops
+// them only once the chunks are made.
+export function groupStartupModules(moduleIds, getModuleInfo, built) {
+    const ids = [...moduleIds];
+    const reachable = (roots, lazily) => {
+        const seen = new Set();
+        const queue = [...roots];
+        while (queue.length > 0) {
+            const id = queue.pop();
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const info = getModuleInfo(id);
+            queue.push(...(info?.importedIds ?? []));
+            if (lazily) queue.push(...(info?.dynamicallyImportedIds ?? []));
         }
-        return "vendor";
+        return seen;
+    };
+    const starts = Object.entries(STARTS)
+        .filter(([, { tree }]) => built.includes(tree))
+        .map(([name, { tree, roots: paths }]) => {
+            const roots = ids.filter((id) => paths.some((path) => id.endsWith(path)));
+            return { name, tree, roots, needs: reachable(roots, false) };
+        });
+    const trees = [...new Set(starts.map((s) => s.tree))].map((tree) => {
+        const roots = starts.filter((s) => s.tree === tree).flatMap((s) => s.roots);
+        return { tree, uses: reachable(roots, true) };
+    });
+    const chunks = new Map();
+    const assign = (id, group) => chunks.set(id, isDependency(id) ? `vendor-${group}` : group);
+
+    // every start has what main.ts needs
+    const entries = ids.filter((id) => getModuleInfo(id)?.isEntry);
+    for (const id of reachable(entries, false)) assign(id, "main");
+
+    for (const id of new Set(starts.flatMap((s) => [...s.needs]))) {
+        if (chunks.has(id)) continue;
+        const neededBy = starts.filter((s) => s.needs.has(id));
+        const startsIn = new Set(neededBy.map((s) => s.tree));
+        // the trees which use it, but only on a screen opened later
+        const later = trees.filter((t) => !startsIn.has(t.tree) && t.uses.has(id));
+        if (later.length > 0 && [...startsIn].every((tree) => LEGACY_TREES.has(tree))) continue;
+        const names = [...neededBy.map((s) => s.name), ...later.map((t) => `${t.tree}Later`)];
+        assign(id, names.join("-"));
     }
+
+    // What more than one of the new trees' later screens and dialogs share
+    const shared = new Map();
+    for (const entry of ids.filter((id) => getModuleInfo(id)?.dynamicImporters.length > 0)) {
+        for (const id of reachable([entry], false)) shared.set(id, shared.has(id));
+    }
+    for (const [id, isShared] of shared) {
+        if (!isShared || chunks.has(id) || isDependency(id)) continue;
+        const usedBy = trees.filter((t) => t.uses.has(id)).map((t) => t.tree);
+        if (usedBy.length > 0 && !usedBy.some((tree) => LEGACY_TREES.has(tree))) {
+            assign(id, `screens-${usedBy.join("-")}`);
+        }
+    }
+    return chunks;
+}
+
+function builtTrees() {
+    return [
+        ...LEGACY_TREES,
+        ...(webLayoutFlag() === "v3" ? ["web"] : []),
+        ...(nativeLayoutFlag() === "v4" ? ["native"] : []),
+    ];
+}
+
+// The other modules are left to Rollup, which puts them with the lazy chunks that import them
+export function manualChunks(id, { getModuleIds, getModuleInfo }) {
+    startupChunks ??= groupStartupModules(getModuleIds(), getModuleInfo, builtTrees());
+    return startupChunks.get(id);
 }
 
 // Rollup plugin that clears the manualChunks cache before every build.  Add it to the
@@ -231,7 +301,7 @@ export function resetManualChunksCache() {
     return {
         name: "reset-manual-chunks-cache",
         buildStart() {
-            lazyModuleCache.clear();
+            startupChunks = undefined;
         },
     };
 }
@@ -247,6 +317,68 @@ function staticImports(chunk, chunksByFileName, found = new Set()) {
         }
     }
     return found;
+}
+
+// Whether the page is in one of the native apps (isTauriApp in openchat-shared's utils/tauri.ts),
+// which take the web build over the air and don't get the new web UI
+const IS_NATIVE_APP = `("__TAURI_INTERNALS__" in window || location.protocol === "tauri:")`;
+
+// Whether a build with the new web UI mounts it (`selectLayout` in utils/layout.ts). Only a guess:
+// the width can change before main.ts reads it, and an Android webview may not have its Tauri
+// globals yet. A wrong guess costs a wasted download, since main.ts goes by its own reading.
+const MOUNTS_WEB_LAYOUT = `(window.innerWidth >= 768 && !${IS_NATIVE_APP})`;
+
+// Whether a build with the native tree mounts it (`selectLayout` in utils/layout.ts, the v4 branch):
+// always in the apps, then the user's stored "desktop site / mobile site", then a touch-first viewport
+// below tablet-landscape width or a narrow one that isn't a desktop pointer's. Like the web layout's,
+// only a guess: main.ts goes by its own reading.
+const MOUNTS_NATIVE_LAYOUT = `(function () {
+        if (${IS_NATIVE_APP}) return true;
+        var override;
+        try {
+            override = localStorage.getItem("openchat_layout_override");
+        } catch (e) {}
+        if (override === "mobile" || override === "desktop") return override === "mobile";
+        var media = function (query) {
+            return !!(window.matchMedia && window.matchMedia(query).matches);
+        };
+        var coarse = media("(pointer: coarse)");
+        var hover = media("(hover: hover)");
+        var width = window.innerWidth;
+        return (coarse && !hover && width < 1024) || (width < 768 && !(!coarse && hover));
+    })()`;
+
+// The fonts of the existing App trees and of the new web UI (src/web). Built in as
+// import.meta.env.OC_APP_FONTS_URL / OC_WEB_FONTS_URL for main.ts.
+export const APP_FONTS_URL =
+    "https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Bebas+Neue&family=Manrope:wght@400;500;700&family=Roboto:wght@200;300;400;700&display=swap";
+export const WEB_FONTS_URL =
+    "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
+
+// index.html's font stylesheet. A build with the new web UI or the native tree (`newLayouts`) only
+// knows in the browser which App tree it gets, so the startup script asks for the likely one and
+// main.ts makes sure of the one it mounts (utils/fonts.ts). Both new trees use the web fonts.
+export function fontsLink(newLayouts) {
+    return newLayouts ? "" : `<link href="${APP_FONTS_URL}" rel="stylesheet" />`;
+}
+
+// The template <profile-link> (web-components/profileLink.ts) copies its inline style from: one
+// copy for both builds' HTML (index.html through vite, the production page in rollup.config.mjs).
+// Its weight is --msg-link-weight, which only the new UIs set (semibold, as their message links);
+// the old UIs don't, so their mentions stay bold (700).
+export const PROFILE_LINK_TEMPLATE = `<template id="profile-link-template" style="cursor: pointer; font-weight: var(--msg-link-weight, 700); text-decoration: underline;"></template>`;
+
+// OC_WEB_LAYOUT as the build sees it. Native builds leave the new web UI out whatever it says: the
+// new UI doesn't handle the native apps' events yet (it never signals `svelteReady`).
+export function webLayoutFlag() {
+    const nativeBuild = process.env.OC_APP_TYPE === "android" || process.env.OC_APP_TYPE === "ios";
+    return nativeBuild ? "" : (process.env.OC_WEB_LAYOUT ?? "");
+}
+
+// OC_NATIVE_LAYOUT as the build sees it: "v4" builds in the native tree (src/native), for the apps
+// (native builds and the web build they take over the air) and phones' browsers alike.
+export function nativeLayoutFlag() {
+    return process.env.OC_NATIVE_LAYOUT ?? "";
 }
 
 // What index.html paints behind a dark theme until the app's own styles arrive: the background of
@@ -267,39 +399,88 @@ export const STARTUP_DARK_BACKGROUND = "#1b1c21";
 // is only known in the browser. Both choices mirror what the app goes on to do (`selectLayout` in
 // utils/layout.ts and `getStoredLocale` in i18n/i18n.ts); if they ever disagree the cost is a
 // wasted download, not a broken page.
-export function generateStartupScript({ chunks, version, mobileLayout }) {
+// `webLayout` is whether the build has the new web UI (OC_WEB_LAYOUT=v3) and `nativeLayout` whether
+// it has the native tree (OC_NATIVE_LAYOUT=v4); without them there is no such chunk to preload.
+export function generateStartupScript({
+    chunks,
+    version,
+    mobileLayout,
+    webLayout = false,
+    nativeLayout = false,
+}) {
     const chunksByFileName = new Map(chunks.map((c) => [c.fileName, c]));
     const entry = chunks.find((c) => c.isEntry);
     // The entry's own imports are preloaded by <link> tags, which the preload scanner can see
     const alreadyPreloaded = staticImports(entry, chunksByFileName);
 
-    const appChunks = (root) => {
-        const app = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(root)));
-        if (app === undefined) {
-            throw new Error(`No chunk found for ${root}, so it cannot be preloaded`);
+    const startChunks = (start) => {
+        const files = new Set();
+        for (const root of STARTS[start].roots) {
+            const chunk = chunks.find((c) => c.moduleIds.some((id) => id.endsWith(root)));
+            if (chunk === undefined) {
+                throw new Error(`No chunk found for ${root}, so it cannot be preloaded`);
+            }
+            files.add(chunk.fileName);
+            staticImports(chunk, chunksByFileName, files);
         }
-        return [app.fileName, ...staticImports(app, chunksByFileName)].filter(
-            (f) => !alreadyPreloaded.has(f),
-        );
+        return JSON.stringify([...files].filter((f) => !alreadyPreloaded.has(f)));
     };
 
-    const locales = Object.fromEntries(
-        chunks.flatMap((c) =>
-            c.moduleIds.flatMap((id) => {
-                const locale = id.match(/\/src\/i18n\/(\w+)\.json$/)?.[1];
-                return locale !== undefined ? [[locale, c.fileName]] : [];
-            }),
-        ),
-    );
+    const localeChunks = (pattern) =>
+        Object.fromEntries(
+            chunks.flatMap((c) =>
+                c.moduleIds.flatMap((id) => {
+                    const locale = id.match(pattern)?.[1];
+                    return locale !== undefined ? [[locale, c.fileName]] : [];
+                }),
+            ),
+        );
+    const locales = localeChunks(/\/src\/i18n\/(\w+)\.json$/);
+    // @openchat/ui's strings for a locale, loaded with the app's by the v3 trees (its English is
+    // bundled)
+    const uiLocales = localeChunks(/\/openchat-ui\/src\/lib\/i18n\/(\w+)\.json$/);
     if (locales.en === undefined) {
         throw new Error("No chunk found for the en locale, so it cannot be preloaded");
     }
 
+    // A head <link> for the fonts of the tree the build is likely to mount, so they're asked for as
+    // early as the static link of a build without the new UI. main.ts links the right ones anyway.
+    const fontsHint = `var fonts = document.createElement("link");
+    fonts.rel = "stylesheet";
+    fonts.href = web || native ? ${JSON.stringify(WEB_FONTS_URL)} : ${JSON.stringify(APP_FONTS_URL)};
+    document.head.appendChild(fonts);`;
+
+    // The trees as selectLayout picks them: with the native tree in the build, a browser that doesn't
+    // get it gets the desktop site (the new web UI if the build has it), whatever its width
+    const mounts = nativeLayout
+        ? {
+              native: MOUNTS_NATIVE_LAYOUT,
+              mobile: "false",
+              web: `!native && ${webLayout}`,
+          }
+        : {
+              native: "false",
+              mobile: `${mobileLayout} === "v2" && narrow`,
+              web: webLayout ? MOUNTS_WEB_LAYOUT : "false",
+          };
+
+    const web = webLayout
+        ? `visitor ? ${startChunks("webVisitor")} : ${startChunks("webUser")}`
+        : "[]";
+    const native = nativeLayout
+        ? `visitor ? ${startChunks("nativeVisitor")} : ${startChunks("nativeUser")}`
+        : "[]";
+
     return `(function () {
-    var mobile = ${mobileLayout} === "v2" && window.innerWidth < 768;
+    var narrow = window.innerWidth < 768;
+    var native = ${mounts.native};
+    var mobile = ${mounts.mobile};
+    var web = ${mounts.web};
     var mode;
+    var signedInBefore = false;
     try {
         mode = localStorage.getItem("openchat_startup_theme_mode");
+        signedInBefore = localStorage.getItem("openchat_selected_auth_provider") !== null;
     } catch (e) {}
     if (mode ? mode === "dark" : mobile || window.matchMedia("(prefers-color-scheme: dark)").matches) {
         document.documentElement.style.backgroundColor = "${STARTUP_DARK_BACKGROUND}";
@@ -310,8 +491,11 @@ export function generateStartupScript({ chunks, version, mobileLayout }) {
         link.href = "/" + file;
         document.head.appendChild(link);
     }
-    (mobile ? ${JSON.stringify(appChunks(MOBILE_APP_ROOT))} : ${JSON.stringify(appChunks(DESKTOP_APP_ROOT))}).forEach(preload);
+    // someone who hasn't signed in here, unless they followed a link to a chat
+    var visitor = !signedInBefore && location.pathname.split("/").filter(Boolean).length < 2;
+    (native ? (${native}) : mobile ? ${startChunks("mobile")} : web ? (${web}) : ${startChunks("desktop")}).forEach(preload);
     var locales = ${JSON.stringify(locales)};
+    var uiLocales = ${JSON.stringify(uiLocales)};
     var locale;
     try {
         locale = localStorage.getItem("openchat_locale");
@@ -319,6 +503,8 @@ export function generateStartupScript({ chunks, version, mobileLayout }) {
     locale = (locale || navigator.language || "en").split("-")[0];
     preload(locales.en);
     if (locale !== "en" && locales[locale]) preload(locales[locale]);
+    if ((native || web) && locale !== "en" && uiLocales[locale]) preload(uiLocales[locale]);
+    ${webLayout || nativeLayout ? fontsHint : ""}
     try {
         window.OC_PRESTARTED_WORKER = new Worker(${JSON.stringify(`/worker.js?v=${version}`)}, { type: "module" });
     } catch (e) {}

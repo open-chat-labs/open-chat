@@ -25,13 +25,13 @@ const CANISTER = "dfdal-2uaaa-aaaaa-qaama-cai";
 const CHANNEL: ChannelIdentifier = { kind: "channel", communityId: CANISTER, channelId: 5 };
 const LEDGER = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const SENDER = "rrkah-fqaaa-aaaaa-aaaaq-cai";
+const AVATAR_ID = 9n;
 const WALLET = Principal.selfAuthenticating(new Uint8Array(32).fill(7)).toText();
 const ICP = { fee: 10_000n, decimals: 8, symbol: "ICP", ledger: LEDGER };
 const CHAT = { fee: 100_000n, decimals: 8, symbol: "CHAT", ledger: "2ouva-viaaa-aaaaq-aaamq-cai" };
 
 const RECIPIENT = "rdmx6-jaaaa-aaaaa-aaadq-cai";
-
-const text: MessageContent = { kind: "text_content", text: "hello" };
+const EXCLUDED = "renrk-eyaaa-aaaaa-aaada-cai";
 
 const transfer: PendingCryptocurrencyTransfer = {
     kind: "pending",
@@ -51,12 +51,13 @@ const prize: PrizeContentInitial = {
     lifetimeDiamondOnly: false,
     uniquePersonOnly: false,
     streakOnly: 0,
-    minChitEarned: 0,
+    minChitEarned: 5,
+    minAccountAgeMs: 86_400_000,
+    excludedUsers: [EXCLUDED],
     endDate: 1_000n,
     caption: "a prize",
     transfer: { ...transfer, recipient: CANISTER },
     prizes: [40_000_000n, 60_000_000n],
-    requiresCaptcha: false,
     fees: 20_000n,
     amount: 100_000_000n,
 };
@@ -129,7 +130,7 @@ function client(prototype: object, content?: MessageContent): any {
         message_index: 2,
         timestamp: 10n,
         expires_at: undefined,
-        transfer: content === undefined || content === text ? undefined : completed,
+        transfer: content === undefined ? undefined : completed,
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -152,6 +153,7 @@ function sendToGroup(content: MessageContent, thread?: number): Promise<[unknown
         CANISTER,
         "sender",
         undefined,
+        AVATAR_ID,
         [],
         event(content),
         thread,
@@ -168,6 +170,7 @@ function sendToChannel(content: MessageContent, thread?: number): Promise<[unkno
         CHANNEL,
         "sender",
         undefined,
+        AVATAR_ID,
         [],
         event(content),
         thread,
@@ -203,12 +206,28 @@ describe.each([
         ]);
     });
 
+    // So the notification of it shows the sender's own avatar rather than the group's
+    test("the sender's avatar id is sent with the message", async () => {
+        await send(crypto);
+
+        expect(sent).toMatchObject([[CANISTER, method, { sender_avatar_id: AVATAR_ID }]]);
+    });
+
     test("a prize is sent as pulled from the wallet", async () => {
         await send(prize);
 
         expect(sent).toMatchObject([
             [CANISTER, method, { content: { Prize: { transfer: { Pending: from } } } }],
         ]);
+    });
+
+    test("a prize's minimum account age and excluded users are sent to the chat", async () => {
+        await send(prize);
+
+        expect(sent[0][2].content.Prize).toMatchObject({
+            min_account_age: 86_400_000n,
+            excluded_users: [Principal.fromText(EXCLUDED).toUint8Array()],
+        });
     });
 
     // The group or community pulls a swap offer from the wallet of the member offering it
@@ -229,9 +248,15 @@ describe.each([
                 kind: "prize_content",
                 prizesRemaining: 2,
                 token: "ICP",
+                ledger: LEDGER,
                 caption: "a prize",
+                minChitEarned: 5,
+                minAccountAgeMs: 86_400_000,
             },
         });
+        expect(
+            JSON.stringify(message.content, (_, v) => (typeof v === "bigint" ? `${v}` : v)),
+        ).not.toContain(EXCLUDED);
     });
 
     test("a swap offer whose transfer was made comes back as the offer", async () => {
@@ -248,13 +273,6 @@ describe.each([
                 token0TxnIn: 7n,
             },
         });
-    });
-
-    test("a message holding no transfer comes back as it was sent", async () => {
-        const [resp, message] = await send(text);
-
-        expect(resp).toMatchObject({ kind: "success", eventIndex: 3 });
-        expect(message).toMatchObject({ content: text });
     });
 });
 

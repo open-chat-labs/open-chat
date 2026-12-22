@@ -1,6 +1,6 @@
 use crate::env::ENV;
 use crate::utils::now_nanos;
-use crate::{TestEnv, client};
+use crate::{TestEnv, call_relay_tests, client};
 use candid::Principal;
 use constants::{CHAT_SYMBOL, CHAT_TRANSFER_FEE};
 use pocket_ic::PocketIc;
@@ -22,15 +22,16 @@ fn proposal_fee_is_only_taken_from_the_callers_own_wallet() {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let alice = client::register_user(env, canister_ids);
-    let bob = client::register_user_in_multi_user_canister(env, canister_ids);
+    let bob = client::register_user(env, canister_ids);
     let mallory = client::register_user(env, canister_ids);
 
-    // Alice's wallet is her User canister's account, and Bob's, as a user in a MultiUser canister,
-    // is his principal's. Each holds CHAT and has approved the ProposalsBot to pull it.
-    let alice_wallet = alice.canister();
+    // Each user's wallet is their principal's account. Alice's and Bob's hold CHAT and have approved
+    // the ProposalsBot to pull it.
+    let alice_wallet = alice.principal;
     let bob_wallet = bob.principal;
     let amount = 100_000_000;
     let balance = 10 * amount;
@@ -75,7 +76,7 @@ fn proposal_fee_is_only_taken_from_the_callers_own_wallet() {
     let proposals_bot: CanisterId = canister_ids.proposals_bot;
 
     // Mallory can't have the fee taken from Alice's or Bob's wallet, whether into the ProposalsBot's
-    // account or her own, nor from her own wallet into anyone's account but the ProposalsBot's
+    // account or her own, nor from her canister's account, which holds no one's funds
     for (from, to) in [
         (alice_wallet, proposals_bot),
         (alice_wallet, mallory.principal),
@@ -105,5 +106,41 @@ fn proposal_fee_is_only_taken_from_the_callers_own_wallet() {
             client::ledger::happy_path::balance_of(env, canister_ids.chat_ledger, wallet),
             balance
         );
+    }
+}
+
+// Invariant: only the ProposalsBot can call `c2c_send_message`. The call is relayed through a
+// canister so that it arrives as a canister to canister call.
+#[test]
+fn only_the_proposals_bot_can_call_c2c_send_message() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let user = client::register_diamond_user(env, canister_ids, *controller);
+    let group_id = client::user::happy_path::create_group(env, &user, &random_string(), false, true);
+    let community_id = client::user::happy_path::create_community(env, &user, &random_string(), false, vec![random_string()]);
+
+    let relay_canister = client::create_canister(env, *controller);
+    env.install_canister(relay_canister, call_relay_tests::wasm(), vec![], Some(*controller));
+
+    for chat_canister in [Principal::from(group_id), Principal::from(community_id)] {
+        let (reject_code, message) = call_relay_tests::relay(
+            env,
+            *controller,
+            relay_canister,
+            chat_canister,
+            "c2c_send_message_msgpack",
+            &[],
+        )
+        .unwrap();
+
+        assert_ne!(reject_code, 0);
+        let message = String::from_utf8_lossy(&message);
+        assert!(message.contains("Caller is not the proposals_bot"), "{message}");
     }
 }

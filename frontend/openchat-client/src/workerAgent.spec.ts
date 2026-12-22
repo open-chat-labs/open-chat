@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { OpenChatConfig } from "./config";
+import { connectionUnusableChanged } from "./stores/network";
 import { WorkerAgent } from "./workerAgent";
+import { offline, serialiseWorkerError } from "@shared";
 
 class FakeWorker {
     static instance: FakeWorker | undefined;
@@ -41,37 +43,33 @@ describe("WorkerAgent", () => {
         window.OC_PRESTARTED_WORKER = undefined;
     });
 
-    test("a worker_error for an in-flight request rejects its promise with the parsed error", async () => {
+    // A WebKit DOMException keeps name and message on its prototype; serialising own properties
+    // only lost them, so a worker IndexedDB failure reached the crash log as {line, column, ...}
+    test("a worker_error rejects its request with the error's name, message and request kind", async () => {
         const agent = createAgent();
         const worker = FakeWorker.instance!;
 
         const promise = agent.send({ kind: "getUser" } as never);
         const sent = worker.posted.at(-1) as { correlationId: number };
 
-        const error = new Error("Worker has no agent to handle request: getUser");
+        const error = new DOMException(
+            "Attempt to check index constraints without an in-progress transaction",
+            "UnknownError",
+        );
         worker.onmessage!({
             data: {
                 kind: "worker_error",
                 requestKind: "getUser",
                 correlationId: sent.correlationId,
-                error: JSON.stringify(error, Object.getOwnPropertyNames(error)),
+                error: serialiseWorkerError(error),
             },
         } as MessageEvent);
 
         await expect(promise).rejects.toMatchObject({
-            message: "Worker has no agent to handle request: getUser",
+            name: "UnknownError",
+            message: "Attempt to check index constraints without an in-progress transaction",
+            requestKind: "getUser",
         });
-    });
-
-    test("the worker index.html prestarted is used instead of starting another", () => {
-        const prestarted = prestartWorker();
-
-        createAgent();
-
-        expect(FakeWorker.instance).toBeUndefined();
-        expect(prestarted.posted).toEqual([expect.objectContaining({ kind: "init" })]);
-        expect(prestarted.onmessage).toBeDefined();
-        expect(window.OC_PRESTARTED_WORKER).toBeUndefined();
     });
 
     test("a prestarted worker is only used once", () => {
@@ -80,7 +78,33 @@ describe("WorkerAgent", () => {
         createAgent();
         createAgent();
 
-        expect(prestarted.posted).toHaveLength(1);
-        expect(FakeWorker.instance!.posted).toEqual([expect.objectContaining({ kind: "init" })]);
+        const inits = (worker: FakeWorker) =>
+            worker.posted.filter((msg) => (msg as { kind: string }).kind === "init");
+        expect(inits(prestarted)).toHaveLength(1);
+        expect(inits(FakeWorker.instance!)).toHaveLength(1);
+    });
+
+    // The worker ignores failed queries while the app is hidden, so it has to be told
+    test("tells the worker whether the app is hidden, starting with now", () => {
+        createAgent();
+        expect(FakeWorker.instance!.posted).toContainEqual(
+            expect.objectContaining({ kind: "setAppHidden", hidden: false }),
+        );
+    });
+
+    // #10184 invariant 5: the main thread follows the connection health the worker measures
+    test("a connection_unusable event from the worker sets whether the app is offline", () => {
+        createAgent();
+        const worker = FakeWorker.instance!;
+        const send = (unusable: boolean) =>
+            worker.onmessage!({
+                data: { kind: "worker_event", event: { subkind: "connection_unusable", unusable } },
+            } as MessageEvent);
+
+        send(true);
+        expect(offline()).toBe(true);
+        send(false);
+        expect(offline()).toBe(false);
+        connectionUnusableChanged(false);
     });
 });

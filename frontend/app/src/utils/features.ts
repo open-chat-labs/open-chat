@@ -22,7 +22,34 @@ export const disableP2PSwapFeature = disableCryptoPaymentsFeature;
 
 export const disableSwapFeature = disableCryptoPaymentsFeature;
 
+/** The key to Klipy's GIFs (logic/composer/gifs); a build without one has no GIF picker. */
+export const klipyApiKey: string | undefined = import.meta.env.OC_KLIPY_APIKEY || undefined;
+
+/** The composer's "+" builders this build turns off (`composerBuilders`' `off`). */
+export const composerBuildersOff: ReadonlySet<"crypto" | "prize" | "swap"> = new Set(
+    (
+        [
+            ["crypto", disableSendCryptoFeature],
+            ["prize", disableCreatePrizeFeature],
+            ["swap", disableP2PSwapFeature],
+        ] as const
+    ).flatMap(([builder, off]) => (off ? [builder] : [])),
+);
+
+/** The wallet's token actions this build turns off (`tokenActions`' `disabled`). */
+export const walletActionsDisabled = {
+    send: disableSendCryptoFeature,
+    receive: disableReceiveCryptoFeature,
+    swap: disableSwapFeature,
+};
+
 export const disableDiamondPaymentFeature = disableCryptoPaymentsFeature;
+
+/** Streak insurance is paid in CHAT: no purchase in tokens in an app store build (native epic). */
+export const disableStreakInsuranceFeature = disableCryptoPaymentsFeature;
+
+/** Diamond is paid in CHAT in production, and ICP elsewhere (test ledgers), unless the user picks the other. */
+export const diamondPaysInChat = import.meta.env.OC_NODE_ENV === "production";
 
 export const disableMakeProposalFeature = disableCryptoPaymentsFeature;
 

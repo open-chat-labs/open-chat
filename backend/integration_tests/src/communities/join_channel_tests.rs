@@ -229,6 +229,7 @@ fn invite_non_community_member_to_channel_succeeds() {
             community_id,
             channel_id,
             user_ids: vec![user3.user_id],
+            invited_by_username: None,
         },
     );
 
@@ -354,7 +355,7 @@ fn wait_for_channel_membership(
     user: &User,
     community_id: CommunityId,
     channel_id: ChannelId,
-) -> user_canister::ChannelSummary {
+) -> multi_user_canister::ChannelSummary {
     for _ in 0..30 {
         let initial_state = client::user::happy_path::initial_state(env, user);
         if let Some(channel) = initial_state

@@ -1,8 +1,5 @@
-import {
-    LocalStorageBoolStore,
-    LocalStorageStore,
-} from "@client/state/localStorageStore";
-import { configKeys } from "../utils/config";
+import { LocalStorageBoolStore, LocalStorageStore } from "@client";
+import { configKeys } from "@shared";
 import { isTouchDevice, mobileOperatingSystem } from "../utils/devices";
 
 export const showHomeScreenPrompt = new LocalStorageBoolStore(
@@ -17,6 +14,9 @@ export const chitPopup = new LocalStorageBoolStore(configKeys.chitPopup, true);
 export const hideChitIcon = new LocalStorageBoolStore(configKeys.hideChitIcon, false);
 export const disableChit = new LocalStorageBoolStore(configKeys.disableChit, false);
 export const enterSend = new LocalStorageBoolStore(configKeys.enterSend, !isTouchDevice);
+// the new web composer turns text emoticons typed ("<3", ":)") into emoji (#10740); per browser, as
+// Enter to send is
+export const convertEmoticons = new LocalStorageBoolStore(configKeys.convertEmoticons, true);
 export const lowBandwidth = new LocalStorageBoolStore(configKeys.lowBandwidth, false);
 export const utcMode = new LocalStorageBoolStore(configKeys.utcMode, false);
 export const videoCameraOn = new LocalStorageBoolStore(configKeys.videoCameraOn, true);
@@ -34,8 +34,9 @@ export const verificationSectionOpen = new LocalStorageBoolStore(
     configKeys.verificationSectionOpen,
     false,
 );
-export const accountsSectionOpen = new LocalStorageBoolStore(
-    configKeys.accountsSectionOpen,
+export const accountsSectionOpen = new LocalStorageBoolStore(configKeys.accountsSectionOpen, false);
+export const bridgedAccountsSectionOpen = new LocalStorageBoolStore(
+    configKeys.bridgedAccountsSectionOpen,
     false,
 );
 export const statsSectionOpen = new LocalStorageBoolStore(configKeys.userStatsSection, false);
@@ -66,6 +67,8 @@ export const exploreGroupsDismissed = new LocalStorageBoolStore(
 );
 export const browseChannels = new LocalStorageBoolStore(configKeys.browseChannels, true);
 export const hideTokenBalances = new LocalStorageBoolStore(configKeys.hideTokenBalances, false);
+// the web wallet's display currency (USD, BTC, ETH or ICP), kept on this device
+export const walletCurrency = new LocalStorageStore<string>(configKeys.walletCurrency, "USD");
 
 export const communityVisibilityOpen = new LocalStorageBoolStore(
     configKeys.communityVisibilitySection,
@@ -92,3 +95,8 @@ export const referredUsersOpen = new LocalStorageBoolStore(configKeys.referredUs
 export const linkDeviceSectionOpen = new LocalStorageBoolStore(configKeys.linkDeviceSection, false);
 
 export const chatListFilterStore = new LocalStorageStore(configKeys.chatListFilter, "all");
+// the web chat list's filter in Favourites (src/web only)
+export const favouritesListFilterStore = new LocalStorageStore(
+    configKeys.favouritesListFilter,
+    "all",
+);

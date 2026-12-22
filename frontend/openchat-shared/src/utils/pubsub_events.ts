@@ -1,4 +1,3 @@
-import type { Readable } from "svelte/store";
 import type {
     ChannelIdentifier,
     ChatIdentifier,
@@ -30,7 +29,6 @@ import type {
     Notification,
     PaymentGate,
     PollContent,
-    PublicProfile,
     ReadonlySet,
     ResourceKey,
     TokenBalanceGate,
@@ -41,7 +39,14 @@ import type {
 } from "..";
 
 export type PubSubEvents = {
-    startVideoCall: { chatId: ChatIdentifier; callType: VideoCallType; join: boolean };
+    // `answer`: the user answered on the native ring, which already chose this call over any
+    // call in progress
+    startVideoCall: {
+        chatId: ChatIdentifier;
+        callType: VideoCallType;
+        join: boolean;
+        answer?: boolean;
+    };
     hangup: undefined;
     askToSpeak: undefined;
     chatWith: DirectChatIdentifier;
@@ -89,12 +94,10 @@ export type PubSubEvents = {
     claimDailyChit: undefined;
     dailyPuzzle: { gameId?: string };
     shareDailyResult: DailyResultContent;
-    joinGroup: {
-        group: MultiUserChat;
-        select: boolean;
-    };
+    joinGroup: MultiUserChat;
     createCommunity: undefined;
-    unarchiveChat: ChatIdentifier;
+    // The client couldn't bring an archived chat with unread messages out of the archive
+    unarchiveChatFailed: undefined;
     forward: Message;
     shareMessage: unknown;
     toggleMuteNotifications: {
@@ -120,7 +123,10 @@ export type PubSubEvents = {
     userLoggedIn: string;
     reactionSelected: { messageId: bigint; kind: "add" | "remove" };
     userSuspensionChanged: undefined;
-    // The current user has been migrated to a MultiUser canister, so has a new user id
+    // The chats have caught up after the app started or came back to the foreground
+    chatsCaughtUp: undefined;
+    // The current user has a new user id, their account having been deleted and a new one created on
+    // the same principal
     currentUserIdChanged: undefined;
     sessionExpired: undefined;
     selectedChatInvalid: undefined;
@@ -133,7 +139,6 @@ export type PubSubEvents = {
     registerWebhook: MultiUserChat;
     updateWebhook: { chat: MultiUserChat; hook: FullWebhookDetails };
     regenerateWebhook: { chat: MultiUserChat; hook: FullWebhookDetails };
-    deleteWebhook: undefined;
     // Published before a message window load applies any of its events, so the
     // list can position on the target in the same flush the events render
     loadingMessageWindow: {
@@ -176,17 +181,12 @@ export type PubSubEvents = {
     noAccess: undefined;
     restrictedContent: undefined;
     notFound: undefined;
-    showFailureToast: {
-        resourceKey: ResourceKey | Readable<ResourceKey | undefined>;
-        err?: unknown;
-    };
-    showSuccessToast: ResourceKey;
     ephemeralMessage: EphemeralMessageEvent;
     copyUrl: undefined;
     suspendUser: string;
     userProfileChatsAndVideo: undefined;
     appSettings: undefined;
-    userInformation: PublicProfile;
+    userInformation: undefined;
     userProfileShare: undefined;
     userProfileAbout: undefined;
     userProfileCacheManagement: undefined;
@@ -195,6 +195,7 @@ export type PubSubEvents = {
     userProfileAppearance: undefined;
     userProfileChitRewards: undefined;
     userProfileCommunitySettings: undefined;
+    userProfileLinkedAccounts: undefined;
     userProfileVerify: undefined;
     closeModalPage: undefined;
     closeThread: undefined;
@@ -217,7 +218,6 @@ export type PubSubEvents = {
     updateChitGate: { data: unknown; gate: ChitEarnedGate };
     updateTokenBalanceGate: { data: unknown; gate: TokenBalanceGate };
     updateCommunity: undefined;
-    updateCommunityRules: undefined;
     updateCommunityChannels: undefined;
     newMessage: undefined;
     directChatDetails: DirectChatSummary;

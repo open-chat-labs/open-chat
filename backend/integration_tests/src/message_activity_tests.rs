@@ -2,7 +2,8 @@ use crate::env::ENV;
 use crate::utils::{chat_token_info, icp_token_info, now_millis, now_nanos, tick_many};
 use crate::{CanisterIds, TestEnv, User, client};
 use candid::Principal;
-use constants::{DAY_IN_MS, ICP_SYMBOL, ICP_TRANSFER_FEE};
+use constants::{CHAT_TRANSFER_FEE, DAY_IN_MS, ICP_SYMBOL, ICP_TRANSFER_FEE};
+use multi_user_canister::MessageActivity;
 use pocket_ic::PocketIc;
 use std::collections::HashMap;
 use std::ops::Deref;
@@ -10,11 +11,10 @@ use std::time::Duration;
 use test_case::test_case;
 use testing::rng::{random_from_u128, random_string};
 use types::{
-    Chat, ChatType, CryptoContent, CryptoTransaction, DiamondMembershipPlanDuration, GroupReplyContext, MessageContentInitial,
-    P2PSwapContentInitial, PendingCryptoTransaction, PollConfig, PollContent, PollVotes, TextContent, TimestampMillis,
-    TotalVotes,
+    Chat, ChatType, CryptoContent, CryptoTransaction, DiamondMembershipPlanDuration, EventIndex, GroupReplyContext,
+    MessageContentInitial, P2PSwapContentInitial, PendingCryptoTransaction, PollConfig, PollContent, PollVotes, TextContent,
+    TimestampMillis, TotalVotes, UnitResult,
 };
-use user_canister::MessageActivity;
 
 #[test_case(ChatType::Direct)]
 #[test_case(ChatType::Group)]
@@ -25,6 +25,7 @@ fn react_to_message_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
@@ -62,6 +63,7 @@ fn reacting_to_own_message_does_not_appear_in_other_users_activity_feed() {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, .. } = init_test_data(env, canister_ids, *controller, ChatType::Direct);
@@ -97,6 +99,7 @@ fn mention_user_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
@@ -120,6 +123,7 @@ fn mention_user_and_check_activity_feed(chat_type: ChatType) {
                     content,
                     sender_name: them.username(),
                     sender_display_name: None,
+                    sender_avatar_id: None,
                     replies_to: None,
                     mentioned,
                     forwarding: false,
@@ -143,6 +147,7 @@ fn mention_user_and_check_activity_feed(chat_type: ChatType) {
                     content,
                     sender_name: them.username(),
                     sender_display_name: None,
+                    sender_avatar_id: None,
                     replies_to: None,
                     mentioned,
                     forwarding: false,
@@ -171,6 +176,7 @@ fn tip_message_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
@@ -219,14 +225,21 @@ fn send_crypto_message_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
 
     let amount = 1_000_000;
 
-    // They send us a crypto message
-    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, them.user_id, amount);
+    // They send us a crypto message, paying for the transfer and for approving it
+    client::ledger::happy_path::transfer(
+        env,
+        *controller,
+        canister_ids.icp_ledger,
+        &them,
+        amount + 2 * ICP_TRANSFER_FEE,
+    );
 
     let transaction = PendingCryptoTransaction::ICRC1(types::icrc1::PendingCryptoTransaction {
         ledger: canister_ids.icp_ledger,
@@ -269,6 +282,7 @@ fn quote_reply_to_message_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
@@ -314,6 +328,134 @@ fn quote_reply_to_message_and_check_activity_feed(chat_type: ChatType) {
     check_updates(env, 0, &us, &them, MessageActivity::QuoteReply);
 }
 
+// A reply to a deleted message is for no one, as is one to a message that can't be found: the sender
+// isn't mentioned and gets no activity
+#[test_case(ChatType::Group, true; "deleted in a group")]
+#[test_case(ChatType::Group, false; "not found in a group")]
+#[test_case(ChatType::Channel, true; "deleted in a channel")]
+#[test_case(ChatType::Channel, false; "not found in a channel")]
+fn quote_reply_to_deleted_or_missing_message_is_for_no_one(chat_type: ChatType, deleted: bool) {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
+
+    let message_id = random_from_u128();
+    let reply_id = random_from_u128();
+    // A thread on the deleted message is for no one either
+    let thread_reply_id = random_from_u128();
+    let content = MessageContentInitial::Text(TextContent { text: random_string() });
+    // The deleted message, or an event index no message has
+    let replies_to = |event_index: EventIndex| {
+        Some(GroupReplyContext {
+            event_index: if deleted { event_index } else { (u32::from(event_index) + 1000).into() },
+        })
+    };
+
+    let mentions = match chat {
+        Chat::Direct(_) => unreachable!(),
+        Chat::Group(group_id) => {
+            let result =
+                client::group::happy_path::send_text_message(env, &us, group_id, None, random_string(), Some(message_id));
+            if deleted {
+                client::group::happy_path::delete_messages(env, us.principal, group_id, None, vec![message_id]);
+            }
+            client::group::happy_path::send_message(
+                env,
+                &them,
+                group_id,
+                None,
+                content,
+                replies_to(result.event_index),
+                Some(reply_id),
+            );
+            if deleted {
+                client::group::happy_path::send_message(
+                    env,
+                    &them,
+                    group_id,
+                    Some(result.message_index),
+                    MessageContentInitial::Text(TextContent { text: random_string() }),
+                    None,
+                    Some(thread_reply_id),
+                );
+            }
+            client::group::happy_path::summary(env, us.principal, group_id)
+                .membership
+                .unwrap()
+                .mentions
+        }
+        Chat::Channel(community_id, channel_id) => {
+            let result = client::community::happy_path::send_text_message(
+                env,
+                &us,
+                community_id,
+                channel_id,
+                None,
+                random_string(),
+                Some(message_id),
+            );
+            if deleted {
+                let response = client::community::delete_messages(
+                    env,
+                    us.principal,
+                    community_id.into(),
+                    &community_canister::delete_messages::Args {
+                        channel_id,
+                        thread_root_message_index: None,
+                        message_ids: vec![message_id],
+                        as_platform_moderator: None,
+                        new_achievement: false,
+                    },
+                );
+                assert!(matches!(response, UnitResult::Success), "{response:?}");
+            }
+            client::community::happy_path::send_message(
+                env,
+                &them,
+                community_id,
+                channel_id,
+                None,
+                content,
+                replies_to(result.event_index),
+                Some(reply_id),
+            );
+            if deleted {
+                client::community::happy_path::send_message(
+                    env,
+                    &them,
+                    community_id,
+                    channel_id,
+                    Some(result.message_index),
+                    MessageContentInitial::Text(TextContent { text: random_string() }),
+                    None,
+                    Some(thread_reply_id),
+                );
+            }
+            client::community::happy_path::channel_summary(env, &us, community_id, channel_id)
+                .membership
+                .unwrap()
+                .mentions
+        }
+    };
+
+    tick_many(env, 3);
+
+    assert!(
+        !mentions
+            .iter()
+            .any(|m| m.message_id == reply_id || m.message_id == thread_reply_id),
+        "{mentions:?}"
+    );
+    let feed = client::user::happy_path::message_activity_feed(env, &us, 0);
+    assert!(feed.events.is_empty(), "{:?}", feed.events);
+}
+
 #[test_case(ChatType::Group)]
 #[test_case(ChatType::Channel)]
 fn vote_on_poll_and_check_activity_feed(chat_type: ChatType) {
@@ -322,6 +464,7 @@ fn vote_on_poll_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
@@ -370,6 +513,7 @@ fn accept_p2p_swap_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);
@@ -384,9 +528,11 @@ fn accept_p2p_swap_and_check_activity_feed(chat_type: ChatType) {
         true,
     );
 
-    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, us.user_id, 1_100_000_000);
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, &us, 1_100_000_000);
 
-    client::ledger::happy_path::transfer(env, *controller, canister_ids.chat_ledger, them.user_id, 11_000_000_000);
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.chat_ledger, &them, 11_000_000_000);
+    // They approve their canister to deposit what they swap from their wallet
+    client::approve_user_canister(env, &them, canister_ids.chat_ledger, 10_000_000_000 + 2 * CHAT_TRANSFER_FEE);
 
     let message_id = random_from_u128();
     let content = MessageContentInitial::P2PSwap(P2PSwapContentInitial {
@@ -434,6 +580,7 @@ fn mark_activity_feed_read_and_check_user_updates() {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, ChatType::Group);
@@ -456,7 +603,7 @@ fn mark_activity_feed_read_and_check_user_updates() {
         env,
         us.principal,
         us.canister(),
-        &user_canister::mark_message_activity_feed_read::Args { read_up_to: start },
+        &multi_user_canister::mark_message_activity_feed_read::Args { read_up_to: start },
     );
 
     let Some(summary) = client::user::happy_path::updates(env, &us, start).and_then(|result| result.message_activity_summary)
@@ -477,6 +624,7 @@ fn multiple_events_on_one_message_and_check_activity_feed(chat_type: ChatType) {
         env,
         canister_ids,
         controller,
+        ..
     } = wrapper.env();
 
     let TestData { them, us, chat } = init_test_data(env, canister_ids, *controller, chat_type);

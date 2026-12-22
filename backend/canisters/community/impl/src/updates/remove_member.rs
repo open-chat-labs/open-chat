@@ -1,5 +1,5 @@
 use crate::{
-    RuntimeState, activity_notifications::handle_activity_notification, execute_update_async,
+    Data, RuntimeState, activity_notifications::handle_activity_notification, execute_update_async,
     guards::caller_is_local_user_index, model::events::CommunityEventInternal, mutate_state, read_state,
     updates::remove_member_from_channel::remove_member_from_channel_impl,
 };
@@ -7,13 +7,13 @@ use canister_api_macros::update;
 use canister_tracing_macros::trace;
 use community_canister::remove_member::*;
 use local_user_index_canister_c2c_client::lookup_user;
+use multi_user_canister::{CommunityCanisterEvent, RemovedFromCommunity};
 use oc_error_codes::OCErrorCode;
 use std::collections::HashMap;
 use types::{
     BotCaller, BotPermissions, Caller, CanisterId, ChatPermission, CommunityMembersRemoved, CommunityPermission, CommunityRole,
     CommunityUsersBlocked, OCResult, UnitResult, UserId,
 };
-use user_canister::{CommunityCanisterEvent, RemovedFromCommunity};
 
 #[update(msgpack = true)]
 #[trace]
@@ -37,6 +37,7 @@ async fn c2c_bot_remove_user_impl(args: community_canister::c2c_bot_remove_user:
     let bot_caller = BotCaller {
         bot: args.bot_id,
         initiator: args.initiator.clone(),
+        bridged_from: None,
     };
 
     if !read_state(|state| {
@@ -62,6 +63,10 @@ async fn c2c_bot_remove_user_impl(args: community_canister::c2c_bot_remove_user:
 }
 
 async fn remove_member_impl(user_id: UserId, block: bool, ext_caller: Option<Caller>) -> UnitResult {
+    if let Err(error) = read_state(|state| state.data.verify_not_old_user_id(user_id)) {
+        return Response::Error(error);
+    }
+
     // Check the caller can remove the user
     let prepare_result = match read_state(|state| prepare(user_id, block, ext_caller, state)) {
         Ok(ok) => ok,
@@ -79,10 +84,22 @@ async fn remove_member_impl(user_id: UserId, block: bool, ext_caller: Option<Cal
         }
     }
 
-    // Remove the user from the community
+    // Remove the user from the community, unless it has been frozen while awaiting a lookup
+    if let Err(error) = verify_not_frozen() {
+        return Response::Error(error);
+    }
     mutate_state(|state| commit(user_id, block, prepare_result.removed_by, state));
 
     Response::Success
+}
+
+// The community may have been frozen while awaiting a call
+fn verify_not_frozen() -> OCResult {
+    if read_state(|state| state.data.is_frozen()) {
+        Err(OCErrorCode::CommunityFrozen.into())
+    } else {
+        Ok(())
+    }
 }
 
 struct PrepareResult {
@@ -190,5 +207,39 @@ fn commit(user_id: UserId, block: bool, removed_by: UserId, state: &mut RuntimeS
                 now,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ic_principal::Principal;
+    use types::UserType;
+
+    fn canister_id(i: u8) -> CanisterId {
+        CanisterId::from_slice(&[0, 0, 0, 0, 0, 0, 0, i, 1, 1])
+    }
+
+    // The User canister id a migrated user had, and the id they were migrated to
+    fn old_user_id(i: u8) -> UserId {
+        canister_id(100 + i).into()
+    }
+
+    fn new_user_id(i: u8) -> UserId {
+        UserId::new_indexed(canister_id(1), i as u16)
+    }
+
+    #[test]
+    fn a_user_canister_id_is_refused_unless_it_is_a_bot_member() {
+        let owner = new_user_id(1);
+        let mut data = Data::new_for_tests(owner, Principal::from_slice(&[1]), String::new(), Vec::new());
+        let bot_id: UserId = canister_id(50).into();
+        data.members.add(bot_id, bot_id.as_principal(), UserType::Bot, None, 0);
+
+        assert!(data.verify_not_old_user_id(old_user_id(2)).is_err());
+        assert!(data.verify_not_old_user_id(bot_id).is_ok());
+        assert!(data.verify_not_old_user_id(new_user_id(2)).is_ok());
+        // Bots without canisters of their own and webhooks have ids which aren't canisters'
+        assert!(data.verify_not_old_user_id(Principal::from_slice(&[1; 8]).into()).is_ok());
     }
 }

@@ -1,3 +1,4 @@
+use crate::bot_notifications::delivery_tracker::PendingDelivery;
 use crate::bot_notifications::start_bot_notifications_processor;
 use crate::config::Config;
 use crate::metrics::{Metrics, collect_metrics};
@@ -9,9 +10,10 @@ use std::io::Write;
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tracing::info;
-use types::{BotEventPayload, CanisterId, FcmData, FcmToken, SubscriptionInfo, TimestampMillis, UserId};
+use types::{ApnsToken, BotEventPayload, CanisterId, FcmData, FcmToken, SubscriptionInfo, TimestampMillis, UserId};
 use web_push::WebPushMessage;
 
+mod apns;
 mod bot_notifications;
 pub mod config;
 pub mod ic_agent;
@@ -39,6 +41,7 @@ pub async fn run_notifications_pusher<I: IndexStore + 'static>(config: Config<I>
         config.vapid_private_pem,
         config.pusher_count,
         config.fcm_service,
+        config.apns_client,
     );
 
     let bot_notifications_sender = start_bot_notifications_processor(config.is_production);
@@ -70,6 +73,22 @@ pub fn write_metrics<W: Write>(w: &mut W) {
 pub enum PushNotification {
     UserNotification(UserNotification),
     FcmNotification(Box<FcmNotification>),
+    ApnsNotification(Box<ApnsNotification>),
+}
+
+#[derive(Debug)]
+pub struct ApnsNotification {
+    token: ApnsToken,
+    // An alert's is built once per notification and shared by every recipient's device
+    payload: Arc<String>,
+    kind: ApnsNotificationKind,
+    metadata: NotificationMetadata,
+}
+
+#[derive(Debug)]
+pub enum ApnsNotificationKind {
+    Alert { collapse_id: Arc<String> },
+    Voip { expires_at_secs: u64 },
 }
 
 #[derive(Debug)]
@@ -100,6 +119,7 @@ pub struct NotificationMetadata {
 pub enum NotificationToPush {
     UserNotificationToPush(Box<UserNotificationToPush>),
     FcmNotificationToPush(Box<FcmNotification>),
+    ApnsNotificationToPush(Box<ApnsNotification>),
 }
 
 #[derive(Debug)]
@@ -117,6 +137,8 @@ pub struct BotNotification {
     payload: BotEventPayload,
     mime_type: String,
     first_read_at: Instant,
+    // Finishes the delivery, letting the reader record it as processed, once this is dropped
+    _pending_delivery: PendingDelivery,
 }
 
 fn timestamp() -> TimestampMillis {

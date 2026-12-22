@@ -1,6 +1,10 @@
 import { get } from "svelte/store";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+// These tests import the module under test inside each test, so the first import's transform time
+// counts against the timeout. Under a loaded CI runner that can pass the 5s default.
+vi.setConfig({ testTimeout: 20_000 });
+
 const bridge = {
     reportCallActive: vi.fn(async () => undefined),
     reportCallEnded: vi.fn(async () => undefined),
@@ -8,9 +12,11 @@ const bridge = {
 };
 const stopRefresh = vi.fn();
 vi.mock("../utils/native/call_bridge", () => bridge);
+const platform = vi.hoisted(() => ({ android: true, ios: false }));
 vi.mock("@shared", async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    isAndroidTauriApp: () => true,
+    isAndroidTauriApp: () => platform.android,
+    isIosTauriApp: () => platform.ios,
 }));
 
 // #9559 invariants 2 and 7, the store half: what the active call reports to the shell and
@@ -69,5 +75,35 @@ describe("the active call and the shell (#9559)", () => {
         activeVideoCall.applyNativeControl({ kind: "hangup", messageId: 7n });
         expect(call.leave).toHaveBeenCalledTimes(1);
         activeVideoCall.endCall();
+    });
+
+    // #10382: the native tree asks to ring in the Android app too, so this guard is all that keeps
+    // the in-app card off the shells, which ring with the system's own screen
+    test("invariant 16 (#10398) neither app shell shows the in-app ring sheet", async () => {
+        const { incomingVideoCall } = await import("./video");
+        const { get } = await import("svelte/store");
+        const ring = (messageId: bigint) => ({
+            chatId: direct,
+            userId: "u",
+            messageId,
+            callType: "default" as const,
+        });
+
+        platform.android = true;
+        platform.ios = false;
+        incomingVideoCall.set(ring(4n));
+        expect(get(incomingVideoCall)).toBeUndefined();
+
+        platform.android = false;
+        platform.ios = true;
+        incomingVideoCall.set(ring(1n));
+        expect(get(incomingVideoCall)).toBeUndefined();
+
+        platform.ios = false;
+        incomingVideoCall.set(ring(2n));
+        expect(get(incomingVideoCall)?.messageId).toBe(2n);
+
+        incomingVideoCall.set(undefined);
+        platform.android = true;
     });
 });

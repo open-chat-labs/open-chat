@@ -34,7 +34,6 @@ export type RouteParams =
     | SelectedChannelRoute
     | ShareRoute
     | NotFound
-    | HotGroupsRoute
     | AdminRoute
     | ProfileSummaryRoute
     | WelcomeRoute
@@ -108,6 +107,8 @@ export type CommunitiesRoute = NoScope & {
 
 export type AdminRoute = NoScope & {
     kind: "admin_route";
+    /** The new web UI's console section (/admin/:section), as the URL has it; unchecked. */
+    section?: string;
 };
 
 export type ProfileSummaryRoute = NoScope & {
@@ -118,9 +119,19 @@ export type WelcomeRoute = NoScope & {
     kind: "welcome_route";
 };
 
-export type WalletRoute = NoScope & {
-    kind: "wallet_route";
-};
+// The wallet's views. The new web UI routes them (/wallet, /wallet/:ledger, /wallet/send …); the
+// mobile app only has /wallet.
+// `ledger` is a ledger canister id: the token page's token, or the token a send / receive / swap
+// starts with (?token=).
+export type WalletPage =
+    | { view: "all" }
+    | { view: "token"; ledger: string }
+    | { view: "send" | "receive" | "swap"; ledger?: string }
+    | { view: "recipients" };
+
+export type WalletView = WalletPage["view"];
+
+export type WalletRoute = NoScope & { kind: "wallet_route" } & WalletPage;
 
 export type NotificationsRoute = NoScope & {
     kind: "notifications_route";
@@ -131,10 +142,6 @@ export type ShareRoute = NoScope & {
     title: string;
     text: string;
     url: string;
-};
-
-export type HotGroupsRoute = Scoped & {
-    kind: "explore_groups_route";
 };
 
 export type BlogRoute = NoScope & {

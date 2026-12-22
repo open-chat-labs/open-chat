@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import {
         Avatar,
         Body,
@@ -11,8 +11,6 @@
         Subtitle,
     } from "component-lib";
     import type {
-        AcceptP2PSwapResponse,
-        CancelP2PSwapResponse,
         MessageContext,
         OpenChat,
         P2PSwapContent,
@@ -23,6 +21,10 @@
         currentUserIdStore,
         isDiamondStore,
         publish,
+        swapFailureMessage,
+        swapLabels,
+        swapLeg,
+        swapTokens,
     } from "@client";
     import { type Snippet, getContext } from "svelte";
     import { _ } from "svelte-i18n";
@@ -37,11 +39,11 @@
     import { toastStore } from "../../stores/toast";
     import { getProxyAdjustedBlobUrl } from "../../utils/media";
     import AreYouSure from "../AreYouSure.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import AcceptP2PSwapModal from "./AcceptP2PSwapModal.svelte";
     import MessageRenderer from "./MessageRenderer.svelte";
     import P2PSwapProgress from "./P2PSwapProgress.svelte";
-    import { TokenState } from "./wallet/walletState.svelte";
+    import { TokenState } from "@src/logic/wallet/walletState.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -89,77 +91,36 @@
             ? client.formatTimeRemaining($now500, Number(content.expiresAt))
             : $_("p2pSwap.expired"),
     );
-    let recipientId = $derived(
+    let labels = $derived(
         content.kind === "p2p_swap_content"
-            ? content.status.kind === "p2p_swap_reserved"
-                ? content.status.reservedBy
-                : content.status.kind === "p2p_swap_accepted" ||
-                    content.status.kind === "p2p_swap_completed"
-                  ? content.status.acceptedBy
-                  : undefined
+            ? swapLabels(content, { me: $currentUserIdStore, mine: me })
             : undefined,
     );
-    let acceptedByYou = $derived(recipientId === $currentUserIdStore);
-    let fromAmount = $derived(client.formatTokens(content.token0Amount, content.token0.decimals));
-    let toAmount = $derived(client.formatTokens(content.token1Amount, content.token1.decimals));
+    let recipientId = $derived(labels?.takenBy);
+    let acceptedByYou = $derived(labels?.takenByYou ?? false);
+    // the offer's tokens as the registry has them: what it shows and what accepting it costs come
+    // from these, and an offer whose tokens aren't the registry's can't be accepted
+    let tokens = $derived(swapTokens(content, $cryptoLookup));
+    let from = $derived(swapLeg(tokens.token0, content.token0Amount, $_("unknown")));
+    let to = $derived(swapLeg(tokens.token1, content.token1Amount, $_("unknown")));
+    let fromAmount = $derived(from.amount);
+    let toAmount = $derived(to.amount);
+    let unavailable = $derived(!me && !tokens.acceptable);
     let buttonDisabled = $derived(
         (content.kind === "p2p_swap_content" && content.status.kind !== "p2p_swap_open") ||
             reply ||
-            pinned,
+            pinned ||
+            unavailable,
     );
 
-    let buttonLabelKey = $derived.by<string | undefined>(() => {
-        if (content.kind !== "p2p_swap_content") return;
-        const ifAcceptedByYou = (labelKey: string) =>
-            acceptedByYou || me ? labelKey : "p2pSwap.notAvailable";
-
-        switch (content.status.kind) {
-            case "p2p_swap_open":
-                return me ? "p2pSwap.cancel" : "p2pSwap.accept";
-
-            case "p2p_swap_cancelled":
-                return "p2pSwap.cancelled";
-
-            case "p2p_swap_expired":
-                return "p2pSwap.expired";
-
-            case "p2p_swap_reserved":
-            case "p2p_swap_accepted":
-                return ifAcceptedByYou("p2pSwap.progress.pendingCompletion");
-
-            case "p2p_swap_completed":
-                return ifAcceptedByYou("p2pSwap.progress.success");
-        }
-    });
-
-    let headerLabelKey = $derived.by<string | undefined>(() => {
-        if (content.kind !== "p2p_swap_content") return;
-
-        switch (content.status.kind) {
-            case "p2p_swap_open":
-                return timeRemaining;
-
-            case "p2p_swap_cancelled":
-                return "p2pSwap.cancelled";
-
-            case "p2p_swap_expired":
-                return "p2pSwap.expired";
-
-            case "p2p_swap_reserved":
-                return acceptedByYou ? "p2pSwap.reserved" : "p2pSwap.progress.acceptedBy";
-
-            case "p2p_swap_accepted":
-                return acceptedByYou ? "p2pSwap.accepted" : "p2pSwap.progress.acceptedBy";
-
-            case "p2p_swap_completed":
-                return acceptedByYou
-                    ? "p2pSwap.progress.completed"
-                    : recipientId
-                      ? "p2pSwap.progress.acceptedBy"
-                      : "p2pSwap.accepted";
-        }
-    });
-
+    let buttonLabelKey = $derived(
+        unavailable && labels?.buttonLabelKey === "p2pSwap.accept"
+            ? "p2pSwap.notAvailable"
+            : labels?.buttonLabelKey,
+    );
+    let headerLabelKey = $derived(
+        labels === undefined ? undefined : (labels.headerLabelKey ?? timeRemaining),
+    );
     function onAcceptOrCancel(e: MouseEvent) {
         if (e.isTrusted && !buttonDisabled) {
             if (!me && !$isDiamondStore) {
@@ -183,7 +144,7 @@
                     )
                     .then((resp) => {
                         if (resp.kind !== "success") {
-                            showFailureToast(resp, false);
+                            showFailureToast(false, resp);
                         } else {
                             client.refreshAccountBalance(content.token1.ledger);
                         }
@@ -198,19 +159,18 @@
         if (!messageContext || !messageId) return;
         confirming = false;
 
-        if (!me) {
+        if (!me && tokens.acceptable && tokens.token1 !== undefined) {
             client
                 .acceptP2PSwap(
                     messageContext.chatId,
                     messageContext.threadRootMessageIndex,
                     messageId,
-                    content.token1,
-                    content.token1Amount,
+                    content,
                     fromAccount,
                 )
                 .then((resp) => {
                     if (resp.kind !== "success") {
-                        showFailureToast(resp, true);
+                        showFailureToast(true, resp);
                     } else {
                         client.refreshAccountBalance(content.token1.ledger);
                     }
@@ -219,36 +179,15 @@
     }
 
     function showFailureToast(
-        response: AcceptP2PSwapResponse | CancelP2PSwapResponse,
         accepting: boolean,
+        resp: Parameters<typeof swapFailureMessage>[1],
     ) {
         if ($pinNumberErrorMessageStore !== undefined) {
             toastStore.showFailureToast(pinNumberErrorMessageStore);
             return;
         }
 
-        let key: string = response.kind;
-
-        switch (key) {
-            case "already_reserved":
-            case "already_completed":
-                key = "already_accepted";
-                break;
-            case "channel_not_found":
-            case "chat_not_found":
-            case "user_suspended":
-            case "user_not_in_group":
-            case "user_not_in_community":
-            case "user_not_in_channel":
-            case "chat_frozen":
-            case "insufficient_funds":
-            case "internal_error":
-            case "error":
-                key = accepting ? "unknown_accept_error" : "unknown_cancel_error";
-                break;
-        }
-
-        toastStore.showFailureToast(i18nKey("p2pSwap." + key));
+        toastStore.showFailureToast(swapFailureMessage(accepting, resp));
     }
 
     function onSwapClick() {
@@ -263,13 +202,13 @@
         <AreYouSure
             message={i18nKey("p2pSwap.confirmCancel", {
                 amount: fromAmount,
-                token: content.token0.symbol,
+                token: from.symbol,
             })}
             action={cancel} />
-    {:else}
+    {:else if tokens.acceptable && tokens.token0 !== undefined && tokens.token1 !== undefined}
         <AcceptP2PSwapModal
-            token0={content.token0}
-            token1={content.token1}
+            token0={tokens.token0}
+            token1={tokens.token1}
             amount0={content.token0Amount}
             amount1={content.token1Amount}
             onAccept={accept}
@@ -295,8 +234,8 @@
                         resourceKey={i18nKey("p2pSwap.summaryShort", {
                             fromAmount,
                             toAmount,
-                            fromToken: content.token0.symbol,
-                            toToken: content.token1.symbol,
+                            fromToken: from.symbol,
+                            toToken: to.symbol,
                         })} />
                 </ChatCaption>
             </Row>

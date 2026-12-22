@@ -12,12 +12,19 @@ import type {
 } from "@daily-co/daily-js";
 import {
     keepCallTeardownTokenFresh,
+    nativeCallControl,
     reportCallActive,
     reportCallEnded,
+    type CallOutput,
     type NativeCallControl,
 } from "../utils/native/call_bridge";
-import { isAndroidTauriApp } from "@shared";
-import { type ChatIdentifier, type VideoCallType } from "@client";
+import { isAndroidTauriApp, isIosTauriApp } from "@shared";
+import {
+    chatIdentifiersEqual,
+    type ChatIdentifier,
+    type PubSubEvents,
+    type VideoCallType,
+} from "@client";
 import { get, type Subscriber, writable } from "svelte/store";
 import { createLocalStorageStore } from "../utils/store";
 
@@ -84,6 +91,15 @@ export const microphone = writable<boolean>(false);
 export const speaker = writable<boolean>(false);
 export const hasPresence = writable<boolean>(false);
 export const camera = writable<boolean>(false);
+
+// The outputs the Android shell can put the call's audio on, and the one in use (N14); undefined
+// where the shell doesn't list them (an older shell, or no call).
+export const callOutputs = writable<{ route: string; outputs: CallOutput[] } | undefined>(
+    undefined,
+);
+
+// The Android app is showing the call in picture in picture (N14).
+export const callPip = writable<boolean>(false);
 export const sharing = writable<boolean>(false);
 export const selectedRingtone = createLocalStorageStore("openchat_ringtone", "boring");
 
@@ -94,6 +110,28 @@ function rememberCall(messageId: bigint) {
     }
 }
 
+const RING_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+// A call started elsewhere rings unless this user is already in it, has been in it, or it
+// started more than two hours ago
+export function ringForRemoteCall(ev: PubSubEvents["remoteVideoCallStarted"], now = Date.now()) {
+    if (
+        chatIdentifiersEqual(get(activeStore)?.chatId, ev.chatId) ||
+        ev.currentUserIsParticipant ||
+        Number(ev.timestamp) < now - RING_WINDOW_MS
+    ) {
+        return;
+    }
+    incomingVideoCall.set(ev);
+}
+
+// A call that ended elsewhere stops ringing
+export function stopRingingForRemoteCall(messageId: bigint) {
+    if (get(incomingStore)?.messageId === messageId) {
+        incomingStore.set(undefined);
+    }
+}
+
 export const incomingVideoCall = {
     subscribe: (subscriber: Subscriber<IncomingVideoCall | undefined>, invalidate?: () => void) =>
         incomingStore.subscribe(subscriber, invalidate),
@@ -101,9 +139,9 @@ export const incomingVideoCall = {
         if (call === undefined) {
             incomingStore.set(undefined);
         } else {
-            // The Android shell rings natively for every call; the in-app sheet and its
-            // ringtone never show there (native calls M2, #9510).
-            if (isAndroidTauriApp()) return;
+            // The native shells ring for every call themselves; the in-app sheet and its
+            // ringtone never show there (native calls M2, #9510; #10398 invariant 16).
+            if (isAndroidTauriApp() || isIosTauriApp()) return;
             // only register an incoming call if we have not already done so. This prevents us ringing twice via a different mechanism for the same call.
             if (!previousCalls.has(call.messageId)) {
                 incomingStore.set(call);
@@ -143,6 +181,35 @@ export type ActiveVideoCallStore = typeof activeVideoCall;
 export const activeVideoCall = {
     subscribe: (subscriber: Subscriber<ActiveVideoCall | undefined>, invalidate?: () => void) =>
         activeStore.subscribe(subscriber, invalidate),
+    current: (): ActiveVideoCall | undefined => get(activeStore),
+    // How many are in the active call as far as this user can tell. A user without presence,
+    // such as a broadcast's audience, counts nobody.
+    present: (): number => {
+        const call = get(activeStore)?.call;
+        return call !== undefined && get(hasPresence) ? call.participantCounts().present : 0;
+    },
+    // The user's own microphone, camera and screen share in the active call: set to a value (the
+    // new UI's controls) or flipped from where Daily has them (the old ones)
+    setMicrophone: (on: boolean) => get(activeStore)?.call?.setLocalAudio(on),
+    setCamera: (on: boolean) => get(activeStore)?.call?.setLocalVideo(on),
+    setSharing: (on: boolean) => {
+        const call = get(activeStore)?.call;
+        if (call === undefined) return;
+        if (on) {
+            call.startScreenShare();
+        } else {
+            call.stopScreenShare();
+        }
+    },
+    toggleMicrophone: () => {
+        const call = get(activeStore)?.call;
+        call?.setLocalAudio(!call.localAudio());
+    },
+    toggleCamera: () => {
+        const call = get(activeStore)?.call;
+        call?.setLocalVideo(!call.localVideo());
+    },
+    toggleSharing: () => activeVideoCall.setSharing(!get(sharing)),
     // A native surface acted on the call (#9559): the ongoing notification's hang-up, a
     // headset, Telecom. Applied only to the call that is active, by message id.
     applyNativeControl: (control: NativeCallControl) => {
@@ -159,6 +226,12 @@ export const activeVideoCall = {
             case "route":
                 // the in-app speaker control follows the platform; nothing to apply to Daily
                 speaker.set(control.speaker);
+                break;
+            case "outputs":
+                callOutputs.set({ route: control.route, outputs: control.outputs });
+                break;
+            case "pip":
+                callPip.set(control.on);
                 break;
         }
     },
@@ -198,6 +271,10 @@ export const activeVideoCall = {
         }));
     },
     setView: (view: VideoCallView) => {
+        // iOS: the native call screen is up whenever the call isn't minimised
+        if (view !== "minimised" && get(activeStore)?.view === "minimised") {
+            void nativeCallControl({ kind: "show", on: true });
+        }
         return updateCall((current) => ({ ...current, view }));
     },
 
@@ -332,6 +409,8 @@ export const activeVideoCall = {
             camera.set(false);
             sharing.set(false);
             hasPresence.set(false);
+            callOutputs.set(undefined);
+            callPip.set(false);
             return undefined;
         });
     },
@@ -355,42 +434,4 @@ export const activeVideoCall = {
     },
 };
 
-export const ringtoneUrls: Record<RingtoneKey, string> = {
-    boring: "/assets/ringtones/ringring_boring.mp3",
-    pleasant: "/assets/ringtones/tinkle.mp3",
-    boomboom: "/assets/ringtones/ringring.mp3",
-    garage: "/assets/ringtones/garage.mp3",
-    siren: "/assets/ringtones/sirens.mp3",
-};
-
-export type RingtoneKey = "boring" | "pleasant" | "boomboom" | "garage" | "siren";
-
-export class Ringtone {
-    audio: HTMLAudioElement;
-    playing: boolean;
-    url: string;
-
-    constructor(
-        public key: RingtoneKey,
-        public name: string,
-    ) {
-        this.url = ringtoneUrls[key];
-        this.audio = new Audio(ringtoneUrls[key]);
-        this.audio.loop = true;
-        this.playing = false;
-    }
-
-    toggle() {
-        this.playing = !this.playing;
-        if (this.playing) {
-            this.audio.play();
-        } else {
-            this.audio.pause();
-        }
-    }
-
-    stop() {
-        this.playing = false;
-        this.audio.pause();
-    }
-}
+export { Ringtone, ringtoneUrls, type RingtoneKey } from "./ringtone.svelte";

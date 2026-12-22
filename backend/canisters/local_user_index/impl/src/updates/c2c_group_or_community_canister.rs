@@ -1,3 +1,4 @@
+use crate::GroupIndexEvent;
 use crate::guards::{caller_is_local_community_canister, caller_is_local_group_canister};
 use crate::{CommunityEvent, GroupEvent, RuntimeState, mutate_state};
 use candid::Principal;
@@ -5,22 +6,23 @@ use canister_api_macros::update;
 use canister_time::now_millis;
 use canister_tracing_macros::trace;
 use local_user_index_canister::GroupOrCommunityEvent;
-use local_user_index_canister::c2c_group_canister::*;
+use local_user_index_canister::c2c_group::*;
 use std::cell::LazyCell;
 use types::{BotEvent, BotLifecycleEvent, MessageClassified, Notification, TimestampMillis};
+use types::{ChannelId, Chat};
 use user_index_canister::BotInstalled;
 
 #[update(guard = "caller_is_local_group_canister", msgpack = true)]
 #[trace]
-fn c2c_group_canister(args: ArgsInternal) -> Response {
+fn c2c_group(args: ArgsInternal) -> Response {
     mutate_state(|state| c2c_group_or_community_canister_impl(args, true, state))
 }
 
 #[update(guard = "caller_is_local_community_canister", msgpack = true)]
 #[trace]
-fn c2c_community_canister(
-    args: local_user_index_canister::c2c_community_canister::ArgsInternal,
-) -> local_user_index_canister::c2c_community_canister::Response {
+fn c2c_community(
+    args: local_user_index_canister::c2c_community::ArgsInternal,
+) -> local_user_index_canister::c2c_community::Response {
     mutate_state(|state| c2c_group_or_community_canister_impl(args, false, state))
 }
 
@@ -68,6 +70,118 @@ fn handle_event<F: FnOnce() -> TimestampMillis>(
             }
         }
         GroupOrCommunityEvent::EventStoreEvent(event) => state.data.event_store_client.push(event),
+        GroupOrCommunityEvent::GroupActive(ev) => {
+            if is_group {
+                state.push_event_to_group_index(
+                    GroupIndexEvent::GroupActive(group_index_canister::GroupActive {
+                        chat_id: caller.into(),
+                        duration: ev.duration,
+                        public_group_activity: ev.public_group_activity,
+                    }),
+                    **now,
+                );
+            }
+        }
+        GroupOrCommunityEvent::CommunityActive(ev) => {
+            if !is_group {
+                state.push_event_to_group_index(
+                    GroupIndexEvent::CommunityActive(group_index_canister::CommunityActive {
+                        community_id: caller.into(),
+                        duration: ev.duration,
+                        public_community_activity: ev.public_community_activity,
+                    }),
+                    **now,
+                );
+            }
+        }
+        GroupOrCommunityEvent::GroupImportComplete(ev) => {
+            if !is_group {
+                let ev = *ev;
+                state.push_event_to_group_index(
+                    GroupIndexEvent::GroupImportComplete(Box::new(group_index_canister::GroupImportComplete {
+                        community_id: caller.into(),
+                        community_name: ev.community_name,
+                        channel: ev.channel,
+                        group_id: ev.group_id,
+                        group_name: ev.group_name,
+                        members: ev.members,
+                        other_public_channels: ev.other_public_channels,
+                        mark_active_duration: ev.mark_active_duration,
+                        public_community_activity: ev.public_community_activity,
+                    })),
+                    **now,
+                );
+            }
+        }
+        GroupOrCommunityEvent::CsamDetected(ev) => {
+            if let Some(chat_id) = chat(caller, is_group, ev.channel_id) {
+                let ev = *ev;
+                state.push_event_to_user_index(
+                    crate::UserIndexEvent::CsamDetected(Box::new(user_index_canister::CsamDetected {
+                        chat_id,
+                        thread_root_message_index: ev.thread_root_message_index,
+                        message_index: ev.message_index,
+                        message_id: ev.message_id,
+                        sender: ev.sender,
+                        flags: ev.flags,
+                        content_excerpt: ev.content_excerpt,
+                        blob_references: ev.blob_references,
+                        media_matches: ev.media_matches,
+                    })),
+                    **now,
+                );
+            }
+        }
+        GroupOrCommunityEvent::ModerationReferral(ev) => {
+            if let Some(chat_id) = chat(caller, is_group, ev.channel_id) {
+                let ev = *ev;
+                state.push_event_to_user_index(
+                    crate::UserIndexEvent::ModerationReferral(Box::new(user_index_canister::ModerationReferral {
+                        chat_id,
+                        thread_root_message_index: ev.thread_root_message_index,
+                        message_index: ev.message_index,
+                        message_id: ev.message_id,
+                        sender: ev.sender,
+                        flags: ev.flags,
+                        content_excerpt: ev.content_excerpt,
+                        blob_references: ev.blob_references,
+                    })),
+                    **now,
+                );
+            }
+        }
+        GroupOrCommunityEvent::BridgedUserDeposit(ev) => {
+            // The funds have been paid into the UserIndex already, so if they can't be held, they
+            // are left there, and need finding
+            let Some(chat) = chat(caller, is_group, ev.channel_id) else {
+                tracing::error!(community = %caller, ?ev, "Deposit for an unlinked account sent without a channel");
+                return;
+            };
+            let ev = *ev;
+            state.push_event_to_user_index(
+                crate::UserIndexEvent::BridgedUserDeposit(Box::new(user_index_canister::BridgedUserDeposit {
+                    chat,
+                    thread_root_message_index: ev.thread_root_message_index,
+                    message_id: ev.message_id,
+                    account: ev.account,
+                    sender: ev.sender,
+                    refund_to: ev.refund_to,
+                    ledger: ev.ledger,
+                    token_symbol: ev.token_symbol,
+                    amount: ev.amount,
+                    fee: ev.fee,
+                    decimals: ev.decimals,
+                })),
+                **now,
+            );
+        }
+        GroupOrCommunityEvent::TriggerUpgrade => {
+            if is_group {
+                state.data.groups_requiring_upgrade.enqueue(caller, true);
+            } else {
+                state.data.communities_requiring_upgrade.enqueue(caller, true);
+            }
+        }
         GroupOrCommunityEvent::MessageClassifyRequest(request) => {
             if request.input.is_empty() {
                 // Nothing classifiable (eg. an edit removed the text): dequeue any stale queued
@@ -136,5 +250,14 @@ fn handle_event<F: FnOnce() -> TimestampMillis>(
 
             state.handle_notification(*notification, state.env.canister_id(), **now)
         }
+    }
+}
+
+// The chat an event from `caller` is about: the group itself, or the channel named within the community
+fn chat(caller: Principal, is_group: bool, channel_id: Option<ChannelId>) -> Option<Chat> {
+    if is_group {
+        Some(Chat::Group(caller.into()))
+    } else {
+        channel_id.map(|channel_id| Chat::Channel(caller.into(), channel_id))
     }
 }

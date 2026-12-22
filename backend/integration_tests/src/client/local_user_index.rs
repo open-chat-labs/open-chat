@@ -5,10 +5,14 @@ use local_user_index_canister::*;
 generate_msgpack_query_call!(access_token_v2);
 generate_query_call!(bot_chat_events);
 generate_query_call!(bot_community_events);
+generate_query_call!(bot_mini_app_post_token);
+generate_query_call!(bot_mini_app_token);
+generate_msgpack_query_call!(c2c_lookup_user);
 generate_msgpack_query_call!(chat_events);
 generate_msgpack_query_call!(daily_puzzle_fetch);
 generate_msgpack_query_call!(group_and_community_summary_updates_v2);
 generate_msgpack_query_call!(is_user_or_multi_user_canister);
+generate_msgpack_query_call!(migrated_user_ids);
 generate_query_call!(latest_notification_index);
 generate_query_call!(media_scan_jobs);
 generate_query_call!(notifications);
@@ -16,10 +20,12 @@ generate_query_call!(notifications);
 // Updates
 generate_update_call!(bot_create_channel);
 generate_update_call!(bot_delete_channel);
+generate_update_call!(bot_delete_messages);
+generate_update_call!(bot_edit_message);
 generate_update_call!(bot_send_message);
-generate_msgpack_update_call!(c2c_daily_puzzle_push);
-generate_msgpack_update_call!(c2c_notify_user_index_events);
-generate_msgpack_update_call!(c2c_reclaim_old_local_group_index);
+generate_msgpack_update_call!(c2c_community);
+generate_msgpack_update_call!(c2c_group);
+generate_msgpack_update_call!(c2c_user_index);
 generate_msgpack_update_call!(claim_prize);
 generate_msgpack_update_call!(daily_puzzle_hint);
 generate_msgpack_update_call!(daily_puzzle_save_grid);
@@ -39,6 +45,7 @@ generate_msgpack_update_call!(register_user);
 generate_msgpack_update_call!(set_daily_puzzle_canister_id);
 generate_update_call!(submit_media_scan_verdicts);
 generate_msgpack_update_call!(uninstall_bot);
+generate_update_call!(update_mini_app);
 generate_msgpack_update_call!(video_call_declined);
 
 pub mod happy_path {
@@ -53,7 +60,7 @@ pub mod happy_path {
     };
 
     pub fn register_user(env: &mut PocketIc, principal: Principal, canister_id: CanisterId, public_key: Vec<u8>) -> User {
-        register_user_with_referrer(env, principal, canister_id, public_key, None, false, None)
+        register_user_with_referrer(env, principal, canister_id, public_key, None, None)
     }
 
     pub fn register_user_with_referrer(
@@ -62,7 +69,6 @@ pub mod happy_path {
         canister_id: CanisterId,
         public_key: Vec<u8>,
         referral_code: Option<String>,
-        use_multi_user_canister: bool,
         multi_user_canister_id: Option<CanisterId>,
     ) -> User {
         let response = super::register_user(
@@ -74,7 +80,6 @@ pub mod happy_path {
                 referral_code,
                 public_key: public_key.clone(),
                 email: None,
-                use_multi_user_canister: Some(use_multi_user_canister),
                 multi_user_canister_id,
             },
         );
@@ -103,7 +108,11 @@ pub mod happy_path {
             env,
             user.principal,
             local_user_index_canister_id,
-            &local_user_index_canister::invite_users_to_group::Args { group_id, user_ids },
+            &local_user_index_canister::invite_users_to_group::Args {
+                group_id,
+                user_ids,
+                invited_by_username: Some(user.username()),
+            },
         );
 
         match response {
@@ -164,7 +173,11 @@ pub mod happy_path {
             env,
             user.principal,
             local_user_index_canister_id,
-            &local_user_index_canister::invite_users_to_community::Args { community_id, user_ids },
+            &local_user_index_canister::invite_users_to_community::Args {
+                community_id,
+                user_ids,
+                invited_by_username: Some(user.username()),
+            },
         );
 
         match response {
@@ -189,6 +202,7 @@ pub mod happy_path {
                 community_id,
                 channel_id,
                 user_ids,
+                invited_by_username: Some(user.username()),
             },
         );
 
@@ -360,17 +374,12 @@ pub mod happy_path {
         local_user_index: CanisterId,
         chat_id: MultiUserChat,
         message_id: MessageId,
-        sign_in_proof_jwt: Option<String>,
     ) {
         let response = super::claim_prize(
             env,
             sender,
             local_user_index,
-            &local_user_index_canister::claim_prize::Args {
-                chat_id,
-                message_id,
-                sign_in_proof_jwt,
-            },
+            &local_user_index_canister::claim_prize::Args { chat_id, message_id },
         );
 
         match response {

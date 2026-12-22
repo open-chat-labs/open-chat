@@ -12,6 +12,8 @@
         type ReadonlySet,
         FilteredProposals,
         TimelineGrouper,
+        groupProposals,
+        isCollapsedProposal,
         allUsersStore,
         chatIdentifiersEqual,
         chatListScopeStore,
@@ -21,8 +23,8 @@
         failedMessagesStore,
         localUpdates,
         messageIndexStore,
+        isPrivateCommunityPreview,
         messagesRead,
-        ROLE_NONE,
         routeForChatIdentifier,
         selectedChatDraftMessageStore,
         selectedChatExpandedDeletedMessageStore,
@@ -30,7 +32,6 @@
         selectedChatPinnedMessagesStore,
         selectedCommunitySummaryStore,
         showMiddle,
-        stripSuspendedGate,
         threadOpenStore,
         unconfirmedStore,
         chatIdentifierToString,
@@ -42,7 +43,7 @@
         chatStartItem,
         TimelineFlattener,
         type FlatChatItem,
-    } from "@shared_components/flatChatItems";
+    } from "@src/core/flatChatItems";
     import ChatEvent from "./ChatEvent.svelte";
     import ChatEventList from "./ChatEventList.svelte";
     import InitialChatMessage from "./InitialChatMessage.svelte";
@@ -61,6 +62,7 @@
         canDelete: boolean;
         canSendAny: boolean;
         canReact: boolean;
+        canTipMessages: boolean;
         canInvite: boolean;
         footer: boolean;
         canReplyInThread: boolean;
@@ -80,6 +82,7 @@
         canDelete,
         canSendAny,
         canReact,
+        canTipMessages,
         canInvite,
         footer,
         canReplyInThread,
@@ -148,50 +151,13 @@
         ew: EventWrapper<ChatEventType>,
         filteredProposals: FilteredProposals | undefined,
     ): boolean {
-        return ew.event.kind === "message" && isCollpasedProposal(ew.event, filteredProposals);
+        return ew.event.kind === "message" && isCollapsedProposal(ew.event, filteredProposals);
     }
 
     function toggleMessageExpansion(ew: EventWrapper<ChatEventType>, expand: boolean) {
         if (ew.event.kind === "message" && ew.event.content.kind === "proposal_content") {
             client.toggleProposalFilterMessageExpansion(ew.event.messageId, expand);
         }
-    }
-
-    function groupInner(filteredProposals: FilteredProposals | undefined) {
-        return (events: EventWrapper<ChatEventType>[]) => {
-            return client.groupWhile((a, b) => inSameGroup(a, b, filteredProposals), events);
-        };
-    }
-
-    // Each expanded proposal should be in a group by itself
-    // All collapsed proposals should be grouped together
-    // Otherwise group by sender
-    function inSameGroup(
-        a: EventWrapper<ChatEventType>,
-        b: EventWrapper<ChatEventType>,
-        filteredProposals: FilteredProposals | undefined,
-    ): boolean {
-        if (a.event.kind === "message" && b.event.kind === "message") {
-            const aKind = a.event.content.kind;
-            const bKind = b.event.content.kind;
-            if (aKind === "proposal_content" || bKind === "proposal_content") {
-                return (
-                    isCollpasedProposal(a.event, filteredProposals) &&
-                    isCollpasedProposal(b.event, filteredProposals)
-                );
-            } else {
-                return client.sameUser(a, b);
-            }
-        }
-        return false;
-    }
-
-    function isCollpasedProposal(
-        message: Message,
-        filteredProposals: FilteredProposals | undefined,
-    ): boolean {
-        if (message.content.kind !== "proposal_content") return false;
-        return filteredProposals?.isCollapsed(message.messageId, message.content.proposal) ?? false;
     }
 
     function shouldShowAvatar(
@@ -213,12 +179,7 @@
         return earliestLoadedEventIndex <= indexRequired;
     }
     let privateCommunityPreview = $derived(
-        $selectedCommunitySummaryStore !== undefined &&
-            ($selectedCommunitySummaryStore.membership.role === ROLE_NONE ||
-                $selectedCommunitySummaryStore.membership.lapsed) &&
-            (!$selectedCommunitySummaryStore.public ||
-                stripSuspendedGate($selectedCommunitySummaryStore.gateConfig.gate).kind !==
-                    "no_gate"),
+        isPrivateCommunityPreview($selectedCommunitySummaryStore),
     );
     let privatePreview = $derived(privateCommunityPreview || privateChatPreview);
     let isEmptyChat = $derived(chat.latestEventIndex <= 0 || privatePreview);
@@ -243,7 +204,7 @@
     const flattener = new TimelineFlattener();
     // Derived (not inline) so its identity only changes with filteredProposals,
     // which is what the grouper's memo keys on.
-    let groupInnerFn = $derived(groupInner(filteredProposals));
+    let groupInnerFn = $derived(groupProposals(filteredProposals));
     let timeline = $derived(
         grouper.group(
             $eventsStore,
@@ -339,6 +300,7 @@
                     {canDelete}
                     {canSendAny}
                     {canReact}
+                    {canTipMessages}
                     {canInvite}
                     {canReplyInThread}
                     collapsed={isCollapsed(evt, filteredProposals)}

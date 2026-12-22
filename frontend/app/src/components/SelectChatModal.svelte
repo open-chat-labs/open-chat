@@ -14,14 +14,17 @@
     import {
         allUsersStore,
         AvatarSize,
-        chatIdentifiersEqual,
         communitiesStore,
         favouritesStore,
+        formatLastOnlineDate,
+        groupMembersLine,
         iconSize,
         selectedChatIdStore,
         serverDirectChatsStore,
         serverGroupChatsStore,
+        type ShareTarget,
     } from "@client";
+    import { chatsToShareTo } from "@src/logic/share/chatsToShareTo";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import AccountMultiple from "svelte-material-icons/AccountMultiple.svelte";
@@ -29,16 +32,15 @@
     import ForumOutline from "svelte-material-icons/ForumOutline.svelte";
     import HeartOutline from "svelte-material-icons/HeartOutline.svelte";
     import MessageOutline from "svelte-material-icons/MessageOutline.svelte";
-    import { i18nKey } from "../i18n/i18n";
+    import { i18nKey, interpolate } from "../i18n/i18n";
     import { rtlStore } from "../stores/rtl";
     import { now } from "../stores/time";
-    import { buildDisplayName } from "../utils/user";
     import Avatar from "./Avatar.svelte";
     import CollapsibleCard from "./CollapsibleCard.svelte";
     import HoverIcon from "./HoverIcon.svelte";
     import Search from "./Search.svelte";
     import SectionHeader from "./SectionHeader.svelte";
-    import Translatable from "./Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import Badges from "./home/profile/Badges.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -101,96 +103,47 @@
         );
     }
 
-    async function targetsFromChatList(
-        now: number,
-        chats: ChatSummary[],
-        selectedChatId: ChatIdentifier | undefined,
-    ): Promise<ShareChat[]> {
-        return Promise.all(
-            filterChatSelection(chats, selectedChatId).map((c) => normaliseChatSummary(now, c)),
-        );
-    }
-
-    function matchesSearch(thing: ShareChat | ShareCommunity, searchTerm: string): boolean {
-        return (
-            (searchTerm === "" ||
-                thing.name.toLocaleLowerCase().includes(searchTerm) ||
-                (thing.kind === "chat" &&
-                    thing.username?.toLocaleLowerCase()?.includes(searchTerm))) ??
-            false
-        );
-    }
-
-    function chatMatchesSearch(chats: ShareChat[], searchTerm: string): ShareChat[] {
-        return chats.filter((c) => matchesSearch(c, searchTerm)).sort(compare);
-    }
-
-    function communityMatchesSearch(communities: ShareCommunity[], searchTerm: string) {
-        return communities
-            .reduce((agg, c) => {
-                if (matchesSearch(c, searchTerm)) {
-                    agg.push(c);
-                } else {
-                    const filtered = chatMatchesSearch(c.channels, searchTerm);
-                    if (filtered.length > 0) {
-                        agg.push({
-                            ...c,
-                            channels: filtered,
-                        });
-                    }
-                }
-                return agg;
-            }, [] as ShareCommunity[])
-            .sort(compare);
-    }
-
     async function buildListOfTargets(
         now: number,
         selectedChatId: ChatIdentifier | undefined,
         searchTerm: string,
     ): Promise<ShareTo> {
-        let targets: ShareTo = {
-            directChats: [],
-            groupChats: [],
-            favourites: [],
-            communities: [],
-        };
-        const direct = [...$serverDirectChatsStore.values()].map((d) => ({
-            ...d,
-            name: buildDisplayName($allUsersStore, d.them.userId, "user"),
-        }));
-
-        const group = [...$serverGroupChatsStore.values()];
-        const channels = [...$communitiesStore.values()].flatMap((c) => c.channels);
-        const all = [...group, ...direct, ...channels];
-        const favs = all.filter((c) => $favouritesStore.has(c.id));
+        const chats = (targets: ShareTarget[]) =>
+            Promise.all(targets.map((t) => normaliseChatSummary(now, t.chat)));
         try {
-            const directChats = await targetsFromChatList(now, direct, selectedChatId);
-            const groupChats = await targetsFromChatList(now, group, selectedChatId);
-            const favourites = await targetsFromChatList(now, favs, selectedChatId);
-            const communities = await Promise.all(
-                [...$communitiesStore.values()].map((c) =>
-                    normaliseCommunity(now, selectedChatId, c),
-                ),
+            // which chats, the search and their order: the same in every tree (chatsToShareTo)
+            const found = chatsToShareTo(
+                client,
+                {
+                    directChats: $serverDirectChatsStore.values(),
+                    groupChats: $serverGroupChatsStore.values(),
+                    communities: $communitiesStore.values(),
+                    favourites: $favouritesStore,
+                    users: $allUsersStore,
+                },
+                excludeCurrent ? selectedChatId : undefined,
+                searchTerm,
             );
             return {
-                directChats: chatMatchesSearch(directChats, searchTerm),
-                groupChats: chatMatchesSearch(groupChats, searchTerm),
-                favourites: chatMatchesSearch(favourites, searchTerm),
-                communities: communityMatchesSearch(communities, searchTerm),
+                directChats: await chats(found.directChats),
+                groupChats: await chats(found.groupChats),
+                favourites: await chats(found.favourites),
+                communities: await Promise.all(
+                    found.communities.map(async ({ community, channels }) =>
+                        normaliseCommunity(community, await chats(channels)),
+                    ),
+                ),
             };
-        } catch (err) {}
-        return targets;
+        } catch {
+            // a description that can't be built leaves the targets empty
+            return { directChats: [], groupChats: [], favourites: [], communities: [] };
+        }
     }
 
-    async function normaliseCommunity(
-        now: number,
-        selectedChatId: ChatIdentifier | undefined,
-        { id, name, avatar, description, channels, lastUpdated }: CommunitySummary,
-    ): Promise<ShareCommunity> {
-        const normalisedChannels = await Promise.all(
-            filterChatSelection(channels, selectedChatId).map((c) => normaliseChatSummary(now, c)),
-        );
+    function normaliseCommunity(
+        { id, name, avatar, description, lastUpdated }: CommunitySummary,
+        channels: ShareChat[],
+    ): ShareCommunity {
         return {
             kind: "community",
             id,
@@ -198,13 +151,13 @@
             avatarUrl: client.communityAvatarUrl(id.communityId, avatar),
             description,
             lastUpdated,
-            channels: normalisedChannels,
+            channels,
         };
     }
 
     async function normaliseChatSummary(now: number, chatSummary: ChatSummary): Promise<ShareChat> {
         switch (chatSummary.kind) {
-            case "direct_chat":
+            case "direct_chat": {
                 const description = await buildDirectChatDescription(chatSummary, now);
                 const them = $allUsersStore.get(chatSummary.them.userId);
                 return {
@@ -220,6 +173,7 @@
                     lastUpdated: chatSummary.lastUpdated,
                     uniquePerson: them?.isUniquePerson ?? false,
                 };
+            }
 
             default:
                 return {
@@ -244,7 +198,7 @@
     ): Promise<string> {
         return client.getLastOnlineDate(chat.them.userId, now).then((lastOnline) => {
             if (lastOnline !== undefined && lastOnline !== 0) {
-                return client.formatLastOnlineDate($_, now, lastOnline)[0];
+                return formatLastOnlineDate($_, now, lastOnline)[0];
             } else {
                 return $_("offline");
             }
@@ -252,41 +206,22 @@
     }
 
     function buildGroupChatDescription(group: MultiUserChat): string {
-        if (group.description.length > 0) {
-            return group.description;
-        } else {
-            const level = $_(`level.${group.level}`).toLowerCase();
-            const number = group.memberCount;
-            return group.public
-                ? $_("publicGroupWithN", { values: { number, level } })
-                : $_("privateGroupWithN", { values: { number, level } });
-        }
-    }
-
-    function filterChatSelection(
-        chats: ChatSummary[],
-        selectedChatId: ChatIdentifier | undefined,
-    ): ChatSummary[] {
-        return chats.filter(
-            (c) =>
-                (!excludeCurrent || !chatIdentifiersEqual(selectedChatId, c.id)) &&
-                client.canSendMessage(c.id, "message", "text"),
-        );
-    }
-
-    function compare(a: { name: string }, b: { name: string }): number {
-        return a.name.localeCompare(b.name);
+        return group.description.length > 0
+            ? group.description
+            : interpolate($_, groupMembersLine(group));
     }
 </script>
 
 <section>
     <SectionHeader border={false} gap>
-        <HoverIcon>
+        <span class="icon">
             <AccountMultiple size={$iconSize} color={"var(--icon-txt)"} />
-        </HoverIcon>
+        </span>
         <h4><Translatable resourceKey={i18nKey("sendTo")} /></h4>
-        <span role="button" tabindex="0" title={$_("close")} class="close" onclick={onClose}>
-            <HoverIcon>
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <span class="close" onclick={onClose}>
+            <HoverIcon title={$_("close")}>
                 <Close size={$iconSize} color={"var(--icon-txt)"} />
             </HoverIcon>
         </span>
@@ -486,6 +421,11 @@
         @include mobile() {
             width: 100%;
         }
+    }
+
+    .icon {
+        display: flex;
+        padding: $sp3;
     }
 
     .no-chats {

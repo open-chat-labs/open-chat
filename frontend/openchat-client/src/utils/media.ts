@@ -1,5 +1,5 @@
-import type { AttachmentContent, Message } from "@shared";
-import { LazyFile } from "@shared";
+import type { AttachmentContent, AudioContent, Message, ResourceKey } from "@shared";
+import { i18nKey, LazyFile } from "@shared";
 import { dataToBlobUrl } from "./blob";
 import { transcodeVideo, type VideoTranscodeOptions } from "./videoTranscode";
 
@@ -171,7 +171,8 @@ export async function changeDimensions(
     };
 }
 
-function dataUrlToArrayBuffer(dataUrl: string): ArrayBuffer {
+/** A base64 data URL's bytes (a canvas's `toDataURL`, which is fast where `toBlob` isn't). */
+export function dataUrlToArrayBuffer(dataUrl: string): ArrayBuffer {
     const commaIdx = dataUrl.indexOf(",");
     if (commaIdx < 0) throw new Error("Malformed data URL");
     const binaryString = atob(dataUrl.slice(commaIdx + 1));
@@ -214,6 +215,8 @@ export function fillMessage(msg: Message): boolean {
 }
 
 export function audioRecordingMimeType(): "audio/webm" | "audio/mp4" | undefined {
+    // older browsers have no MediaRecorder at all; undefined hides the mic
+    if (typeof MediaRecorder === "undefined") return undefined;
     // prefer mp4 since it works on iOS and desktop, fallback to webm just in case
     if (MediaRecorder.isTypeSupported("audio/mp4")) {
         return "audio/mp4";
@@ -262,6 +265,11 @@ function reduceWaveform(channels: Float32Array[]): Uint8Array {
     }
 
     return samples;
+}
+
+/** A voice message's stored waveform (a byte per bar) as levels from 0 to 1. */
+export function waveformLevels(samples: Uint8Array): number[] {
+    return Array.from(samples, (s) => s / 255);
 }
 
 export async function quantiseWaveform(
@@ -419,16 +427,36 @@ async function handleVideoFile(
 // TODO - blob data should be loaded lazyily for any content
 // TODO - should we be concerned about reducing audio size?
 async function handleAudioFiles(file: File): Promise<AttachmentContent> {
-    const data = await file.arrayBuffer();
-    const blobUrl = dataToBlobUrl(data, file.type);
+    return audioContent(await file.arrayBuffer(), file.type);
+}
+
+/**
+ * An audio message's content from its bytes: an audio file attached, or a voice message recorded
+ * in the composer (in the recorder's mime type), with its waveform and length worked out.
+ */
+export async function audioContent(data: ArrayBuffer, mimeType: string): Promise<AudioContent> {
+    const blobUrl = dataToBlobUrl(data, mimeType);
     const quantised = await quantiseWaveform(data.slice(0));
     return {
         kind: "audio_content",
-        mimeType: file.type,
+        mimeType,
         blobData: new Uint8Array(data),
         blobUrl: blobUrl,
         ...quantised,
     };
+}
+
+// what preparing a file throws when it's over the size limit for its kind
+const TOO_BIG = ["maxVideoSize", "maxAudioSize", "maxFileSize"];
+
+/**
+ * Why a file couldn't be prepared as an attachment: over the size limit for its kind (what
+ * `messageContentFromFile` throws), else a file that couldn't be read or processed.
+ */
+export function attachFailureMessage(err: unknown): ResourceKey {
+    return typeof err === "string" && TOO_BIG.includes(err)
+        ? i18nKey(err)
+        : i18nKey("attachFileFailed");
 }
 
 // Handle regular files
@@ -448,6 +476,30 @@ async function handleRegularFiles(file: File): Promise<AttachmentContent> {
     };
 }
 
+/** The size limits on media for a Diamond member, or not. */
+export function maxMediaSizes(isDiamond: boolean): MaxMediaSizes {
+    return isDiamond ? DIAMOND_MAX_SIZES : FREE_MAX_SIZES;
+}
+
+/**
+ * The permission a file needs to be sent, from its type alone (what `messageContentFromFile`
+ * makes of it: an image, a GIF or an SVG is an image), so it can be refused before it's prepared.
+ */
+export function filePermission(mimeType: string): "image" | "video" | "audio" | "file" {
+    switch (mimeToMediaType(mimeType)) {
+        case "image":
+        case "gif":
+        case "svg":
+            return "image";
+        case "video":
+            return "video";
+        case "audio":
+            return "audio";
+        case "file":
+            return "file";
+    }
+}
+
 export async function messageContentFromFile(
     file: File | LazyFile,
     isDiamond: boolean,
@@ -455,7 +507,7 @@ export async function messageContentFromFile(
 ): Promise<AttachmentContent> {
     const dataSizeInBytes = file.size;
     const mediaType = mimeToMediaType(file.type);
-    const maxSizes = isDiamond ? DIAMOND_MAX_SIZES : FREE_MAX_SIZES;
+    const maxSizes = maxMediaSizes(isDiamond);
 
     switch (mediaType) {
         case "image":

@@ -22,12 +22,22 @@ export OC_BLOB_URL_PATTERN=http://{canisterId}.raw.localhost:$OC_REPLICA_PORT/{b
 export OC_BUILD_ENV=$NODE_ENV
 export OC_WEBAUTHN_ORIGIN=localhost
 export OC_DFX_NETWORK=local
-export OC_INTERNET_IDENTITY_CANISTER_ID=qhbym-qaaaa-aaaaa-aaafq-cai
-export OC_INTERNET_IDENTITY_URL=http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:$OC_REPLICA_PORT
-export OC_NFID_URL=http://qhbym-qaaaa-aaaaa-aaafq-cai.localhost:$OC_REPLICA_PORT
+# Internet Identity: where `dfx nns install` puts it, or on a port other than 8080, wherever the replica has it
+# (rdmx6-jaaaa-aaaaa-aaadq-cai if it was started with --system-canisters; see the README's "Running on another port")
+if [ -z "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_REPLICA_PORT" != "8080" ]; then
+    OC_INTERNET_IDENTITY_CANISTER_ID=$("$SCRIPT_DIR/../../scripts/local-ii-canister-id.sh" "$OC_REPLICA_PORT")
+fi
+export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-qhbym-qaaaa-aaaaa-aaafq-cai}
+export OC_INTERNET_IDENTITY_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
+export OC_NFID_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
 export OC_NODE_ENV=$NODE_ENV
 export OC_PREVIEW_PROXY_URL=${OC_PREVIEW_PROXY_URL:-https://dy7sqxe9if6te.cloudfront.net}
 export OC_TRANSLATE_PROXY_URL=${OC_TRANSLATE_PROXY_URL:-https://5rabdwftr36yvlgf5xmr34swb40nxsgs.lambda-url.eu-west-2.on.aws}
+# The pricing service; set it empty to take prices from ICPSwap, with no price charts or coins
+export OC_PRICE_SERVICE_URL=${OC_PRICE_SERVICE_URL-https://d2r0806cxz8193.cloudfront.net}
+# The MiniApp service, which games in messages are played through (backend/mini_app_service/run-local.sh);
+# set it empty to show only the cards stored in their chats
+export OC_MINI_APP_SERVICE_URL=${OC_MINI_APP_SERVICE_URL-http://localhost:8095}
 # For local development preview proxy, set OC_PREVIEW_PROXY_URL=http://localhost:5070
 export OC_VAPID_PUBLIC_KEY=BOzPIB0gN10bFIjMs10jrxzWNlZrVnZmrpK2SLEDd3uAQi0YHQ_n8zx_2zGDLpE3VHvIjels4BFIqiFWmvvAGz4
 export OC_VIDEO_BRIDGE_URL=http://localhost:5050
@@ -41,4 +51,14 @@ export OC_BASE_ORIGIN=http://localhost:$OC_DEV_PORT
 export OC_KLIPY_APIKEY="$OC_APP_KLIPY_APIKEY"
 
 # Run dev app
+# Daily's call machine, served from our own origin, pinned (#10124)
+node "$SCRIPT_DIR/fetch-daily-call-machine.mjs" || exit 1
+
+# The e2e suite's full runs (frontend/e2e) serve a build of the app instead. A page then makes about
+# 125 requests rather than 780, so many browsers at once leave the replica more of the CPU
+if [ "$OC_E2E_BUNDLE" = "true" ]; then
+    NODE_ENV=production npx vite build || exit 1
+    exec npx vite preview --strictPort --port $OC_DEV_PORT
+fi
+
 npx vite --strictPort --port $OC_DEV_PORT

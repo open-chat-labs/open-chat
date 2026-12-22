@@ -5,7 +5,6 @@ import {
     type IDBPCursorWithValue,
     type IDBPDatabase,
     type IDBPObjectStore,
-    type IDBPTransaction,
     type StoreNames,
     type StoreValue,
 } from "idb";
@@ -22,7 +21,6 @@ import type {
     CurrentUserSummary,
     DataContent,
     DiamondMembershipStatus,
-    DirectChatIdentifier,
     DirectChatSummary,
     EventWrapper,
     EventsResponse,
@@ -32,13 +30,16 @@ import type {
     GroupChatDetails,
     IndexRange,
     Message,
+    QueuedSendExtras,
+    StoredFailedMessage,
     MessageActivityEvent,
     MessageContent,
     MessageContext,
     P2PSwapContent,
-    PrizeContent,
     PublicProfile,
     ReplyContext,
+    RulesAgreedChange,
+    RulesAgreedOnJoining,
     SendMessageResponse,
     SendMessageSuccess,
     Tally,
@@ -46,6 +47,7 @@ import type {
     UpdatedEvent,
 } from "@shared";
 import {
+    applyRulesAgreedChange,
     MAX_EVENTS,
     MAX_MESSAGES,
     MessageContextMap,
@@ -55,7 +57,10 @@ import {
     chatIdentifiersEqual,
     emptyEventsResponse,
     isSuccessfulEventsResponse,
+    noRulesAgreed,
+    offline,
     updateCreatedUser,
+    Version,
 } from "@shared";
 import { IndexedDbConnectionManager } from "./indexedDb";
 import {
@@ -74,7 +79,10 @@ import {
     type SyncTouched,
 } from "./sync";
 
-const CACHE_VERSION = 153;
+// A bump deletes the whole cache unless a migration is registered for every version in between
+// (`withMigration`: from 160, the rules agreed to on joining; from 161, pins' details and a
+// community's creation date)
+const CACHE_VERSION = 162;
 const MAX_INDEX = 9999999999;
 
 export type Database = Promise<IDBPDatabase<ChatSchema>>;
@@ -84,6 +92,10 @@ type EnhancedWrapper<T extends ChatEvent> = EventWrapper<T> & {
     chatId: ChatIdentifier;
     messageKey: string | undefined;
     dirty?: boolean;
+    // A failed message which is waiting for the app to be online instead (`StoredFailedMessage`)
+    queued?: true | QueuedSendExtras;
+    // The website version that couldn't read the content, when it couldn't
+    unsupportedIn?: string;
 };
 
 interface ChatSchema extends DBSchema {
@@ -187,6 +199,12 @@ interface ChatSchema extends DBSchema {
         value: MessageActivityEvent[];
     };
 
+    // The rules the user agreed to as they joined (`RulesAgreedOnJoining`), one record: "value"
+    rules_agreed: {
+        key: string;
+        value: RulesAgreedOnJoining;
+    };
+
     // "head": the cache's one version counter; "stamps": the versions of what the head covers.
     // See utils/sync.ts and domain/sync.ts in openchat-shared.
     sync: {
@@ -204,28 +222,6 @@ type EventsStore = IDBPObjectStore<
     "readonly"
 >;
 
-// async function createBotsStore(
-//     db: IDBPDatabase<ChatSchema>,
-//     _principal: Principal,
-//     _tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-// ) {
-//     if (db.objectStoreNames.contains("bots")) {
-//         db.deleteObjectStore("bots");
-//     }
-//     db.createObjectStore("bots");
-// }
-//
-// async function createActivityFeed(
-//     db: IDBPDatabase<ChatSchema>,
-//     _principal: Principal,
-//     _tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-// ) {
-//     if (db.objectStoreNames.contains("activityFeed")) {
-//         db.deleteObjectStore("activityFeed");
-//     }
-//     db.createObjectStore("activityFeed");
-// }
-//
 function noteTimestamp(
     timestamps: Map<string, bigint>,
     key: string,
@@ -236,126 +232,6 @@ function noteTimestamp(
     } else {
         timestamps.set(key, timestamp);
     }
-}
-
-async function clearChatsStore(
-    _db: IDBPDatabase<ChatSchema>,
-    tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    await tx.objectStore("chats").clear();
-}
-//
-// async function clearGroupDetailsStore(
-//     _db: IDBPDatabase<ChatSchema>,
-//     _principal: Principal,
-//     tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-// ) {
-//     await tx.objectStore("group_details").clear();
-// }
-
-// The cached details of chats and communities are cleared, because:
-// - those brought up to date after being left for over 31 days may be missing updates which the
-//   canister had already pruned. Canisters now return the details in full in that case instead.
-// - those of a large chat or community hold every member, but from now on only those of chats and
-//   communities with no more than a page of members do. Clearing them has only the first page
-//   loaded in their place.
-async function clearDetailsStores(
-    _db: IDBPDatabase<ChatSchema>,
-    tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    await tx.objectStore("group_details").clear();
-    await tx.objectStore("community_details").clear();
-}
-
-async function clearCachePrimerStore(
-    _db: IDBPDatabase<ChatSchema>,
-    tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    await tx.objectStore("cachePrimer").clear();
-}
-
-async function clearCommunityDetailsStore(
-    _db: IDBPDatabase<ChatSchema>,
-    tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    await tx.objectStore("community_details").clear();
-}
-//
-// async function clearEverything(
-//     db: IDBPDatabase<ChatSchema>,
-//     _principal: Principal,
-//     _tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-// ) {
-//     nuke(db);
-// }
-//
-async function clearEvents(
-    _db: IDBPDatabase<ChatSchema>,
-    tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    await tx.objectStore("chat_events").clear();
-}
-
-// async function clearChatAndGroups(
-//     _db: IDBPDatabase<ChatSchema>,
-//     _principal: Principal,
-//     tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-// ) {
-//     await clearChatsStore(_db, _principal, tx);
-//     await clearGroupDetailsStore(_db, _principal, tx);
-// }
-//
-// async function clearExternalAchievements(
-//     _db: IDBPDatabase<ChatSchema>,
-//     _principal: Principal,
-//     tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-// ) {
-//     await tx.objectStore("externalAchievements").clear();
-// }
-
-async function clearChatsAndCurrentUser(
-    _db: IDBPDatabase<ChatSchema>,
-    tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    await clearChatsStore(_db, tx);
-    await tx.objectStore("currentUser").clear();
-}
-
-async function createPublicProfileStore(
-    db: IDBPDatabase<ChatSchema>,
-    _tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    if (db.objectStoreNames.contains("publicProfile")) {
-        db.deleteObjectStore("publicProfile");
-    }
-    db.createObjectStore("publicProfile");
-}
-
-async function createSyncStore(
-    db: IDBPDatabase<ChatSchema>,
-    _tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    if (db.objectStoreNames.contains("sync")) {
-        db.deleteObjectStore("sync");
-    }
-    db.createObjectStore("sync");
-}
-
-// The chats move from one record into a row each. The old record is dropped rather than split,
-// so the next load after the upgrade is a full one, as after any other migration that cleared
-// the chats. Its stamps go with it: they carried the per-chat versions the rows now hold.
-async function createChatRowStores(
-    db: IDBPDatabase<ChatSchema>,
-    tx: IDBPTransaction<ChatSchema, StoreNames<ChatSchema>[], "versionchange">,
-) {
-    for (const name of ["chat_rows", "chat_tombstones"] as const) {
-        if (db.objectStoreNames.contains(name)) {
-            db.deleteObjectStore(name);
-        }
-        db.createObjectStore(name).createIndex("version", "version");
-    }
-    await tx.objectStore("chats").clear();
-    await tx.objectStore("sync").delete("stamps");
 }
 
 type SyncStoreReader = { get(key: string): Promise<number | SyncStamps | undefined> };
@@ -373,6 +249,7 @@ async function readSyncStamps(store: SyncStoreReader): Promise<SyncStamps | unde
 export class ChatsDb {
     private readonly connectionManager: IndexedDbConnectionManager<ChatSchema>;
     private readonly principalString: string;
+    private readonly websiteVersion: string;
     private expiredEventSweeperJob: NodeJS.Timeout | undefined;
     // The timestamps of the cached details of each chat and community, as they were when last read
     // or written here. Reading the details themselves is expensive for a large chat or community,
@@ -380,8 +257,9 @@ export class ChatsDb {
     private readonly groupDetailsTimestamps = new Map<string, bigint>();
     private readonly communityDetailsTimestamps = new Map<string, bigint>();
 
-    constructor(principal: Principal) {
+    constructor(principal: Principal, websiteVersion: string) {
         this.principalString = principal.toString();
+        this.websiteVersion = websiteVersion;
         this.connectionManager = IndexedDbConnectionManager.create<ChatSchema>(
             `openchat_db_${this.principalString}`,
             [
@@ -413,28 +291,40 @@ export class ChatsDb {
                 { name: "externalAchievements" },
                 { name: "activityFeed" },
                 { name: "sync" },
+                { name: "rules_agreed" },
             ],
             CACHE_VERSION,
         )
-            .withMigration(138, clearCommunityDetailsStore)
-            .withMigration(139, clearEvents)
-            .withMigration(140, clearChatsAndCurrentUser)
-            .withMigration(141, createPublicProfileStore)
-            .withMigration(142, clearCommunityDetailsStore)
-            .withMigration(143, clearChatsStore)
-            .withMigration(144, clearChatsStore)
-            .withMigration(145, clearCachePrimerStore)
-            .withMigration(146, clearEvents)
-            .withMigration(147, clearCachePrimerStore)
-            .withMigration(148, clearChatsStore)
-            .withMigration(149, clearChatsStore)
-            .withMigration(150, createSyncStore)
-            .withMigration(151, createChatRowStores)
-            .withMigration(152, clearDetailsStores);
+            .withMigration(160, async (db) => {
+                // a store added: the rest of the cache stays as it is
+                if (!db.objectStoreNames.contains("rules_agreed"))
+                    db.createObjectStore("rules_agreed");
+            })
+            .withMigration(161, async (_, tx) => {
+                // loaded again: group details, for when and by whom each message was pinned, and
+                // (a full load, as `readCachedChats` does without the globals) the communities'
+                // summaries, for their creation dates, which their updates never carry
+                await tx.objectStore("group_details").clear();
+                await tx.objectStore("chats").clear();
+            });
     }
 
     getDb(): Database {
         return this.connectionManager.getDb();
+    }
+
+    // `change` made to the rules agreed to on joining, read and written back in one transaction
+    // so another tab's agreements aren't written over; what they are then
+    async updateRulesAgreedOnJoining(
+        change: RulesAgreedChange,
+        now: number,
+    ): Promise<RulesAgreedOnJoining> {
+        const tx = (await this.getDb()).transaction("rules_agreed", "readwrite");
+        const cached = (await tx.store.get("value")) ?? noRulesAgreed();
+        const next = applyRulesAgreedChange(cached, change, now);
+        if (next !== cached) await tx.store.put(next, "value");
+        await tx.done;
+        return next;
     }
 
     async getCachedBots(): Promise<BotsResponse | undefined> {
@@ -445,10 +335,10 @@ export class ChatsDb {
         this.getDb().then((db) => db.put("bots", bots, this.principalString));
     }
 
-    // Never throws. `getUpdates` calls this from inside a `Stream` initialiser, which does not
-    // catch a rejected async initialiser: neither onResult nor onError would fire and the caller
-    // would await a load that never completes, on every launch. Returning undefined costs a full
-    // initial load; wedging the app costs everything.
+    // Never throws. `getUpdates` calls this as it starts; a rejection there would now reject its
+    // stream, and `#loadChats` would log it and end the pass with nothing loaded. Returning
+    // undefined instead costs a full initial load, which is better than a pass that fails on every
+    // launch.
     async getCachedChats(): Promise<ChatStateFull | undefined> {
         try {
             return await this.readCachedChats();
@@ -481,7 +371,10 @@ export class ChatsDb {
         await tx.done;
 
         const chats = stateFromRows(globals, rows);
-        if (!cachedChatsAreUsable(chats)) {
+        if (
+            !cachedChatsAreUsable(chats) ||
+            hasLatestMessageUnsupportedByOlderVersion(chats, this.websiteVersion)
+        ) {
             // Only the globals go. The rows stay so the full load that follows can tombstone
             // whatever it no longer finds, and it rewrites every row because the globals are gone.
             await resolvedDb.clear("chats");
@@ -498,15 +391,7 @@ export class ChatsDb {
      */
     async setCachedChats(chatState: ChatStateFull, touched: SyncTouched): Promise<number> {
         const tx = (await this.getDb()).transaction(
-            [
-                "chats",
-                "chat_rows",
-                "chat_tombstones",
-                "chat_events",
-                "thread_events",
-                "failed_chat_messages",
-                "sync",
-            ],
+            ["chats", "chat_rows", "chat_tombstones", "chat_events", "thread_events", "sync"],
             "readwrite",
         );
         const chatsStore = tx.objectStore("chats");
@@ -514,7 +399,6 @@ export class ChatsDb {
         const tombstonesStore = tx.objectStore("chat_tombstones");
         const eventsStore = tx.objectStore("chat_events");
         const threadsStore = tx.objectStore("thread_events");
-        const failedChatStore = tx.objectStore("failed_chat_messages");
         const syncStore = tx.objectStore("sync");
 
         const version = (await readSyncHead(syncStore)) + 1;
@@ -523,62 +407,15 @@ export class ChatsDb {
         const cachedKeys = new Set(await rowsStore.getAllKeys());
         const rows = chatRowsToWrite(chatState, touched, cachedKeys, !globalsCached);
 
-        // A move recorded earlier onto a direct chat which this write removes would send a UI which
-        // hasn't yet pulled it to a chat which isn't there, or which is a new chat if one is later
-        // added under that id. So it's pointed on to where that chat has now moved, if it has, and
-        // is otherwise dropped. The tombstone keeps its version, so a UI which has already pulled it
-        // isn't sent it again. Read before this write's own tombstones are.
-        const removedDirectChats = new Set(
-            rows.removed.filter(({ kind }) => kind === "direct_chat").map(({ id }) => id),
-        );
-        const earlierMoveRequests =
-            removedDirectChats.size === 0
-                ? []
-                : (await tombstonesStore.getAll())
-                      .filter(
-                          ({ kind, movedTo }) =>
-                              kind === "direct_chat" &&
-                              movedTo !== undefined &&
-                              removedDirectChats.has(movedTo),
-                      )
-                      .map(({ movedTo, ...tombstone }) => {
-                          const next = touched.movedDirectChats.get(movedTo as string);
-                          return tombstonesStore.put(
-                              next === undefined ? tombstone : { ...tombstone, movedTo: next },
-                              chatRowKey(tombstone.kind, tombstone.id),
-                          );
-                      });
-
         const rowRequests = rows.put.flatMap(({ key, isNew, summary }) => {
-            const row = serialisableRow(summary, version);
+            const row = serialisableRow(summary, version, this.websiteVersion);
             const put = rowsStore.put(row, key);
             // a chat that is back no longer needs its tombstone
             return isNew ? [put, tombstonesStore.delete(key)] : [put];
         });
-        const removeRequests = rows.removed.flatMap(({ key, kind, id }) => {
-            const movedTo = kind === "direct_chat" ? touched.movedDirectChats.get(id) : undefined;
-            const tombstone: ChatTombstone =
-                movedTo === undefined ? { kind, id, version } : { kind, id, version, movedTo };
-            return [rowsStore.delete(key), tombstonesStore.put(tombstone, key)];
-        });
-
-        // A moved chat which had no row, eg. one created under the old id and moved before it was
-        // synced, still leaves a tombstone recording the move, so that a UI holding something for
-        // it under the old id, such as a placeholder, hears of the move
-        const tombstoned = new Set(rows.removed.map(({ key }) => key));
-        const movedTombstoneRequests = [...touched.movedDirectChats]
-            .map(([from, to]) => ({ key: chatRowKey("direct_chat", from), from, to }))
-            .filter(({ key }) => !tombstoned.has(key))
-            .map(({ key, from, to }) =>
-                tombstonesStore.put({ kind: "direct_chat", id: from, version, movedTo: to }, key),
-            );
-
-        // What's cached for a moved chat moves with it, in this transaction, so that by the time
-        // a UI hears of the move, the chat's events are under its new id. Direct chats have no
-        // threads, so there are no thread events or failed thread messages to move.
-        const moveRequests = [...touched.movedDirectChats].flatMap(([from, to]) => [
-            moveCachedEvents(eventsStore, from, to),
-            moveFailedMessages(failedChatStore, from, to),
+        const removeRequests = rows.removed.flatMap(({ key, kind, id }) => [
+            rowsStore.delete(key),
+            tombstonesStore.put({ kind, id, version }, key),
         ]);
 
         const updatedEvents = touched.updatedEvents;
@@ -600,10 +437,7 @@ export class ChatsDb {
         const promises: Promise<unknown>[] = [
             chatsStore.put(globalsOf(chatState), this.principalString),
             ...rowRequests,
-            ...earlierMoveRequests,
             ...removeRequests,
-            ...movedTombstoneRequests,
-            ...moveRequests,
             syncStore.put(stamps, "stamps"),
             syncStore.put(version, "head"),
             ...markDirtyRequests,
@@ -743,6 +577,7 @@ export class ChatsDb {
             maxMessages,
             maxMissing,
             allowDirty,
+            this.websiteVersion,
             () => this.tryStartExpiredEventSweeper(),
         );
 
@@ -823,6 +658,7 @@ export class ChatsDb {
                     maxMessages / 2,
                     maxMissing / 2,
                     allowDirty,
+                    this.websiteVersion,
                     () => this.tryStartExpiredEventSweeper(),
                 ),
             );
@@ -839,6 +675,7 @@ export class ChatsDb {
                     maxMessages / 2,
                     maxMissing / 2,
                     allowDirty,
+                    this.websiteVersion,
                     () => this.tryStartExpiredEventSweeper(),
                 ),
             );
@@ -879,8 +716,14 @@ export class ChatsDb {
         const store = tx.store;
         const fromCache = await Promise.all(
             eventIndexes.map((idx) =>
-                getCachedEventByIndex(store, idx, context, now, allowDirty, () =>
-                    this.tryStartExpiredEventSweeper(),
+                getCachedEventByIndex(
+                    store,
+                    idx,
+                    context,
+                    now,
+                    allowDirty,
+                    this.websiteVersion,
+                    () => this.tryStartExpiredEventSweeper(),
                 ),
             ),
         );
@@ -891,7 +734,7 @@ export class ChatsDb {
                 missing.add(eventIndexes[i]);
             } else if (evt.kind === "event") {
                 events.push(convertCachedEvent(evt));
-                if (evt.dirty) {
+                if (isDirty(evt, this.websiteVersion)) {
                     dirty.add(evt.index);
                 }
             } else {
@@ -967,18 +810,17 @@ export class ChatsDb {
             threadRootMessageIndex !== undefined
                 ? "failed_thread_messages"
                 : "failed_chat_messages";
-        const tx = (await this.getDb()).transaction([store, "chat_tombstones"], "readwrite");
-        const latest = await latestChatId(tx.objectStore("chat_tombstones"), chatId);
-        await tx
-            .objectStore(store)
-            .delete(createFailedCacheKey({ chatId: latest, threadRootMessageIndex }, messageId));
-        await tx.done;
+        const db = await this.getDb();
+        await db.delete(store, createFailedCacheKey({ chatId, threadRootMessageIndex }, messageId));
     }
 
+    // `queued`: sent without a connection, to be sent once the app is back online, not failed, with
+    // what it goes with
     async recordFailedMessage<T extends Message>(
         chatId: ChatIdentifier,
         event: EventWrapper<T>,
         threadRootMessageIndex?: number,
+        queued?: QueuedSendExtras,
     ): Promise<void> {
         if (!canRetryMessage(event.event.content)) {
             return;
@@ -988,24 +830,26 @@ export class ChatsDb {
             threadRootMessageIndex !== undefined
                 ? "failed_thread_messages"
                 : "failed_chat_messages";
-        const tx = (await this.getDb()).transaction([store, "chat_tombstones"], "readwrite");
-        // The chat may have moved since the message began being sent
-        const latest = await latestChatId(tx.objectStore("chat_tombstones"), chatId);
-        const key = createFailedCacheKey(
-            { chatId: latest, threadRootMessageIndex },
-            event.event.messageId,
-        );
-        await tx.objectStore(store).put(
+        const key = createFailedCacheKey({ chatId, threadRootMessageIndex }, event.event.messageId);
+        const db = await this.getDb();
+        await db.put(
+            store,
             {
-                ...makeSerialisable<T>(event, latest, false, threadRootMessageIndex),
+                ...makeSerialisable<T>(
+                    event,
+                    chatId,
+                    false,
+                    this.websiteVersion,
+                    threadRootMessageIndex,
+                ),
                 messageKey: key,
+                ...(queued !== undefined ? { queued } : {}),
             },
             key,
         );
-        await tx.done;
     }
 
-    async loadFailedMessages(): Promise<MessageContextMap<Record<string, EventWrapper<Message>>>> {
+    async loadFailedMessages(): Promise<MessageContextMap<Record<string, StoredFailedMessage>>> {
         const chatMessages = await (await this.getDb()).getAll("failed_chat_messages");
         const threadMessages = await (await this.getDb()).getAll("failed_thread_messages");
         return [...chatMessages, ...threadMessages].reduce((res, ev) => {
@@ -1020,7 +864,7 @@ export class ChatsDb {
             val[ev.event.messageId.toString()] = ev;
             res.set(context, val);
             return res;
-        }, new MessageContextMap<Record<string, EventWrapper<Message>>>());
+        }, new MessageContextMap<Record<string, StoredFailedMessage>>());
     }
 
     async setCachedEvents(
@@ -1038,7 +882,13 @@ export class ChatsDb {
         const promises: Promise<void>[] = resp.events.map((event) =>
             eventStore
                 .put(
-                    makeSerialisable<ChatEvent>(event, chatId, true, threadRootMessageIndex),
+                    makeSerialisable<ChatEvent>(
+                        event,
+                        chatId,
+                        true,
+                        this.websiteVersion,
+                        threadRootMessageIndex,
+                    ),
                     createCacheKey({ chatId, threadRootMessageIndex }, event.index),
                 )
                 .then((_) => {}),
@@ -1142,6 +992,8 @@ export class ChatsDb {
 
             const event = messageToEvent(message, resp);
 
+            // sent: no longer one to send again
+            this.removeFailedMessage(chatId, sentEvent.event.messageId, threadRootMessageIndex);
             this.setCachedMessageIfNotExists(chatId, event, threadRootMessageIndex);
 
             return [resp, event.event];
@@ -1153,17 +1005,21 @@ export class ChatsDb {
         messageEvent: EventWrapper<Message>,
         threadRootMessageIndex?: number,
     ): Promise<void> {
+        const key = createCacheKey({ chatId, threadRootMessageIndex }, messageEvent.index);
         const store = threadRootMessageIndex !== undefined ? "thread_events" : "chat_events";
-        const tx = (await this.getDb()).transaction([store, "chat_tombstones"], "readwrite", {
+        const tx = (await this.getDb()).transaction([store], "readwrite", {
             durability: "relaxed",
         });
-        // The chat may have moved since the message began being sent
-        const latest = await latestChatId(tx.objectStore("chat_tombstones"), chatId);
-        const key = createCacheKey({ chatId: latest, threadRootMessageIndex }, messageEvent.index);
         const eventStore = tx.objectStore(store);
         if ((await eventStore.count(key)) === 0) {
             await eventStore.add(
-                makeSerialisable<Message>(messageEvent, latest, true, threadRootMessageIndex),
+                makeSerialisable<Message>(
+                    messageEvent,
+                    chatId,
+                    true,
+                    this.websiteVersion,
+                    threadRootMessageIndex,
+                ),
                 key,
             );
         }
@@ -1174,19 +1030,21 @@ export class ChatsDb {
         return readAll(this.getDb(), "cachePrimer");
     }
 
-    async setCachePrimerEventIndex(
-        chatId: ChatIdentifier,
-        eventIndexLoadedUpTo: number,
-    ): Promise<void> {
-        const key = chatIdentifierToString(chatId);
+    // chatId string -> event index loaded up to, in one transaction per batch the primer completes
+    async setCachePrimerEventIndexes(eventIndexesLoadedUpTo: Map<string, number>): Promise<void> {
         const tx = (await this.getDb()).transaction(["cachePrimer"], "readwrite", {
             durability: "relaxed",
         });
         const store = tx.objectStore("cachePrimer");
-        const existing = await store.get(key);
-        if (existing === undefined || existing < eventIndexLoadedUpTo) {
-            await store.put(eventIndexLoadedUpTo, key);
-        }
+        // Another tab's primer may have got further
+        await Promise.all(
+            [...eventIndexesLoadedUpTo].map(async ([key, eventIndexLoadedUpTo]) => {
+                const existing = await store.get(key);
+                if (existing === undefined || existing < eventIndexLoadedUpTo) {
+                    await store.put(eventIndexLoadedUpTo, key);
+                }
+            }),
+        );
         await tx.done;
     }
 
@@ -1232,14 +1090,12 @@ export class ChatsDb {
     ): Promise<{
         messageEvents: EventWrapper<Message>[];
         missing: Set<number>;
-        dirty: Set<number>;
     }> {
         const storeName = threadRootMessageIndex !== undefined ? "thread_events" : "chat_events";
         const resolvedDb = await this.getDb();
 
         const messages: EventWrapper<Message>[] = [];
         const missing: Set<number> = new Set();
-        const dirty: Set<number> = new Set();
 
         // one transaction for the whole batch - getFromIndex would open one per message index
         const tx = resolvedDb.transaction(storeName, "readonly");
@@ -1253,11 +1109,14 @@ export class ChatsDb {
 
         for (let i = 0; i < messagesIndexes.length; i++) {
             const evt = fromCache[i];
-            if (evt?.kind === "event" && evt.event.kind === "message") {
+            // A dirty message is fetched again with the missing ones. The caller resolves once,
+            // so it has no use for the cached copy.
+            if (
+                evt?.kind === "event" &&
+                evt.event.kind === "message" &&
+                !isDirty(evt, this.websiteVersion)
+            ) {
                 messages.push(convertCachedEvent(evt as EnhancedWrapper<Message>));
-                if (evt.dirty) {
-                    dirty.add(evt.index);
-                }
             } else {
                 missing.add(messagesIndexes[i]);
             }
@@ -1266,7 +1125,6 @@ export class ChatsDb {
         return {
             messageEvents: messages,
             missing,
-            dirty,
         };
     }
 
@@ -1424,102 +1282,6 @@ function padMessageIndex(i: number): string {
 
 type FailedCacheKey = MessageContext & { messageId: bigint };
 
-// The chat which `chatId` is cached under now, which is the one a direct chat was moved onto if the
-// other user has been migrated to a MultiUser canister since, as its tombstone records (a later move
-// of that chat points the tombstone on). For a write which began before the move, such as for a
-// message which was being sent, so that it lands with the rest of the chat rather than under the old
-// id once the chat's cache has moved. Read in the write's own transaction, which takes in the
-// tombstones, so that the write and the move are made one after the other.
-async function latestChatId(
-    tombstones: { get(key: string): Promise<ChatTombstone | undefined> },
-    chatId: ChatIdentifier,
-): Promise<ChatIdentifier> {
-    if (chatId.kind !== "direct_chat") return chatId;
-    const movedTo = (await tombstones.get(chatRowKey("direct_chat", chatId.userId)))?.movedTo;
-    return movedTo === undefined ? chatId : { kind: "direct_chat", userId: movedTo };
-}
-
-// The parts of a store which moving a direct chat's cache uses
-type MovableStore<V> = {
-    getAllKeys(query?: IDBKeyRange): Promise<string[]>;
-    get(key: string): Promise<V | undefined>;
-    put(value: V, key: string): Promise<string>;
-    delete(key: string): Promise<void>;
-};
-
-// Moves the events cached for the direct chat with `from` onto `to`, for a chat moved onto the other
-// user's new id after they were migrated to a MultiUser canister. The move
-// doesn't change the events, the messages keeping the ids they were sent under, so they're rekeyed,
-// along with the chat they're recorded as being in. A reply to a message in the same chat is cached
-// without the chat, so needs nothing. The chat comes back from the User canister in full, which
-// can't say which of its events were updated since it was last synced, so the moved events are
-// marked dirty: they're shown at once, and fetched again when they are. An event already cached
-// under the new id, eg. one another tab loaded, is at least as new, so is kept.
-async function moveCachedEvents(
-    store: MovableStore<EnhancedWrapper<ChatEvent> | ExpiredEventsRange>,
-    from: string,
-    to: string,
-): Promise<void> {
-    const prefix = `${from}_`;
-    const movedKey = (key: string) => `${to}_${key.slice(prefix.length)}`;
-    const chatId: DirectChatIdentifier = { kind: "direct_chat", userId: to };
-    const keys = await store.getAllKeys(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
-    await Promise.all(
-        keys.map(async (key) => {
-            const value = await store.get(key);
-            const target = movedKey(key);
-            if (value !== undefined && (await store.get(target)) === undefined) {
-                const moved =
-                    value.kind === "event"
-                        ? {
-                              ...value,
-                              chatId,
-                              messageKey: value.messageKey?.startsWith(prefix)
-                                  ? movedKey(value.messageKey)
-                                  : value.messageKey,
-                              dirty: true,
-                          }
-                        : value;
-                await store.put(moved, target);
-            }
-            await store.delete(key);
-        }),
-    );
-}
-
-// Moves the failed messages held for the direct chat with `from` onto `to`, as for its events in
-// `moveCachedEvents`, so that they can still be retried
-async function moveFailedMessages(
-    store: MovableStore<EnhancedWrapper<Message>>,
-    from: string,
-    to: string,
-): Promise<void> {
-    const chatId: DirectChatIdentifier = { kind: "direct_chat", userId: to };
-    const keys = await store.getAllKeys();
-    await Promise.all(
-        keys.map(async (key) => {
-            const parsed = parseFailedCacheKey(key);
-            if (parsed?.chatId.kind !== "direct_chat" || parsed.chatId.userId !== from) return;
-            const value = await store.get(key);
-            if (value !== undefined) {
-                const movedKey = createFailedCacheKey({ chatId }, value.event.messageId);
-                if ((await store.get(movedKey)) === undefined) {
-                    await store.put({ ...value, chatId, messageKey: movedKey }, movedKey);
-                }
-            }
-            await store.delete(key);
-        }),
-    );
-}
-
-function parseFailedCacheKey(key: string): FailedCacheKey | undefined {
-    try {
-        return JSON.parse(key) as FailedCacheKey;
-    } catch {
-        return undefined;
-    }
-}
-
 export function createFailedCacheKey(context: MessageContext, messageId: bigint): string {
     return JSON.stringify({
         ...context,
@@ -1542,6 +1304,7 @@ function makeSerialisable<T extends ChatEvent>(
     ev: EventWrapper<T>,
     chatId: ChatIdentifier,
     removeBlobs: boolean,
+    websiteVersion: string,
     threadRootMessageIndex?: number,
 ): EnhancedWrapper<T> {
     if (ev.event.kind !== "message") {
@@ -1558,7 +1321,30 @@ function makeSerialisable<T extends ChatEvent>(
             content: removeBlobs ? removeBlobData(ev.event.content) : ev.event.content,
             repliesTo: removeReplyContent(ev.event.repliesTo, chatId),
         },
+        unsupportedIn: ev.event.content.kind === "unsupported_content" ? websiteVersion : undefined,
     };
+}
+
+type MaybeUnsupported = EventWrapper<ChatEvent> & { unsupportedIn?: string };
+
+// The backend can be released before the website, so a message can arrive whose content this
+// version can't read. It is cached with the version that couldn't read it, and a later version
+// fetches it again, since it may know the type, rather than showing it as unsupported for good.
+// Only a later one: tabs on different versions share the cache, and each fetching again what the
+// other cached would never stop. One cached before versions were noted counts as older.
+function unsupportedByOlderVersion(ev: MaybeUnsupported, websiteVersion: string): boolean {
+    return (
+        ev.event.kind === "message" &&
+        ev.event.content.kind === "unsupported_content" &&
+        (ev.unsupportedIn === undefined ||
+            Version.parse(websiteVersion).isGreaterThan(Version.parse(ev.unsupportedIn)))
+    );
+}
+
+// A dirty event is fetched again. Depending on the caller, the cached copy is shown meanwhile or
+// treated as missing.
+function isDirty(ev: EnhancedWrapper<ChatEvent>, websiteVersion: string): boolean {
+    return ev.dirty === true || unsupportedByOlderVersion(ev, websiteVersion);
 }
 
 function dataToBlobUrl(data: Uint8Array, type?: string): string {
@@ -1632,14 +1418,16 @@ function messageToEvent(
                     winnerCount: 0,
                     userIsWinner: false,
                     token: message.content.transfer.token,
+                    ledger: message.content.transfer.ledger,
                     endDate: message.content.endDate,
                     caption: message.content.caption,
                     diamondOnly: message.content.diamondOnly,
                     lifetimeDiamondOnly: message.content.lifetimeDiamondOnly,
                     uniquePersonOnly: message.content.uniquePersonOnly,
                     streakOnly: message.content.streakOnly,
-                    requiresCaptcha: message.content.requiresCaptcha,
-                } as PrizeContent;
+                    minChitEarned: message.content.minChitEarned,
+                    minAccountAgeMs: message.content.minAccountAgeMs || undefined,
+                };
                 break;
             case "p2p_swap_content_initial":
                 content = {
@@ -1670,8 +1458,11 @@ function messageToEvent(
     };
 }
 
-function makeCommunitySerializable(community: CommunitySummary): CommunitySummary {
-    const channels = community.channels.map(makeChatSummarySerializable);
+function makeCommunitySerializable(
+    community: CommunitySummary,
+    websiteVersion: string,
+): CommunitySummary {
+    const channels = community.channels.map((c) => makeChatSummarySerializable(c, websiteVersion));
     const avatar = removeBlobData(community.avatar);
     const banner = removeBlobData(community.banner);
 
@@ -1738,23 +1529,56 @@ function directChatIsUsable(c: DirectChatSummary): boolean {
     return c?.id?.userId !== undefined && c?.them !== undefined && c?.membership !== undefined;
 }
 
-function serialisableRow(summary: ChatRow["summary"], version: number): ChatRow {
+// A chat's latest message only arrives again with the chat's next update, so one that an older
+// version couldn't read would stay unsupported until then. The full load fetches it again.
+function hasLatestMessageUnsupportedByOlderVersion(
+    chats: ChatStateFull,
+    websiteVersion: string,
+): boolean {
+    return [
+        ...chats.directChats,
+        ...chats.groupChats,
+        ...chats.communities.flatMap((c) => c.channels),
+    ].some(
+        (c) =>
+            c.latestMessage !== undefined &&
+            unsupportedByOlderVersion(c.latestMessage, websiteVersion),
+    );
+}
+
+function serialisableRow(
+    summary: ChatRow["summary"],
+    version: number,
+    websiteVersion: string,
+): ChatRow {
     switch (summary.kind) {
         case "direct_chat":
-            return { kind: summary.kind, version, summary: makeChatSummarySerializable(summary) };
+            return {
+                kind: summary.kind,
+                version,
+                summary: makeChatSummarySerializable(summary, websiteVersion),
+            };
         case "group_chat":
-            return { kind: summary.kind, version, summary: makeChatSummarySerializable(summary) };
+            return {
+                kind: summary.kind,
+                version,
+                summary: makeChatSummarySerializable(summary, websiteVersion),
+            };
         case "community":
-            return { kind: summary.kind, version, summary: makeCommunitySerializable(summary) };
+            return {
+                kind: summary.kind,
+                version,
+                summary: makeCommunitySerializable(summary, websiteVersion),
+            };
     }
 }
 
-function makeChatSummarySerializable<T extends ChatSummary>(chat: T): T {
+function makeChatSummarySerializable<T extends ChatSummary>(chat: T, websiteVersion: string): T {
     if (chat.latestMessage === undefined) return chat;
 
     return {
         ...chat,
-        latestMessage: makeSerialisable<Message>(chat.latestMessage, chat.id, true),
+        latestMessage: makeSerialisable<Message>(chat.latestMessage, chat.id, true, websiteVersion),
     };
 }
 
@@ -1788,6 +1612,7 @@ async function getCachedEventByIndex(
     context: MessageContext,
     now: number,
     allowDirty: boolean,
+    websiteVersion: string,
     onExpiry: () => void,
 ): Promise<EnhancedWrapper<ChatEvent> | ExpiredEventsRange | undefined> {
     const key = createCacheKey(context, eventIndex);
@@ -1800,7 +1625,9 @@ async function getCachedEventByIndex(
     );
 
     if (
-        (event?.kind === "event" && event.index === eventIndex && (!event.dirty || allowDirty)) ||
+        (event?.kind === "event" &&
+            event.index === eventIndex &&
+            (allowDirty || !isDirty(event, websiteVersion))) ||
         (event?.kind === "expired_events_range" && event.start <= eventIndex)
     ) {
         return event;
@@ -1818,6 +1645,7 @@ async function iterateCachedEvents(
     maxMessages: number,
     maxMissing: number,
     allowDirty: boolean,
+    websiteVersion: string,
     onExpiry: () => void,
 ): Promise<[EventWrapper<ChatEvent>[], ExpiredEventsRange[], Set<number>, Set<number>]> {
     const bound = ascending ? eventIndexRange[1] : eventIndexRange[0];
@@ -1836,6 +1664,10 @@ async function iterateCachedEvents(
     const dirty = new Set<number>();
     let messageCount = 0;
     let expectedNextIndex: number = startIndex;
+    // A gap with too many missing ends the page: were the events past it returned too, the page
+    // would be taken to cover the gap, and the messages in it would never be loaded. Offline nothing
+    // can fill the gap, and the events past it may be all there is to show.
+    const stopAtGap = !offline();
 
     while (events.length < maxEvents) {
         const next = await iterator.getNext();
@@ -1865,6 +1697,7 @@ async function iterateCachedEvents(
             for (let i = expectedNextIndex; i < startIndex; i++) {
                 missing.add(i);
                 if (missing.size + dirty.size > maxMissing) {
+                    if (stopAtGap) return [events, expiredEventRanges, missing, dirty];
                     break;
                 }
             }
@@ -1877,6 +1710,7 @@ async function iterateCachedEvents(
             for (let i = expectedNextIndex; i > startIndex; i--) {
                 missing.add(i);
                 if (missing.size + dirty.size > maxMissing) {
+                    if (stopAtGap) return [events, expiredEventRanges, missing, dirty];
                     break;
                 }
             }
@@ -1885,7 +1719,7 @@ async function iterateCachedEvents(
         }
 
         if (next.kind === "event") {
-            if (next.dirty) {
+            if (isDirty(next, websiteVersion)) {
                 if (allowDirty) {
                     dirty.add(next.index);
                 } else {

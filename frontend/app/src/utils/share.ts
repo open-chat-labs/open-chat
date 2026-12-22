@@ -5,12 +5,17 @@ import type {
     MessageContent,
     MessageFormatter,
     ReadonlyMap,
+    ResourceKey,
 } from "@client";
 import { buildCryptoTransferText, buildTransactionUrl, routeForMessage } from "@client";
+import { isTauriApp } from "@shared";
+import { share as shareSheet, shareFiles } from "tauri-plugin-oc-api";
 import { _ } from "svelte-i18n";
 import { get } from "svelte/store";
 import { i18nKey } from "../i18n/i18n";
 import { toastStore } from "../stores/toast";
+import { canShellShareFiles } from "./native/shellShare.svelte";
+import { copyToClipboard } from "./urls";
 
 export type Share = {
     title: string | undefined;
@@ -47,29 +52,29 @@ const permittedMimeTypes: Record<string, string> = {
     "video/webm": "webm",
 };
 
-export function copyMessageUrl(
+export async function copyMessageUrl(
     chatId: ChatIdentifier,
     messageIndex: number,
     threadRootMessageIndex?: number,
-): void {
+): Promise<void> {
     const url = buildMessageUrl(chatId, messageIndex, threadRootMessageIndex);
-
-    navigator.clipboard.writeText(url).then(
-        () => {
-            toastStore.showSuccessToast(i18nKey("messageUrlCopiedToClipboard"));
-        },
-        () => {
-            toastStore.showFailureToast(i18nKey("failedToCopyUrlToClipboard", { url }));
-        },
-    );
+    if (await copyToClipboard(url)) {
+        toastStore.showSuccessToast(i18nKey("messageUrlCopiedToClipboard"));
+    } else {
+        toastStore.showFailureToast(i18nKey("failedToCopyUrlToClipboard", { url }));
+    }
 }
 
 export function canShare(): boolean {
     return navigator.share !== undefined;
 }
 
+/**
+ * Whether a message can be shared to another app: through the Web Share API, or the Android app's
+ * share sheet where its shell can share files (its WebView has no Web Share API).
+ */
 export function canShareMessage(content: MessageContent): boolean {
-    if (!canShare()) {
+    if (!canShare() && !canShellShareFiles()) {
         return false;
     }
 
@@ -102,47 +107,104 @@ export function canShareMessage(content: MessageContent): boolean {
     return true;
 }
 
-export function shareMessage(
+export async function shareMessage(
     formatter: MessageFormatter,
     userId: string,
     me: boolean,
     msg: Message,
     cryptoLookup: ReadonlyMap<string, CryptocurrencyDetails>,
-): void {
-    buildShareFromMessage(formatter, userId, me, msg, cryptoLookup).then(
-        (share) =>
-            navigator.share(share).catch((e: DOMException) => {
-                if (e.name !== "AbortError") {
-                    const errorMessage = "Failed to share message";
-                    console.log(`${errorMessage}: ${e}`);
-                    toastStore.showFailureToast(i18nKey("failedToShareMessage"));
-                }
-            }),
-        () => toastStore.showFailureToast(i18nKey("failedToShareMessage")),
-    );
+): Promise<void> {
+    if (!(await shareMessageOrFail(formatter, userId, me, msg, cryptoLookup))) {
+        toastStore.showFailureToast(i18nKey("failedToShareMessage"));
+    }
 }
 
-export function shareLink(url: string): void {
-    // The native Android app runs in the system WebView, which has no Web Share API. Copying
-    // the link is the nearest thing to sharing it there.
-    if (!canShare()) {
-        navigator.clipboard.writeText(url).then(
-            () => toastStore.showSuccessToast(i18nKey("linkCopiedToClipboard")),
-            () => toastStore.showFailureToast(i18nKey("failedToCopyUrlToClipboard")),
-        );
+/**
+ * Shares a message through the Web Share API, or the Android app's share sheet, and says whether it
+ * could: false if it couldn't be shared, true once it's shared or the user dismissed the share sheet.
+ */
+export async function shareMessageOrFail(
+    formatter: MessageFormatter,
+    userId: string,
+    me: boolean,
+    msg: Message,
+    cryptoLookup: ReadonlyMap<string, CryptocurrencyDetails>,
+): Promise<boolean> {
+    let share: Share;
+    try {
+        share = await buildShareFromMessage(formatter, userId, me, msg, cryptoLookup);
+    } catch {
+        return false;
+    }
+    try {
+        if (canShare()) {
+            await navigator.share(share);
+        } else {
+            await shareFiles(share.files, share.text || undefined, share.title);
+        }
+        return true;
+    } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return true;
+        console.log(`Failed to share message: ${e}`);
+        return false;
+    }
+}
+
+/**
+ * Shares a link: through the Web Share API where the browser has it, the system share sheet in the
+ * apps, whose WebViews have none (the Tauri plugin's `share`), and by copying it otherwise, or where
+ * the app's shell is older than the plugin's share sheet.
+ */
+export function shareLink(url: string): Promise<void> {
+    return shareOrCopy({ url, files: [] }, url, {
+        failed: i18nKey("failedToShareLink"),
+        copied: i18nKey("linkCopiedToClipboard"),
+        notCopied: i18nKey("failedToCopyUrlToClipboard"),
+    });
+}
+
+/**
+ * Shares some text (a wallet address) as `shareLink` shares a link: the Web Share API, the apps'
+ * share sheet, else copied.
+ */
+export function shareText(text: string): Promise<void> {
+    return shareOrCopy({ text, files: [] }, text, {
+        failed: i18nKey("failedToShare"),
+        copied: i18nKey("copiedToClipboard"),
+        notCopied: i18nKey("failedToCopyToClipboard", { account: text }),
+    });
+}
+
+async function shareOrCopy(
+    data: ShareData,
+    value: string,
+    words: { failed: ResourceKey; copied: ResourceKey; notCopied: ResourceKey },
+): Promise<void> {
+    if (canShare()) {
+        try {
+            await navigator.share(data);
+        } catch (e) {
+            if (!(e instanceof DOMException && e.name === "AbortError")) {
+                console.log(`Failed to share ${value}: ${e}`);
+                toastStore.showFailureToast(words.failed);
+            }
+        }
         return;
     }
-    const share = {
-        url,
-        files: [],
-    };
-    navigator.share(share).catch((e: DOMException) => {
-        if (e.name !== "AbortError") {
-            const errorMessage = `Failed to share link ${url}`;
-            console.log(`${errorMessage}: ${e}`);
-            toastStore.showFailureToast(i18nKey("failedToShareLink"));
+    if (isTauriApp()) {
+        try {
+            await shareSheet(value);
+            return;
+        } catch (e) {
+            console.warn("The share sheet didn't open, so it's copied instead", e);
         }
-    });
+    }
+    try {
+        await navigator.clipboard.writeText(value);
+        toastStore.showSuccessToast(words.copied);
+    } catch {
+        toastStore.showFailureToast(words.notCopied);
+    }
 }
 
 async function buildShareFromMessage(

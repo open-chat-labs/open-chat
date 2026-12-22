@@ -31,6 +31,7 @@
         threadsFollowedByMeStore,
         TimelineGrouper,
         unconfirmedStore,
+        type SendMessageOutcome,
     } from "@client";
     import { getContext, onMount } from "svelte";
     import { i18nKey } from "../../../i18n/i18n";
@@ -38,7 +39,11 @@
     import { randomSentence } from "../../../utils/randomMsg";
     import AreYouSure from "../../AreYouSure.svelte";
     import Loading from "@shared_components/Loading.svelte";
-    import { TimelineFlattener } from "@shared_components/flatChatItems";
+    import { TimelineFlattener } from "@src/core/flatChatItems";
+    import {
+        threadEventReadByMe,
+        threadTimelineEvents,
+    } from "@src/logic/conversation/threadTimeline";
     import ChatEvent from "../ChatEvent.svelte";
     import ChatEventList from "../ChatEventList.svelte";
     import CryptoTransferBuilder from "../CryptoTransferBuilder.svelte";
@@ -64,11 +69,11 @@
     let { rootEvent, chat, onCloseThread }: Props = $props();
 
     let chatEventList: ChatEventList | undefined = $state();
-    //@ts-ignore
+    // @ts-expect-error bind:this sets it after mount
     let pollBuilder: PollBuilder = $state();
-    //@ts-ignore
+    // @ts-expect-error bind:this sets it after mount
     let giphySelector: GiphySelector = $state();
-    //@ts-ignore
+    // @ts-expect-error bind:this sets it after mount
     let memeBuilder: MemeBuilder = $state();
     let creatingPoll = $state(false);
     let creatingCryptoTransfer: { ledger: string; amount: bigint } | undefined = $state(undefined);
@@ -93,10 +98,9 @@
     let editingEvent = $derived($selectedThreadDraftMessageStore?.editingEvent);
     let canSendAny = $derived(client.canSendMessage(chat.id, "thread"));
     let canReact = $derived(client.canReactToMessages(chat.id));
-    let atRoot = $derived($threadEventsStore.length === 0 || $threadEventsStore[0]?.index === 0);
-    let events = $derived(
-        atRoot && rootEvent !== undefined ? [rootEvent, ...$threadEventsStore] : $threadEventsStore,
-    );
+    let canTipMessages = $derived(client.canTipMessages(chat.id));
+    // the replies, headed by the root once they're loaded back to the first
+    let events = $derived(threadTimelineEvents(rootEvent, $threadEventsStore));
     const grouper = new TimelineGrouper();
     const flattener = new TimelineFlattener<Message>();
     let timeline = $derived(
@@ -165,25 +169,29 @@
         send(0);
     }
 
-    function onSendMessage(detail: [string | undefined, User[], boolean]) {
-        if (!canSendAny) return;
-        let [text, mentioned, blockLevelMarkdown] = detail;
+    function onSendMessage(
+        detail: [string | undefined, User[], boolean],
+    ): Promise<SendMessageOutcome> | "nothing_sent" {
+        if (!canSendAny) return "nothing_sent";
+        const [text, mentioned, blockLevelMarkdown] = detail;
         if (editingEvent !== undefined) {
             client
-                .editMessageWithAttachment(
-                    messageContext,
-                    text,
-                    blockLevelMarkdown,
-                    attachment,
-                    editingEvent,
-                )
+                .editMessage(messageContext, text, blockLevelMarkdown, editingEvent)
                 .then((success) => {
                     if (!success) {
                         toastStore.showFailureToast(i18nKey("errorEditingMessage"));
                     }
                 });
+            return "nothing_sent";
         } else {
-            sendMessageWithAttachment(text, blockLevelMarkdown, attachment, mentioned);
+            // the entry keeps the text until the message shows in the thread, or keeps it if refused
+            return client.sendMessage(
+                messageContext,
+                text,
+                blockLevelMarkdown,
+                attachment,
+                mentioned,
+            );
         }
     }
 
@@ -215,7 +223,7 @@
     }
 
     function cancelEditEvent() {
-        localUpdates.draftMessages.delete(messageContext);
+        localUpdates.draftMessages.endEditing(messageContext);
     }
 
     function onSetTextContent(txt?: string) {
@@ -351,7 +359,7 @@
         onClose={() => (creatingCryptoTransfer = undefined)} />
 {/if}
 
-<DropTarget {messageContext} mode={"thread"} {onFileSelected}>
+<DropTarget {messageContext}>
     <ThreadHeader {threadRootMessageIndex} {onCloseThread} {rootEvent} chatSummary={chat} />
 
     {#if loading || rootEvent === undefined}
@@ -391,9 +399,12 @@
                         accepted={isAccepted($unconfirmedStore, evt)}
                         confirmed={isConfirmed($unconfirmedStore, evt)}
                         failed={isFailed($failedMessagesStore, evt)}
-                        readByMe={evt.event.messageId === rootEvent?.event.messageId ||
-                            !isFollowedByMe ||
-                            isReadByMe($messagesRead, evt)}
+                        readByMe={threadEventReadByMe(
+                            evt,
+                            rootEvent?.event.messageId,
+                            isFollowedByMe,
+                            isReadByMe($messagesRead, evt),
+                        )}
                         observer={messageObserver}
                         focused={evt.event.kind === "message" &&
                             focusIndex === evt.event.messageIndex}
@@ -410,6 +421,7 @@
                         editing={editingEvent === evt}
                         canSendAny
                         {canReact}
+                        {canTipMessages}
                         canInvite={false}
                         canReplyInThread={false}
                         collapsed={false}

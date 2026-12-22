@@ -1,6 +1,6 @@
 <script lang="ts">
+    import type { IconComponent } from "@src/utils/iconComponent";
     import { getContext } from "svelte";
-    import { convertFileSrc } from "@tauri-apps/api/core";
     import {
         disableCreatePrizeFeature,
         disableP2PSwapFeature,
@@ -10,18 +10,17 @@
     import {
         i18nKey,
         publish,
-        LazyFile,
-        type AttachmentContent,
+        type LazyFile,
         type MessageContext,
         type MessagePermission,
         type OpenChat,
     } from "@client";
+    import { loadRecentMedia, type MediaPermissionStatus } from "tauri-plugin-oc-api";
     import {
-        exportMedia,
-        loadRecentMedia,
-        type MediaPermissionStatus,
+        recentMediaFile,
+        recentMediaThumbnail,
         type RecentMedia,
-    } from "tauri-plugin-oc-api";
+    } from "@src/utils/native/recentMedia";
     import ChartBoxOutline from "svelte-material-icons/ChartBoxOutline.svelte";
     import FileOutline from "svelte-material-icons/FileOutline.svelte";
     import GiftOutline from "svelte-material-icons/GiftOutline.svelte";
@@ -29,13 +28,15 @@
     import SwapHorizontal from "svelte-material-icons/SwapHorizontal.svelte";
     import FileImageOutline from "svelte-material-icons/FileImageOutline.svelte";
     import VideoBox from "svelte-material-icons/VideoBox.svelte";
-    import Bitcoin from "../icons/Bitcoin.svelte";
-    import MemeFighter from "../icons/MemeFighter.svelte";
+    import Bitcoin from "@shared_components/icons/Bitcoin.svelte";
+    import MemeFighter from "@shared_components/icons/MemeFighter.svelte";
     import FileAttacher from "./FileAttacher.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ShieldAlertOutline from "svelte-material-icons/ShieldAlertOutline.svelte";
     import ChevronRight from "svelte-material-icons/ChevronRight.svelte";
     import { toastStore } from "../../stores/toast";
+    import { attachRefusal } from "@src/logic/composer/composer";
+    import { _ } from "svelte-i18n";
 
     const client = getContext<OpenChat>("client");
 
@@ -46,7 +47,6 @@
         onCreatePrizeMessage?: () => void;
         onCreateP2PSwapMessage: () => void;
         onMakeMeme: () => void;
-        onFileSelected: (content: AttachmentContent, context: MessageContext) => void;
         messageContext: MessageContext;
     }
 
@@ -54,7 +54,6 @@
         permittedMessages,
         open = $bindable(),
         onTokenTransfer,
-        onFileSelected,
         onCreatePrizeMessage,
         onCreateP2PSwapMessage,
         onMakeMeme,
@@ -66,7 +65,7 @@
 
     $effect(() => {
         if (open && client.isNativeApp()) {
-            loadRecentMedia().then((res: any) => {
+            loadRecentMedia().then((res) => {
                 mediaPermission = res.permission;
                 media = res.media;
             });
@@ -82,20 +81,19 @@
     // Construct dummy file object, and provide blobUrl that will allow Tauri to
     // access the binary data associated with the file.
     async function onMediaSelected(media: RecentMedia) {
-        console.log(media);
-        const { filename, mimeType, size } = media;
         // Captured now: preparing a video can take a while and the chat may change under it
         const context = messageContext;
+        let lazyFile: LazyFile;
         try {
-            // iOS photo-library items have no file path until the asset is
-            // exported to a temp file (media.uri is the PHAsset identifier).
-            const filePath = media.filePath || (await exportMedia(media.uri));
-            const assetUrl = convertFileSrc(filePath);
-            const lazyFile = LazyFile.fromUrl(assetUrl, filename, mimeType, size);
-            const content = await client.messageContentFromFile(lazyFile, context);
-            onFileSelected(content, context);
+            lazyFile = await recentMediaFile(media);
         } catch (err) {
-            toastStore.showFailureToast(i18nKey(err as string));
+            console.warn("Unable to export the picked media", err);
+            toastStore.showFailureToast(i18nKey("attachFileFailed"));
+            return;
+        }
+        const outcome = await client.attachFile(lazyFile, context);
+        if (outcome.kind !== "attached") {
+            toastStore.showFailureToast(attachRefusal(outcome, $_));
         }
     }
 </script>
@@ -105,7 +103,7 @@
 {/snippet}
 
 <!-- Message attachment options -->
-{#snippet attachOption(key: string, Icon: any, color: string, onclick: () => void)}
+{#snippet attachOption(key: string, Icon: IconComponent, color: string, onclick: () => void)}
     <button class="attach-option" {onclick}>
         <Column gap="sm" crossAxisAlignment="center">
             <Icon size="1.5rem" {color} />
@@ -152,9 +150,7 @@
                     {#each media as m}
                         <button
                             class="media-preview"
-                            style:background-image={`url(${
-                                m.thumbnail ?? convertFileSrc(m.filePath)
-                            })`}
+                            style:background-image={`url(${recentMediaThumbnail(m)})`}
                             title={m.filename}
                             onclick={() => onMediaSelected(m)}>
                             <div class="media-type">
@@ -179,7 +175,7 @@
         <div class="attach-buttons">
             <!-- Open Gallery -->
             {#if mediaPermitted}
-                <FileAttacher accept="image/*,video/*" {messageContext} {onFileSelected}>
+                <FileAttacher accept="image/*,video/*" {messageContext}>
                     {#snippet children(onClick)}
                         {@render attachOption(
                             "Open Gallery",
@@ -193,7 +189,7 @@
 
             <!-- Send File -->
             {#if permittedMessages.get("file")}
-                <FileAttacher {messageContext} {onFileSelected}>
+                <FileAttacher {messageContext}>
                     {#snippet children(onClick)}
                         {@render attachOption(
                             "Send File",

@@ -31,13 +31,7 @@ import type {
     Tally,
     VerifiedCredentialArgs,
 } from "@shared";
-import {
-    max,
-    MAX_MISSING,
-    premiumPrices,
-    toBigInt32,
-    UnsupportedValueError,
-} from "@shared";
+import { MAX_MISSING, premiumPrices, toBigInt32, UnsupportedValueError } from "@shared";
 import {
     BotInstallationLocation as ApiBotInstallationLocation,
     Empty,
@@ -72,7 +66,6 @@ import {
     LocalUserIndexRegisterUserResponse,
     LocalUserIndexReinstateMissedDailyClaimsArgs,
     LocalUserIndexUninstallBotArgs,
-    LocalUserIndexWithdrawFromIcpswapArgs,
     SuccessOnly,
     MultiUserChat as TMultiUserChat,
     UnitResult,
@@ -91,6 +84,7 @@ import {
     apiMultiUserChat,
     isSuccess,
     joinGroupResponse,
+    ocError,
     unitResult,
 } from "../common/chatMappersV2";
 import {
@@ -107,7 +101,6 @@ import {
     moveFundsFromOldCanisterResponse,
     payForPremiumItemResponse,
     registerUserResponse,
-    withdrawFromIcpSwapResponse,
 } from "./mappers";
 import {
     dailyPuzzleFetchResponse,
@@ -198,12 +191,6 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
                     kind: "success",
                     result: cached,
                 };
-                if (cachePrimer && request.latestKnownUpdate !== undefined) {
-                    this.chatsDb.setCachePrimerEventIndex(
-                        request.context.chatId,
-                        max(cached.events, (e) => e.index),
-                    );
-                }
             }
         }
 
@@ -228,12 +215,6 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
                             request.context.threadRootMessageIndex,
                         ),
                     );
-                    if (cachePrimer) {
-                        this.chatsDb.setCachePrimerEventIndex(
-                            request.context.chatId,
-                            max(response.result.events, (e) => e.index),
-                        );
-                    }
                 }
 
                 // Insert the response into the first empty index, this will match the index of the request
@@ -425,6 +406,7 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
         localUserIndex: string,
         communityId: string,
         userIds: string[],
+        callerUsername: string,
     ): Promise<boolean> {
         return this.update(
             localUserIndex,
@@ -432,6 +414,7 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
             {
                 community_id: principalStringToBytes(communityId),
                 user_ids: userIds.map(principalStringToBytes),
+                invited_by_username: callerUsername,
             },
             inviteUsersResponse,
             LocalUserIndexInviteUsersToCommunityArgs,
@@ -443,6 +426,7 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
         localUserIndex: string,
         chatId: string,
         userIds: string[],
+        callerUsername: string,
     ): Promise<boolean> {
         return this.update(
             localUserIndex,
@@ -450,6 +434,7 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
             {
                 group_id: principalStringToBytes(chatId),
                 user_ids: userIds.map(principalStringToBytes),
+                invited_by_username: callerUsername,
             },
             inviteUsersResponse,
             LocalUserIndexInviteUsersToGroupArgs,
@@ -462,6 +447,7 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
         communityId: string,
         channelId: number,
         userIds: string[],
+        callerUsername: string,
     ): Promise<boolean> {
         return this.update(
             localUserIndex,
@@ -470,6 +456,7 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
                 community_id: principalStringToBytes(communityId),
                 channel_id: toBigInt32(channelId),
                 user_ids: userIds.map(principalStringToBytes),
+                invited_by_username: callerUsername,
             },
             inviteUsersResponse,
             LocalUserIndexInviteUsersToChannelArgs,
@@ -549,30 +536,6 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
             accessTokenResponse,
             LocalUserIndexAccessTokenV2Args,
             LocalUserIndexAccessTokenV2Response,
-        );
-    }
-
-    withdrawFromIcpSwap(
-        localUserIndex: string,
-        userId: string,
-        swapId: bigint,
-        inputToken: boolean,
-        amount: bigint | undefined,
-        fee: bigint | undefined,
-    ): Promise<boolean> {
-        return this.update(
-            localUserIndex,
-            "withdraw_from_icpswap",
-            {
-                user_id: principalStringToBytes(userId),
-                swap_id: swapId,
-                input_token: inputToken,
-                amount,
-                fee,
-            },
-            withdrawFromIcpSwapResponse,
-            LocalUserIndexWithdrawFromIcpswapArgs,
-            SuccessOnly,
         );
     }
 
@@ -714,7 +677,6 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
         localUserIndex: string,
         id: MultiUserChatIdentifier,
         messageId: bigint,
-        signInProof: string | undefined,
     ): Promise<ClaimPrizeResponse> {
         return this.update(
             localUserIndex,
@@ -722,11 +684,11 @@ export class LocalUserIndexClient extends MultiCanisterMsgpackAgent {
             {
                 chat_id: apiMultiUserChat(id),
                 message_id: messageId,
-                sign_in_proof_jwt: signInProof,
             },
             (resp) => {
-                console.log("Resp: ", resp);
-                return resp === "Success" ? { kind: "success" } : { kind: "failure" };
+                if (resp === "Success") return { kind: "success" };
+                if ("Error" in resp) return ocError(resp.Error);
+                return { kind: "failure" };
             },
             LocalUserIndexClaimPrizeArgs,
             LocalUserIndexClaimPrizeResponse,

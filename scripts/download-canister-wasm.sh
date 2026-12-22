@@ -6,7 +6,7 @@ cd $SCRIPT_DIR/..
 
 CANISTER_NAME=$1
 WASM_SRC=$2 # WASM_SRC is either empty, "latest", "prod" the commit Id or the release version
-OUTPUT_NAME=${3:-$CANISTER_NAME} # Optionally save the wasm under a different name (eg. "user_prod")
+OUTPUT_NAME=${3:-$CANISTER_NAME} # Optionally save the wasm under a different name (eg. "multi_user_prod")
 
 if [[ -z $WASM_SRC ]] || [[ $WASM_SRC == "latest" ]]
 then
@@ -38,6 +38,15 @@ cd wasms
 
 if ! ../scripts/cached-download.sh https://openchat-canister-wasms.s3.amazonaws.com/$COMMIT_ID/$CANISTER_NAME.wasm.gz $OUTPUT_NAME.wasm.gz
 then
+    # The wasms of old commits are removed from the bucket in time, so a canister which hasn't been
+    # released for a long while has no wasm left at its release tag. Use the latest version instead.
+    if [[ -n $CANISTER_TAG_ID ]]
+    then
+        echo "No $CANISTER_NAME wasm at $CANISTER_TAG_ID, downloading the latest version instead"
+        COMMIT_ID=$(curl -s https://openchat-canister-wasms.s3.amazonaws.com/latest)
+        ../scripts/cached-download.sh https://openchat-canister-wasms.s3.amazonaws.com/$COMMIT_ID/$CANISTER_NAME.wasm.gz $OUTPUT_NAME.wasm.gz && echo "Downloaded $CANISTER_NAME wasm at commit $COMMIT_ID" && exit 0
+    fi
+
     echo "Failed to download wasm: ${CANISTER_NAME}"
     exit 1
 fi

@@ -1,20 +1,21 @@
 <script lang="ts">
     import type { OpenChat } from "@client";
-    import { anonUserStore, notificationStatus } from "@client";
+    import { notificationStatus } from "@client";
+    import { offersNotifications } from "@src/logic/profile/notifications";
     import { getContext } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import Button from "../Button.svelte";
     import ButtonGroup from "../ButtonGroup.svelte";
     import ModalContent from "../ModalContent.svelte";
     import Overlay from "../Overlay.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
 
     $inspect(`PUSH STATUS: ${$notificationStatus}`);
 </script>
 
-{#if !$anonUserStore && $notificationStatus === "prompt"}
+{#if offersNotifications($notificationStatus, client.isNativeApp())}
     <Overlay dismissible>
         <ModalContent>
             {#snippet header()}

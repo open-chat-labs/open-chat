@@ -1,86 +1,137 @@
-import type {
-    CryptocurrencyContent,
-    DirectChatIdentifier,
-    EnhancedReplyContext,
-    GroupChatIdentifier,
-} from "@shared";
-import { describe, expect, test } from "vitest";
-import { createDraftMessagesStore } from "./draft";
+import type { EnhancedReplyContext, EventWrapper, Message } from "@shared";
+import { createDraftMessagesStore, draftAfter, type DraftMessage } from "./draft";
 
-const direct = (userId: string): DirectChatIdentifier => ({ kind: "direct_chat", userId });
-const group: GroupChatIdentifier = { kind: "group_chat", groupId: "g1" };
+const context = { chatId: { kind: "group_chat" as const, groupId: "g" } };
 
-const transferTo = (recipient: string): CryptocurrencyContent => ({
-    kind: "crypto_content",
-    transfer: {
-        kind: "pending",
-        ledger: "ledger",
-        token: "ICP",
-        recipient,
-        amountE8s: 100n,
-        createdAtNanos: 1n,
-    },
+function message(messageId: bigint, text: string): EventWrapper<Message> {
+    return {
+        index: 1,
+        timestamp: 0n,
+        event: {
+            kind: "message",
+            messageId,
+            messageIndex: 1,
+            sender: "me",
+            content: { kind: "text_content", text },
+            reactions: [],
+            tips: {},
+            edited: false,
+            forwarded: false,
+            deleted: false,
+            blockLevelMarkdown: false,
+            ogPreviews: [],
+            messagePreviews: [],
+        },
+    };
+}
+
+const replyingTo: EnhancedReplyContext = {
+    kind: "rehydrated_reply_context",
+    senderId: "them",
+    eventIndex: 0,
+    content: { kind: "text_content", text: "quoted" },
+    messageId: 9n,
+    messageIndex: 0,
+    edited: false,
+    isThreadRoot: false,
+    sourceContext: context,
+};
+
+const other: EnhancedReplyContext = { ...replyingTo, messageId: 10n, messageIndex: 2 };
+const users = new Map();
+const reply = (r: EnhancedReplyContext) => ({ kind: "reply" as const, replyingTo: r });
+const edit = (m: EventWrapper<Message>) => ({
+    kind: "edit" as const,
+    editingEvent: m,
+    userLookup: users,
+});
+const editEnded = { kind: "edit_ended" as const };
+
+describe("the composer's state after a change (draftAfter)", () => {
+    test("reply, then edit, then the edit saved: empty, the reply not back", () => {
+        let draft = draftAfter({ textContent: "hello" }, reply(replyingTo));
+        draft = draftAfter(draft, edit(message(1n, "old text")));
+        expect(draft?.editingEvent?.event.messageId).toBe(1n);
+        expect(draft?.textContent).toBe("old text");
+        expect(draft?.replyingTo).toBeUndefined();
+
+        expect(draftAfter(draft, editEnded)).toBeUndefined();
+    });
+
+    test("edit, then cancel: empty, not the reply or text the edit replaced", () => {
+        const before: DraftMessage = { textContent: "hello", replyingTo };
+        const editing = draftAfter(before, edit(message(1n, "old text")));
+        expect(draftAfter(editing, editEnded)).toBeUndefined();
+    });
+
+    test("edit, then reply: the edit ends, its text dropped, the new reply alone", () => {
+        let draft = draftAfter({ textContent: "hello", replyingTo }, edit(message(1n, "old")));
+        draft = { ...draft, textContent: "old, changed" };
+        const after = draftAfter(draft, reply(other));
+        expect(after).toEqual({ replyingTo: other });
+    });
+
+    test("a reply replaces the reply there was, keeping what's being written", () => {
+        const after = draftAfter({ textContent: "hello", replyingTo }, reply(other));
+        expect(after).toEqual({ textContent: "hello", replyingTo: other });
+    });
+
+    test("an edit replaces another edit", () => {
+        let draft = draftAfter(undefined, edit(message(1n, "first")));
+        draft = draftAfter(draft, edit(message(2n, "second")));
+        expect(draft?.editingEvent?.event.messageId).toBe(2n);
+        expect(draft?.textContent).toBe("second");
+        expect(draftAfter(draft, editEnded)).toBeUndefined();
+    });
+
+    test("an edit holds the edited message's own reply", () => {
+        const m = message(1n, "old");
+        m.event.repliesTo = replyingTo;
+        const draft = draftAfter({ replyingTo: other }, edit(m));
+        expect(draft?.replyingTo?.messageId).toBe(replyingTo.messageId);
+    });
 });
 
-const replyTo = (chatId: DirectChatIdentifier | GroupChatIdentifier) =>
-    ({
-        kind: "rehydrated_reply_context",
-        messageIndex: 3,
-        sourceContext: { chatId },
-    }) as EnhancedReplyContext;
-
-describe("draft messages moveChat", () => {
-    test("moves the draft for the chat onto the new id", () => {
+describe("the drafts store", () => {
+    test("reply, then edit, then the edit saved or cancelled: no draft", () => {
         const drafts = createDraftMessagesStore();
-        drafts.setTextContent({ chatId: direct("old") }, "hello");
-        drafts.setTextContent({ chatId: direct("other") }, "untouched");
+        drafts.setTextContent(context, "hello");
+        drafts.replyTo(context, replyingTo);
+        drafts.setEditing(context, message(1n, "old text"), users);
+        expect(drafts.value.get(context)?.textContent).toBe("old text");
 
-        drafts.moveChat(direct("old"), direct("new"));
-
-        expect(drafts.value.get({ chatId: direct("old") })).toBeUndefined();
-        expect(drafts.value.get({ chatId: direct("new") })?.textContent).toBe("hello");
-        expect(drafts.value.get({ chatId: direct("other") })?.textContent).toBe("untouched");
+        drafts.endEditing(context);
+        expect(drafts.value.get(context)).toBeUndefined();
     });
 
-    test("points a reply to a message in the moved chat at the new id", () => {
+    test("reply, then send: no draft", () => {
         const drafts = createDraftMessagesStore();
-        drafts.setReplyingTo({ chatId: direct("old") }, replyTo(direct("old")));
-
-        drafts.moveChat(direct("old"), direct("new"));
-
-        expect(
-            drafts.value.get({ chatId: direct("new") })?.replyingTo?.sourceContext.chatId,
-        ).toEqual(direct("new"));
+        drafts.setTextContent(context, "hello");
+        drafts.replyTo(context, replyingTo);
+        // what the client's sendMessage does once the message is sent ("clear")
+        drafts.delete(context);
+        expect(drafts.value.get(context)).toBeUndefined();
     });
 
-    test("leaves a reply to a message in another chat as it is", () => {
+    test("editing, then replying: the edit ends with its text dropped", () => {
         const drafts = createDraftMessagesStore();
-        drafts.setReplyingTo({ chatId: direct("old") }, replyTo(group));
+        drafts.setTextContent(context, "hello");
+        drafts.setEditing(context, message(1n, "old text"), users);
+        drafts.setTextContent(context, "old text, changed");
 
-        drafts.moveChat(direct("old"), direct("new"));
-
-        expect(
-            drafts.value.get({ chatId: direct("new") })?.replyingTo?.sourceContext.chatId,
-        ).toEqual(group);
+        drafts.replyTo(context, other);
+        expect(drafts.value.get(context)).toEqual({ replyingTo: other });
     });
 
-    test("addresses a draft transfer to the other user to their new id", () => {
+    test("a thread's draft changes alone", () => {
+        const thread = { ...context, threadRootMessageIndex: 4 };
         const drafts = createDraftMessagesStore();
-        drafts.setAttachment({ chatId: direct("old") }, transferTo("old"));
+        drafts.replyTo(context, replyingTo);
+        drafts.replyTo(thread, other);
+        drafts.setEditing(thread, message(1n, "old text"), users);
 
-        drafts.moveChat(direct("old"), direct("new"));
-
-        expect(drafts.value.get({ chatId: direct("new") })?.attachment).toEqual(transferTo("new"));
-    });
-
-    test("keeps a draft already held for the new id", () => {
-        const drafts = createDraftMessagesStore();
-        drafts.setTextContent({ chatId: direct("old") }, "older");
-        drafts.setTextContent({ chatId: direct("new") }, "newer");
-
-        drafts.moveChat(direct("old"), direct("new"));
-
-        expect(drafts.value.get({ chatId: direct("old") })).toBeUndefined();
-        expect(drafts.value.get({ chatId: direct("new") })?.textContent).toBe("newer");
+        drafts.endEditing(thread);
+        expect(drafts.value.get(thread)).toBeUndefined();
+        expect(drafts.value.get(context)?.replyingTo).toEqual(replyingTo);
     });
 });

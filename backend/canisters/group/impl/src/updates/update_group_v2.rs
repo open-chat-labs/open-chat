@@ -97,7 +97,10 @@ struct PrepareResult {
 
 fn prepare(args: &Args, state: &RuntimeState) -> OCResult<PrepareResult> {
     if let OptionUpdate::SetToSome(gate_config) = &args.gate_config
-        && !gate_config.validate(state.data.test_mode)
+        && !gate_config.validate(
+            state.data.chat.gate_config.value.as_ref().map(|g| g.gate()),
+            state.data.test_mode,
+        )
     {
         return Err(OCErrorCode::InvalidAccessGate.into());
     }
@@ -183,7 +186,7 @@ fn commit(my_user_id: UserId, args: Args, state: &mut RuntimeState) -> SuccessRe
 
     jobs::expire_members::restart_job(state);
 
-    state.push_bot_notifications(result.bot_notifications);
+    state.push_bot_notifications(result.bot_notifications.into_iter().flatten());
     handle_activity_notification(state);
     SuccessResult {
         rules_version: result.rules_version,

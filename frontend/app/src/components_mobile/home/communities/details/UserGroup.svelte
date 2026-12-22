@@ -14,10 +14,10 @@
     import Edit from "svelte-material-icons/SquareEditOutline.svelte";
     import { i18nKey, interpolate } from "../../../../i18n/i18n";
     import { trimLeadingAtSymbol } from "../../../../utils/user";
-    import Translatable from "../../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import SlidingPageContent from "../../SlidingPageContent.svelte";
     import User from "../../User.svelte";
-    import { CommunityState } from "./communityState.svelte";
+    import { CommunityState } from "@src/logic/groupOrCommunity/communityState.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -35,7 +35,7 @@
         }
     });
 
-    let communityState = new CommunityState(client, community);
+    const communityState = new CommunityState(client, community);
     let searchTermEntered = $state("");
 
     // So that the users of the group's members are known, including when it changes

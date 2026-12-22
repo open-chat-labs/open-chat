@@ -1,4 +1,5 @@
 import {
+    parseBigInt,
     toBigInt32,
     type ChatListScope,
     type ChatType,
@@ -15,10 +16,13 @@ function qs(ctx: PageJS.Context): URLSearchParams {
     return new URLSearchParams(ctx.querystring);
 }
 
-export function adminRoute(_ctx: PageJS.Context): RouteParams {
+// /admin/:section? (the new web UI's console sections; the old consoles have /admin only)
+export function adminRoute(ctx: PageJS.Context): RouteParams {
+    const section: string | undefined = ctx.params?.section;
     return {
         kind: "admin_route",
         scope: noScope,
+        ...(section === undefined || section === "" ? {} : { section }),
     };
 }
 export function profileSummaryRoute(_ctx: PageJS.Context): RouteParams {
@@ -35,11 +39,27 @@ export function welcomeRoute(_ctx: PageJS.Context): RouteParams {
     };
 }
 
-export function walletRoute(_ctx: PageJS.Context): RouteParams {
-    return {
-        kind: "wallet_route",
-        scope: noScope,
-    };
+const TOKEN_ACTIONS = ["send", "receive", "swap"] as const;
+
+// /wallet/:segment? where the segment is a view (send, receive …) or a token's ledger id
+export function walletRoute(ctx: PageJS.Context): RouteParams {
+    const segment: string | undefined = ctx.params.segment;
+    if (segment === undefined || segment === "") {
+        return { kind: "wallet_route", scope: noScope, view: "all" };
+    }
+    if (segment === "recipients") {
+        return { kind: "wallet_route", scope: noScope, view: "recipients" };
+    }
+    const action = TOKEN_ACTIONS.find((a) => a === segment);
+    if (action !== undefined) {
+        return {
+            kind: "wallet_route",
+            scope: noScope,
+            view: action,
+            ledger: qs(ctx).get("token") ?? undefined,
+        };
+    }
+    return { kind: "wallet_route", scope: noScope, view: "token", ledger: segment };
 }
 
 export function notificationsRoute(_ctx: PageJS.Context): RouteParams {
@@ -123,13 +143,19 @@ export function routeForScope(scope: ChatListScope): string {
 
 export function selectedChannelRoute(fav: boolean) {
     return (ctx: PageJS.Context): RouteParams => {
+        // A channel id that isn't an integer (e.g. a domain pasted into the URL) would make
+        // BigInt throw during routing, so show the community instead
+        const channelId = parseBigInt(ctx.params["channelId"]);
+        if (channelId === undefined) {
+            return selectedCommunityRoute(ctx);
+        }
         const $qs = qs(ctx);
         return {
             kind: "selected_channel_route",
             chatId: {
                 kind: "channel",
                 communityId: ctx.params["communityId"],
-                channelId: Number(toBigInt32(ctx.params["channelId"])),
+                channelId: Number(toBigInt32(channelId)),
             },
             communityId: { kind: "community", communityId: ctx.params["communityId"] },
             messageIndex: ctx.params["messageIndex"]
@@ -145,20 +171,6 @@ export function selectedChannelRoute(fav: boolean) {
                   }
                 : { kind: "community", id: createCommunityIdentifier(ctx.params["communityId"]) },
         };
-    };
-}
-
-export function favouritesRoute(ctx: PageJS.Context): RouteParams {
-    const $qs = qs(ctx);
-    return {
-        kind: "favourites_route",
-        chatId: ctx.params["chatId"] || undefined,
-        messageIndex: ctx.params["messageIndex"] ? Number(ctx.params["messageIndex"]) : undefined,
-        threadMessageIndex: ctx.params["threadMessageIndex"]
-            ? Number(ctx.params["threadMessageIndex"])
-            : undefined,
-        open: $qs.get("open") === "true",
-        scope: { kind: "favourite" },
     };
 }
 

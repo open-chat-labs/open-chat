@@ -1,0 +1,98 @@
+/* Keyframes and global rules collected from component <helmet> blocks. */
+html,body{margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--surface-0)}
+/* the weight of what a message's link rules can't reach: the host's @user mentions (the app's <profile-link>, whose
+   inline style reads it, else bold) and links in its shadow roots (a spoiler): semibold, as a message's links, wherever
+   the library's UI shows message text (bubbles, the chat list's previews, pinned lines, dialogs). In a bold run (strong,
+   b, a heading) the readers' own fallback instead (initial: the mention bold, a spoiler's link the run's weight), so a
+   mention is never lighter than the text around it */
+body{--msg-link-weight:var(--weight-semibold)}
+:is(strong,b,h1,h2,h3,h4,h5,h6){--msg-link-weight:initial}
+/* scrollbars: thin, a grey thumb on no track, as the design's docs show them (Docs.svelte). Firefox and
+   Chrome read scrollbar-color; Safari reads the ::-webkit-scrollbar rules. Safari (18.2 on) reads scrollbar-width
+   too, and then drops the ::-webkit-scrollbar rules for its own bar, but not scrollbar-color: so only a browser
+   that has scrollbar-color gets scrollbar-width, and a scroller doesn't set it for itself.
+   The thumb shows only while its scroller is hovered or scrolled by the user, then fades out (#10896). The host's
+   installScrollActivity marks the scrollers ([data-scroller]), the ones under the pointer ([data-scroll-hover])
+   and the one the user is scrolling ([data-scrolling], cleared ~0.8s after its last scroll): marks on scrollers
+   only, as a hover rule on every element made each pointer move recalc whole subtrees. Only the thumb's colour
+   changes, so the bar's space stays and nothing shifts. :where() keeps the rules below any component's own.
+   Chrome and Firefox fade it (scrollbar-color animates); Safari's ::-webkit-scrollbar-thumb doesn't transition, so
+   there it shows and hides at once. Safari styles the page's bar from <body>, so it follows the root's mark.
+   Reduced motion: no fade (and tokens.css cuts every transition short) */
+@supports (scrollbar-color:auto){
+  *{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  :where([data-scroll-hover],[data-scrolling]){scrollbar-color:rgba(128,128,140,.35) transparent}
+  @media (prefers-reduced-motion:no-preference){:where([data-scroller]){transition:scrollbar-color .3s ease-out}}
+}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{border-radius:99px;background:transparent}
+:where([data-scroll-hover],[data-scrolling],:root[data-scrolling]>body)::-webkit-scrollbar-thumb{background:rgba(128,128,140,.35)}
+/* the native tree (the apps and phones' browsers, on <html data-platform="native">): no scrollbars, as on a phone.
+   Android's WebView reads only the ::-webkit-scrollbar rules, so scrollbar-width alone leaves the 8px bar above */
+[data-platform="native"],[data-platform="native"] *{scrollbar-width:none}
+[data-platform="native"]::-webkit-scrollbar,[data-platform="native"] ::-webkit-scrollbar{display:none}
+@keyframes ocTypingDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+@keyframes oc-spin{to{transform:rotate(360deg)}}
+@keyframes oc-typing{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes oc-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes oc-toast-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.98)}}
+/* a menu opening from its anchor (the native Appearance menu) */
+@keyframes oc-menu-pop{from{opacity:0;transform:translateY(4px) scale(.98)}}
+
+/* 2026-10-13 — pass 2: rules from new/changed component helmets */
+[data-oc-header]{container-type:inline-size}
+@container (max-width:520px){[data-oc-call-label]{display:none}[data-oc-call]{width:var(--control-header);padding:0}}
+a{color:var(--accent)}
+a:hover{color:var(--accent-bright)}
+[role="button"]:focus{outline:none}
+[role="button"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes oc-dlg-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+/* a loading part's fade in, after the skeletons' wait: .oc-loading-part (on a wrapper) and the skeleton-shape mixin (on a shape) */
+@keyframes oc-loading-in{from{opacity:0}to{opacity:1}}
+@keyframes oc-veil-in{from{opacity:0}to{opacity:1}}
+@keyframes oc-dlg-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes oc-veil-out{from{opacity:1}to{opacity:0}}
+@keyframes oc-step-in{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+@keyframes ocCallPulse{0%{box-shadow:0 0 0 0 color-mix(in oklch,var(--status-online) 55%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes auth-rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+[data-auth-input]::placeholder{color:var(--ink-4)}
+@keyframes oc-chit-pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes oc-tip-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes oc-pz-pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes oc-pz-shake{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 4px))}75%{transform:translateX(calc(-50% + 4px))}}
+@keyframes ocCoinSpin{0%{transform:rotateX(-8deg) rotateY(0deg)}100%{transform:rotateX(-8deg) rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){[data-oc-motion]{animation:none !important}}
+@keyframes ocActsIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes ocMaIn{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes ocMaFade{from{opacity:0}to{opacity:1}}
+@keyframes ocRecPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+@keyframes ex-bar-in{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes ex-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+[data-ex-popular-grid]{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container (max-width:720px){[data-ex-popular-grid]{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:640px){[data-ex-row]{grid-template-columns:minmax(0,1fr) 72px 100px !important}[data-ex-col]{display:none !important}}
+@container (max-width:420px){[data-ex-row]{grid-template-columns:minmax(0,1fr) 92px !important}[data-ex-row] > :nth-child(2){display:none !important}}
+@keyframes ex-hero-in{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+input::placeholder{color:var(--ink-4)}
+@keyframes oc-sheet-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){[data-oc-motion]{animation:none!important}}
+.oc-dialog-layer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:var(--space-22)}
+/* fading out: no longer catches clicks while (or after) it leaves */
+.oc-dialog-layer.closing{pointer-events:none}
+.oc-veil{position:absolute;inset:0;background:var(--oc-veil,rgba(3,3,6,.72));backdrop-filter:var(--oc-veil-blur,blur(4px));-webkit-backdrop-filter:var(--oc-veil-blur,blur(4px));animation:oc-veil-in var(--duration-base) var(--ease-out) both}
+.closing .oc-veil,.oc-veil.closing{animation:oc-veil-out 170ms var(--ease-standard) both}
+/* every context / kebab menu opens the same way (matches the message menu) */
+@keyframes oc-menu-pop{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){[data-oc-menu]{animation:none!important}}
+/* the typing dots on the composer */
+@media (prefers-reduced-motion:reduce){[data-oc-dot]{animation:none!important}}
+/* a panel's loading parts (its picture and text shimmering, #10779): invisible for the skeletons' delay, then a short
+   fade in, as Skeleton's rows; a host carrying on a wait shortens both (--skeleton-delay-from, --skeleton-fade). Put on
+   an element that mounts once per load, with pinSkeletonWait. */
+.oc-loading-part{animation:oc-loading-in var(--skeleton-fade,220ms) ease-out var(--skeleton-delay-from,var(--skeleton-delay,300ms)) both}
+@media (prefers-reduced-motion:reduce){.oc-loading-part{animation-duration:1ms}}
+/* 2026-12-07 — by hand: a chat search's words in the match shown (the app's CSS custom highlight "oc-search"); in a sent bubble, the bubble's own ink, as the accent is its colour already */
+::highlight(oc-search){background-color:var(--accent-dim)}
+[data-bubble-sent] ::highlight(oc-search){background-color:color-mix(in oklch,var(--bubble-text) 25%,transparent)}

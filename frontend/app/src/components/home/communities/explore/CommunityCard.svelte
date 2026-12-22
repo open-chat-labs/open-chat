@@ -5,13 +5,13 @@
     import Avatar from "../../../Avatar.svelte";
     import IntersectionObserver from "../../IntersectionObserver.svelte";
     import { _ } from "svelte-i18n";
-    import Markdown from "@shared_components/Markdown.svelte";
-    import { AvatarSize, ModerationFlags } from "@client";
+    import Markdown from "@src/core/Markdown.svelte";
+    import { AvatarSize, communityFlagLabels } from "@client";
     import { getContext } from "svelte";
     import CommunityBanner from "./CommunityBanner.svelte";
     import AccessGateIcon from "../../access/AccessGateIcon.svelte";
     import { i18nKey, supportedLanguagesByCode } from "../../../../i18n/i18n";
-    import Translatable from "../../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import WithVerifiedBadge from "../../../icons/WithVerifiedBadge.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -46,21 +46,10 @@
         verified,
     }: Props = $props();
 
-    let flagsArray = $derived(serialiseFlags(flags));
-
-    function serialiseFlags(flags: number) {
-        const f: string[] = [supportedLanguagesByCode[language]?.name];
-        if (client.hasModerationFlag(flags, ModerationFlags.Adult)) {
-            f.push("communities.adult");
-        }
-        if (client.hasModerationFlag(flags, ModerationFlags.Offensive)) {
-            f.push("communities.offensive");
-        }
-        if (client.hasModerationFlag(flags, ModerationFlags.UnderReview)) {
-            f.push("communities.underReview");
-        }
-        return f;
-    }
+    let flagsArray = $derived([
+        i18nKey(supportedLanguagesByCode[language]?.name),
+        ...communityFlagLabels(flags),
+    ]);
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -114,7 +103,7 @@
                 </div>
                 <div class="footer-row flags">
                     {#each flagsArray as flag}
-                        <div class="flag"><Translatable resourceKey={i18nKey(flag)} /></div>
+                        <div class="flag"><Translatable resourceKey={flag} /></div>
                     {/each}
                 </div>
             </div>

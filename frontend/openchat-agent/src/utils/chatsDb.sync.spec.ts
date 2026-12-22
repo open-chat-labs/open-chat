@@ -1,10 +1,7 @@
 import type {
     ChatIdentifier,
     ChatStateFull,
-    DirectChatIdentifier,
     DirectChatSummary,
-    EventWrapper,
-    Message,
     GroupChatIdentifier,
     GroupChatSummary,
     Tally,
@@ -12,29 +9,21 @@ import type {
 import { ChatMap } from "@shared";
 import type { Principal } from "@icp-sdk/core/principal";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { ChatsDb, createCacheKey, createFailedCacheKey } from "./chatsDb";
+import { ChatsDb, createCacheKey } from "./chatsDb";
 import { emptyTouched, globalsOf, type ChatRow, type SyncStamps } from "./sync";
 
-// jsdom has no IndexedDB. The fake below only needs the lower bound of a key range, and the bounds
-// of a range of keys.
+// jsdom has no IndexedDB. The fake below only needs the lower bound of a key range.
 beforeAll(() => {
     vi.stubGlobal("IDBKeyRange", {
         lowerBound: (lower: number, open: boolean) => ({ lower, open }),
-        bound: (lower: string, upper: string) => ({ lower, upper }),
     });
 });
-
-// The worker serialises a failed message's key, which holds its message id, as JSON
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-//@ts-ignore
-BigInt.prototype.toJSON = function () {
-    return this.toString();
-};
 afterAll(() => {
     vi.unstubAllGlobals();
 });
 
 const chatId: GroupChatIdentifier = { kind: "group_chat", groupId: "gid" };
+const WEBSITE_VERSION = "2.0.2210";
 
 /**
  * A stand-in for the idb database with one key/value map per store. Every read and write is
@@ -57,7 +46,6 @@ function fakeDb(initial: Record<string, Record<string, any>> = {}) {
         "chat_tombstones",
         "chat_events",
         "thread_events",
-        "failed_chat_messages",
         "group_details",
         "cachePrimer",
         "sync",
@@ -82,13 +70,9 @@ function fakeDb(initial: Record<string, Record<string, any>> = {}) {
                 log.push(`getAll ${name}`);
                 return read(name, () => sortedKeys(store).map((k) => store.get(k)));
             },
-            getAllKeys: (range?: { lower: string; upper: string }) => {
+            getAllKeys: () => {
                 log.push(`getAllKeys ${name}`);
-                return read(name, () =>
-                    sortedKeys(store).filter(
-                        (k) => range === undefined || (k >= range.lower && k <= range.upper),
-                    ),
-                );
+                return read(name, () => sortedKeys(store));
             },
             index: (index: string) => ({
                 getAll: (range: { lower: number; open: boolean }) => {
@@ -114,16 +98,6 @@ function fakeDb(initial: Record<string, Record<string, any>> = {}) {
                 store.delete(key);
                 return Promise.resolve();
             },
-            count: (key: string) => {
-                log.push(`count ${name} ${key}`);
-                return read(name, () => (store.has(key) ? 1 : 0));
-            },
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            add: (value: any, key: string) => {
-                log.push(`add ${name} ${key}`);
-                store.set(key, value);
-                return Promise.resolve(key);
-            },
             clear: () => {
                 log.push(`clear ${name}`);
                 store.clear();
@@ -145,10 +119,13 @@ function fakeDb(initial: Record<string, Record<string, any>> = {}) {
     return { db, stores, log, failing };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function chatsDbWith(initial: Record<string, Record<string, any>> = {}) {
+function chatsDbWith(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    initial: Record<string, Record<string, any>> = {},
+    websiteVersion = WEBSITE_VERSION,
+) {
     const fake = fakeDb(initial);
-    const chatsDb = new ChatsDb({ toString: () => "principal" } as Principal);
+    const chatsDb = new ChatsDb({ toString: () => "principal" } as Principal, websiteVersion);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (chatsDb as any).getDb = () => Promise.resolve(fake.db);
     return { chatsDb, ...fake };
@@ -217,15 +194,20 @@ function key(index: number): string {
 }
 
 describe("setCachedChats", () => {
-    test("takes the next version from the head, and writes globals, rows, stamps and head together", async () => {
+    test("takes the next version from the head, writes globals, rows, stamps and head together, and stamps the touched fields at that version", async () => {
         const { chatsDb, stores, log } = chatsDbWith();
 
         const first = await chatsDb.setCachedChats(state(), emptyTouched());
-        const second = await chatsDb.setCachedChats(state(), emptyTouched());
+        const firstOps = [...log];
+        const second = await chatsDb.setCachedChats(state(), {
+            ...emptyTouched(),
+            fields: new Set(["blockedUsers"]),
+        });
 
         expect(first).toBe(1);
         expect(second).toBe(2);
         expect(stores.sync.get("head")).toBe(2);
+        expect((stores.sync.get("stamps") as SyncStamps).fields.blockedUsers).toBe(2);
         expect(stores.chats.get("principal")).toEqual(
             globals({
                 latestUserCanisterUpdates: stores.chats.get("principal").latestUserCanisterUpdates,
@@ -233,28 +215,9 @@ describe("setCachedChats", () => {
         );
         expect("groupChats" in stores.chats.get("principal")).toBe(false);
         // everything is read before anything is written
-        expect(log.slice(0, 7)).toEqual([
-            "get sync head",
-            "get sync stamps",
-            "get chats principal",
-            "getAllKeys chat_rows",
-            "put chats principal",
-            "put sync stamps",
-            "put sync head",
-        ]);
-    });
-
-    test("stamps the touched fields at the version taken", async () => {
-        const { chatsDb, stores } = chatsDbWith({ sync: { head: 9 } });
-
-        const version = await chatsDb.setCachedChats(state(), {
-            ...emptyTouched(),
-            fields: new Set(["blockedUsers"]),
-        });
-
-        expect(version).toBe(10);
-        const stamps = stores.sync.get("stamps") as SyncStamps;
-        expect(stamps.fields.blockedUsers).toBe(10);
+        const firstPut = firstOps.findIndex((op) => op.startsWith("put "));
+        expect(firstPut).toBeGreaterThan(0);
+        expect(firstOps.slice(firstPut).some((op) => op.startsWith("get"))).toBe(false);
     });
 
     test("rewrites only the touched and new chats, and tombstones the ones that are gone", async () => {
@@ -329,310 +292,6 @@ describe("setCachedChats", () => {
             (stores.sync.get("stamps") as SyncStamps).updatedEvents.map((s) => s.eventIndex),
         ).toEqual([3, 4]);
     });
-
-    describe("a direct chat moved onto the other user's new id", () => {
-        const directId = (userId: string): DirectChatIdentifier => ({
-            kind: "direct_chat",
-            userId,
-        });
-        const eventKey = (userId: string, index: number) =>
-            createCacheKey({ chatId: directId(userId) }, index);
-        const failedKey = (userId: string, messageId: bigint) =>
-            createFailedCacheKey({ chatId: directId(userId) }, messageId);
-
-        // A message as `setCachedEvents` caches it
-        function cachedMessage(userId: string, index: number) {
-            return {
-                kind: "event",
-                index,
-                timestamp: BigInt(index),
-                event: { kind: "message", messageIndex: index, messageId: BigInt(index) },
-                chatId: directId(userId),
-                messageKey: eventKey(userId, index),
-            };
-        }
-
-        // A message which failed to send, as `recordFailedMessage` holds it
-        function failedMessage(userId: string, messageId: bigint) {
-            return {
-                kind: "event",
-                index: 0,
-                timestamp: 0n,
-                event: { kind: "message", messageIndex: 0, messageId },
-                chatId: directId(userId),
-                messageKey: failedKey(userId, messageId),
-            };
-        }
-
-        const expiredRange = { kind: "expired_events_range", start: 1, end: 2 };
-
-        function moved() {
-            return chatsDbWith({
-                chats: { principal: globals() },
-                chat_rows: {
-                    "direct_chat|old": directRow("old", 1),
-                    "direct_chat|other": directRow("other", 1),
-                },
-                chat_events: {
-                    [eventKey("old", 1)]: expiredRange,
-                    [eventKey("old", 3)]: cachedMessage("old", 3),
-                    [eventKey("other", 3)]: cachedMessage("other", 3),
-                },
-                failed_chat_messages: {
-                    [failedKey("old", 7n)]: failedMessage("old", 7n),
-                    [failedKey("other", 8n)]: failedMessage("other", 8n),
-                },
-                sync: { head: 4 },
-            });
-        }
-
-        async function move(chatsDb: ChatsDb) {
-            await chatsDb.setCachedChats(state({ directChats: [direct("new"), direct("other")] }), {
-                ...emptyTouched(),
-                directChats: new Set(["new"]),
-                movedDirectChats: new Map([["old", "new"]]),
-            });
-        }
-
-        test("leaves a tombstone which records the move", async () => {
-            const { chatsDb, stores } = moved();
-
-            await move(chatsDb);
-
-            expect(stores.chat_rows.has("direct_chat|old")).toBe(false);
-            expect(stores.chat_rows.get("direct_chat|new").version).toBe(5);
-            expect(stores.chat_tombstones.get("direct_chat|old")).toEqual({
-                kind: "direct_chat",
-                id: "old",
-                version: 5,
-                movedTo: "new",
-            });
-        });
-
-        test("moves the chat's cached events onto the new id, to be fetched again when shown", async () => {
-            const { chatsDb, stores } = moved();
-
-            await move(chatsDb);
-
-            expect(sortedKeys(stores.chat_events)).toEqual(
-                [eventKey("new", 1), eventKey("new", 3), eventKey("other", 3)].sort(),
-            );
-            expect(stores.chat_events.get(eventKey("new", 1))).toEqual(expiredRange);
-            expect(stores.chat_events.get(eventKey("new", 3))).toEqual({
-                ...cachedMessage("new", 3),
-                dirty: true,
-            });
-            expect(stores.chat_events.get(eventKey("other", 3))).toEqual(cachedMessage("other", 3));
-        });
-
-        test("keeps what's already cached under the new id, and drops what's under the old id", async () => {
-            const { chatsDb, stores } = moved();
-            const newer = { ...cachedMessage("new", 3), timestamp: 100n };
-            stores.chat_events.set(eventKey("new", 3), newer);
-            const newerFailed = { ...failedMessage("new", 7n), timestamp: 100n };
-            stores.failed_chat_messages.set(failedKey("new", 7n), newerFailed);
-
-            await move(chatsDb);
-
-            expect(stores.chat_events.get(eventKey("new", 3))).toEqual(newer);
-            expect(stores.chat_events.has(eventKey("old", 3))).toBe(false);
-            expect(stores.failed_chat_messages.get(failedKey("new", 7n))).toEqual(newerFailed);
-            expect(stores.failed_chat_messages.has(failedKey("old", 7n))).toBe(false);
-        });
-
-        test("a moved chat which had no row still leaves a tombstone which records the move", async () => {
-            // eg. one created under the old id and moved before it was synced
-            const { chatsDb, stores } = chatsDbWith({
-                chats: { principal: globals() },
-                sync: { head: 4 },
-            });
-
-            await chatsDb.setCachedChats(state({ directChats: [direct("new")] }), {
-                ...emptyTouched(),
-                directChats: new Set(["new"]),
-                movedDirectChats: new Map([["old", "new"]]),
-            });
-
-            expect(stores.chat_tombstones.get("direct_chat|old")).toEqual({
-                kind: "direct_chat",
-                id: "old",
-                version: 5,
-                movedTo: "new",
-            });
-        });
-
-        test("moves the chat's failed messages onto the new id", async () => {
-            const { chatsDb, stores } = moved();
-
-            await move(chatsDb);
-
-            expect(sortedKeys(stores.failed_chat_messages)).toEqual(
-                [failedKey("new", 7n), failedKey("other", 8n)].sort(),
-            );
-            expect(stores.failed_chat_messages.get(failedKey("new", 7n))).toEqual(
-                failedMessage("new", 7n),
-            );
-        });
-
-        describe("a move recorded earlier", () => {
-            const movedOldToNew = { kind: "direct_chat", id: "old", version: 5, movedTo: "new" };
-
-            function earlierMove() {
-                return chatsDbWith({
-                    chats: { principal: globals() },
-                    chat_rows: {
-                        "direct_chat|new": directRow("new", 5),
-                        "direct_chat|other": directRow("other", 1),
-                    },
-                    chat_tombstones: { "direct_chat|old": movedOldToNew },
-                    sync: { head: 5 },
-                });
-            }
-
-            test("is dropped once the chat it moved to is deleted", async () => {
-                // so that a UI which hasn't pulled it isn't sent to a chat which isn't there
-                const { chatsDb, stores } = earlierMove();
-
-                await chatsDb.setCachedChats(
-                    state({ directChats: [direct("other")] }),
-                    emptyTouched(),
-                );
-
-                expect(stores.chat_tombstones.get("direct_chat|old")).toEqual({
-                    kind: "direct_chat",
-                    id: "old",
-                    version: 5,
-                });
-                expect(stores.chat_tombstones.get("direct_chat|old")).not.toHaveProperty("movedTo");
-                expect(stores.chat_tombstones.get("direct_chat|new")).toEqual({
-                    kind: "direct_chat",
-                    id: "new",
-                    version: 6,
-                });
-            });
-
-            test("is pointed on to where the chat it moved to has moved since", async () => {
-                const { chatsDb, stores } = earlierMove();
-
-                await chatsDb.setCachedChats(
-                    state({ directChats: [direct("newer"), direct("other")] }),
-                    {
-                        ...emptyTouched(),
-                        directChats: new Set(["newer"]),
-                        movedDirectChats: new Map([["new", "newer"]]),
-                    },
-                );
-
-                expect(stores.chat_tombstones.get("direct_chat|old")).toEqual({
-                    ...movedOldToNew,
-                    movedTo: "newer",
-                });
-                expect(stores.chat_tombstones.get("direct_chat|new")).toEqual({
-                    kind: "direct_chat",
-                    id: "new",
-                    version: 6,
-                    movedTo: "newer",
-                });
-            });
-
-            test("is left as it is while the chat it moved to is there", async () => {
-                const { chatsDb, stores } = earlierMove();
-
-                await chatsDb.setCachedChats(
-                    state({ directChats: [direct("new")] }),
-                    emptyTouched(),
-                );
-
-                expect(stores.chat_tombstones.get("direct_chat|old")).toEqual(movedOldToNew);
-                expect(stores.chat_tombstones.get("direct_chat|other")?.version).toBe(6);
-            });
-        });
-
-        test("a chat removed without being moved is left as it was", async () => {
-            const { chatsDb, stores } = moved();
-
-            await chatsDb.setCachedChats(state({ directChats: [direct("other")] }), emptyTouched());
-
-            expect(stores.chat_tombstones.get("direct_chat|old")).toEqual({
-                kind: "direct_chat",
-                id: "old",
-                version: 5,
-            });
-            expect(stores.chat_tombstones.get("direct_chat|old")).not.toHaveProperty("movedTo");
-            expect(stores.chat_events.get(eventKey("old", 3))).toEqual(cachedMessage("old", 3));
-            expect(stores.failed_chat_messages.has(failedKey("old", 7n))).toBe(true);
-        });
-    });
-});
-
-describe("a write for a message which was being sent when its chat moved", () => {
-    // eg. the chat was moved onto the other user's new id while the message was being sent, so
-    // the write which follows the send names the chat by its old id
-    const directId = (userId: string): DirectChatIdentifier => ({ kind: "direct_chat", userId });
-    const failedKey = (userId: string, messageId: bigint) =>
-        createFailedCacheKey({ chatId: directId(userId) }, messageId);
-    const eventKey = (userId: string, index: number) =>
-        createCacheKey({ chatId: directId(userId) }, index);
-
-    function message(messageId: bigint, index = 0): EventWrapper<Message> {
-        return {
-            index,
-            timestamp: 0n,
-            event: {
-                kind: "message",
-                messageIndex: index,
-                messageId,
-                content: { kind: "text_content", text: "hi" },
-            },
-        } as unknown as EventWrapper<Message>;
-    }
-
-    function withMove() {
-        return chatsDbWith({
-            chat_tombstones: {
-                "direct_chat|old": { kind: "direct_chat", id: "old", version: 5, movedTo: "new" },
-            },
-        });
-    }
-
-    test("records a failed message under the chat's new id", async () => {
-        const { chatsDb, stores } = withMove();
-
-        await chatsDb.recordFailedMessage(directId("old"), message(7n));
-
-        expect(sortedKeys(stores.failed_chat_messages)).toEqual([failedKey("new", 7n)]);
-        expect(stores.failed_chat_messages.get(failedKey("new", 7n)).chatId).toEqual(
-            directId("new"),
-        );
-    });
-
-    test("removes a failed message from under the chat's new id", async () => {
-        const { chatsDb, stores } = withMove();
-        await chatsDb.recordFailedMessage(directId("old"), message(7n));
-
-        await chatsDb.removeFailedMessage(directId("old"), 7n);
-
-        expect(stores.failed_chat_messages.size).toBe(0);
-    });
-
-    test("caches the sent message under the chat's new id", async () => {
-        const { chatsDb, stores } = withMove();
-
-        await chatsDb.setCachedMessageIfNotExists(directId("old"), message(7n, 4));
-
-        expect(sortedKeys(stores.chat_events)).toEqual([eventKey("new", 4)]);
-        expect(stores.chat_events.get(eventKey("new", 4)).chatId).toEqual(directId("new"));
-    });
-
-    test("writes under the id given for a chat which hasn't moved", async () => {
-        const { chatsDb, stores } = withMove();
-
-        await chatsDb.recordFailedMessage(directId("other"), message(8n));
-        await chatsDb.setCachedMessageIfNotExists(directId("other"), message(8n, 2));
-
-        expect(sortedKeys(stores.failed_chat_messages)).toEqual([failedKey("other", 8n)]);
-        expect(sortedKeys(stores.chat_events)).toEqual([eventKey("other", 2)]);
-    });
 });
 
 describe("getChatsForSync", () => {
@@ -660,7 +319,6 @@ describe("getChatsForSync", () => {
         expect(result.chats?.state.directChats.map((c) => c.id.userId)).toEqual(["u1"]);
         expect(result.chats?.removed).toEqual({
             directChats: [],
-            movedDirectChats: new Map(),
             groupChats: [],
             communities: ["y"],
         });
@@ -801,6 +459,22 @@ describe("updateCachedProposalTallies", () => {
     });
 });
 
+describe("setCachePrimerEventIndexes", () => {
+    test("keeps whichever index is further on, since another tab's primer may have got further", async () => {
+        const { chatsDb, stores } = chatsDbWith({ cachePrimer: { a: 10, b: 5 } });
+
+        await chatsDb.setCachePrimerEventIndexes(
+            new Map([
+                ["a", 7],
+                ["b", 9],
+                ["c", 3],
+            ]),
+        );
+
+        expect(Object.fromEntries(stores.cachePrimer)).toEqual({ a: 10, b: 9, c: 3 });
+    });
+});
+
 describe("across a 30 day wipe", () => {
     test("a chat removed meanwhile still reaches a UI that kept running", async () => {
         const { chatsDb } = chatsDbWith({
@@ -815,6 +489,99 @@ describe("across a 30 day wipe", () => {
         const { chats } = await chatsDb.getChatsForSync(1);
         expect(chats?.state.groupChats.map((g) => g.id.groupId)).toEqual(["a"]);
         expect(chats?.removed.groupChats).toEqual(["gone"]);
+    });
+});
+
+describe("message content this version couldn't read", () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function message(index: number, kind: string): any {
+        return {
+            index,
+            timestamp: BigInt(index),
+            expiresAt: undefined,
+            event: {
+                kind: "message",
+                messageIndex: index,
+                messageId: BigInt(index),
+                content: { kind },
+            },
+        };
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function asCachedBy(stores: Record<string, Map<string, any>>, websiteVersion: string) {
+        return chatsDbWith(
+            {
+                chats: Object.fromEntries(stores.chats),
+                chat_rows: Object.fromEntries(stores.chat_rows),
+            },
+            websiteVersion,
+        );
+    }
+
+    test("is cached with the version that couldn't read it", async () => {
+        const { chatsDb, stores } = chatsDbWith();
+
+        await chatsDb.setCachedEvents(
+            chatId,
+            {
+                events: [message(1, "unsupported_content"), message(2, "text_content")],
+                expiredEventRanges: [],
+                latestEventIndex: 2,
+            },
+            undefined,
+        );
+
+        expect(stores.chat_events.get(key(1)).unsupportedIn).toBe(WEBSITE_VERSION);
+        expect(stores.chat_events.get(key(2)).unsupportedIn).toBeUndefined();
+    });
+
+    test("as a chat's latest message, loads the chats in full in a newer version", async () => {
+        const { chatsDb, stores } = chatsDbWith();
+        const chat = { ...group("a"), latestMessage: message(5, "unsupported_content") };
+        await chatsDb.setCachedChats(state({ groupChats: [chat] }), emptyTouched());
+
+        expect(stores.chat_rows.get("group_chat|a").summary.latestMessage.unsupportedIn).toBe(
+            WEBSITE_VERSION,
+        );
+        expect((await chatsDb.getCachedChats())?.groupChats).toHaveLength(1);
+
+        const newer = asCachedBy(stores, "2.0.2211");
+        expect(await newer.chatsDb.getCachedChats()).toBeUndefined();
+        // as for an unusable row, the rows stay for the full load to tombstone
+        expect(newer.stores.chats.size).toBe(0);
+        expect(newer.stores.chat_rows.size).toBe(1);
+    });
+
+    test("as a chat's latest message, is left alone by an older version, as in an older tab", async () => {
+        const { chatsDb, stores } = chatsDbWith();
+        const chat = { ...group("a"), latestMessage: message(5, "unsupported_content") };
+        await chatsDb.setCachedChats(state({ groupChats: [chat] }), emptyTouched());
+
+        const older = asCachedBy(stores, "2.0.2209");
+        expect((await older.chatsDb.getCachedChats())?.groupChats).toHaveLength(1);
+        expect(older.stores.chats.size).toBe(1);
+    });
+
+    test("as a channel's latest message, loads the chats in full in a newer version", async () => {
+        const channel = {
+            kind: "channel",
+            id: { kind: "channel", communityId: "c1", channelId: 7 },
+            latestMessage: { ...message(5, "unsupported_content"), unsupportedIn: "2.0.2209" },
+        };
+        const { chatsDb, stores } = chatsDbWith({
+            chats: { principal: globals() },
+            chat_rows: {
+                "community|c1": {
+                    kind: "community",
+                    version: 1,
+                    summary: { kind: "community", id: { communityId: "c1" }, channels: [channel] },
+                },
+            },
+        });
+
+        expect(await chatsDb.getCachedChats()).toBeUndefined();
+        expect(stores.chats.size).toBe(0);
     });
 });
 

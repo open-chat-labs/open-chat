@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { muteChat } from "@src/logic/chats/muteChat";
     import { trackedEffect } from "@src/utils/effects.svelte";
     import { flushPendingNavigation } from "@src/utils/navigation";
+    import type { CashtagClickedEvent } from "@webcomponents/cashTag";
     import type { ProfileLinkClickedEvent } from "@webcomponents/profileLink";
     import { portalState } from "component-lib";
     import type {
@@ -10,18 +12,17 @@
         CommunityIdentifier,
         CommunitySummary,
         DirectChatIdentifier,
-        EnhancedAccessGate,
         EnhancedReplyContext,
         FullWebhookDetails,
-        GateCheckSucceeded,
         GroupChatSummary,
+        LeaveOrDelete,
         Level,
         Message,
         MultiUserChat,
         MultiUserChatIdentifier,
         NervousSystemDetails,
         OpenChat,
-        PubSubEvents,
+        PriceSubject,
         ResourceKey,
         RouteParams,
         Rules,
@@ -30,16 +31,12 @@
     } from "@client";
     import {
         allUsersStore,
+        candidateGroupFromChat,
         anonUserStore,
-        allChatsStore,
-        chatIdentifiersEqual,
         chatListScopeStore,
         chatsInitialisedStore,
-        chatSummariesListStore,
-        chatSummariesStore,
-        communitiesStore,
+        currentUserChatsLoadedStore,
         ANON_USER_ID,
-        CURRENT_TERMS_VERSION,
         currentUserStore,
         defaultChatRules,
         dimensionsHeight,
@@ -49,8 +46,8 @@
         offlineStore,
         pinNumberResolverStore,
         querystringStore,
-        ROLE_NONE,
         routeForChatIdentifier,
+        mobileWidth,
         routeForScope,
         routeStore,
         captureRulesAcceptanceStore as rulesAcceptanceStore,
@@ -58,18 +55,26 @@
         selectedChatSummaryStore,
         selectedCommunityRulesStore,
         setRightPanelHistory,
+        publish,
         subscribe,
         suspendedUserStore,
+        sharedDraftText,
     } from "@client";
     import { navigate } from "@utils/navigation";
     import { getContext, onMount, tick, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { i18nKey } from "../../i18n/i18n";
-    import { createCandidateCommunity } from "../../stores/community";
+    import { newCommunity } from "@src/logic/groupOrCommunity/community.svelte";
     import { messageToForwardStore } from "../../stores/messageToForward";
     import { chitPopup, disableChit } from "../../stores/settings";
     import { toastStore } from "../../stores/toast";
-    import { activeVideoCall, incomingVideoCall } from "../../stores/video";
+    import { dismissedRoute, subscribeAppEvents } from "@src/logic/appEvents/appEvents";
+    import {
+        profileCard,
+        profileCardChat,
+        profileCardShows,
+        type ProfileCard,
+    } from "@src/logic/profile/profileCard";
     import {
         currentTheme,
         currentThemeName,
@@ -78,7 +83,7 @@
     } from "../../theme/themes";
     import { scream } from "../../utils/scream";
     import type { Share } from "../../utils/share";
-    import { removeQueryStringParam } from "../../utils/urls";
+    import { copyPageUrl, removeQueryStringParam } from "../../utils/urls";
     import AreYouSure from "../AreYouSure.svelte";
     import BackgroundLogo from "../BackgroundLogo.svelte";
     import BotBuilderModal from "../bots/BotBuilderModal.svelte";
@@ -93,8 +98,18 @@
     import Toast from "../Toast.svelte";
     import AcceptRulesModal from "./AcceptRulesModal.svelte";
     import TermsUpdatedModal from "../TermsUpdatedModal.svelte";
+    import { recoveryEmailPrompt } from "@src/logic/auth/recoveryEmail.svelte";
+    import { termsToAccept } from "@src/logic/terms/termsPrompt.svelte";
+    import AddRecoveryEmail from "./profile/AddRecoveryEmail.svelte";
     import GateCheckFailed from "./access/AccessGateCheckFailed.svelte";
     import AccessGateEvaluator from "./access/AccessGateEvaluator.svelte";
+    import {
+        communityJoin,
+        groupJoin,
+        postLoginTarget,
+        type JoinTarget,
+    } from "@src/logic/join/joinFlow.svelte";
+    import { joinFromOldTree, showJoinStep } from "@src/utils/join";
     import AnonFooter from "./AnonFooter.svelte";
     import ChitEarned from "./ChitEarned.svelte";
     import HallOfFame from "./ChitHallOfFame.svelte";
@@ -115,19 +130,19 @@
     import MakeProposalModal from "./proposal/MakeProposalModal.svelte";
     import RightPanel from "./RightPanelWrapper.svelte";
     import SuspendModal from "./SuspendModal.svelte";
+    import TokenPriceCard from "./TokenPriceCard.svelte";
     import Upgrade from "./upgrade/Upgrade.svelte";
 
-    type ViewProfileConfig = {
-        userId: string;
-        chatButton: boolean;
-        alignTo?: HTMLElement;
-        inGlobalContext: boolean;
-    };
+    // desktop anchors the card to the name clicked
+    type ViewProfileConfig = ProfileCard & { alignTo?: HTMLElement };
 
     const client = getContext<OpenChat>("client");
 
     let convertGroup: GroupChatSummary | undefined = $state(undefined);
     let showProfileCard: ViewProfileConfig | undefined = $state(undefined);
+    // a token's or coin's price card, anchored to the cashtag clicked
+    let showTokenCard: { subject: PriceSubject; alignTo?: HTMLElement } | undefined =
+        $state(undefined);
 
     type ConfirmActionEvent =
         | ConfirmLeaveEvent
@@ -181,27 +196,21 @@
         | { kind: "no_access" }
         | { kind: "new_group"; embeddedContent: boolean; candidate: CandidateGroupChat }
         | { kind: "wallet" }
-        | { kind: "gate_check_failed"; gates: EnhancedAccessGate[] }
         | { kind: "hall_of_fame" }
         | { kind: "edit_community"; community: CommunitySummary; communityRules: Rules }
         | { kind: "make_proposal"; chat: MultiUserChat; nervousSystem: NervousSystemDetails }
         | { kind: "registering" }
         | { kind: "logging_in" }
         | { kind: "not_found" }
+        | { kind: "restricted_content" }
         | { kind: "claim_daily_chit" }
         | { kind: "daily_puzzle"; gameId?: string }
-        | { kind: "challenge" }
-        | {
-              kind: "evaluating_access_gates";
-              group: MultiUserChat;
-              select: boolean;
-              gates: EnhancedAccessGate[];
-              level: Level;
-          };
+        | { kind: "challenge" };
 
     let modal: ModalType = $state({ kind: "none" });
     let confirmActionEvent: ConfirmActionEvent | undefined = $state();
-    let joining: MultiUserChat | undefined = $state(undefined);
+    // the group or channel being joined: on its way, or while its gates are evaluated (logic/join)
+    let joining: MultiUserChat | undefined = $derived(groupJoin.joining ?? groupJoin.evaluating);
     let showUpgrade: boolean = $state(false);
     let share: Share = { title: "", text: "", url: "", files: [] };
     let messageToForward: Message | undefined = undefined;
@@ -209,7 +218,16 @@
 
     onMount(() => {
         const unsubEvents = [
-            subscribe("chatWith", chatWith),
+            subscribeAppEvents(client, (outcome) => {
+                if (outcome.kind === "show") {
+                    modal = outcome.dialog;
+                } else if (outcome.kind === "join") {
+                    join({ kind: "group", chat: outcome.chat });
+                } else {
+                    if (outcome.closeDialogs) publish("closeModalStack");
+                    navigate(outcome.path);
+                }
+            }),
             subscribe("showInviteGroupUsers", showInviteGroupUsers),
             subscribe("replyPrivatelyTo", replyPrivatelyTo),
             subscribe("showGroupMembers", showGroupMembers),
@@ -232,9 +250,8 @@
                 attachmentToShare = content;
                 modal = { kind: "select_chat", excludeCurrent: false };
             }),
-            subscribe("joinGroup", joinGroup),
             subscribe("createCommunity", createCommunity),
-            subscribe("unarchiveChat", unarchiveChat),
+            subscribe("unarchiveChatFailed", unarchiveChatFailed),
             subscribe("forward", forwardMessage),
             subscribe("toggleMuteNotifications", toggleMuteNotifications),
             subscribe("newChannel", newChannel),
@@ -243,8 +260,6 @@
             subscribe("convertGroupToCommunity", convertGroupToCommunity),
             subscribe("clearSelection", () => navigate(routeForScope($chatListScopeStore))),
             subscribe("editGroup", editGroup),
-            subscribe("userSuspensionChanged", () => window.location.reload()),
-            subscribe("selectedChatInvalid", selectedChatInvalid),
             subscribe("sendMessageFailed", sendMessageFailed),
             subscribe("summonWitch", summonWitch),
             subscribe("registerBot", registerBot),
@@ -252,13 +267,7 @@
             subscribe("removeBot", removeBot),
             subscribe("registerWebhook", registerWebhook),
             subscribe("updateWebhook", updateWebhook),
-            subscribe("remoteVideoCallStarted", remoteVideoCallStarted),
-            subscribe("remoteVideoCallEnded", remoteVideoCallEnded),
-            subscribe("notification", (n) => client.notificationReceived(n)),
-            subscribe("noAccess", () => (modal = { kind: "no_access" })),
-            subscribe("notFound", () => (modal = { kind: "not_found" })),
-            subscribe("copyUrl", copyUrl),
-            subscribe("suspendUser", suspendUser),
+            subscribe("copyUrl", () => copyPageUrl(client)),
             subscribe("closeModalStack", () => {
                 // TODO - not 100% sure that this is all we need to do here
                 portalState.close();
@@ -267,6 +276,7 @@
         ];
         client.initialiseNotifications();
         document.body.addEventListener("profile-clicked", profileClicked);
+        document.body.addEventListener("cashtag-clicked", cashtagClicked);
 
         if ($suspendedUserStore) {
             modal = { kind: "suspended" };
@@ -275,19 +285,20 @@
         return () => {
             unsubEvents.forEach((u) => u());
             document.body.removeEventListener("profile-clicked", profileClicked);
+            document.body.removeEventListener("cashtag-clicked", cashtagClicked);
         };
     });
-
-    function suspendUser(userId: string) {
-        modal = { kind: "suspending", userId };
-    }
 
     function profileClicked(event: Event) {
         profileLinkClicked(event as CustomEvent<ProfileLinkClickedEvent>);
     }
 
-    function selectedChatInvalid() {
-        navigate(routeForScope(client.getDefaultScope()));
+    function cashtagClicked(event: Event) {
+        const ev = event as CustomEvent<CashtagClickedEvent>;
+        showTokenCard = {
+            subject: ev.detail,
+            alignTo: ev.target ? (ev.target as HTMLElement) : undefined,
+        };
     }
 
     function sendMessageFailed(alert: boolean) {
@@ -329,25 +340,6 @@
         window.setTimeout(() => {
             document.body.classList.remove("witch");
         }, 2000);
-    }
-
-    function remoteVideoCallEnded(messageId: bigint) {
-        if ($incomingVideoCall?.messageId === messageId) {
-            incomingVideoCall.set(undefined);
-        }
-    }
-
-    function remoteVideoCallStarted(ev: PubSubEvents["remoteVideoCallStarted"]) {
-        // If current user is already in the call, or has previously been in the call, or the call started more than 2 hours ago, exit
-        if (
-            chatIdentifiersEqual($activeVideoCall?.chatId, ev.chatId) ||
-            ev.currentUserIsParticipant ||
-            Number(ev.timestamp) < Date.now() - 2 * 60 * 60 * 1000
-        ) {
-            return;
-        }
-
-        incomingVideoCall.set(ev);
     }
 
     async function routeChange(initialised: boolean, route: RouteParams): Promise<void> {
@@ -407,20 +399,15 @@
 
     function closeModal() {
         modal = { kind: "none" };
-        joining = undefined;
     }
 
     function closeNoAccess() {
         closeModal();
-        navigate(routeForScope(client.getDefaultScope()));
+        navigate(dismissedRoute(client));
     }
 
-    function unarchiveChat(chatId: ChatIdentifier) {
-        client.unarchiveChat(chatId).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("unarchiveChatFailed"));
-            }
-        });
+    function unarchiveChatFailed() {
+        toastStore.showFailureToast(i18nKey("unarchiveChatFailed"));
     }
 
     function getConfirmMessage(
@@ -457,123 +444,32 @@
     function doConfirmAction(confirmActionEvent: ConfirmActionEvent): Promise<void> {
         switch (confirmActionEvent.kind) {
             case "leave":
-                return leaveGroup(confirmActionEvent.chatId, confirmActionEvent.level);
+                // not awaited, as the list already shows it gone
+                leaveOrDelete({ kind: "leave", chatId: confirmActionEvent.chatId });
+                return Promise.resolve();
             case "leave_community":
-                return leaveCommunity(confirmActionEvent.communityId);
+                leaveOrDelete({ kind: "leave_community", id: confirmActionEvent.communityId });
+                return Promise.resolve();
             case "delete_direct_chat":
-            case "delete_direct_chat": {
-                const viewingThisChat = chatIdentifiersEqual(
-                    $selectedChatIdStore,
-                    confirmActionEvent.chatId,
-                );
-                return deleteDirectChat(
-                    confirmActionEvent.chatId,
-                    confirmActionEvent.blockUser,
-                ).then(() => {
-                    if (viewingThisChat) setRightPanelHistory([]);
+                return leaveOrDelete({
+                    kind: "delete_direct_chat",
+                    chatId: confirmActionEvent.chatId,
+                    blockUser: confirmActionEvent.blockUser,
                 });
-            }
             case "delete_community":
-                return deleteCommunity(confirmActionEvent.communityId).then((_) => {
-                    setRightPanelHistory([]);
-                });
+                leaveOrDelete({ kind: "delete_community", id: confirmActionEvent.communityId });
+                return Promise.resolve();
             case "delete":
-                return deleteGroup(confirmActionEvent.chatId, confirmActionEvent.level).then(
-                    (_) => {
-                        setRightPanelHistory([]);
-                        confirmActionEvent.after?.();
-                    },
+                return leaveOrDelete({ kind: "delete", chatId: confirmActionEvent.chatId }).then(
+                    () => confirmActionEvent.after?.(),
                 );
             default:
                 return Promise.reject();
         }
     }
 
-    function deleteDirectChat(chatId: DirectChatIdentifier, blockUser: boolean): Promise<void> {
-        // Only redirect when deleting the chat we're currently viewing. The
-        // delete can now be triggered from the chat list for a non-selected
-        // chat, in which case we must leave the current route untouched.
-        const viewingThisChat = chatIdentifiersEqual($selectedChatIdStore, chatId);
-        if (viewingThisChat) {
-            navigate(routeForScope($chatListScopeStore));
-        }
-        return client.deleteDirectChat(chatId, blockUser).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("deleteDirectChatFailure"));
-                if (viewingThisChat) {
-                    navigate(routeForChatIdentifier($chatListScopeStore.kind, chatId));
-                }
-            }
-        });
-    }
-
-    function deleteGroup(chatId: MultiUserChatIdentifier, level: Level): Promise<void> {
-        if (chatId.kind === "channel") {
-            navigate(`/community/${chatId.communityId}`);
-        } else {
-            navigate(routeForScope($chatListScopeStore));
-        }
-        return client.deleteGroup(chatId).then((success) => {
-            if (success) {
-                toastStore.showSuccessToast(i18nKey("deleteGroupSuccess", undefined, level));
-            } else {
-                toastStore.showFailureToast(i18nKey("deleteGroupFailure", undefined, level, true));
-                navigate(routeForChatIdentifier($chatListScopeStore.kind, chatId));
-            }
-        });
-    }
-
-    function deleteCommunity(id: CommunityIdentifier): Promise<void> {
-        navigate(routeForScope(client.getDefaultScope()));
-
-        client.deleteCommunity(id).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("communities.errors.deleteFailed"));
-                navigate(`/community/${id.communityId}`);
-            }
-        });
-
-        return Promise.resolve();
-    }
-
-    function leaveCommunity(id: CommunityIdentifier): Promise<void> {
-        navigate(routeForScope(client.getDefaultScope()));
-
-        client.leaveCommunity(id).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("communities.errors.leaveFailed"));
-                navigate(`/community/${id.communityId}`);
-            }
-        });
-
-        return Promise.resolve();
-    }
-
-    function leaveGroup(chatId: MultiUserChatIdentifier, level: Level): Promise<void> {
-        navigate(routeForScope($chatListScopeStore));
-
-        client.leaveGroup(chatId).then((resp) => {
-            if (resp !== "success") {
-                if (resp === "owner_cannot_leave") {
-                    toastStore.showFailureToast(i18nKey("ownerCantLeave", undefined, level, true));
-                } else {
-                    toastStore.showFailureToast(
-                        i18nKey("failedToLeaveGroup", undefined, level, true),
-                    );
-                }
-                navigate(routeForChatIdentifier($chatListScopeStore.kind, chatId));
-            }
-        });
-
-        return Promise.resolve();
-    }
-
-    function chatWith(chatId: DirectChatIdentifier) {
-        const chat = $chatSummariesListStore.find((c) => {
-            return c.kind === "direct_chat" && c.them === chatId;
-        });
-
-        navigate(routeForChatIdentifier(chat ? $chatListScopeStore.kind : "chats", chatId));
+    async function leaveOrDelete(action: LeaveOrDelete): Promise<void> {
+        toastStore.showOutcome(await client.leaveOrDelete(action, mobileWidth.value));
     }
 
     function showInviteGroupUsers(show: boolean) {
@@ -586,18 +482,13 @@
         }
     }
 
-    function replyPrivatelyTo(context: EnhancedReplyContext) {
-        if (context.sender === undefined) return;
-
-        const chatId: DirectChatIdentifier = { kind: "direct_chat", userId: context.sender.userId };
-        localUpdates.draftMessages.setTextContent({ chatId }, "");
-        localUpdates.draftMessages.setReplyingTo({ chatId }, context);
-        // Look the chat up across all scopes, since the message being replied to is usually in a
-        // group or channel, in which case the current scope won't include any direct chats
-        if ($allChatsStore.has(chatId)) {
-            navigate(routeForChatIdentifier("chats", chatId));
+    // the sender's DM, with the reply set (made if there's none yet)
+    async function replyPrivatelyTo(context: EnhancedReplyContext) {
+        const chatId = await client.replyPrivately(context);
+        if (chatId === undefined) {
+            modal = { kind: "not_found" };
         } else {
-            createDirectChat(chatId);
+            navigate(routeForChatIdentifier("chats", chatId));
         }
     }
 
@@ -640,95 +531,10 @@
         }
     }
 
-    async function joinGroup(detail: { group: MultiUserChat; select: boolean }): Promise<void> {
-        if ($anonUserStore) {
-            client.updateIdentityState({
-                kind: "logging_in",
-                postLogin: { kind: "join_group", ...detail },
-            });
-            return;
-        }
-        const { group, select } = detail;
-
-        // it's possible that we got here via a postLogin capture in which case it's possible
-        // that we are actually already a member of this group, so we should double check here
-        // that we actually *need* to join the group
-        let chat = $chatSummariesStore.get(group.id);
-        if (chat === undefined || chat.membership.role === ROLE_NONE || client.isLapsed(chat.id)) {
-            doJoinGroup(group, select, undefined);
-        }
-    }
-
-    function accessGatesEvaluated(success: GateCheckSucceeded) {
-        if (modal.kind === "evaluating_access_gates") {
-            const { group, select } = modal;
-            closeModal();
-            doJoinGroup(group, select, success);
-        }
-    }
-
-    /**
-     * When we try to join a group we need to first scrutinise the access gates and
-     * see whether any of them require client side action before we can proceed with the
-     * call to the back end. If there are gates which require action, we need to perform
-     * those actions one by one until they are all done and then feed their results
-     * back into this function.
-     */
-
-    async function doJoinGroup(
-        group: MultiUserChat,
-        select: boolean,
-        gateCheck: GateCheckSucceeded | undefined,
-    ): Promise<void> {
-        joining = group;
-        if (gateCheck === undefined) {
-            const gates = client.accessGatesForChat(group, true);
-            const passed = client.doesUserMeetAccessGates(gates);
-
-            if (!passed) {
-                /**
-                 * If we cannot already tell that the user passes the access gate(s), check if there are any gates that require front end
-                 * pre-processing.
-                 */
-                if (client.gatePreprocessingRequired(gates)) {
-                    modal = {
-                        kind: "evaluating_access_gates",
-                        group,
-                        select,
-                        gates,
-                        level: group.level,
-                    };
-                    return Promise.resolve();
-                }
-            }
-        }
-
-        const credentials = gateCheck?.credentials ?? [];
-        const paymentApprovals = gateCheck?.paymentApprovals ?? new Map();
-        const compositeGateIndex = gateCheck?.compositeGateIndex;
-
-        return client
-            .joinGroup(group, credentials, paymentApprovals, compositeGateIndex)
-            .then((resp) => {
-                if (resp.kind === "blocked") {
-                    toastStore.showFailureToast(i18nKey("youreBlocked"));
-                    joining = undefined;
-                } else if (resp.kind === "gate_check_failed") {
-                    const gates = client.accessGatesForChat(group);
-                    modal = { kind: "gate_check_failed", gates };
-                } else if (resp.kind !== "success") {
-                    toastStore.showFailureToast(
-                        i18nKey("joinGroupFailed", undefined, group.level, true),
-                    );
-                    joining = undefined;
-                } else if (select) {
-                    joining = undefined;
-                    navigate(routeForChatIdentifier($chatListScopeStore.kind, group.id));
-                } else {
-                    joining = undefined;
-                }
-            })
-            .catch(() => (joining = undefined));
+    // a group, channel or community joined (logic/join): its gates show in the evaluators below,
+    // the gates it didn't meet in the gate check failures
+    function join(target: JoinTarget): Promise<void> {
+        return joinFromOldTree(client, target);
     }
 
     function upgrade() {
@@ -763,20 +569,7 @@
     function shareWithChat(chatId: ChatIdentifier) {
         navigate(routeForChatIdentifier($chatListScopeStore.kind, chatId));
 
-        const shareText = share.text ?? "";
-        const shareTitle = share.title ?? "";
-        const shareUrl = share.url ?? "";
-
-        let text = shareText.length > 0 ? shareText : shareTitle;
-
-        if (shareUrl.length > 0) {
-            if (text.length > 0) {
-                text += "\n";
-            }
-            text += shareUrl;
-        }
-
-        localUpdates.draftMessages.setTextContent({ chatId }, text);
+        localUpdates.draftMessages.setTextContent({ chatId }, sharedDraftText(share));
     }
 
     function showWallet() {
@@ -800,88 +593,32 @@
 
     function editGroup(detail: { chat: MultiUserChat; rules: UpdatedRules | undefined }) {
         const chat = detail.chat;
-        let level: Level = chat.id.kind === "group_chat" ? "group" : "channel";
-        let rules = detail.rules ?? { ...defaultChatRules(level), newVersion: false };
         modal = {
             kind: "new_group",
             embeddedContent: chat.kind === "channel" && chat.externalUrl !== undefined,
-            candidate: {
-                id: chat.id,
-                kind: "candidate_group_chat",
-                name: chat.name,
-                description: chat.description,
-                historyVisible: chat.historyVisible,
-                public: chat.public,
-                frozen: chat.frozen,
-                members: [],
-                permissions: structuredClone(chat.permissions),
-                rules,
-                avatar: {
-                    blobUrl: chat.blobUrl,
-                    blobData: chat.blobData,
-                },
-                gateConfig: structuredClone(chat.gateConfig),
-                level,
-                membership: chat.membership,
-                eventsTTL: chat.eventsTTL,
-                messagesVisibleToNonMembers: chat.messagesVisibleToNonMembers,
-                externalUrl: chat.kind === "channel" ? chat.externalUrl : undefined,
-                verified: chat.kind === "group_chat" ? chat.verified : false,
-            },
+            candidate: candidateGroupFromChat(chat, detail.rules),
         };
     }
 
-    function toggleMuteNotifications(detail: {
+    async function toggleMuteNotifications(detail: {
         chatId: ChatIdentifier;
         mute: boolean | undefined;
         muteAtEveryone: boolean | undefined;
     }) {
-        const op = detail.mute ? "muted" : "unmuted";
-        client
-            .toggleMuteNotifications(detail.chatId, detail.mute, detail.muteAtEveryone)
-            .then((success) => {
-                if (!success) {
-                    toastStore.showFailureToast(
-                        i18nKey("toggleMuteNotificationsFailed", {
-                            operation: $_(op),
-                        }),
-                    );
-                }
-            });
-    }
-
-    function copyUrl() {
-        const url = window.location.href;
-
-        navigator.clipboard.writeText(url).then(
-            () => {
-                toastStore.showSuccessToast(i18nKey("urlCopiedToClipboard"));
-            },
-            () => {
-                toastStore.showFailureToast(i18nKey("failedToCopyUrlToClipboard", { url }));
-            },
+        const failed = await muteChat(
+            client,
+            detail.chatId,
+            detail.mute,
+            detail.muteAtEveryone,
+            $_,
         );
-    }
-
-    async function createDirectChat(chatId: DirectChatIdentifier): Promise<boolean> {
-        const directChatId = await client.createDirectChat(chatId);
-        if (directChatId === undefined) {
-            modal = { kind: "not_found" };
-            return false;
-        }
-
-        navigate(routeForChatIdentifier("chats", directChatId));
-        return true;
+        if (failed !== undefined) toastStore.showFailureToast(failed);
     }
 
     function createCommunity() {
-        const maxIndex = $communitiesStore.reduce(
-            (m, [_, c]) => (c.membership.index > m ? c.membership.index : m),
-            0,
-        );
         modal = {
             kind: "edit_community",
-            community: createCandidateCommunity("", maxIndex + 1),
+            community: newCommunity(),
             communityRules: defaultChatRules("community"),
         };
     }
@@ -905,16 +642,14 @@
 
     function profileLinkClicked(ev: CustomEvent<ProfileLinkClickedEvent>) {
         showProfileCard = {
-            userId: ev.detail.userId,
-            chatButton: ev.detail.chatButton,
-            inGlobalContext: ev.detail.inGlobalContext,
+            ...profileCard(ev.detail),
             alignTo: ev.target ? (ev.target as HTMLElement) : undefined,
         };
     }
 
     function chatWithFromProfileCard() {
         if (showProfileCard === undefined) return;
-        chatWith({ kind: "direct_chat", userId: showProfileCard.userId });
+        publish("chatWith", profileCardChat(showProfileCard));
         showProfileCard = undefined;
     }
 
@@ -966,14 +701,12 @@
             console.log("We are now logged in so we are closing the register modal");
             closeModal();
         }
-        if (
-            $identityStateStore.kind === "logged_in" &&
-            $identityStateStore.postLogin?.kind === "join_group" &&
-            $chatsInitialisedStore
-        ) {
-            const join = { ...$identityStateStore.postLogin };
-            client.clearPostLoginState();
-            tick().then(() => joinGroup(join));
+        // a guest's join, replayed once they've signed in and their own chats have loaded (the
+        // client hands it out once)
+        void $currentUserChatsLoadedStore;
+        const postLogin = client.takePostLoginJoin();
+        if (postLogin !== undefined) {
+            tick().then(() => join(postLoginTarget(postLogin)));
         }
     });
 
@@ -1018,16 +751,25 @@
 
 {#if showProfileCard !== undefined}
     {@const profileUser = $allUsersStore.get(showProfileCard.userId)}
-    {#if profileUser?.kind !== "bot"}
+    {#if profileCardShows(profileUser)}
         <ViewUserProfile
             userId={showProfileCard.userId}
             inGlobalContext={showProfileCard.inGlobalContext}
             chatButton={showProfileCard.chatButton}
             alignTo={showProfileCard.alignTo}
             onOpenDirectChat={chatWithFromProfileCard}
-            onClose={() => (showProfileCard = undefined)}
-        />
+            onClose={() => (showProfileCard = undefined)} />
     {/if}
+{/if}
+
+{#if showTokenCard !== undefined}
+    <!-- another cashtag is another card -->
+    {#key showTokenCard}
+        <TokenPriceCard
+            subject={showTokenCard.subject}
+            alignTo={showTokenCard.alignTo}
+            onClose={() => (showTokenCard = undefined)} />
+    {/key}
 {/if}
 
 <main class:anon={$anonUserStore} class:offline={$offlineStore}>
@@ -1052,8 +794,7 @@
             ? confirmActionEvent.doubleCheck
             : undefined}
         message={confirmMessage}
-        action={onConfirmAction}
-    />
+        action={onConfirmAction} />
 {/if}
 
 <Toast />
@@ -1069,8 +810,7 @@
             modal.kind !== "registering" &&
             modal.kind !== "make_proposal"}
         alignLeft={modal.kind === "select_chat"}
-        onClose={closeModal}
-    >
+        onClose={closeModal}>
         {#if modal.kind === "select_chat"}
             <SelectChatModal
                 onClose={onCloseSelectChat}
@@ -1088,56 +828,46 @@
             <WebhookModal
                 chatId={$selectedChatIdStore}
                 mode={{ kind: "register" }}
-                onClose={closeModal}
-            />
+                onClose={closeModal} />
         {:else if modal.kind === "update_webhook" && ($selectedChatIdStore?.kind === "group_chat" || $selectedChatIdStore?.kind === "channel")}
             <WebhookModal
                 chatId={$selectedChatIdStore}
                 mode={{ kind: "update", webhook: modal.webhook }}
-                onClose={closeModal}
-            />
+                onClose={closeModal} />
         {:else if modal.kind === "no_access"}
             <NoAccess onClose={closeNoAccess} />
         {:else if modal.kind === "not_found"}
             <NotFound onClose={closeNoAccess} />
-        {:else if modal.kind === "gate_check_failed"}
-            <GateCheckFailed onClose={closeModal} gates={modal.gates} />
-        {:else if modal.kind === "evaluating_access_gates"}
-            <AccessGateEvaluator
-                gates={modal.gates}
-                onClose={closeModal}
-                onSuccess={accessGatesEvaluated}
-            />
+        {:else if modal.kind === "restricted_content"}
+            <NoAccess
+                onClose={closeNoAccess}
+                titleKey={"appStore.notAvailableTitle"}
+                textKey={"appStore.notAvailable"} />
         {:else if modal.kind === "new_group"}
             <CreateOrUpdateGroup
                 embeddedContent={modal.embeddedContent}
-                bind:candidateGroup={modal.candidate}
-                onClose={closeModal}
-            />
+                candidateGroup={modal.candidate}
+                onClose={closeModal} />
         {:else if modal.kind === "edit_community"}
             <EditCommunity
                 originalRules={modal.communityRules}
                 original={modal.community}
-                onClose={closeModal}
-            />
+                onClose={closeModal} />
         {:else if modal.kind === "wallet"}
             <AccountsModal onClose={closeModal} />
         {:else if modal.kind === "hall_of_fame"}
             <HallOfFame
                 onStreak={() => (modal = { kind: "claim_daily_chit" })}
-                onClose={closeModal}
-            />
+                onClose={closeModal} />
         {:else if modal.kind === "make_proposal"}
             <MakeProposalModal
                 selectedMultiUserChat={modal.chat}
                 nervousSystem={modal.nervousSystem}
-                onClose={closeModal}
-            />
+                onClose={closeModal} />
         {:else if modal.kind === "logging_in" || modal.kind === "registering"}
             <OnboardModal
                 step={modal.kind === "registering" ? "sign_up" : "select_mode"}
-                onClose={closeModal}
-            />
+                onClose={closeModal} />
         {:else if modal.kind === "claim_daily_chit"}
             <DailyChitModal onLeaderboard={leaderboard} onClose={closeModal} />
         {:else if modal.kind === "daily_puzzle"}
@@ -1157,22 +887,47 @@
         left={"0"}
         opacity={"0.05"}
         skew={"5deg"}
-        viewBox={`0 0 361 ${bgClip}`}
-    />
+        viewBox={`0 0 361 ${bgClip}`} />
 {/if}
 
 <Convert bind:group={convertGroup} />
 
 <EditLabel />
 
+{#each [{ flow: groupJoin, level: "group" as const }, { flow: communityJoin, level: "community" as const }] as { flow, level }}
+    {#if flow.gatesToEvaluate.length > 0}
+        <Overlay dismissible onClose={() => flow.reset()}>
+            <AccessGateEvaluator
+                gates={flow.gatesToEvaluate}
+                onClose={() => flow.reset()}
+                onSuccess={async (gateCheck) =>
+                    showJoinStep(await flow.continueJoin(client, gateCheck), level)} />
+        </Overlay>
+    {/if}
+
+    {#if flow.gateCheckFailed.length > 0}
+        <Overlay dismissible onClose={() => flow.reset()}>
+            <GateCheckFailed onClose={() => flow.reset()} gates={flow.gateCheckFailed} />
+        </Overlay>
+    {/if}
+{/each}
+
 <!-- Not shown while the suspension notice is up: the two would stack, and the notice
      (which also carries the contest affordance) explains the account state first. The gate
      re-asserts as soon as the notice is dismissed - suspended users can and should still
      accept (accept_terms is deliberately callable while suspended). -->
-{#if modal.kind !== "suspended" && $currentUserStore.userId !== ANON_USER_ID && ($currentUserStore.acceptedTermsVersion ?? 0) < ($currentUserStore.currentTermsVersion ?? CURRENT_TERMS_VERSION)}
+{#if termsToAccept($currentUserStore, modal.kind === "suspended") !== undefined}
     <Overlay>
         <TermsUpdatedModal />
     </Overlay>
+{/if}
+
+<!-- A recovery email typed when signing up, for its owner to confirm: asked once, after the
+     sign-up's own dialog has gone -->
+{#if recoveryEmailPrompt.email !== undefined && modal.kind === "none" && $currentUserStore.userId !== ANON_USER_ID}
+    <AddRecoveryEmail
+        email={recoveryEmailPrompt.email}
+        onClose={() => (recoveryEmailPrompt.email = undefined)} />
 {/if}
 
 {#if $rulesAcceptanceStore !== undefined}
@@ -1182,16 +937,14 @@
         <SetPinNumberModal
             onPinSet={onPinNumberComplete}
             onClose={() => (forgotPin = false)}
-            type={{ kind: "forgot", while: { kind: "enter" } }}
-        />
+            type={{ kind: "forgot", while: { kind: "enter" } }} />
     </Overlay>
 {:else if $pinNumberResolverStore !== undefined}
     <Overlay>
         <PinNumberModal
             onClose={onPinNumberClose}
             onComplete={onPinNumberComplete}
-            onForgot={onForgotPin}
-        />
+            onForgot={onForgotPin} />
     </Overlay>
 {/if}
 

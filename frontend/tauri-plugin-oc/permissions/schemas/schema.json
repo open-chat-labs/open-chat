@@ -331,6 +331,30 @@
           "markdownDescription": "Denies the call_ring_handled command without any pre-configured scope."
         },
         {
+          "description": "Enables the can_share_files command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-can-share-files",
+          "markdownDescription": "Enables the can_share_files command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the can_share_files command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-can-share-files",
+          "markdownDescription": "Denies the can_share_files command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the can_use_full_screen_intent command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-can-use-full-screen-intent",
+          "markdownDescription": "Enables the can_use_full_screen_intent command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the can_use_full_screen_intent command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-can-use-full-screen-intent",
+          "markdownDescription": "Denies the can_use_full_screen_intent command without any pre-configured scope."
+        },
+        {
           "description": "Enables the clear_all_notifications command without any pre-configured scope.",
           "type": "string",
           "const": "allow-clear-all-notifications",
@@ -403,6 +427,18 @@
           "markdownDescription": "Denies the export_media command without any pre-configured scope."
         },
         {
+          "description": "Enables the get_apns_device command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-apns-device",
+          "markdownDescription": "Enables the get_apns_device command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_apns_device command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-apns-device",
+          "markdownDescription": "Denies the get_apns_device command without any pre-configured scope."
+        },
+        {
           "description": "Enables the get_fcm_token command without any pre-configured scope.",
           "type": "string",
           "const": "allow-get-fcm-token",
@@ -413,6 +449,18 @@
           "type": "string",
           "const": "deny-get-fcm-token",
           "markdownDescription": "Denies the get_fcm_token command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_font_scale command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-font-scale",
+          "markdownDescription": "Enables the get_font_scale command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_font_scale command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-font-scale",
+          "markdownDescription": "Denies the get_font_scale command without any pre-configured scope."
         },
         {
           "description": "Enables the get_pending_call_action command without any pre-configured scope.",
@@ -475,6 +523,42 @@
           "markdownDescription": "Denies the get_shell_version command without any pre-configured scope."
         },
         {
+          "description": "Enables the get_store_update command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-store-update",
+          "markdownDescription": "Enables the get_store_update command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_store_update command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-store-update",
+          "markdownDescription": "Denies the get_store_update command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_window_insets command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-window-insets",
+          "markdownDescription": "Enables the get_window_insets command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_window_insets command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-window-insets",
+          "markdownDescription": "Denies the get_window_insets command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the haptic command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-haptic",
+          "markdownDescription": "Enables the haptic command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the haptic command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-haptic",
+          "markdownDescription": "Denies the haptic command without any pre-configured scope."
+        },
+        {
           "description": "Enables the load_recent_media command without any pre-configured scope.",
           "type": "string",
           "const": "allow-load-recent-media",
@@ -497,6 +581,54 @@
           "type": "string",
           "const": "deny-minimize-app",
           "markdownDescription": "Denies the minimize_app command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the native_call_control command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-native-call-control",
+          "markdownDescription": "Enables the native_call_control command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the native_call_control command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-native-call-control",
+          "markdownDescription": "Denies the native_call_control command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the native_call_join command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-native-call-join",
+          "markdownDescription": "Enables the native_call_join command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the native_call_join command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-native-call-join",
+          "markdownDescription": "Denies the native_call_join command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the native_call_leave command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-native-call-leave",
+          "markdownDescription": "Enables the native_call_leave command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the native_call_leave command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-native-call-leave",
+          "markdownDescription": "Denies the native_call_leave command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the open_full_screen_intent_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-open-full-screen-intent-settings",
+          "markdownDescription": "Enables the open_full_screen_intent_settings command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the open_full_screen_intent_settings command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-open-full-screen-intent-settings",
+          "markdownDescription": "Denies the open_full_screen_intent_settings command without any pre-configured scope."
         },
         {
           "description": "Enables the open_url command without any pre-configured scope.",
@@ -547,6 +679,18 @@
           "markdownDescription": "Denies the removeListener command without any pre-configured scope."
         },
         {
+          "description": "Enables the remove_listener command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remove-listener",
+          "markdownDescription": "Enables the remove_listener command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remove_listener command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remove-listener",
+          "markdownDescription": "Denies the remove_listener command without any pre-configured scope."
+        },
+        {
           "description": "Enables the restart_app command without any pre-configured scope.",
           "type": "string",
           "const": "allow-restart-app",
@@ -569,6 +713,18 @@
           "type": "string",
           "const": "deny-save-media",
           "markdownDescription": "Denies the save_media command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_app_language command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-app-language",
+          "markdownDescription": "Enables the set_app_language command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_app_language command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-app-language",
+          "markdownDescription": "Denies the set_app_language command without any pre-configured scope."
         },
         {
           "description": "Enables the set_call_config command without any pre-configured scope.",
@@ -595,6 +751,30 @@
           "markdownDescription": "Denies the set_call_end_token command without any pre-configured scope."
         },
         {
+          "description": "Enables the set_call_output command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-call-output",
+          "markdownDescription": "Enables the set_call_output command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_call_output command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-call-output",
+          "markdownDescription": "Denies the set_call_output command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_call_pip command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-call-pip",
+          "markdownDescription": "Enables the set_call_pip command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_call_pip command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-call-pip",
+          "markdownDescription": "Denies the set_call_pip command without any pre-configured scope."
+        },
+        {
           "description": "Enables the set_call_ringback command without any pre-configured scope.",
           "type": "string",
           "const": "allow-set-call-ringback",
@@ -617,6 +797,30 @@
           "type": "string",
           "const": "deny-set-call-speaker",
           "markdownDescription": "Denies the set_call_speaker command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the set_system_bars_style command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-set-system-bars-style",
+          "markdownDescription": "Enables the set_system_bars_style command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the set_system_bars_style command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-set-system-bars-style",
+          "markdownDescription": "Denies the set_system_bars_style command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the share command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-share",
+          "markdownDescription": "Enables the share command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the share command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-share",
+          "markdownDescription": "Denies the share command without any pre-configured scope."
         },
         {
           "description": "Enables the show_notification command without any pre-configured scope.",
@@ -655,6 +859,18 @@
           "markdownDescription": "Denies the sign_up command without any pre-configured scope."
         },
         {
+          "description": "Enables the stage_share_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-stage-share-file",
+          "markdownDescription": "Enables the stage_share_file command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the stage_share_file command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-stage-share-file",
+          "markdownDescription": "Denies the stage_share_file command without any pre-configured scope."
+        },
+        {
           "description": "Enables the svelte_ready command without any pre-configured scope.",
           "type": "string",
           "const": "allow-svelte-ready",
@@ -665,6 +881,18 @@
           "type": "string",
           "const": "deny-svelte-ready",
           "markdownDescription": "Denies the svelte_ready command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the take_native_exit_reports command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-take-native-exit-reports",
+          "markdownDescription": "Enables the take_native_exit_reports command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the take_native_exit_reports command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-take-native-exit-reports",
+          "markdownDescription": "Denies the take_native_exit_reports command without any pre-configured scope."
         },
         {
           "description": "Enables the update_chat_shortcuts command without any pre-configured scope.",
@@ -679,10 +907,10 @@
           "markdownDescription": "Denies the update_chat_shortcuts command without any pre-configured scope."
         },
         {
-          "description": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-open-url`\n- `allow-sign-in`\n- `allow-sign-up`\n- `allow-registerListener`\n- `allow-removeListener`\n- `allow-get-fcm-token`\n- `allow-show-notification`\n- `allow-svelte-ready`\n- `allow-release-notifications`\n- `allow-minimize-app`\n- `allow-get-server-version`\n- `allow-get-shell-version`\n- `allow-download-update`\n- `allow-restart-app`\n- `allow-load-recent-media`\n- `allow-enable-viewport-resize`\n- `allow-disable-viewport-resize`\n- `allow-save-media`\n- `allow-export-media`\n- `allow-update-chat-shortcuts`\n- `allow-get-pending-deep-link`\n- `allow-get-pending-notification-tap`\n- `allow-clear-all-notifications`\n- `allow-delete-fcm-token`\n- `allow-get-pending-call-action`\n- `allow-call-ring-handled`\n- `allow-set-call-config`\n- `allow-call-active`\n- `allow-call-ended`\n- `allow-set-call-speaker`\n- `allow-set-call-ringback`\n- `allow-set-call-end-token`",
+          "description": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-open-url`\n- `allow-sign-in`\n- `allow-sign-up`\n- `allow-registerListener`\n- `allow-removeListener`\n- `allow-remove-listener`\n- `allow-get-fcm-token`\n- `allow-get-apns-device`\n- `allow-show-notification`\n- `allow-svelte-ready`\n- `allow-release-notifications`\n- `allow-minimize-app`\n- `allow-get-server-version`\n- `allow-get-shell-version`\n- `allow-download-update`\n- `allow-restart-app`\n- `allow-load-recent-media`\n- `allow-enable-viewport-resize`\n- `allow-disable-viewport-resize`\n- `allow-save-media`\n- `allow-export-media`\n- `allow-update-chat-shortcuts`\n- `allow-get-pending-deep-link`\n- `allow-get-pending-notification-tap`\n- `allow-clear-all-notifications`\n- `allow-delete-fcm-token`\n- `allow-get-pending-call-action`\n- `allow-call-ring-handled`\n- `allow-set-call-config`\n- `allow-call-active`\n- `allow-call-ended`\n- `allow-set-call-speaker`\n- `allow-set-call-output`\n- `allow-set-call-pip`\n- `allow-set-call-ringback`\n- `allow-set-call-end-token`\n- `allow-native-call-join`\n- `allow-native-call-leave`\n- `allow-native-call-control`\n- `allow-get-store-update`\n- `allow-haptic`\n- `allow-get-window-insets`\n- `allow-get-font-scale`\n- `allow-set-system-bars-style`\n- `allow-share`\n- `allow-can-use-full-screen-intent`\n- `allow-open-full-screen-intent-settings`\n- `allow-stage-share-file`\n- `allow-can-share-files`\n- `allow-take-native-exit-reports`\n- `allow-set-app-language`",
           "type": "string",
           "const": "default",
-          "markdownDescription": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-open-url`\n- `allow-sign-in`\n- `allow-sign-up`\n- `allow-registerListener`\n- `allow-removeListener`\n- `allow-get-fcm-token`\n- `allow-show-notification`\n- `allow-svelte-ready`\n- `allow-release-notifications`\n- `allow-minimize-app`\n- `allow-get-server-version`\n- `allow-get-shell-version`\n- `allow-download-update`\n- `allow-restart-app`\n- `allow-load-recent-media`\n- `allow-enable-viewport-resize`\n- `allow-disable-viewport-resize`\n- `allow-save-media`\n- `allow-export-media`\n- `allow-update-chat-shortcuts`\n- `allow-get-pending-deep-link`\n- `allow-get-pending-notification-tap`\n- `allow-clear-all-notifications`\n- `allow-delete-fcm-token`\n- `allow-get-pending-call-action`\n- `allow-call-ring-handled`\n- `allow-set-call-config`\n- `allow-call-active`\n- `allow-call-ended`\n- `allow-set-call-speaker`\n- `allow-set-call-ringback`\n- `allow-set-call-end-token`"
+          "markdownDescription": "Default permissions for the plugin\n#### This default permission set includes:\n\n- `allow-open-url`\n- `allow-sign-in`\n- `allow-sign-up`\n- `allow-registerListener`\n- `allow-removeListener`\n- `allow-remove-listener`\n- `allow-get-fcm-token`\n- `allow-get-apns-device`\n- `allow-show-notification`\n- `allow-svelte-ready`\n- `allow-release-notifications`\n- `allow-minimize-app`\n- `allow-get-server-version`\n- `allow-get-shell-version`\n- `allow-download-update`\n- `allow-restart-app`\n- `allow-load-recent-media`\n- `allow-enable-viewport-resize`\n- `allow-disable-viewport-resize`\n- `allow-save-media`\n- `allow-export-media`\n- `allow-update-chat-shortcuts`\n- `allow-get-pending-deep-link`\n- `allow-get-pending-notification-tap`\n- `allow-clear-all-notifications`\n- `allow-delete-fcm-token`\n- `allow-get-pending-call-action`\n- `allow-call-ring-handled`\n- `allow-set-call-config`\n- `allow-call-active`\n- `allow-call-ended`\n- `allow-set-call-speaker`\n- `allow-set-call-output`\n- `allow-set-call-pip`\n- `allow-set-call-ringback`\n- `allow-set-call-end-token`\n- `allow-native-call-join`\n- `allow-native-call-leave`\n- `allow-native-call-control`\n- `allow-get-store-update`\n- `allow-haptic`\n- `allow-get-window-insets`\n- `allow-get-font-scale`\n- `allow-set-system-bars-style`\n- `allow-share`\n- `allow-can-use-full-screen-intent`\n- `allow-open-full-screen-intent-settings`\n- `allow-stage-share-file`\n- `allow-can-share-files`\n- `allow-take-native-exit-reports`\n- `allow-set-app-language`"
         }
       ]
     }

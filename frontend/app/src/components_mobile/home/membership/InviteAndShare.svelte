@@ -5,10 +5,10 @@
     import { getContext } from "svelte";
     import AccountPlus from "svelte-material-icons/AccountPlusOutline.svelte";
     import ShareIcon from "svelte-material-icons/ShareVariantOutline.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import SlidingPageContent from "../SlidingPageContent.svelte";
     import InviteList from "./InviteList.svelte";
-    import { MemberManagement } from "./membersState.svelte";
+    import { MemberManagement } from "@src/logic/members/memberManagement.svelte";
     import Share from "./Share.svelte";
 
     type View = "invite" | "share";
@@ -19,7 +19,7 @@
     }
 
     let { collection, view = $bindable("invite") }: Props = $props();
-    let membersState = new MemberManagement(getContext<OpenChat>("client"), collection);
+    const membersState = new MemberManagement(getContext<OpenChat>("client"), collection);
     let canInvite = $derived(membersState.canInvite());
 
     function setView(v: View) {

@@ -1,12 +1,17 @@
 <script lang="ts">
-    import { i18nKey, setLocale, supportedLanguages } from "@src/i18n/i18n";
-    import { anonUserStore, identityStateStore, OpenChat, type CreatedUser } from "@client";
+    import {
+        i18nKey,
+        languageCode,
+        menuLocale,
+        setLocale,
+        supportedLanguages,
+    } from "@src/i18n/i18n";
+    import { anonUserStore, identityStateStore, OpenChat } from "@client";
     import { getContext } from "svelte";
-    import { locale } from "svelte-i18n";
     import FancyLoader from "../icons/FancyLoader.svelte";
     import ModalContent from "../ModalContent.svelte";
     import Select from "../Select.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ModeSelection from "./ModeSelection.svelte";
     import SignIn from "./SignIn.svelte";
     import SignUp from "./SignUp.svelte";
@@ -22,10 +27,6 @@
 
     let { onClose, step = $bindable("select_mode") }: Props = $props();
     let error: string | undefined = $state(undefined);
-    let selectedLocale = $state(($locale as string).substring(0, 2));
-    $effect(() => {
-        setLocale(selectedLocale);
-    });
 
     function cancel() {
         if ($anonUserStore && $identityStateStore.kind === "logging_in") {
@@ -47,8 +48,7 @@
         }
     });
 
-    function onCreatedUser(user: CreatedUser) {
-        client.onRegisteredUser(user);
+    function onSignedUp() {
         onClose();
     }
 
@@ -82,14 +82,17 @@
             {:else if step === "sign_in"}
                 <SignIn bind:spinning bind:error {onClose} />
             {:else if step === "sign_up"}
-                <SignUp {onCreatedUser} bind:error />
+                <SignUp {onSignedUp} bind:error />
             {/if}
         </div>
     {/snippet}
 </ModalContent>
 
 <div class="lang">
-    <Select bind:value={selectedLocale}>
+    <Select
+        bind:value={
+            () => languageCode($menuLocale), (code) => void setLocale(code as string)
+        }>
         {#each supportedLanguages as lang}
             <option value={lang.code}>{lang.name}</option>
         {/each}

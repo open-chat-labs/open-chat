@@ -155,6 +155,8 @@ export type ChitEventsRequest = {
     to: bigint;
     max: number;
     ascending: boolean;
+    // how many of the matching events (in the order asked for) to pass over first
+    skip?: number;
 };
 
 export type ExternalAchievementsResponse =
@@ -191,6 +193,15 @@ export const chitBands = new Map<number, string>([
 export function findClosestChitBand(earned: number): number {
     const keys = [...chitBands.keys()].sort((a, b) => b - a);
     return keys.find((k) => k <= earned) ?? 0;
+}
+
+export type StreakBand = 0 | 3 | 7 | 14 | 30 | 100 | 365;
+
+const streakBands: StreakBand[] = [365, 100, 30, 14, 7, 3];
+
+/** The streak milestone a run of `days` has reached, as a streak badge shows it: 0 below three days. */
+export function streakBand(days: number): StreakBand {
+    return streakBands.find((band) => band <= days) ?? 0;
 }
 
 export type PayForPremiumItemResponse = PayForPremiumItemSuccess | OCError;

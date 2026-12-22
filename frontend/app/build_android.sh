@@ -1,5 +1,7 @@
 export NODE_ENV=production
 
+export NODE_OPTIONS="--max-old-space-size=8192"
+
 # pull in the .env file first
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/../.env"
@@ -27,6 +29,13 @@ export OC_NFID_URL=https://nfid.one/authenticate/?applicationName=OpenChat
 export OC_PREVIEW_PROXY_URL=https://dy7sqxe9if6te.cloudfront.net
 export OC_VAPID_PUBLIC_KEY=BD8RU5tDBbFTDFybDoWhFzlL5+mYptojI6qqqqiit68KSt17+vt33jcqLTHKhAXdSzu6pXntfT9e4LccBv+iV3A=
 export OC_VIDEO_BRIDGE_URL=https://d7ufu5rwdb6eb.cloudfront.net
+export OC_DISCORD_BRIDGE_LINK_URL=https://d2l0wgzap76484.cloudfront.net/link?code={code}
+export OC_TELEGRAM_BRIDGE_LINK_URL=https://t.me/OpenChat_Bot?start={code}
+export OC_TWITCH_BRIDGE_LINK_URL=https://d3k84enwyokagr.cloudfront.net/link?code={code}
+export OC_BRIDGE_AVATARS_URL=https://d31v79nf0k3ss4.cloudfront.net
+export OC_PRICE_SERVICE_URL=https://d2r0806cxz8193.cloudfront.net
+# Not deployed yet, so games in messages show only the cards stored in their chats
+export OC_MINI_APP_SERVICE_URL=
 export OC_NCA_REPORTER_URL=https://d368tfz0uea1ks.cloudfront.net
 export OC_WALLET_CONNECT_PROJECT_ID=adf8b4a7c5514a8229981aabdee2e246
 
@@ -45,6 +54,16 @@ export OC_METERED_APIKEY="${OC_METERED_APIKEY:-this-is-a-fake-apikey}"
 export OC_ONESEC_FORWARDER_CANISTER="${OC_ONESEC_FORWARDER_CANISTER:-this-is-a-fake-canister-id}"
 export OC_ONESEC_MINTER_CANISTER="${OC_ONESEC_MINTER_CANISTER:-this-is-a-fake-canister-id}"
 export OC_BASE_ORIGIN=https://oc.app
+
+# OC_APP_STORE and OC_OTA_UPDATES come from android_release.yaml, per channel.
+# A v3 mobile build (OC_NATIVE_LAYOUT=v4, a layout=v3-mobile dispatch of
+# android_release.yaml) takes no web code over the air: the OTA zips are cut from the website build (build_prod.sh), which has no v3 mobile in it, and
+# they set OC_MOBILE_LAYOUT=v2 (rollup-plugin-android-bundle.mjs), so the app
+# would restart into the old mobile UI. Remove this at the cutover (#10383),
+# once the website build ships v3 mobile.
+if [ "${OC_NATIVE_LAYOUT:-}" = "v4" ]; then
+    export OC_OTA_UPDATES=none
+fi
 
 echo "DEBUG: OC_APP_STORE is set to: '$OC_APP_STORE'"
 

@@ -1,10 +1,8 @@
 import {
-    chatIdentifiersEqual,
     getContentAsText,
     isAttachmentContent,
     MessageContextMap,
     type AttachmentContent,
-    type DirectChatIdentifier,
     type EnhancedReplyContext,
     type EventWrapper,
     type Message,
@@ -21,32 +19,53 @@ export class DraftMessage {
     replyingTo?: EnhancedReplyContext;
 }
 
-// A draft transfer to the other user in a chat moved onto their new id, addressed to the new id
-function movedAttachment(
-    attachment: AttachmentContent | undefined,
-    from: DirectChatIdentifier,
-    to: DirectChatIdentifier,
-): AttachmentContent | undefined {
-    if (
-        attachment?.kind !== "crypto_content" ||
-        attachment.transfer.kind !== "pending" ||
-        attachment.transfer.recipient !== from.userId
-    ) {
-        return attachment;
-    }
-    return { ...attachment, transfer: { ...attachment.transfer, recipient: to.userId } };
-}
+/**
+ * What moves a draft from one state of the composer to the next: a reply started, an edit started,
+ * or the edit ended (saved or cancelled).
+ */
+export type DraftChange =
+    | { kind: "reply"; replyingTo: EnhancedReplyContext }
+    | { kind: "edit"; editingEvent: EventWrapper<Message>; userLookup: UserLookup }
+    | { kind: "edit_ended" };
 
-// A draft reply to a message in a chat moved onto the other user's new id, pointed at the new id
-function movedReplyingTo(
-    replyingTo: EnhancedReplyContext | undefined,
-    from: DirectChatIdentifier,
-    to: DirectChatIdentifier,
-): EnhancedReplyContext | undefined {
-    if (replyingTo === undefined || !chatIdentifiersEqual(replyingTo.sourceContext.chatId, from)) {
-        return replyingTo;
+/**
+ * The draft after `change` (undefined: none, an empty composer). Each state of the composer takes
+ * the place of the one before it, and nothing comes back once it ends:
+ * - a reply replaces the reply there was; mid-edit it ends the edit, the edited text dropped;
+ *   otherwise what's being written stays;
+ * - an edit replaces what was being written (text, attachment, reply) with the edited message;
+ * - an edit saved or cancelled leaves the draft empty, not what was there before it.
+ * A message sent empties the draft too (the client's `sendMessage`).
+ */
+export function draftAfter(
+    draft: DraftMessage | undefined,
+    change: DraftChange,
+): DraftMessage | undefined {
+    switch (change.kind) {
+        case "reply":
+            return draft?.editingEvent !== undefined
+                ? { replyingTo: change.replyingTo }
+                : { ...draft, replyingTo: change.replyingTo };
+        case "edit": {
+            const { editingEvent, userLookup } = change;
+            const msg = editingEvent.event;
+            return {
+                textContent: getContentAsText(msg.content),
+                editingEvent,
+                attachment: isAttachmentContent(msg.content) ? msg.content : undefined,
+                replyingTo:
+                    msg.repliesTo && msg.repliesTo.kind === "rehydrated_reply_context"
+                        ? {
+                              ...msg.repliesTo,
+                              content: msg.content,
+                              sender: userLookup.get(msg.sender),
+                          }
+                        : undefined,
+            };
+        }
+        case "edit_ended":
+            return undefined;
     }
-    return { ...replyingTo, sourceContext: { ...replyingTo.sourceContext, chatId: to } };
 }
 
 export function createDraftMessagesStore() {
@@ -67,6 +86,18 @@ export function createDraftMessagesStore() {
         });
     }
 
+    function change(key: MessageContext, c: DraftChange) {
+        store.update((map) => {
+            const after = draftAfter(map.get(key), c);
+            if (after === undefined) {
+                map.delete(key);
+            } else {
+                map.set(key, after);
+            }
+            return map;
+        });
+    }
+
     return {
         subscribe: (sub: Subscriber<MessageContextMap<DraftMessage>>, invalidate?: () => void) =>
             store.subscribe(sub, invalidate),
@@ -82,61 +113,33 @@ export function createDraftMessagesStore() {
         setReplyingTo(key: MessageContext, replyingTo?: EnhancedReplyContext) {
             updateDraft(key, (d) => ({ ...d, replyingTo }));
         },
+        /**
+         * Replies to a message: replaces the reply there was, and ends an edit going on, its text
+         * dropped (`draftAfter`).
+         */
+        replyTo(key: MessageContext, replyingTo: EnhancedReplyContext) {
+            change(key, { kind: "reply", replyingTo });
+        },
         delete(key: MessageContext) {
             store.update((map) => {
                 map.delete(key);
                 return map;
             });
         },
-        // Moves the draft for `from` onto `to`, for a direct chat moved onto the other user's new id
-        // after they were migrated to a MultiUser canister. The chat keeps its messages, so a draft
-        // replying to or editing one of them still applies, once a reply to one of them is pointed
-        // at the new id. So is a draft transfer to them, which the canister would otherwise refuse
-        // as being to someone other than the user it's now sent to. A draft already held for `to`
-        // is kept.
-        moveChat(from: DirectChatIdentifier, to: DirectChatIdentifier) {
-            const draft = store.value.get({ chatId: from });
-            if (draft === undefined) return;
-
-            store.update((map) => {
-                map.delete({ chatId: from });
-                if (!map.has({ chatId: to })) {
-                    map.set(
-                        { chatId: to },
-                        {
-                            ...draft,
-                            attachment: movedAttachment(draft.attachment, from, to),
-                            replyingTo: movedReplyingTo(draft.replyingTo, from, to),
-                        },
-                    );
-                }
-                return map;
-            });
+        /** Ends an edit, saved or cancelled: the draft is emptied (`draftAfter`). */
+        endEditing(key: MessageContext) {
+            change(key, { kind: "edit_ended" });
         },
+        /**
+         * Starts editing a message: the draft holds its text, attachment and reply, in place of
+         * what was being written (`draftAfter`).
+         */
         setEditing(
             key: MessageContext,
             editingEvent: EventWrapper<Message>,
             userLookup: UserLookup,
         ) {
-            updateDraft(key, (d) => {
-                return {
-                    ...d,
-                    textContent: getContentAsText(editingEvent.event.content),
-                    editingEvent: editingEvent,
-                    attachment: isAttachmentContent(editingEvent.event.content)
-                        ? editingEvent.event.content
-                        : undefined,
-                    replyingTo:
-                        editingEvent.event.repliesTo &&
-                        editingEvent.event.repliesTo.kind === "rehydrated_reply_context"
-                            ? {
-                                  ...editingEvent.event.repliesTo,
-                                  content: editingEvent.event.content,
-                                  sender: userLookup.get(editingEvent.event.sender),
-                              }
-                            : undefined,
-                };
-            });
+            change(key, { kind: "edit", editingEvent, userLookup });
         },
     };
 }

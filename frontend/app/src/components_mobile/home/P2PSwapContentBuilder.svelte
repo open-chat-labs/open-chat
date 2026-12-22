@@ -1,26 +1,31 @@
 <script lang="ts">
     import { Body, Subtitle, Column, CommonButton2, Row, ColourVars } from "component-lib";
-    import type { MessageContext, OpenChat, P2PSwapContentInitial, SignerWallet } from "@client";
+    import type { MessageContext, OpenChat, SignerWallet } from "@client";
     import {
         enhancedCryptoLookup as cryptoLookup,
         isDiamondStore,
         localUpdates,
+        MAX_SWAP_OFFER_EXPIRY_MS,
+        newSwapOfferContent,
         ONE_DAY,
         publish,
+        swapOfferConfirmation,
+        swapOfferCosts,
+        swapOfferStep,
     } from "@client";
     import { getContext, onMount } from "svelte";
     import { _ } from "svelte-i18n";
     import Paperclip from "svelte-material-icons/Paperclip.svelte";
     import { i18nKey } from "../../i18n/i18n";
     import AreYouSure from "../AreYouSure.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import CryptoSelector from "./CryptoSelector.svelte";
     import DurationSelector from "./DurationSelector.svelte";
     import SlidingPageContent from "./SlidingPageContent.svelte";
     import SourceWalletSelector from "./SourceWalletSelector.svelte";
     import TokenInput from "./TokenInput.svelte";
     import TransferFeesMessage from "./TransferFeesMessage.svelte";
-    import { TokenState } from "./wallet/walletState.svelte";
+    import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { keyboard } from "@stores/keyboard.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -52,8 +57,12 @@
     let sourceWallet = $state<SignerWallet | undefined>();
     let payFromWallet = $derived(sourceWallet !== undefined);
 
-    let totalFees = $derived(fromDetails.transferFee * BigInt(2));
-    let minAmount = $derived(fromDetails.transferFee * BigInt(10));
+    // The offer is deposited in the escrow canister along with the fee for paying it out, so the
+    // deposit costs two fees. The wallet also pays for the approval it makes before the deposit is
+    // pulled from it (swapOfferCosts).
+    let costs = $derived(swapOfferCosts(fromDetails.transferFee));
+    let totalFees = $derived(costs.totalFees);
+    let minAmount = $derived(costs.minAmount);
     let valid = $derived(error === undefined && fromAmountValid && toAmountValid);
 
     let wasViewportResizeEnabled = $state(false);
@@ -98,16 +107,14 @@
     });
 
     function onSend() {
-        if (!$isDiamondStore) {
-            publish("upgrade");
-            return;
+        switch (swapOfferStep($isDiamondStore, valid)) {
+            case "upgrade":
+                publish("upgrade");
+                return;
+            case "confirm":
+                confirming = true;
+                return;
         }
-
-        if (!valid) {
-            return;
-        }
-
-        confirming = true;
     }
 
     function send(yes: boolean): Promise<void> {
@@ -117,8 +124,7 @@
             return Promise.resolve();
         }
 
-        const content: P2PSwapContentInitial = {
-            kind: "p2p_swap_content_initial",
+        const content = newSwapOfferContent({
             token0: {
                 ledger: fromLedger,
                 symbol: fromDetails.symbol,
@@ -131,17 +137,17 @@
                 fee: toDetails.transferFee,
                 decimals: toDetails.decimals,
             },
-            token0Amount: fromAmount,
-            token1Amount: toAmount,
-            caption: undefined,
-            expiresIn,
+            amount0: fromAmount,
+            amount1: toAmount,
+            expiresInMs: Number(expiresIn),
             // This only attaches a draft - the offer is funded when the user sends the message.
             // An external wallet's approval is not asked for here: it would spend a tap on an
             // allowance the user may abandon without sending. Instead the draft carries the
             // chosen wallet, and the send itself asks for the approval, from the tap which
             // consumes it.
-            fromWallet: sourceWallet?.id,
-        };
+            from: { fromWallet: sourceWallet?.id },
+        });
+        if (content === undefined) return Promise.resolve();
 
         localUpdates.draftMessages.setAttachment(messageContext, content);
         onClose();
@@ -167,9 +173,10 @@
 
 {#if confirming}
     <AreYouSure
-        message={i18nKey("p2pSwap.confirmSend", {
-            amount: client.formatTokens(fromAmount + totalFees, fromDetails.decimals),
-            token: fromDetails.symbol,
+        message={swapOfferConfirmation(fromAmount, {
+            symbol: fromDetails.symbol,
+            decimals: fromDetails.decimals,
+            fee: fromDetails.transferFee,
         })}
         action={send} />
 {/if}
@@ -202,6 +209,7 @@
                     hideBalance={payFromWallet}
                     bind:ledger={fromLedger}
                     draftAmount={fromAmount}
+                    fees={totalFees}
                     showRefresh
                     onSelect={onSelectFromToken} />
                 <SourceWalletSelector bind:wallet={sourceWallet} ledger={fromLedger} />
@@ -210,6 +218,7 @@
                     balance={fromState.cryptoBalance}
                     ledger={fromLedger}
                     {minAmount}
+                    maxAmount={payFromWallet ? undefined : fromState.cryptoBalance - totalFees}
                     converted={fromState.formatConvertedTokens(fromAmount)}
                     bind:status={tokenInputState}
                     bind:valid={fromAmountValid}
@@ -246,7 +255,9 @@
 
         <!-- Duration selection -->
         <Column padding={["zero", "lg"]}>
-            <DurationSelector bind:duration={expiresIn}>
+            <DurationSelector
+                maxMilliseconds={BigInt(MAX_SWAP_OFFER_EXPIRY_MS)}
+                bind:duration={expiresIn}>
                 {#snippet title()}
                     <Subtitle fontWeight={"bold"}>
                         <Translatable resourceKey={i18nKey("Swap expiry time")} />

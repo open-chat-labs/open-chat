@@ -2,7 +2,7 @@ use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
 use types::{
-    ChannelId, EventIndex, GroupMember, GroupRole, MessageIndex, TimestampMillis, UserId, VersionedRules, WebhookDetails,
+    ChannelId, EventIndex, GroupMember, GroupRole, PinnedMessage, TimestampMillis, UserId, VersionedRules, WebhookDetails,
 };
 
 #[ts_export(community, selected_channel_initial)]
@@ -13,6 +13,9 @@ pub struct Args {
     // at 1000) in addition to every owner, admin and moderator. The rest can be got from
     // `channel_members`.
     pub max_members: Option<u32>,
+    // The community's invite code, which lets a non-member of a private community read a channel's
+    // details (and so its rules) before joining
+    pub invite_code: Option<u64>,
 }
 
 #[ts_export(community, selected_channel_initial)]
@@ -39,9 +42,10 @@ pub struct SuccessResult {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<UserId>>", optional)]
     pub invited_users: Vec<UserId>,
+    // In the order they were pinned
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(as = "Option<Vec<MessageIndex>>", optional)]
-    pub pinned_messages: Vec<MessageIndex>,
+    #[ts(as = "Option<Vec<PinnedMessage>>", optional)]
+    pub pinned_messages2: Vec<PinnedMessage>,
     #[serde(default, skip_serializing_if = "VersionedRules::is_empty")]
     #[ts(as = "Option<VersionedRules>", optional)]
     pub chat_rules: VersionedRules,
@@ -62,24 +66,5 @@ impl SuccessResult {
                 lapsed: false,
             }))
             .collect()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // `Args` as sent by clients which predate `max_members`
-    #[derive(Serialize)]
-    struct PreviousArgs {
-        channel_id: ChannelId,
-    }
-
-    #[test]
-    fn args_without_max_members_are_read() {
-        let bytes = msgpack::serialize_then_unwrap(PreviousArgs { channel_id: 1u32.into() });
-        let args: Args = msgpack::deserialize_then_unwrap(&bytes);
-        assert_eq!(args.channel_id, 1u32.into());
-        assert!(args.max_members.is_none());
     }
 }

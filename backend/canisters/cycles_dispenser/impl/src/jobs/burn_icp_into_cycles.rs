@@ -15,8 +15,8 @@ pub fn start_job() {
 
 fn run() {
     match mutate_state(get_next_action) {
-        Action::BurnIcp(burn) => utils::async_work::spawn_tracked(burn_icp(burn)),
-        Action::NotifyTopUp(notify) => utils::async_work::spawn_tracked(notify_cmc(notify)),
+        Action::BurnIcp(burn) => ic_cdk::futures::spawn_migratory(burn_icp(burn)),
+        Action::NotifyTopUp(notify) => ic_cdk::futures::spawn_migratory(notify_cmc(notify)),
         Action::None => {}
     }
 }
@@ -102,7 +102,11 @@ async fn burn_icp(burn_details: BurnIcpDetails) {
     }
 }
 
+// The CMC deposits the cycles the ICP was burned for while handling this, so the balance is recorded
+// either side of it
 async fn notify_cmc(notify_details: NotifyTopUpDetails) {
+    mutate_state(|state| state.record_cycles_balance());
+
     let response = cycles_minting_canister_c2c_client::notify_top_up(
         notify_details.cmc,
         &cycles_minting_canister::notify_top_up::Args {
@@ -111,6 +115,8 @@ async fn notify_cmc(notify_details: NotifyTopUpDetails) {
         },
     )
     .await;
+
+    mutate_state(|state| state.record_cycles_balance());
 
     match response {
         Ok(Ok(cycles)) => {

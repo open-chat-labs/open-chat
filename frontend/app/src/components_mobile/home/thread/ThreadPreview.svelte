@@ -1,4 +1,9 @@
 <script lang="ts">
+    import {
+        followedThread,
+        threadReadOnSight,
+        threadUnreadCount,
+    } from "@src/logic/threads/threadRead";
     import { toastStore } from "@src/stores/toast";
     import {
         Avatar,
@@ -16,8 +21,6 @@
         allUsersStore,
         chatSummariesStore,
         currentUserIdStore,
-        type EventWrapper,
-        type Message,
         messagesRead,
         type MultiUserChat,
         OpenChat,
@@ -28,10 +31,10 @@
     import { _ } from "svelte-i18n";
     import DotsVertical from "svelte-material-icons/DotsVertical.svelte";
     import { i18nKey } from "../../../i18n/i18n";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ChatMessage from "../ChatMessage.svelte";
     import IntersectionObserverComponent from "../IntersectionObserver.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -45,20 +48,15 @@
     let missingMessages = $derived(thread.totalReplies - thread.latestReplies.length);
     let threadRootMessageIndex = $derived(thread.rootMessage.event.messageIndex);
     let chat = $derived($chatSummariesStore.get(thread.chatId) as MultiUserChat | undefined);
-    let syncDetails = $derived(
-        chat?.membership?.latestThreads?.find(
-            (t) => t.threadRootMessageIndex === threadRootMessageIndex,
-        ),
-    );
-    let unreadCount = $derived(
-        syncDetails
-            ? client.unreadThreadMessageCount(
-                  thread.chatId,
-                  threadRootMessageIndex,
-                  syncDetails.latestMessageIndex,
-              )
-            : 0,
-    );
+    let canTipMessages = $derived(client.canTipMessages(thread.chatId));
+    let syncDetails = $derived(followedThread(chat, threadRootMessageIndex));
+    // follows messages being read
+    let unreadCount = $derived.by(() => {
+        void $messagesRead;
+        return threadUnreadCount(chat, threadRootMessageIndex, (latest) =>
+            client.unreadThreadMessageCount(thread.chatId, threadRootMessageIndex, latest),
+        );
+    });
     let chatData = $derived({
         name: chat?.name,
         avatarUrl: client.groupAvatarUrl(chat, $selectedCommunitySummaryStore),
@@ -74,36 +72,19 @@
         }
     }
 
-    $effect(() => {
-        void $messagesRead;
-        if (syncDetails !== undefined) {
-            unreadCount = client.unreadThreadMessageCount(
-                thread.chatId,
-                threadRootMessageIndex,
-                syncDetails.latestMessageIndex,
-            );
-        }
-    });
-
     let grouped = $derived(client.groupBySender(thread.latestReplies));
-
-    function lastMessageIndex(events: EventWrapper<Message>[]): number | undefined {
-        for (let i = events.length - 1; i >= 0; i--) {
-            const evt = events[i].event;
-            if (evt.kind === "message") {
-                return evt.messageIndex;
-            }
-        }
-        return undefined;
-    }
 
     function isIntersecting() {
         // if we can see *all* of the unread messages in this thread, then mark it as read.
-        if (unreadCount > 0 && unreadCount < thread.latestReplies.length + 1) {
-            const lastMsgIdx = lastMessageIndex(thread.latestReplies);
-            if (lastMsgIdx !== undefined && chat !== undefined) {
-                client.markThreadRead(chat.id, threadRootMessageIndex, lastMsgIdx);
-            }
+        const readUpTo = threadReadOnSight(
+            chat,
+            threadRootMessageIndex,
+            (latest) =>
+                client.unreadThreadMessageCount(thread.chatId, threadRootMessageIndex, latest),
+            thread.latestReplies,
+        );
+        if (readUpTo !== undefined && chat !== undefined) {
+            client.markThreadRead(chat.id, threadRootMessageIndex, readUpTo);
         }
     }
 
@@ -206,6 +187,7 @@
                         canDelete={false}
                         canQuoteReply={false}
                         canReact={false}
+                        {canTipMessages}
                         canStartThread={false}
                         publicGroup={chat.kind === "group_chat" && chat.public}
                         eventIndex={thread.rootMessage.index}
@@ -252,6 +234,7 @@
                                 canDelete={false}
                                 canQuoteReply={false}
                                 canReact={false}
+                                {canTipMessages}
                                 canStartThread={false}
                                 publicGroup={chat.kind === "group_chat" && chat.public}
                                 eventIndex={evt.index}

@@ -1,24 +1,24 @@
-use crate::model::bucket_event_batch::{BucketEventBatch, EventToSync};
 use crate::model::buckets::{BucketRecord, Buckets};
 use crate::model::files::Files;
-use crate::model::files_reconciliation::{FilesReconciliation, FilesReconciliationMetrics};
-use crate::model::vault_event_batch::VaultEventBatch;
+use crate::model::storage_bucket_event_batch::StorageBucketEventBatch;
+use crate::model::user_index_event_batch::UserIndexEventBatch;
 use candid::{CandidType, Principal};
 use canister_state_macros::canister_state;
-use constants::ICP_LEDGER_CANISTER_ID;
-use fire_and_forget_handler::FireAndForgetHandler;
+use rand::{Rng, prelude::StdRng};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use storage_index_canister::c2c_vault_ops::VaultReviewer;
+use storage_bucket_canister::StorageIndexEvent;
+use storage_index_canister::VaultReviewer;
 use storage_index_canister::init::CyclesDispenserConfig;
-use timer_job_queues::GroupedTimerJobQueue;
+use timer_job_queues::{BatchedTimerJobQueue, GroupedTimerJobQueue};
 use types::{
     BuildVersion, CanisterId, CanisterWasm, Cycles, FileAdded, FileRejected, FileRejectedReason, FileRemoved, Hash,
-    TimestampMillis, Timestamped,
+    IdempotentEnvelope, TimestampMillis, Timestamped,
 };
 use utils::canister::{CanistersRequiringUpgrade, FailedUpgradeCount};
 use utils::env::Environment;
+use utils::idempotency_checker::IdempotencyChecker;
 
 mod guards;
 mod jobs;
@@ -63,9 +63,24 @@ impl RuntimeState {
         self.data.buckets.get(&caller).is_some()
     }
 
-    pub fn push_event_to_buckets(&mut self, event: EventToSync) {
-        for bucket in self.data.buckets.iter().map(|b| b.canister_id) {
-            self.data.bucket_event_sync_queue.push(bucket, event.clone());
+    // Dropped (loudly) until the UserIndex is known, which it is once it has sent an event
+    pub fn push_event_to_user_index(&mut self, event: user_index_canister::StorageIndexEvent) -> bool {
+        let Some(user_index_canister_id) = self.data.user_index_canister_id else {
+            return false;
+        };
+        let event = envelope(self.env.now(), self.env.rng(), event);
+        self.data
+            .user_index_event_sync_queue
+            .get_or_insert_with(|| BatchedTimerJobQueue::new(user_index_canister_id, false))
+            .push(event);
+        true
+    }
+
+    pub fn push_event_to_buckets(&mut self, event: StorageIndexEvent) {
+        let now = self.env.now();
+        let buckets: Vec<_> = self.data.buckets.iter().map(|b| b.canister_id).collect();
+        for bucket in buckets {
+            self.data.push_event_to_bucket(bucket, event.clone(), now, self.env.rng());
         }
     }
 
@@ -96,12 +111,10 @@ impl RuntimeState {
             bucket_upgrades_in_progress: bucket_upgrade_metrics.in_progress,
             bucket_upgrades_failed: bucket_upgrade_metrics.failed,
             bucket_canister_wasm: self.data.bucket_canister_wasm.version,
-            files_reconciliation: self.data.files_reconciliation.metrics(),
             cycles_dispenser_config: self.data.cycles_dispenser_config.clone(),
             stable_memory_sizes: memory::memory_sizes(),
             canister_ids: CanisterIds {
                 cycles_dispenser: self.data.cycles_dispenser_config.canister_id,
-                icp_ledger: self.data.icp_ledger_canister_id,
                 cmc: self.data.cycles_minting_canister_id,
             },
         }
@@ -116,49 +129,46 @@ struct Data {
     pub users: HashMap<Principal, UserRecordInternal>,
     pub files: Files,
     pub buckets: Buckets,
-    pub bucket_event_sync_queue: GroupedTimerJobQueue<BucketEventBatch>,
-    #[serde(default = "default_vault_event_sync_queue")]
-    pub vault_event_sync_queue: GroupedTimerJobQueue<VaultEventBatch>,
+    pub storage_bucket_event_sync_queue: GroupedTimerJobQueue<StorageBucketEventBatch>,
     #[serde(default)]
     pub vault_reviewers: Vec<VaultReviewer>,
     // The NCA reporting service's principal + the OC public key, held so each new bucket is
     // seeded with them (a bucket cannot verify a vault-export token without the key)
     #[serde(default)]
-    pub authority_reporter: Option<storage_index_canister::c2c_vault_ops::SetAuthorityReporterOp>,
+    pub authority_reporter: Option<storage_index_canister::SetAuthorityReporterOp>,
     // Every hash upheld as CSAM, learned from the bucket which applied the verdict. Held here
     // so the denylist survives as platform-wide state: it is pushed to all other buckets when
     // it changes, and to each new bucket when it is created.
     #[serde(default)]
     pub csam_hashes: BTreeMap<Hash, u64>,
-    // Hashes clients declared as the source of upheld content (see storage_bucket
-    // c2c_vault_sync::DenylistHashOp::derived): refused everywhere, never sanctioned
+    // Hashes clients declared as the source of upheld content (see
+    // storage_bucket_canister::DenylistHashOp::derived): refused everywhere, never sanctioned
     #[serde(default)]
     pub derived_csam_hashes: BTreeMap<Hash, u64>,
-    // Learned from the caller of c2c_vault_ops (only ever the user_index); used to report
-    // bucket-detected CSAM re-uploads back to it
+    // Learned from the caller sending vault ops to `c2c_user_index` (only ever the user_index); used
+    // to report bucket-detected CSAM re-uploads back to it
     #[serde(default)]
     pub user_index_canister_id: Option<CanisterId>,
+    // Created once the UserIndex is known
     #[serde(default)]
-    pub fire_and_forget_handler: FireAndForgetHandler,
+    pub user_index_event_sync_queue: Option<BatchedTimerJobQueue<UserIndexEventBatch>>,
+    #[serde(default)]
+    pub idempotency_checker: IdempotencyChecker,
     pub canisters_requiring_upgrade: CanistersRequiringUpgrade,
-    #[serde(default)]
-    pub files_reconciliation: FilesReconciliation,
     pub total_cycles_spent_on_canisters: Cycles,
     pub cycles_dispenser_config: CyclesDispenserConfig,
-    #[serde(default = "icp_ledger_canister_id")]
-    pub icp_ledger_canister_id: CanisterId,
     #[serde(default = "cycles_minting_canister_id")]
     pub cycles_minting_canister_id: CanisterId,
     pub rng_seed: [u8; 32],
     pub test_mode: bool,
 }
 
-fn default_vault_event_sync_queue() -> GroupedTimerJobQueue<VaultEventBatch> {
-    GroupedTimerJobQueue::new(5, false)
-}
-
-fn icp_ledger_canister_id() -> CanisterId {
-    ICP_LEDGER_CANISTER_ID
+fn envelope<T>(now: TimestampMillis, rng: &mut StdRng, value: T) -> IdempotentEnvelope<T> {
+    IdempotentEnvelope {
+        created_at: now,
+        idempotency_id: rng.next_u64(),
+        value,
+    }
 }
 
 fn cycles_minting_canister_id() -> CanisterId {
@@ -171,7 +181,6 @@ impl Data {
         governance_principals: Vec<Principal>,
         bucket_canister_wasm: CanisterWasm,
         cycles_dispenser_config: CyclesDispenserConfig,
-        icp_ledger_canister_id: CanisterId,
         cycles_minting_canister_id: CanisterId,
         test_mode: bool,
     ) -> Data {
@@ -182,26 +191,51 @@ impl Data {
             users: HashMap::new(),
             files: Files::default(),
             buckets: Buckets::default(),
-            bucket_event_sync_queue: GroupedTimerJobQueue::new(5, false),
-            vault_event_sync_queue: default_vault_event_sync_queue(),
+            storage_bucket_event_sync_queue: GroupedTimerJobQueue::new(5, false),
             vault_reviewers: Vec::new(),
             authority_reporter: None,
             csam_hashes: BTreeMap::new(),
             derived_csam_hashes: BTreeMap::new(),
             user_index_canister_id: None,
-            fire_and_forget_handler: FireAndForgetHandler::default(),
+            user_index_event_sync_queue: None,
+            idempotency_checker: IdempotencyChecker::default(),
             canisters_requiring_upgrade: CanistersRequiringUpgrade::default(),
-            files_reconciliation: FilesReconciliation::default(),
             total_cycles_spent_on_canisters: 0,
             cycles_dispenser_config,
-            icp_ledger_canister_id,
             cycles_minting_canister_id,
             rng_seed: [0; 32],
             test_mode,
         }
     }
 
-    pub fn add_file_reference(&mut self, bucket: CanisterId, file: FileAdded) -> Result<(), FileRejected> {
+    pub fn push_event_to_bucket(
+        &mut self,
+        bucket: CanisterId,
+        event: StorageIndexEvent,
+        now: TimestampMillis,
+        rng: &mut StdRng,
+    ) {
+        self.storage_bucket_event_sync_queue.push(bucket, envelope(now, rng, event));
+    }
+
+    pub fn push_events_to_bucket(
+        &mut self,
+        bucket: CanisterId,
+        events: Vec<StorageIndexEvent>,
+        now: TimestampMillis,
+        rng: &mut StdRng,
+    ) {
+        self.storage_bucket_event_sync_queue
+            .push_many(bucket, events.into_iter().map(|e| envelope(now, rng, e)).collect());
+    }
+
+    pub fn add_file_reference(
+        &mut self,
+        bucket: CanisterId,
+        file: FileAdded,
+        now: TimestampMillis,
+        rng: &mut StdRng,
+    ) -> Result<(), FileRejected> {
         let user_id = file.meta_data.owner;
         if let Some(user) = self.users.get_mut(&user_id) {
             if !self.files.user_owns_blob(user_id, file.hash) {
@@ -213,24 +247,13 @@ impl Data {
                 let allowance_exceeded_by = bytes_used_after_upload.saturating_sub(user.byte_limit);
                 if allowance_exceeded_by > 0 {
                     if user.delete_oldest_if_limit_exceeded {
-                        let mut total_size = 0u64;
-                        let files_to_delete: Vec<_> = self
-                            .files
-                            .iter_user_files_from_oldest(user_id)
-                            .take_while(|f| {
-                                if total_size < allowance_exceeded_by {
-                                    let size = self.files.blob_size(&f.hash).unwrap_or_default();
-                                    total_size = total_size.saturating_add(size);
-                                    true
-                                } else {
-                                    false
-                                }
-                            })
-                            .collect();
+                        let files_to_delete = self.files.oldest_user_files_totalling(user_id, allowance_exceeded_by);
 
                         for file_to_delete in files_to_delete {
-                            self.bucket_event_sync_queue
-                                .push(file_to_delete.bucket, EventToSync::FileToRemove(file_to_delete.file_id));
+                            self.storage_bucket_event_sync_queue.push(
+                                file_to_delete.bucket,
+                                envelope(now, rng, StorageIndexEvent::FileToRemove(file_to_delete.file_id)),
+                            );
                         }
                     } else {
                         return Err(FileRejected {
@@ -263,52 +286,47 @@ impl Data {
         }
     }
 
-    pub fn add_bucket(&mut self, bucket: BucketRecord) {
-        self.bucket_event_sync_queue.push_many(
-            bucket.canister_id,
-            self.users.keys().map(|p| EventToSync::UserAdded(*p)).collect(),
-        );
+    pub fn add_bucket(&mut self, bucket: BucketRecord, now: TimestampMillis, rng: &mut StdRng) {
+        // The vault ops go first, the CSAM denylist among them, so that the first batch carries
+        // them: a user can upload as soon as their `UserAdded` has landed, and there is one of
+        // those per user, sent 1000 at a time
+        let mut events = Vec::new();
         if !self.vault_reviewers.is_empty() {
-            self.vault_event_sync_queue.push(
-                bucket.canister_id,
-                storage_bucket_canister::c2c_vault_sync::VaultOp::SetReviewers(
+            events.push(StorageIndexEvent::VaultOp(Box::new(
+                storage_bucket_canister::VaultOp::SetReviewers(
                     self.vault_reviewers
                         .iter()
-                        .map(|r| storage_bucket_canister::c2c_vault_sync::VaultReviewer {
+                        .map(|r| storage_bucket_canister::VaultReviewer {
                             principal: r.principal,
                             user_id: r.user_id,
                         })
                         .collect(),
                 ),
-            );
+            )));
         }
         if let Some(op) = &self.authority_reporter {
-            self.vault_event_sync_queue.push(
-                bucket.canister_id,
-                storage_bucket_canister::c2c_vault_sync::VaultOp::SetAuthorityReporter(
-                    storage_bucket_canister::c2c_vault_sync::SetAuthorityReporterOp {
-                        principal: op.principal,
-                        oc_public_key_pem: op.oc_public_key_pem.clone(),
-                    },
-                ),
-            );
+            events.push(StorageIndexEvent::VaultOp(Box::new(
+                storage_bucket_canister::VaultOp::SetAuthorityReporter(storage_bucket_canister::SetAuthorityReporterOp {
+                    principal: op.principal,
+                    oc_public_key_pem: op.oc_public_key_pem.clone(),
+                }),
+            )));
         }
         // A new bucket starts with the full CSAM denylist, otherwise upheld content could be
         // uploaded to it and served
         let verified = self.csam_hashes.iter().map(|(h, r)| (*h, *r, false));
         let derived = self.derived_csam_hashes.iter().map(|(h, r)| (*h, *r, true));
         for (hash, report_index, derived) in verified.chain(derived) {
-            self.vault_event_sync_queue.push(
-                bucket.canister_id,
-                storage_bucket_canister::c2c_vault_sync::VaultOp::DenylistHash(
-                    storage_bucket_canister::c2c_vault_sync::DenylistHashOp {
-                        hash,
-                        report_index,
-                        derived: Some(derived),
-                    },
-                ),
-            );
+            events.push(StorageIndexEvent::VaultOp(Box::new(
+                storage_bucket_canister::VaultOp::DenylistHash(storage_bucket_canister::DenylistHashOp {
+                    hash,
+                    report_index,
+                    derived: Some(derived),
+                }),
+            )));
         }
+        events.extend(self.users.keys().map(|p| StorageIndexEvent::UserAdded(*p)));
+        self.push_events_to_bucket(bucket.canister_id, events, now, rng);
         self.buckets.add_bucket(bucket);
     }
 
@@ -318,7 +336,15 @@ impl Data {
     // re-upload to any other bucket is stored and served publicly.
     // A verified entry replaces a derived one for the same hash; a derived one never downgrades
     // a verified one (mirrors storage_bucket Vault::denylist_hash).
-    pub fn denylist_csam_hash(&mut self, source_bucket: CanisterId, hash: Hash, report_index: u64, derived: bool) {
+    pub fn denylist_csam_hash(
+        &mut self,
+        source_bucket: CanisterId,
+        hash: Hash,
+        report_index: u64,
+        derived: bool,
+        now: TimestampMillis,
+        rng: &mut StdRng,
+    ) {
         if derived {
             if self.csam_hashes.contains_key(&hash) || self.derived_csam_hashes.contains_key(&hash) {
                 return;
@@ -338,20 +364,30 @@ impl Data {
             .filter(|c| *c != source_bucket)
             .collect();
         for bucket in buckets {
-            self.push_denylisted_hash_to_bucket(bucket, hash, report_index, derived);
+            self.push_denylisted_hash_to_bucket(bucket, hash, report_index, derived, now, rng);
         }
     }
 
-    pub fn push_denylisted_hash_to_bucket(&mut self, bucket: CanisterId, hash: Hash, report_index: u64, derived: bool) {
-        self.vault_event_sync_queue.push(
+    pub fn push_denylisted_hash_to_bucket(
+        &mut self,
+        bucket: CanisterId,
+        hash: Hash,
+        report_index: u64,
+        derived: bool,
+        now: TimestampMillis,
+        rng: &mut StdRng,
+    ) {
+        self.push_event_to_bucket(
             bucket,
-            storage_bucket_canister::c2c_vault_sync::VaultOp::DenylistHash(
-                storage_bucket_canister::c2c_vault_sync::DenylistHashOp {
+            StorageIndexEvent::VaultOp(Box::new(storage_bucket_canister::VaultOp::DenylistHash(
+                storage_bucket_canister::DenylistHashOp {
                     hash,
                     report_index,
                     derived: Some(derived),
                 },
-            ),
+            ))),
+            now,
+            rng,
         );
     }
 }
@@ -389,7 +425,6 @@ pub struct Metrics {
     pub bucket_upgrades_in_progress: u64,
     pub bucket_upgrades_failed: Vec<FailedUpgradeCount>,
     pub bucket_canister_wasm: BuildVersion,
-    pub files_reconciliation: FilesReconciliationMetrics,
     pub cycles_dispenser_config: CyclesDispenserConfig,
     pub stable_memory_sizes: BTreeMap<u8, u64>,
     pub canister_ids: CanisterIds,
@@ -411,6 +446,5 @@ pub struct BucketMetrics {
 #[derive(CandidType, Serialize, Debug)]
 pub struct CanisterIds {
     cycles_dispenser: CanisterId,
-    icp_ledger: CanisterId,
     cmc: CanisterId,
 }

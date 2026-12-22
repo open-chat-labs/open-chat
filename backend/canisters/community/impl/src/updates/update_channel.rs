@@ -25,7 +25,15 @@ fn update_channel_impl(mut args: Args, state: &mut RuntimeState) -> OCResult<Suc
     }
 
     if let OptionUpdate::SetToSome(gate_config) = &args.gate_config
-        && !gate_config.validate(state.data.test_mode)
+        && !gate_config.validate(
+            state
+                .data
+                .channels
+                .get(&args.channel_id)
+                .and_then(|c| c.chat.gate_config.value.as_ref())
+                .map(|g| g.gate()),
+            state.data.test_mode,
+        )
     {
         return Err(OCErrorCode::InvalidAccessGate.into());
     }
@@ -59,7 +67,9 @@ fn update_channel_impl(mut args: Args, state: &mut RuntimeState) -> OCResult<Suc
 
     if args.public.is_some() {
         state.data.public_channel_list_updated = now;
+    }
 
+    if result.newly_public || result.newly_private {
         for (bot_id, bot) in state.data.bots.iter() {
             if result.newly_public {
                 // The channel is now public so subscribe the bot to all default events
@@ -108,7 +118,7 @@ fn update_channel_impl(mut args: Args, state: &mut RuntimeState) -> OCResult<Suc
         jobs::unlapse_members::start_job_if_required(state);
     }
 
-    state.push_bot_notifications(result.bot_notifications);
+    state.push_bot_notifications(result.bot_notifications.into_iter().flatten());
     handle_activity_notification(state);
 
     Ok(SuccessResult {

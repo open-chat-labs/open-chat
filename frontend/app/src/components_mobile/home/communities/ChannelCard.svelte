@@ -1,5 +1,5 @@
 <script lang="ts">
-    import Translatable from "@src/components/Translatable.svelte";
+    import Translatable from "@src/components_shared/Translatable.svelte";
     import { i18nKey } from "@src/i18n/i18n";
     import {
         Avatar,
@@ -20,7 +20,7 @@
     import AccountMultiple from "svelte-material-icons/AccountMultiple.svelte";
     import DeleteOutline from "svelte-material-icons/DeleteOutline.svelte";
     import DotsVertical from "svelte-material-icons/DotsVertical.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
 
     interface Props {
         channel: ChannelMatch;

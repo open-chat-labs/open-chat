@@ -39,7 +39,8 @@
             "issuerOrigin": "Nguồn gốc tổ chức phát hành",
             "issuerOriginPlaceholder": "Nhập nguồn gốc tổ chức phát hành",
             "label": "Thông tin xác thực đã được xác minh",
-            "requiredCredential": "Thông tin xác thực bắt buộc"
+            "requiredCredential": "Thông tin xác thực bắt buộc",
+            "unavailable": "Hiện không thể xác minh thông tin xác thực \"{credential}\", nên không thể đáp ứng yêu cầu này."
         },
         "diamondGateInfo": "Chỉ những người dùng có tư cách thành viên Kim cương mới được phép tham gia",
         "diamondGateInfo2": "Để tham gia {level} này, bạn bắt buộc phải có tư cách thành viên Kim cương.",
@@ -50,8 +51,15 @@
         "evaluationIntervalSummary": "Cổng truy cập này sẽ được đánh giá lại sau mỗi {interval}",
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
+        "refusedRequirement": "Chưa đáp ứng khi bạn thử tham gia",
         "gateInvalid": "Cổng truy cập không hợp lệ",
+        "chitInvalid": "CHIT tối thiểu phải là số nguyên lớn hơn 0",
+        "priceInvalid": "Nhập mức giá lớn hơn 0",
+        "minBalanceInvalid": "Nhập số dư tối thiểu lớn hơn 0",
+        "neuronInvalid": "Thời gian chờ giải thể và số tiền stake của cổng neuron phải là số lớn hơn 0, hoặc để trống",
+        "tooManyGates": "Bạn có thể thêm tối đa {n} cổng truy cập",
         "join": "Tham gia",
+        "joined": "Bạn đã tham gia {name}",
         "lapsed": {
             "label": "Thành viên đã hết hạn",
             "rejoin": "Tham gia lại {level}",
@@ -70,6 +78,7 @@
         "minimumBalanceInfo2": "Người dùng chỉ có thể tham gia nếu họ có ít nhất mã thông báo {n} {token} trong ví của mình",
         "minimumBalanceN": "Số dư tối thiểu của mã thông báo {n}",
         "minimumChitEarned": "Số CHIT tối thiểu kiếm được",
+        "minimumPrice": "Giá phải ít nhất là {n} {token}",
         "minimumTokenBalance": "Số dư tối thiểu {token}",
         "minStake": "Cổ phần tối thiểu (token)",
         "minStakeN": "Cổ phần tối thiểu {n} mã thông báo",
@@ -86,9 +95,25 @@
         "paymentApprovalMessage": "Để tham gia {level} này, bạn phải thanh toán mã thông báo **{amount}** {token}.",
         "paymentDistributionMessage": "Trong số này, 98% thuộc về (các) chủ sở hữu {level} và 2% thuộc về kho bạc OpenChat SNS.",
         "paymentFailed": "Thanh toán không thành công",
+        "paymentLeavesBalanceShort": "Khoản thanh toán được trừ vào số dư của bạn, khiến số dư thấp hơn mức tối thiểu yêu cầu. Hãy nạp thêm và thử lại.",
+        "paymentsExceedBalance": "Ví của bạn không đủ để thực hiện tất cả các khoản thanh toán này cùng lúc. Hãy nạp thêm và thử lại.",
+        "recurringPayment": {
+            "minute": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # phút để tiếp tục là thành viên.}}",
+            "hour": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # giờ để tiếp tục là thành viên.}}",
+            "day": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # ngày để tiếp tục là thành viên.}}",
+            "week": "{count, plural, other {Thanh toán định kỳ: bạn thanh toán lại mỗi # tuần để tiếp tục là thành viên.}}"
+        },
         "predefinedCredentialIssuer": "Nhà phát hành thông tin xác thực được xác định trước",
+        "previewGatedHint": "Tham gia có {count} yêu cầu; bạn sẽ thấy chúng trước khi bị trừ bất kỳ khoản nào.",
+        "previewHint": "Tham gia để gửi tin nhắn.",
         "private": "Riêng tư",
+        "privateChannel": "Kênh riêng tư",
+        "privateCommunity": "Cộng đồng riêng tư",
+        "privateGroup": "Nhóm riêng tư",
         "public": "Công cộng",
+        "publicChannel": "Kênh công khai",
+        "publicCommunity": "Cộng đồng công khai",
+        "publicGroup": "Nhóm công khai",
         "readonlyTitle": "Cổng vào",
         "referredByMember": "Được giới thiệu bởi thành viên",
         "referredByMemberInfo": "Chỉ những người dùng được thành viên cộng đồng giới thiệu mới được phép tham gia",
@@ -104,6 +129,7 @@
         "uniquePersonInfo1": "Nếu tôi chưa xác minh thì sao?",
         "uniquePersonInfo2": "Nếu bạn chưa làm như vậy, chỉ cần truy cập <a target='_blank' href='https://id.decideai.xyz'>DecisionAI</a> , đăng nhập bằng cùng một Nhận dạng Internet mà bạn đã sử dụng để truy cập OpenChat và làm theo hướng dẫn để chứng minh tư cách cá nhân độc đáo của mình.",
         "uniquePersonInfo3": "Việc thực hiện rất đơn giản, chỉ mất vài phút và chỉ cần thực hiện một lần. Khi bạn đã hoàn tất quá trình, hãy quay lại đây và nhấn &#39;Xác minh&#39;.",
+        "unknownTokenPayment": "OpenChat không nhận ra token này, nên không thể kiểm tra hoặc thanh toán ở đây.",
         "verify": "Xác minh",
         "visibility": "Truy cập"
     },
@@ -149,18 +175,46 @@
         "title": "Nguồn cấp dữ liệu hoạt động"
     },
     "addedBy": "{changedBy} đã thêm {changed} vào {level}",
+    "addressBook": {
+        "add": "Thêm địa chỉ",
+        "address": "Địa chỉ",
+        "addressPlaceholder": "Nhập địa chỉ",
+        "alreadySaved": "Địa chỉ này đã được lưu với tên \"{name}\"",
+        "confirmDelete": "Xóa \"{name}\" khỏi sổ địa chỉ của bạn?",
+        "delete": "Xóa",
+        "deleteFailed": "Rất tiếc, chúng tôi không thể xóa địa chỉ này",
+        "empty": "Bạn chưa lưu địa chỉ nào. Bạn có thể chọn các địa chỉ đã lưu khi gửi token từ ví của mình.",
+        "invalidAddress": "Đây không phải là địa chỉ ICRC-1, ICP, Bitcoin, Ethereum hay Solana",
+        "name": "Tên",
+        "namePlaceholder": "Nhập tên cho địa chỉ này",
+        "nameTaken": "Bạn đã có một địa chỉ được lưu với tên này",
+        "noneForToken": "Không địa chỉ đã lưu nào có thể nhận {token}",
+        "network": {
+            "btc": "Địa chỉ Bitcoin",
+            "eth": "Địa chỉ Ethereum",
+            "icp": "Mã định danh tài khoản ICP",
+            "icrc": "Tài khoản ICRC-1",
+            "sol": "Địa chỉ Solana"
+        },
+        "rename": "Đổi tên",
+        "saveFailed": "Rất tiếc, chúng tôi không thể lưu địa chỉ này",
+        "title": "Sổ địa chỉ"
+    },
     "admin": "Quản trị viên",
+    "adminConsole": "Quản trị",
     "advanced": "Nâng cao",
     "airdropWarning": "Để đủ điều kiện tham gia Airdrop tiếp theo, bạn phải là thành viên của kênh **{channelName}** trong cộng đồng **{communityName}**. [Nhấp vào đây để tham gia.]({url})",
-    "alsoCanisterId": "cũng là id hộp của bạn",
     "andNMore": "và {n} khác",
     "appearance": "Ngoại quan",
     "apply": "Ứng dụng",
+    "chooseImage": "Chọn ảnh",
+    "cropImage": "Cắt ảnh",
     "appStore": {
         "chatNotAvailable": "Một nhóm mà bạn là thành viên không khả dụng trong phiên bản ứng dụng này",
         "communityNotAvailable": "Một cộng đồng mà bạn là thành viên không khả dụng trong phiên bản ứng dụng này",
         "messageNotAvailable": "Tin nhắn này không khả dụng trong phiên bản ứng dụng này",
         "notAvailable": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Nội dung này không khả dụng trong phiên bản ứng dụng này. Bạn vẫn có thể truy cập nó từ ứng dụng web tại oc.app.",
         "notAvailableTitle": "Nội dung không khả dụng"
     },
     "autoTranslate": {
@@ -175,6 +229,59 @@
         "translateFrom": "Dịch từ {language}",
         "translatedFrom": "Đã dịch trên thiết bị từ {language}"
     },
+    "bridgedAccounts": {
+        "comingSoon": "Sắp có",
+        "info": "Liên kết tài khoản của bạn trên các nền tảng khác để các tin nhắn mà chúng gửi vào OpenChat qua cầu nối của chúng tôi hiển thị là của bạn.",
+        "link": "Liên kết {platform}",
+        "linkFailed": "Không thể bắt đầu liên kết tài khoản {platform} của bạn",
+        "section": "Tài khoản đã liên kết",
+        "unlink": "Hủy liên kết",
+        "unlinkFailed": "Không thể hủy liên kết tài khoản"
+    },
+    "builders": {
+        "noTokens": {
+            "title": "Bạn chưa có token nào",
+            "body": "Hãy nhận một ít vào ví trước, sau đó bạn có thể gửi, tài trợ giải thưởng hoặc đề nghị hoán đổi."
+        },
+        "paymentRefused": "Không thể đính kèm. Hãy kiểm tra số tiền và số dư của bạn rồi thử lại.",
+        "replace": {
+            "confirm": "Thay thế",
+            "title": {
+                "prize": "Thay thế giải thưởng?",
+                "transfer": "Thay thế giao dịch chuyển?",
+                "swap": "Thay thế đề nghị hoán đổi?"
+            },
+            "with": {
+                "photo": "Ảnh này sẽ thế chỗ, và những gì bạn đã thiết lập sẽ bị mất.",
+                "video": "Video này sẽ thế chỗ, và những gì bạn đã thiết lập sẽ bị mất.",
+                "file": "Tệp này sẽ thế chỗ, và những gì bạn đã thiết lập sẽ bị mất.",
+                "gif": "GIF này sẽ thế chỗ, và những gì bạn đã thiết lập sẽ bị mất.",
+                "prize": "Một giải thưởng mới sẽ thế chỗ khi bạn thiết lập xong, và những gì bạn đã thiết lập cho cái này sẽ bị mất.",
+                "transfer": "Một giao dịch chuyển sẽ thế chỗ khi bạn thiết lập xong, và những gì bạn đã thiết lập cho cái này sẽ bị mất.",
+                "swap": "Một đề nghị hoán đổi mới sẽ thế chỗ khi bạn thiết lập xong, và những gì bạn đã thiết lập cho cái này sẽ bị mất.",
+                "result": "Kết quả câu đố hằng ngày này sẽ thế chỗ, và những gì bạn đã thiết lập sẽ bị mất."
+            }
+        }
+    },
+    "cashtag": {
+        "chartLabel": "Giá {symbol} trong 7 ngày qua",
+        "change7d": "{change} trong 7 ngày",
+        "noHistory": "Không có giao dịch nào trong 7 ngày qua",
+        "noPrice": "Không có giá",
+        "priceDataBy": "Dữ liệu giá từ {source}"
+    },
+    "bridgedUserUnknown": "Người dùng {platform}",
+    "bridgedUserWithPlatform": "{name} ({platform})",
+    "layoutSwitch": {
+        "dismiss": "Bỏ qua",
+        "reload": "Tải lại",
+        "toDesktop": "Cửa sổ này giờ đủ rộng cho giao diện máy tính. Tải lại để chuyển.",
+        "toPhone": "Cửa sổ này giờ có kích thước điện thoại. Tải lại để chuyển sang giao diện điện thoại.",
+        "toDesktopSite": "Chuyển sang trang dành cho máy tính",
+        "toDesktopSiteHelp": "Tải lại OpenChat trên thiết bị này với bố cục cho màn hình lớn.",
+        "toMobileSite": "Chuyển sang trang dành cho di động",
+        "toMobileSiteHelp": "Tải lại OpenChat trên thiết bị này với bố cục cho điện thoại."
+    },
     "nativeUpdate": {
         "downloadingTitle": "Chờ một chút! Đang cập nhật ...",
         "downloadingMessage": "Chúng tôi đang tải một bản cập nhật nhanh và bạn sẽ có thể tiếp tục ngay ...",
@@ -188,7 +295,15 @@
         "reinstallTitle": "Vui lòng cài đặt lại OpenChat",
         "reinstallMessage": "Bản OpenChat này không thể cập nhật được nữa và sẽ ngừng hoạt động vào một lúc nào đó. Hãy tải phiên bản hiện tại để tiếp tục nhận cập nhật.",
         "reinstallUninstallOld": "Sau khi cài bản mới, hãy gỡ bản này. Nếu giữ cả hai, mỗi thông báo sẽ đến hai lần.",
-        "reinstallDownload": "Tải phiên bản hiện tại"
+        "reinstallDownload": "Tải phiên bản hiện tại",
+        "failedTitle": "Cập nhật thất bại",
+        "failedMessage": "Không thể tải bản cập nhật. OpenChat vẫn hoạt động như cũ và sẽ thử lại sau một phút."
+    },
+    "fullScreenCalls": {
+        "title": "Cuộc gọi toàn màn hình",
+        "message": "Android cần bạn cho phép để OpenChat hiển thị cuộc gọi đến ở chế độ toàn màn hình khi điện thoại đang khóa. Cho đến khi bạn cho phép, cuộc gọi sẽ chỉ đến dưới dạng thông báo thông thường.",
+        "openSettings": "Mở cài đặt",
+        "notNow": "Để sau"
     },
     "appWallet": {
         "header": {
@@ -202,6 +317,7 @@
     "archiveChatFailed": "Không lưu trữ được cuộc trò chuyện",
     "areYouSure": "Bạn có chắc chắn không?",
     "attachFile": "Đính kèm hình ảnh/video/tập tin",
+    "attachFileFailed": "Rất tiếc, không thể đính kèm tệp đó",
     "avatarTooBig": "Hình đại diện vượt quá kích cỡ cho phép",
     "avatarUpdated": "Đã cập nhật hình đại diện thành công",
     "avatarUpdateFailed": "Cập nhật hình đại diện không thành công",
@@ -235,6 +351,7 @@
             "title": "Thêm bot vào cộng đồng",
             "titleDirect": "Chọn quyền để tương tác với bot này"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Thêm một cái nữa",
             "addChoice": "Thêm một lựa chọn",
@@ -266,6 +383,7 @@
             "errors": {
                 "alphaOnly": "Chỉ được chứa chữ và số và dấu gạch dưới",
                 "botNameInvalid": "Tên bot này không hợp lệ",
+                "condition": "Điều kiện của \"{param}\" phải chỉ đến một tham số trước đó có các lựa chọn, và chỉ đưa ra giá trị trong các lựa chọn đó",
                 "duplicateCommands": "Bot chứa các lệnh trùng lặp",
                 "duplicateName": "Tên bot đó đã được sử dụng rồi",
                 "duplicateParams": "Lệnh chứa các tham số trùng lặp",
@@ -348,7 +466,9 @@
         "direct": {
             "placeholder": "Nhập \"/\" để chọn lệnh ...",
             "warning": "Bạn chỉ có thể gửi lệnh slash đến bot. \n\nVui lòng nhập \"/\" để xem những lệnh nào khả dụng.",
-            "warningTitle": "Trò chuyện trực tiếp với bot"
+            "warningTitle": "Trò chuyện trực tiếp với bot",
+            "installBot": "Cài đặt bot",
+            "thisChat": "cuộc trò chuyện này"
         },
         "edit": {
             "failure": "Xin lỗi, chúng tôi không thể cập nhật quyền của bot",
@@ -422,11 +542,42 @@
             "people": "Mọi người",
             "webhooks": "Webhook"
         },
+        "miniApp": {
+            "closed": "Bạn không còn chơi trò chơi này nữa, và trò chơi này không cho phép xem.",
+            "exitFullScreen": "Thoát toàn màn hình",
+            "finished": "Trò chơi kết thúc",
+            "fullScreen": "Toàn màn hình",
+            "join": "Tham gia",
+            "leave": "Rời đi",
+            "playing": "{count} người đang chơi",
+            "playingOf": "{count}/{max} người đang chơi",
+            "refusals": {
+                "botUnavailable": "Trò chơi không phản hồi. Hãy thử lại.",
+                "finished": "Trò chơi này đã kết thúc.",
+                "full": "Trò chơi này đã đủ người.",
+                "invalidToken": "Không thể kiểm tra bạn có được chơi ở đây không. Hãy thử lại.",
+                "noSpectators": "Trò chơi này không cho phép xem.",
+                "notAPlayer": "Bạn không chơi trò chơi này.",
+                "notMember": "Chỉ thành viên của cuộc trò chuyện này mới có thể tham gia.",
+                "notOpen": "Trò chơi này đã bắt đầu.",
+                "refusedByBot": "Trò chơi cho biết: {message}",
+                "refusedByBotNoReason": "Trò chơi không cho bạn tham gia.",
+                "unavailable": "Đã xảy ra lỗi. Hãy thử lại.",
+                "unknownGame": "Trò chơi này không còn diễn ra.",
+                "unreachable": "Không thể kết nối với trò chơi. Hãy thử lại."
+            },
+            "waitingFor": "Đang chờ {names}",
+            "watching": "{count} người đang xem",
+            "yourTurn": "Đến lượt bạn"
+        },
         "poll": {
             "desc": "Tạo một cuộc thăm dò trong cuộc trò chuyện hiện tại"
         },
         "register_bot": {
             "desc": "Đăng ký bot mới với OpenChat"
+        },
+        "register_webhook": {
+            "desc": "Đăng ký webhook trong cuộc trò chuyện này"
         },
         "search": {
             "desc": "Bắt đầu tìm kiếm trong cuộc trò chuyện hiện tại",
@@ -448,6 +599,7 @@
             "select": "Chọn bot để cập nhật",
             "title": "Cập nhật {name}"
         },
+        "usedCommand": "{user} đã dùng /{command}",
         "view": {
             "close": "Đóng",
             "title": "Chi tiết bot"
@@ -472,6 +624,7 @@
     "channelAlreadyExists": "Kênh có tên đó đã tồn tại",
     "chatDetails": "Chi tiết trò chuyện",
     "chatFrozen": "Cuộc trò chuyện này đã bị đóng băng",
+    "chatUnfrozen": "Đã gỡ đóng băng cuộc trò chuyện",
     "chatFrozenBy": "Trò chuyện bị đóng băng bởi {frozenBy}",
     "chatMenu": "menu trò chuyện",
     "chatNotFound": "Xin lỗi, chúng tôi không thể tìm thấy nội dung cuộc trò chuyện đã chọn",
@@ -482,7 +635,6 @@
     },
     "chatUnfrozenBy": "Bỏ đóng băng cuộc trò chuyện của {unfrozenBy}",
     "chatWith": "Trò chuyện với {username}",
-    "checkBackLater": "Xin vui lòng thử lại",
     "chitBalance": "Số dư CHIT",
     "chitReferralRewardReason": {
         "diamond": "Người dùng bạn giới thiệu đã nâng cấp lên Diamond",
@@ -526,11 +678,14 @@
         "descriptionPlaceholder": "Hãy cho chúng tôi biết cộng đồng của bạn là gì",
         "details": "Chi tiết",
         "directAndGroupChats": "Trò chuyện",
+        "dmsAndGroupChats": "Tin nhắn trực tiếp và trò chuyện nhóm",
         "directChats": "trò chuyện trực tiếp",
         "edit": "Chỉnh sửa cộng đồng",
         "embed": "Thêm kênh nhúng",
         "enterUserGroupName": "Nhập tên nhóm người dùng",
         "errors": {
+            "cantCreatePrivateChannel": "Bạn không thể tạo kênh riêng tư trong cộng đồng này",
+            "cantCreatePublicChannel": "Bạn không thể tạo kênh công khai trong cộng đồng này",
             "convertFailed": "Xin lỗi nhưng chúng tôi không thể chuyển đổi nhóm của bạn thành cộng đồng",
             "createGroupFailed": "Rất tiếc, chúng tôi không thể tạo nhóm người dùng",
             "deleteFailed": "Xin lỗi, chúng tôi không thể xóa cộng đồng này",
@@ -541,10 +696,15 @@
             "inviteUsers": "Rất tiếc, chúng tôi không thể mời những người dùng này",
             "joinFailed": "Rất tiếc, chúng tôi không thể tham gia cùng bạn với cộng đồng này",
             "leaveFailed": "Rất tiếc, chúng tôi không thể xóa bạn khỏi cộng đồng này",
+            "maxCreated": "Bạn đã tạo số lượng cộng đồng tối đa",
             "name_taken": "Xin lỗi - đã có một cộng đồng hoặc nhóm công khai có tên này",
+            "notDiamond": "Chỉ thành viên Diamond mới có thể tạo cộng đồng",
             "saveFailed": "Xin lỗi, chúng tôi không thể lưu cập nhật của bạn",
             "updateGroupFailed": "Rất tiếc, chúng tôi không thể cập nhật nhóm người dùng",
-            "userGroupNameTaken": "Rất tiếc, tên nhóm người dùng đã được sử dụng"
+            "userGroupNameLength": "Tên nhóm người dùng phải dài từ {min} đến {max} ký tự",
+            "userGroupNameReserved": "“{name}” đã được dành riêng. Hãy chọn tên khác",
+            "userGroupNameTaken": "Rất tiếc, tên nhóm người dùng đã được sử dụng",
+            "userGroupTooManyMembers": "Một nhóm người dùng có tối đa {max} thành viên"
         },
         "explore": "Khám phá cộng đồng",
         "exploreMobile": "Khám phá",
@@ -638,6 +798,9 @@
         "comingSoon": "(Sắp có)",
         "configureWallet": "Cấu hình ví của bạn",
         "configureWalletFailure": "Xin lỗi, chúng tôi không thể lưu cấu hình ví của bạn",
+        "invalidMinimum": "Chưa lưu cài đặt ví: số dư tối thiểu phải là một số",
+        "cameraUnavailable": "Không thể dùng máy ảnh. Hãy cho phép truy cập máy ảnh và thử lại.",
+        "scanHint": "Hướng máy ảnh vào mã QR của địa chỉ",
         "failedToFetchDepositFee": "Không thể lấy phí gửi tiền",
         "failedToGenerateAddress": "Không tạo được địa chỉ",
         "fetchingDepositFee": "Đang lấy phí đặt cọc...",
@@ -648,6 +811,7 @@
         "manual": "Thủ công",
         "manualInfo": "Tổ chức ví của bạn theo cách thủ công bằng cách chọn chính xác các mã thông báo mà bạn muốn xem",
         "minDollarPlaceholder": "Số dư đô la tối thiểu",
+        "minimumDeposit": "Số tiền nạp tối thiểu: {amount} {token}",
         "network": "Mạng:",
         "networkFee": "Phí mạng: {amount} {token}",
         "receive": "Nhận được",
@@ -660,9 +824,11 @@
         "sendSucceeded": "{symbol} của bạn đã được gửi thành công!",
         "sendTarget": "nhập địa chỉ để gửi đến",
         "sendToken": "Gửi {symbol}",
+        "sendToUserId": "Địa chỉ này là ID người dùng OpenChat chứ không phải ví của họ, nên mọi thứ gửi đến đó sẽ bị mất. Để gửi token cho họ, hãy gửi trong cuộc trò chuyện với họ hoặc hỏi họ địa chỉ ví.",
         "shortBalanceLabel": "sự cân bằng",
         "shortRemainingBalanceLabel": "số dư còn lại",
         "showZeroBalance": "Cho xem nhiều hơn",
+        "solDepositFee": "Phí nạp: {first} {token} cho lần nạp đầu tiên, sau đó {subsequent} {token}",
         "swap": "Tráo đổi",
         "token": "mã thông báo",
         "tokens": "Mã thông báo",
@@ -700,6 +866,8 @@
         "startFee": "Bắt đầu với {fee} CHIT",
         "hintsUsed": "{count} gợi ý",
         "hintCost": "Gợi ý ({price} CHIT)",
+        "useHint": "Dùng gợi ý",
+        "hintPrice": "{price} CHIT",
         "hintsLeft": "Còn {count}",
         "noHintsLeft": "Đã hết gợi ý cho câu đố hôm nay",
         "streakDays": "Chuỗi {streak} ngày",
@@ -718,6 +886,11 @@
         "wrong": "Chưa đúng. Hãy kiểm tra các ô đỏ.",
         "mistake": "Có lỗi ở các ô đỏ. Hãy sửa lại rồi yêu cầu gợi ý lần nữa.",
         "fixMistakeFirst": "Hãy sửa các ô đỏ trước",
+        "howToPlay": "Cách chơi",
+        "howGameWorks": "Cách chơi {game}",
+        "demoStep": "Bước {step}/{count}",
+        "backToPuzzle": "Quay lại câu đố",
+        "resume": "Tiếp tục",
         "noFreeChecks": "Đã hết lượt kiểm tra miễn phí cho câu đố hôm nay",
         "checksLeft": "Còn {count} lượt kiểm tra",
         "reset": "Đặt lại",
@@ -748,6 +921,14 @@
                     "4": "Không đảo nào được vượt quá con số của nó. Đảo này cần ba cầu mà có tới bốn.",
                     "5": "Đổi cạnh này thành một cầu thay vì hai, và nó có đúng ba.",
                     "6": "Mọi con số đều khớp, mọi đảo đều nối với phần còn lại. Thế là xong."
+                },
+                "demoTitle": {
+                    "1": "Nối các đảo",
+                    "2": "Thẳng, không cắt nhau",
+                    "3": "Cầu đôi",
+                    "4": "Không vượt quá số",
+                    "5": "Một cầu bên cạnh",
+                    "6": "Đã nối hết"
                 },
                 "hint": {
                     "allSpaces": {
@@ -784,6 +965,14 @@
                     "4": "Góc này vẫn tối và không bóng nào khác chiếu tới được, nên nó cần một bóng đèn riêng.",
                     "5": "Không bóng nào được chiếu vào bóng khác. Hai bóng này cùng cột và không có gì chắn giữa.",
                     "6": "Mọi ô trắng đều sáng, số 4 có đủ bốn bóng, và không bóng nào chiếu vào bóng khác."
+                },
+                "demoTitle": {
+                    "1": "Thắp sáng mọi ô",
+                    "2": "Hàng và cột",
+                    "3": "Đếm bóng đèn",
+                    "4": "Một góc tối",
+                    "5": "Đèn không chiếu nhau",
+                    "6": "Đã sáng hết"
                 },
                 "hint": {
                     "onlyWay": {
@@ -824,6 +1013,14 @@
                     "4": "Đường dừng lại giữa chừng thì không phải vòng. Mỗi điểm cần hai đường, hoặc không có đường nào.",
                     "5": "Vòng cũng không được rẽ nhánh. Ba đường tại một điểm là quá nhiều.",
                     "6": "Một vòng khép kín, và mọi con số đều khớp. Đi theo nó một vòng, bạn sẽ về đúng nơi xuất phát."
+                },
+                "demoTitle": {
+                    "1": "Vẽ một vòng",
+                    "2": "Bắt đầu từ số 0",
+                    "3": "Từ chấm tới chấm",
+                    "4": "Không có ngõ cụt",
+                    "5": "Không rẽ nhánh",
+                    "6": "Vòng đã khép"
                 }
             },
             "slant": {
@@ -844,6 +1041,14 @@
                     "4": "Góc này cần bốn, nên cả bốn ô quanh nó phải hướng vào nó. Chỉ có một cách để làm vậy.",
                     "5": "Bốn đường này đã nối thành một vòng khép kín. Vòng không được phép, nên một trong số chúng phải nghiêng theo hướng kia.",
                     "6": "Mọi ô đều được điền, mọi con số đều khớp, và không có vòng nào."
+                },
+                "demoTitle": {
+                    "1": "Mỗi ô một đường chéo",
+                    "2": "Đếm các góc",
+                    "3": "Góc trống tùy ý",
+                    "4": "Góc số bốn",
+                    "5": "Không có vòng kín",
+                    "6": "Đã điền hết"
                 },
                 "hint": {
                     "satisfied": {
@@ -891,6 +1096,14 @@
                     "5": "Chỉ còn một ô trống cạnh cây này, nên lều của nó đặt ở đó.",
                     "6": "Mỗi cây đều có lều bên cạnh, không hai lều nào chạm nhau, và các con số đều khớp."
                 },
+                "demoTitle": {
+                    "1": "Mỗi cây một lều",
+                    "2": "Ngay bên cạnh",
+                    "3": "Đếm lều",
+                    "4": "Lều không chạm nhau",
+                    "5": "Ô trống cuối cùng",
+                    "6": "Cây nào cũng có lều"
+                },
                 "hint": {
                     "noFreeTree": {
                         "none": "Không có cây nào ngay trên, dưới hoặc cạnh ô ?, nên lều ở đó sẽ không có cây nào để thuộc về.",
@@ -926,6 +1139,7 @@
                 }
             },
             "unruly": {
+                "changeColours": "Đổi màu",
                 "name": "Unruly",
                 "rules": "Tô mọi ô bằng một trong hai màu. Không bao giờ có ba ô cùng màu liên tiếp trong một hàng hay cột, và mỗi hàng, mỗi cột cuối cùng có mỗi màu một nửa.",
                 "technique": {
@@ -936,11 +1150,18 @@
                     "5": "Hàng hoặc cột này cần đúng thêm một ô của một màu, và đặt nó ngoài ba ô này sẽ để lại ba ô màu kia liên tiếp ở đây, nên mọi ô trống khác trong hàng hoặc cột này nhận màu kia."
                 },
                 "demo": {
-                    "1": "Tô mọi ô màu cam hoặc tím. Các ô có vòng tròn là cho sẵn, nên bạn không thể đổi.",
-                    "2": "Không bao giờ ba ô cùng màu liên tiếp, theo hàng ngang hay dọc. Ở đây thừa một ô cam.",
-                    "3": "Mỗi hàng và cột cuối cùng có ba ô mỗi màu. Hàng này có bốn ô tím.",
-                    "4": "Hai ô cam cách nhau một ô. Cam ở giữa sẽ thành ba, nên phải là tím.",
+                    "1": "Tô mọi ô màu sáng hoặc tối. Một số ô đã được tô sẵn, và bạn không thể đổi chúng.",
+                    "2": "Không bao giờ ba ô cùng màu liên tiếp, theo hàng ngang hay dọc. Ở đây thừa một ô sáng.",
+                    "3": "Mỗi hàng và cột cuối cùng có ba ô mỗi màu. Hàng này có bốn ô tối.",
+                    "4": "Hai ô sáng cách nhau một ô. Sáng ở giữa sẽ thành ba, nên phải là tối.",
                     "5": "Mọi ô đều được tô, không có ba ô liên tiếp cùng màu, và mỗi hàng, mỗi cột có ba ô mỗi màu."
+                },
+                "demoTitle": {
+                    "1": "Sáng hay tối",
+                    "2": "Không ba ô liền",
+                    "3": "Mỗi màu ba ô",
+                    "4": "Lấp khoảng trống",
+                    "5": "Đã cân bằng"
                 },
                 "hint": {
                     "pairEnd": {
@@ -965,8 +1186,8 @@
                     }
                 },
                 "colour": {
-                    "1": "cam",
-                    "2": "tím"
+                    "1": "sáng",
+                    "2": "tối"
                 }
             },
             "chat_rooms": {
@@ -985,6 +1206,13 @@
                     "3": "Mỗi phòng có một CHAT. Phòng trên cùng đang có hai.",
                     "4": "Phòng này chỉ có một ô, nên CHAT của nó ở đó. Mọi ô mà nó loại trừ đều được gạch sẵn cho bạn.",
                     "5": "Một CHAT trong mỗi hàng, cột và phòng, và không cái nào chạm nhau."
+                },
+                "demoTitle": {
+                    "1": "Đặt các CHAT",
+                    "2": "Không chạm nhau",
+                    "3": "Mỗi phòng một",
+                    "4": "Phòng một ô",
+                    "5": "Đã đặt hết"
                 },
                 "hint": {
                     "shadow": "CHAT ở hàng {row}, cột {column} loại mọi ô khác trong hàng, cột của nó và trong {room}, cùng mọi ô chạm vào nó, nên các ô ? không thể có CHAT.",
@@ -1036,6 +1264,7 @@
         "failedToClaim": "Xin lỗi chúng tôi không thể yêu cầu CHIT hàng ngày của bạn",
         "hideWhenClaimed": "Ẩn biểu tượng CHIT yêu cầu ⚡️ sau khi yêu cầu mỗi ngày",
         "info": "Bạn duy trì chuỗi của mình càng lâu thì bạn càng có thể yêu cầu nhiều CHIT hàng ngày hơn!",
+        "memeContestWin": "Thắng cuộc thi meme",
         "settings": "Cài đặt CHIT",
         "title": "Duy trì thành tích của bạn",
         "utcInfo": "Các chuỗi CHIT và khoảng thời gian xác nhận quyền sở hữu được thể hiện bằng UTC nên bạn có thể thấy lịch của mình theo UTC rõ ràng hơn thay vì múi giờ địa phương.",
@@ -1098,11 +1327,14 @@
     "enterCaption": "Nhập chú thích",
     "enterInviteCode": "Nhập mã để tham gia",
     "enterMessage": "Nhập tin nhắn...",
+    "emoticonsToEmoji": "Chuyển biểu tượng cảm xúc dạng chữ thành emoji",
+    "emoticonsToEmojiHint": "Gõ <3 hoặc :) sẽ thành ❤️ hoặc 🙂. Nhấn Backspace ngay sau đó để giữ nguyên nội dung đã gõ.",
     "enterToSend": "Nhấn Enter để gửi",
     "errorBlurb": "Chúng tôi đang khắc phục sự cố, xin các bạn thông cảm. Hãy thử tải lại OpenChat.",
     "errorEditingMessage": "Đã xảy ra sự cố khi chỉnh sửa tin nhắn của bạn. Xin vui lòng thông cảm",
     "errorLoadingChats": "Không thể tải thông tin cuộc trò chuyện",
     "errorSearchingForUser": "Đã xảy ra sự cố khi tìm kiếm người dùng. Xin vui lòng thông cảm",
+    "paymentUnconfirmed": "Không thể xác nhận khoản thanh toán đã thành công hay chưa. Hãy kiểm tra số dư trước khi thử lại",
     "errorSendingMessage": "Đã xảy sự cố khi gửi tin nhắn của bạn. Xin vui lòng thông cảm",
     "excessiveLinksNote": "Bản xem trước liên kết bị ẩn đối với các thư có hơn 5 liên kết.",
     "expand": "Mở rộng",
@@ -1181,6 +1413,16 @@
     "fontSize": "Cỡ chữ",
     "forward": "Ở đằng trước",
     "freezeCommunity": "Đóng băng cộng đồng",
+    "freezeConfirm": {
+        "groupTitle": "Đóng băng nhóm?",
+        "groupBody": "Thành viên sẽ không thể gửi tin nhắn hoặc thay đổi gì cho đến khi nhóm được bỏ đóng băng.",
+        "communityTitle": "Đóng băng cộng đồng?",
+        "communityBody": "Mọi kênh trong {name} sẽ bị đóng băng. Thành viên sẽ không thể gửi tin nhắn hoặc thay đổi gì cho đến khi cộng đồng được bỏ đóng băng.",
+        "groupReasonHint": "Hiển thị cho thành viên trong dòng thời gian của cuộc trò chuyện",
+        "communityReasonHint": "Được lưu lại; không hiển thị cho thành viên",
+        "reasonLabel": "Lý do (không bắt buộc)",
+        "confirm": "Đóng băng"
+    },
     "freezeGroup": "Nhóm đóng băng",
     "generating": "Đang tạo...",
     "giphyMessage": "Tin nhắn GIF",
@@ -1218,10 +1460,13 @@
         "next": "Tiếp theo",
         "privateGroup": "Riêng tư {level}",
         "privateGroupInfo": "Người dùng không thể tự do tham gia {level} này. Họ phải được thêm vào hoặc được mời bởi một thành viên được ủy quyền.",
+        "membersOnly": "Chỉ dành cho thành viên",
+        "membersOnlyInfo": "Chỉ thành viên mới xem được tin nhắn ở đây.",
         "publicGroup": "Công khai {level}",
         "searchForCommunityMember": "Tìm kiếm thành viên cộng đồng",
         "searchForUser": "Tìm kiếm tài khoản",
         "shareTab": "Chia sẻ",
+        "shareToChat": "Chia sẻ vào cuộc trò chuyện",
         "tooManyInvites": "Bạn chỉ có thể có 100 lời mời nổi bật",
         "update": "Cập nhật {level}",
         "updateInfo": "Cập nhật thông tin {level}",
@@ -1258,6 +1503,7 @@
         "menu": "Người giới thiệu hàng đầu",
         "start": "Bắt đầu",
         "thisMonth": "Tháng này",
+        "tryAgain": "Thử lại",
         "username": "tên tài khoản",
         "users": "người dùng",
         "value": "Giá trị"
@@ -1271,7 +1517,6 @@
     "historyVisible": "Hiển thị lịch sử trò chuyện",
     "home": "Trang chủ",
     "homepage": "trang chủ",
-    "hotGroups": "Nhóm nóng",
     "hours": "Giờ",
     "human": {
         "already": "Chúc mừng! Bạn đã xác minh rằng bạn là một người thực sự, độc nhất!",
@@ -1289,12 +1534,14 @@
             "alreadyLinked": "Xin lỗi nhưng có vẻ như Internet Identity đã được liên kết với tài khoản OpenChat",
             "identityNotFound": "Chúng tôi không thể tìm thấy nhà cung cấp được liên kết và do đó không thể tiếp tục quá trình hủy liên kết.",
             "link": "Rất tiếc, chúng tôi không thể liên kết Internet Identity với tài khoản OpenChat của bạn",
+            "limitReached": "Đã đạt giới hạn nhà cung cấp đăng nhập. Hãy hủy liên kết một nhà cung cấp trong Cài đặt cấu hình → Nhà cung cấp đăng nhập, rồi thử lại.",
             "login_approver": "Xin lỗi, chúng tôi không thể đăng nhập vào nhà cung cấp xác thực OpenChat hiện tại của bạn",
             "login_initiator": "Xin lỗi, chúng tôi không thể đăng nhập vào nhà cung cấp xác thực mới",
             "loginApprover": "Rất tiếc, chúng tôi không thể đăng nhập vào nhà cung cấp xác thực OpenChat hiện tại của bạn",
             "loginInitiator": "Rất tiếc, chúng tôi không thể đăng nhập vào Internet Identity mà bạn đã chọn",
             "pollingError": "Đã xảy ra lỗi không mong muốn khi chờ đăng nhập email",
             "principalMismatch": "Có vẻ như bạn đã không xác thực lại với cùng một nhà cung cấp mà bạn hiện đang đăng nhập",
+            "signInNotLinked": "Thông tin đăng nhập này chưa được liên kết với tài khoản của bạn. Vui lòng thử lại bằng danh tính, ví hoặc địa chỉ email bạn đã liên kết.",
             "unexpectedError": "Không thể xử lý yêu cầu của bạn. Vui lòng thử lại sau.",
             "unlinkActivePrincipal": "Bạn không thể hủy liên kết với nhà cung cấp mà bạn hiện đang đăng nhập.",
             "userNotFound": "Có vẻ như nhà cung cấp mà bạn hiện đang đăng nhập không khả dụng và không thể sử dụng để hủy liên kết."
@@ -1303,6 +1550,7 @@
         "link": "liên kết",
         "linkedAccounts": {
             "currentAccount": "Hiện đang đăng nhập với hiệu trưởng này",
+            "lastUsed": "Lần sử dụng cuối: {date}",
             "linkAdvice": "Để thêm nhà cung cấp đăng nhập mới, trước tiên hãy đăng nhập bằng nhà cung cấp mới mà bạn muốn thêm, sau đó đăng nhập bằng nhà cung cấp hiện tại và cuối cùng liên kết cả hai với nhau.",
             "linkAnother": "Thêm một cái nữa",
             "section": "Nhà cung cấp đăng nhập",
@@ -1316,6 +1564,24 @@
         "linkIdentity": "Nhận dạng liên kết",
         "linkTwoIdentities": "Bây giờ chúng ta đã sẵn sàng liên kết hai danh tính với nhau.",
         "mismatch": "Điều này không khớp với số tiền gốc mà bạn hiện đang đăng nhập. Bạn có chắc chắn mình đã sử dụng cùng một nhà cung cấp xác thực không?",
+        "recoveryEmail": {
+            "add": "Thêm email khôi phục",
+            "another": "Email khác",
+            "confirm": "Xác nhận email khôi phục của bạn",
+            "confirmWithPasskey": "Xác nhận bằng khóa truy cập",
+            "explain": "Email khôi phục giúp bạn vào lại tài khoản nếu bạn mất cách đăng nhập. Email này chưa được dùng cho đến khi bạn mở liên kết chúng tôi gửi đến đó.",
+            "followed": "Đã mở liên kết. Giờ hãy xác nhận đó là bạn, bằng cách bạn đã đăng nhập.",
+            "later": "Để sau",
+            "linked": "Email khôi phục của bạn đã được xác nhận. Bạn có thể dùng nó để vào lại tài khoản.",
+            "linking": "Đang xác nhận email khôi phục…",
+            "notSaved": "Email của bạn chưa được lưu và không thể dùng để khôi phục tài khoản cho đến khi được xác nhận. Bạn có thể thêm email khôi phục bất cứ lúc nào từ hồ sơ của mình.",
+            "oneMethod": "Bạn chỉ có một cách đăng nhập. Mất nó là mất tài khoản.",
+            "sendAgain": "Gửi lại",
+            "sent": "Chúng tôi đã gửi một liên kết đến {email}. Hãy mở liên kết trên bất kỳ thiết bị nào để xác nhận địa chỉ này là của bạn.",
+            "taken": "Email này đã được dùng để đăng nhập vào một tài khoản OpenChat nên không thể thêm ở đây. Bạn có thể thử email khác ngay bây giờ, hoặc sau này từ hồ sơ của mình.",
+            "takenTitle": "Email này đã được sử dụng",
+            "tryAnother": "Thử email khác"
+        },
         "proceed": "Tiếp tục",
         "signIn_approver": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",
         "signIn_initiator": "Đăng nhập bằng nhà cung cấp danh tính mà bạn muốn liên kết với tài khoản OpenChat của mình",
@@ -1323,6 +1589,10 @@
         "signInNext": "Tạo hoặc đăng nhập bằng danh tính internet mà bạn muốn liên kết với tài khoản OpenChat của mình",
         "tryAgain": "Thử lại",
         "unlinkIdentity": "Hủy liên kết danh tính"
+    },
+    "identityLoadFailed": {
+        "body": "Không thể tải OpenChat. Hãy kiểm tra kết nối rồi thử lại.",
+        "title": "Không thể kết nối với OpenChat"
     },
     "identityMigrationMessage": "Vui lòng đợi trong khi tài khoản của bạn được nâng cấp lên hệ thống mới của chúng tôi. Điều này sẽ cho phép chúng tôi hỗ trợ nhiều tùy chọn đăng nhập hơn trong tương lai, bao gồm cả tùy chọn khôi phục email trong trường hợp bạn mất quyền truy cập vào thiết bị của mình.",
     "inheritSystem": "Sử dụng màu nền theo hệ thống",
@@ -1427,6 +1697,7 @@
         "upgraded_to_diamond": "Nâng cấp lên thành viên Kim cương",
         "voted_on_poll": "Bỏ phiếu cho một cuộc thăm dò"
     },
+    "leftPanelResize": "Đổi kích thước danh sách",
     "leave": "Rời",
     "leaveGroup": "Rời khỏi {level}",
     "leftGroup": "Bạn đã rời khỏi nhóm",
@@ -1434,6 +1705,258 @@
         "channel": "Kênh",
         "community": "Cộng đồng",
         "group": "Nhóm"
+    },
+    "levelText": {
+        "joinGroup": {
+            "group": "Tham gia nhóm",
+            "channel": "Tham gia kênh",
+            "community": "Tham gia cộng đồng"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "Nhóm này đã bị khóa và không thể tham gia",
+                "channel": "Kênh này đã bị khóa và không thể tham gia",
+                "community": "Cộng đồng này đã bị khóa và không thể tham gia"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "Tham gia lại nhóm",
+                    "channel": "Tham gia lại kênh",
+                    "community": "Tham gia lại cộng đồng"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "Trong số này, 98% thuộc về (các) chủ sở hữu nhóm và 2% vào kho bạc OpenChat SNS.",
+                "channel": "Trong số này, 98% thuộc về (các) chủ sở hữu kênh và 2% vào kho bạc OpenChat SNS.",
+                "community": "Trong số này, 98% thuộc về (các) chủ sở hữu cộng đồng và 2% vào kho bạc OpenChat SNS."
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "Chỉ thành viên mới xem được tin nhắn trong nhóm này.",
+                "channel": "Chỉ thành viên mới xem được tin nhắn trong kênh này.",
+                "community": "Chỉ thành viên mới xem được tin nhắn trong cộng đồng này."
+            },
+            "privateGroup": {
+                "group": "Nhóm riêng tư",
+                "channel": "Kênh riêng tư",
+                "community": "Cộng đồng riêng tư"
+            },
+            "privateGroupInfo": {
+                "group": "Người dùng không thể tự do tham gia nhóm này. Họ phải được một thành viên có quyền thêm vào hoặc mời.",
+                "channel": "Người dùng không thể tự do tham gia kênh này. Họ phải được một thành viên có quyền thêm vào hoặc mời.",
+                "community": "Người dùng không thể tự do tham gia cộng đồng này. Họ phải được một thành viên có quyền thêm vào hoặc mời."
+            },
+            "inviteUsers": {
+                "group": "Mời thành viên vào nhóm",
+                "channel": "Mời thành viên vào kênh",
+                "community": "Mời thành viên vào cộng đồng"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "Chỉ chủ sở hữu mới có thể mời vào nhóm này",
+                        "channel": "Chỉ chủ sở hữu mới có thể mời vào kênh này",
+                        "community": "Chỉ chủ sở hữu mới có thể mời vào cộng đồng này"
+                    },
+                    "admin": {
+                        "group": "Chỉ quản trị viên mới có thể mời vào nhóm này",
+                        "channel": "Chỉ quản trị viên mới có thể mời vào kênh này",
+                        "community": "Chỉ quản trị viên mới có thể mời vào cộng đồng này"
+                    },
+                    "moderator": {
+                        "group": "Chỉ người kiểm duyệt mới có thể mời vào nhóm này",
+                        "channel": "Chỉ người kiểm duyệt mới có thể mời vào kênh này",
+                        "community": "Chỉ người kiểm duyệt mới có thể mời vào cộng đồng này"
+                    },
+                    "member": {
+                        "group": "Chỉ thành viên mới có thể mời vào nhóm này",
+                        "channel": "Chỉ thành viên mới có thể mời vào kênh này",
+                        "community": "Chỉ thành viên mới có thể mời vào cộng đồng này"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "Nhóm này công khai: ai cũng có thể tìm và tham gia, nên liên kết của nhóm luôn bật.",
+                    "channel": "Kênh này công khai: ai cũng có thể tìm và tham gia, nên liên kết của kênh luôn bật.",
+                    "community": "Cộng đồng này công khai: ai cũng có thể tìm và tham gia, nên liên kết của cộng đồng luôn bật."
+                },
+                "shareViaLinkHelp": {
+                    "group": "Bất kỳ ai có liên kết đều có thể tham gia nhóm này.",
+                    "channel": "Bất kỳ ai có liên kết đều có thể tham gia kênh này.",
+                    "community": "Bất kỳ ai có liên kết đều có thể tham gia cộng đồng này."
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "Thành viên không còn đáp ứng điều kiện truy cập của nhóm này. Điều kiện được kiểm tra lại theo lịch đặt trong Điều kiện truy cập.",
+                        "channel": "Thành viên không còn đáp ứng điều kiện truy cập của kênh này. Điều kiện được kiểm tra lại theo lịch đặt trong Điều kiện truy cập.",
+                        "community": "Thành viên không còn đáp ứng điều kiện truy cập của cộng đồng này. Điều kiện được kiểm tra lại theo lịch đặt trong Điều kiện truy cập."
+                    },
+                    "blockedNote": {
+                        "group": "Những người bị chặn khỏi nhóm này. Bỏ chặn để họ có thể tham gia lại.",
+                        "channel": "Những người bị chặn khỏi kênh này. Bỏ chặn để họ có thể tham gia lại.",
+                        "community": "Những người bị chặn khỏi cộng đồng này. Bỏ chặn để họ có thể tham gia lại."
+                    },
+                    "removeFrom": {
+                        "group": "Xóa khỏi nhóm",
+                        "channel": "Xóa khỏi kênh",
+                        "community": "Xóa khỏi cộng đồng"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "Nếu bạn thay đổi tên nhóm này, bạn sẽ mất trạng thái đã xác minh!",
+                "channel": "Nếu bạn thay đổi tên kênh này, bạn sẽ mất trạng thái đã xác minh!",
+                "community": "Nếu bạn thay đổi tên cộng đồng này, bạn sẽ mất trạng thái đã xác minh!"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "Bạn có chắc chắn muốn đặt nhóm này thành công khai không?\n\nTin nhắn hiện có sẽ vẫn riêng tư, mọi tin nhắn mới sẽ công khai.",
+            "channel": "Bạn có chắc chắn muốn đặt kênh này thành công khai không?\n\nTin nhắn hiện có sẽ vẫn riêng tư, mọi tin nhắn mới sẽ công khai.",
+            "community": "Bạn có chắc chắn muốn đặt cộng đồng này thành công khai không?\n\nTin nhắn hiện có sẽ vẫn riêng tư, mọi tin nhắn mới sẽ công khai."
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "Bạn có chắc chắn muốn đặt nhóm này thành riêng tư không?",
+            "channel": "Bạn có chắc chắn muốn đặt kênh này thành riêng tư không?",
+            "community": "Bạn có chắc chắn muốn đặt cộng đồng này thành riêng tư không?"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "Bạn có chắc chắn muốn đặt lại liên kết của nhóm không? Mọi người sẽ không thể tham gia nhóm bằng liên kết hiện tại nữa.",
+                "channel": "Bạn có chắc chắn muốn đặt lại liên kết của kênh không? Mọi người sẽ không thể tham gia kênh bằng liên kết hiện tại nữa.",
+                "community": "Bạn có chắc chắn muốn đặt lại liên kết của cộng đồng không? Mọi người sẽ không thể tham gia cộng đồng bằng liên kết hiện tại nữa."
+            }
+        },
+        "leaveGroup": {
+            "group": "Rời khỏi nhóm",
+            "channel": "Rời khỏi kênh",
+            "community": "Rời khỏi cộng đồng"
+        },
+        "joinGroupFailed": {
+            "group": "Không thể tham gia nhóm",
+            "channel": "Không thể tham gia kênh",
+            "community": "Không thể tham gia cộng đồng"
+        },
+        "deleteGroupSuccess": {
+            "group": "Đã xóa nhóm thành công",
+            "channel": "Đã xóa kênh thành công",
+            "community": "Đã xóa cộng đồng thành công"
+        },
+        "ownerCantLeave": {
+            "group": "Bạn phải thêm chủ sở hữu khác trước khi có thể rời khỏi nhóm",
+            "channel": "Bạn phải thêm chủ sở hữu khác trước khi có thể rời khỏi kênh",
+            "community": "Bạn phải thêm chủ sở hữu khác trước khi có thể rời khỏi cộng đồng"
+        },
+        "failedToLeaveGroup": {
+            "group": "Đã xảy ra lỗi khi cố xóa bạn khỏi nhóm",
+            "channel": "Đã xảy ra lỗi khi cố xóa bạn khỏi kênh",
+            "community": "Đã xảy ra lỗi khi cố xóa bạn khỏi cộng đồng"
+        },
+        "deleteGroupFailure": {
+            "group": "Không thể xóa nhóm",
+            "channel": "Không thể xóa kênh",
+            "community": "Không thể xóa cộng đồng"
+        },
+        "publicGroupWithN": {
+            "group": "Nhóm công khai với {number} thành viên",
+            "channel": "Kênh công khai với {number} thành viên",
+            "community": "Cộng đồng công khai với {number} thành viên"
+        },
+        "privateGroupWithN": {
+            "group": "Nhóm riêng tư với {number} thành viên",
+            "channel": "Kênh riêng tư với {number} thành viên",
+            "community": "Cộng đồng riêng tư với {number} thành viên"
+        },
+        "groupDescTooLong": {
+            "group": "Mô tả nhóm quá dài",
+            "channel": "Mô tả kênh quá dài",
+            "community": "Mô tả cộng đồng quá dài"
+        },
+        "groupNameReserved": {
+            "group": "Tên nhóm này đã được đặt trước",
+            "channel": "Tên kênh này đã được đặt trước",
+            "community": "Tên cộng đồng này đã được đặt trước"
+        },
+        "groupNameTooLong": {
+            "group": "Tên nhóm quá dài",
+            "channel": "Tên kênh quá dài",
+            "community": "Tên cộng đồng quá dài"
+        },
+        "groupNameTooShort": {
+            "group": "Tên nhóm quá ngắn",
+            "channel": "Tên kênh quá ngắn",
+            "community": "Tên cộng đồng quá ngắn"
+        },
+        "groupAlreadyExists": {
+            "group": "Đã có một nhóm công khai với tên đó",
+            "channel": "Đã có một kênh công khai với tên đó",
+            "community": "Đã có một cộng đồng công khai với tên đó"
+        },
+        "maxGroupsCreated": {
+            "group": "Bạn đã tạo số lượng nhóm tối đa",
+            "channel": "Bạn đã tạo số lượng kênh tối đa",
+            "community": "Bạn đã tạo số lượng cộng đồng tối đa"
+        },
+        "groupCreatedBy": {
+            "group": "{username} đã tạo nhóm",
+            "channel": "{username} đã tạo kênh",
+            "community": "{username} đã tạo cộng đồng"
+        },
+        "addedBy": {
+            "group": "{changedBy} đã thêm {changed} vào nhóm",
+            "channel": "{changedBy} đã thêm {changed} vào kênh",
+            "community": "{changedBy} đã thêm {changed} vào cộng đồng"
+        },
+        "invitedBy": {
+            "group": "{changedBy} đã mời {changed} vào nhóm",
+            "channel": "{changedBy} đã mời {changed} vào kênh",
+            "community": "{changedBy} đã mời {changed} vào cộng đồng"
+        },
+        "removedBy": {
+            "group": "{changedBy} đã xóa {changed} khỏi nhóm",
+            "channel": "{changedBy} đã xóa {changed} khỏi kênh",
+            "community": "{changedBy} đã xóa {changed} khỏi cộng đồng"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} đã đổi tên nhóm",
+            "channel": "{changedBy} đã đổi tên kênh",
+            "community": "{changedBy} đã đổi tên cộng đồng"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} đã thay đổi mô tả nhóm",
+            "channel": "{changedBy} đã thay đổi mô tả kênh",
+            "community": "{changedBy} đã thay đổi mô tả cộng đồng"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} đã thay đổi ảnh đại diện nhóm",
+            "channel": "{changedBy} đã thay đổi ảnh đại diện kênh",
+            "community": "{changedBy} đã thay đổi ảnh đại diện cộng đồng"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} đã thay đổi chế độ hiển thị của nhóm",
+            "channel": "{changedBy} đã thay đổi chế độ hiển thị của kênh",
+            "community": "{changedBy} đã thay đổi chế độ hiển thị của cộng đồng"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} đã thay đổi quyền của nhóm",
+            "channel": "{changedBy} đã thay đổi quyền của kênh",
+            "community": "{changedBy} đã thay đổi quyền của cộng đồng"
+        },
+        "nUsersJoined": {
+            "group": "{number} người dùng đã tham gia nhóm",
+            "channel": "{number} người dùng đã tham gia kênh",
+            "community": "{number} người dùng đã tham gia cộng đồng"
+        },
+        "userJoined": {
+            "group": "{username} đã tham gia nhóm",
+            "channel": "{username} đã tham gia kênh",
+            "community": "{username} đã tham gia cộng đồng"
+        }
     },
     "light": "Sáng",
     "linkCopiedToClipboard": "Liên kết được sao chép vào khay nhớ tạm",
@@ -1474,8 +1997,8 @@
         "enterCode": "Nhập mã xác nhận",
         "link_expired": "Link chỉ có hiệu lực trong 5 phút và hiện đã hết hạn",
         "link_invalid": "Liên kết không hợp lệ",
-        "success": "Thành công! Bây giờ bạn đã đăng nhập",
-        "title": "Đăng nhập bằng liên kết email"
+        "success": "Đã xác nhận liên kết",
+        "title": "Xác nhận liên kết email"
     },
     "makeGroupPrivate": "Đặt nhóm ở chế độ riêng tư",
     "makeGroupPrivateFailed": "Không thể đặt {level} ở chế độ riêng tư",
@@ -1487,18 +2010,34 @@
     "maxImageSize": "Đã vượt quá kích thước hình tối đa 1MB",
     "maxStorage": "Bạn có thể nâng cấp tối đa 1GB cho dung lượng lưu trữ",
     "maxVideoSize": "Đã vượt quá kích thước video tối đa 5MB",
+    "twitch": {
+        "play": "Phát {title}",
+        "watchOnTwitch": "Xem trên Twitch"
+    },
     "videoProcessing": "Đang tối ưu hoá video…",
+    "videoProcessingPercent": "Đang tối ưu hoá video… {percent}%",
     "member": "hội viên",
-    "memberCount": "{count} thành viên",
+    "memberCount": "{count, plural, other {# thành viên}}",
     "memberIsTyping": "{username} đang nhập",
     "members": "Các thành viên",
     "membersAreTyping": "{number} thành viên đang nhập",
     "membersHeader": "{level} thành viên",
     "messageBlocked": "Tin nhắn bị ẩn",
+    "messageUnsupported": "Tin nhắn này cần phiên bản OpenChat mới hơn",
+    "deletedMessage": {
+        "by": "Đã bị xóa bởi {name}",
+        "byModerator": "Đã bị xóa bởi người kiểm duyệt",
+        "byYou": "Đã bị xóa bởi bạn",
+        "label": "Đã xóa",
+        "mine": "Bạn đã xóa tin nhắn này",
+        "theirs": "Tin nhắn này đã bị xóa",
+        "when": "{day} lúc {time}"
+    },
     "messageDeleted": "Tin nhắn được xóa bởi {username} vào lúc {timestamp}",
     "messageDeletedByOpenChatBot": "Tin nhắn này lần đầu tiên được báo cáo bởi một người dùng OpenChat, sau đó được gửi đến [Modclub]({modclub}), nơi người ta quyết định rằng tin nhắn này đã vi phạm [quy tắc nền tảng]({rules}) và cuối cùng bị xóa bởi {username} trên {xyz }",
     "messages": "Tin nhắn",
     "messageUrlCopiedToClipboard": "Đã sao chép url tin nhắn vào khay nhớ tạm!",
+    "maximumAmount": "Tối đa: {amount} {symbol}",
     "minimumAmount": "Tối thiểu: {amount} {symbol}",
     "minutes": "Phút",
     "moderationReport": {
@@ -1520,6 +2059,7 @@
         "linkUnavailable": "Không có liên kết tin nhắn cho báo cáo CSAM",
         "mediaFetchFailed": "Tải phương tiện thất bại - hãy kiểm tra kết nối và dùng 'Xem xét phương tiện' để thử lại",
         "mediaUnavailable": "Không thể tải phương tiện (có thể đã bị xóa trước khi cách ly) - hãy quyết định dựa trên bằng chứng còn lại",
+        "mediaUnplayable": "Một số nội dung đa phương tiện không phát được trong trình duyệt của bạn - hãy quyết định dựa trên những gì bạn xem được, hoặc xem lại bằng trình duyệt khác",
         "ncaDue": "Cần báo cáo cơ quan chức năng - nộp cho NCA (CSEA-IRP), sau đó ghi lại mã tham chiếu",
         "ncaDueUrgent": "KHẨN CẤP: nguy hiểm tức thời - gọi điện cho NCA/999 trước, sau đó nộp qua cổng thông tin",
         "ncaFiled": "Đã nộp báo cáo cơ quan chức năng",
@@ -1577,6 +2117,16 @@
         "viewMessage": "Xem tin nhắn"
     },
     "moderator": "người điều hành",
+    "moderationToast": {
+        "frozen": "{name} đã bị đóng băng",
+        "freezeFailed": "Không thể đóng băng {name}. Hãy thử lại.",
+        "unfreezing": "Đang bỏ đóng băng {name}…",
+        "unfrozen": "Đã bỏ đóng băng {name}",
+        "unfreezeFailed": "Không thể bỏ đóng băng {name}",
+        "unsuspending": "Đang bỏ đình chỉ {username}…",
+        "unsuspended": "Đã bỏ đình chỉ {username}",
+        "unsuspendFailed": "Không thể bỏ đình chỉ {username}"
+    },
     "months": "Tháng",
     "mustBeFutureDateError": "Bạn phải chọn một ngày trong tương lai",
     "muteAtEveryone": "Tắt tiếng @mọi người",
@@ -1584,6 +2134,65 @@
     "muteNotifications": "Ẩn thông báo",
     "myAccount": "Tài khoản",
     "native": {
+        "wallet": {
+            "title": "Ví",
+            "totalBalance": "Tổng số dư",
+            "switchCurrency": "Tổng số dư, chạm để đổi tiền tệ",
+            "hideBalances": "Ẩn số dư",
+            "showBalances": "Hiện số dư",
+            "today": "{change} hôm nay",
+            "tokenCount": "{count} token",
+            "send": "Gửi",
+            "receive": "Nhận",
+            "swap": "Hoán đổi",
+            "addFundsFirst": "Hãy nạp tiền trước",
+            "welcomeTitle": "Ví của bạn đã sẵn sàng",
+            "welcomeBody": "Tip trong chat, tài trợ giải thưởng và hoán đổi, tất cả ở đây. Nạp tiền để bắt đầu.",
+            "getPaid": "Nhận thanh toán qua @{username}",
+            "copy": "Sao chép",
+            "usernameCopied": "Đã sao chép @{username}",
+            "tokens": "Token",
+            "supportedTokens": "Token được hỗ trợ",
+            "viewAll": "Xem tất cả · {count}",
+            "canReceive": "{count} token bạn có thể nhận",
+            "smallBalances": "{count} số dư nhỏ",
+            "smallSub": "Mỗi khoản dưới {floor}",
+            "tokenOptions": "Tùy chọn token",
+            "hideToken": "Ẩn",
+            "showToken": "Hiện",
+            "tokenHidden": "Đã ẩn {symbol}",
+            "tokenShown": "Đã hiện {symbol}",
+            "refreshBalances": "Làm mới số dư",
+            "refreshBalance": "Làm mới số dư",
+            "sendSymbol": "Gửi {symbol}",
+            "receiveSymbol": "Nhận {symbol}",
+            "swapSymbol": "Hoán đổi {symbol}",
+            "copyLedgerId": "Sao chép ID sổ cái",
+            "ledgerCopied": "Đã sao chép ID sổ cái {symbol}",
+            "shareOfWallet": "{share} của ví",
+            "filterAll": "Tất cả",
+            "filterSent": "Đã gửi",
+            "filterReceived": "Đã nhận",
+            "filterSwaps": "Hoán đổi",
+            "receivedFrom": "Đã nhận từ {name}",
+            "sentTo": "Đã gửi tới {name}",
+            "betweenWallets": "Giữa các ví của bạn",
+            "todayDay": "Hôm nay",
+            "yesterday": "Hôm qua",
+            "noActivity": "Chưa có hoạt động {symbol}",
+            "noSent": "Chưa gửi {symbol} nào",
+            "noReceived": "Chưa nhận {symbol} nào",
+            "noSwaps": "Chưa có hoán đổi {symbol}",
+            "historyFailed": "Không thể tải lịch sử {symbol}",
+            "tryAgain": "Thử lại",
+            "noHistory": "Không thể liệt kê giao dịch {symbol} tại đây",
+            "loadOlder": "Tải cũ hơn",
+            "searchTokens": "Tìm token",
+            "yourTokens": "Token của bạn",
+            "allTokens": "Tất cả token",
+            "noMatch": "Không có token phù hợp",
+            "notFound": "Ví này không có token đó"
+        },
         "auth": {
             "createAccount": "Tạo tài khoản mới",
             "errors": {
@@ -1602,6 +2211,1542 @@
                 "note": "Mật khẩu một lần có thể được tìm thấy trong hồ sơ của bạn/nâng cao, trên thiết bị mà bạn hiện đang đăng nhập.",
                 "title": "Liên kết với tài khoản hiện có"
             }
+        },
+        "chats": {
+            "chit": "CHIT",
+            "chitClaimable": "CHIT: phần thưởng hôm nay đã sẵn sàng",
+            "options": "Tùy chọn trò chuyện",
+            "empty": "Các cuộc trò chuyện của bạn sẽ hiện ở đây.",
+            "noneMatch": "Không có cuộc trò chuyện phù hợp",
+            "showAllChats": "Hiện tất cả cuộc trò chuyện",
+            "markRead": "Đánh dấu đã đọc",
+            "rowOptions": "Tùy chọn của {name}",
+            "search": {
+                "placeholder": "Tìm trò chuyện, người và nhóm",
+                "clear": "Xóa",
+                "searchFor": "Tìm",
+                "chats": "Cuộc trò chuyện",
+                "people": "Mọi người",
+                "chatsCount": "Cuộc trò chuyện · {count}",
+                "peopleCount": "Mọi người · {count}",
+                "publicGroupsCount": "Nhóm mở · {count}",
+                "showAll": "Hiện tất cả",
+                "showLess": "Ẩn bớt",
+                "noResults": "Không có kết quả cho “{query}”",
+                "noResultsHint": "Hãy thử một tên hoặc @tên người dùng."
+            },
+            "toast": {
+                "allRead": "Đã đánh dấu tất cả là đã đọc",
+                "caughtUp": "Bạn đã xem hết",
+                "pinned": "Đã ghim lên đầu",
+                "unpinned": "Đã bỏ ghim",
+                "muted": "Đã tắt tiếng",
+                "unmuted": "Đã bật tiếng",
+                "archived": "Đã lưu trữ cuộc trò chuyện",
+                "left": "Bạn đã rời {name}",
+                "deleted": "Đã xóa cuộc trò chuyện",
+                "favourited": "Đã thêm vào mục yêu thích",
+                "unfavourited": "Đã xóa khỏi mục yêu thích",
+                "favouriteFailed": "Không thể thay đổi mục yêu thích của bạn"
+            },
+            "newChat": {
+                "placeholder": "Tìm tên hoặc @tên người dùng",
+                "frequent": "Liên hệ thường xuyên",
+                "results": "Kết quả",
+                "noOne": "Không ai phù hợp. Hãy thử @tên người dùng của họ.",
+                "noContacts": "Chưa có liên hệ",
+                "noContactsBody": "Những người bạn trò chuyện nhiều nhất sẽ hiện ở đây. Tìm theo tên hoặc @tên người dùng để bắt đầu trò chuyện."
+            },
+            "gettingStarted": {
+                "label": "Bắt đầu",
+                "welcome": "Chào mừng, @{username}",
+                "progress": "Đã xong {done}/{total}. Vài việc để bạn bắt đầu.",
+                "allSet": "Bạn đã sẵn sàng",
+                "allSetSub": "Vậy là xong. Các cuộc trò chuyện của bạn hiển thị bên dưới.",
+                "done": "Đã xong",
+                "photo": "Thêm ảnh đại diện",
+                "photoSub": "Để bạn bè nhận ra bạn",
+                "firstChat": "Bắt đầu cuộc trò chuyện đầu tiên",
+                "firstChatSub": "Tìm ai đó theo tên hoặc @tên người dùng",
+                "chit": "Nhận CHIT đầu tiên",
+                "chitSub": "Điểm cho mỗi ngày bạn ghé thăm",
+                "recovery": "Thêm email khôi phục",
+                "recoverySub": "Để bạn vào lại được nếu mất khóa truy cập"
+            }
+        },
+        "composer": {
+            "attach": {
+                "label": "Đính kèm",
+                "camera": "Máy ảnh",
+                "allPhotos": "Tất cả ảnh",
+                "file": "Tệp",
+                "poll": "Thăm dò",
+                "prize": "Giải thưởng",
+                "sendCrypto": "Gửi tiền mã hóa",
+                "swap": "Hoán đổi",
+                "memeFighter": "Meme fighter",
+                "photosAndVideos": "Ảnh & video",
+                "photo": "Ảnh",
+                "video": "Video",
+                "videoLength": "Video {duration}",
+                "selected": "{name}, đã chọn {n}",
+                "clear": "Xóa",
+                "max": "Tối đa 10 ảnh hoặc video",
+                "recents": "Gần đây",
+                "ofMax": "{count}/{max}",
+                "upTo": "Tối đa {max}",
+                "collapse": "Thu gọn",
+                "drag": "Kéo lên để xem tất cả ảnh, kéo xuống để đóng",
+                "dragBack": "Kéo xuống để quay lại",
+                "dragToClose": "Kéo xuống để đóng",
+                "notAllSent": "Một số ảnh hoặc video chưa được gửi. Chúng vẫn được đính kèm.",
+                "notAllKept": "Một số ảnh hoặc video chưa được gửi, và {count} mục không thể giữ đính kèm (tối đa 10).",
+                "done": "Xong",
+                "caption": "Thêm chú thích…"
+            },
+            "emoji": {
+                "recent": "Gần đây",
+                "smileys": "Mặt cười & cảm xúc",
+                "people": "Con người & cơ thể",
+                "animals": "Động vật & thiên nhiên",
+                "food": "Đồ ăn & thức uống",
+                "travel": "Du lịch & địa điểm",
+                "activities": "Hoạt động",
+                "objects": "Đồ vật",
+                "symbols": "Ký hiệu",
+                "flags": "Cờ",
+                "categories": "Danh mục emoji",
+                "backspace": "Xóa",
+                "unavailable": "Không tải được emoji. Hãy kiểm tra kết nối.",
+                "results": "Kết quả",
+                "noMatch": "Không có emoji cho “{query}”",
+                "clearSearch": "Xóa tìm kiếm",
+                "expand": "Kéo lên để mở rộng",
+                "shrink": "Kéo xuống để thu nhỏ",
+                "searchHandle": "Kéo lên để mở rộng, kéo xuống để đóng tìm kiếm"
+            },
+            "gif": {
+                "none": "Không tìm thấy GIF",
+                "unavailable": "Không tải được GIF. Hãy kiểm tra kết nối.",
+                "searchHandle": "Kéo xuống để ẩn bàn phím",
+                "searchKlipy": "Tìm trên KLIPY",
+                "noMatch": "Không có GIF cho “{query}”"
+            }
+        },
+        "conversation": {
+            "options": "Tùy chọn cuộc trò chuyện",
+            "members": "{visibility} · {count} thành viên",
+            "videoCall": "Gọi video",
+            "voiceCall": "Gọi thoại",
+            "menu": {
+                "search": "Tìm trong cuộc trò chuyện",
+                "contactDetails": "Chi tiết liên hệ",
+                "groupDetails": "Chi tiết nhóm",
+                "channelDetails": "Chi tiết kênh",
+                "mute": "Tắt thông báo",
+                "unmute": "Bật thông báo",
+                "favourite": "Thêm vào yêu thích",
+                "unfavourite": "Xóa khỏi yêu thích",
+                "leaveGroup": "Rời nhóm",
+                "leaveChannel": "Rời kênh",
+                "block": "Chặn {name}",
+                "unblock": "Bỏ chặn",
+                "delete": "Xóa cuộc trò chuyện"
+            },
+            "toast": {
+                "blocked": "Đã chặn {name}",
+                "unblocked": "Đã bỏ chặn {name}",
+                "blocking": "Đang chặn {name}…",
+                "unblocking": "Đang bỏ chặn {name}…"
+            },
+            "search": {
+                "placeholder": "Tìm trong cuộc trò chuyện này",
+                "close": "Đóng tìm kiếm",
+                "older": "Kết quả cũ hơn",
+                "newer": "Kết quả mới hơn",
+                "count": "{current}/{total}",
+                "none": "Không có kết quả"
+            },
+            "live": {
+                "video": "Đang có cuộc gọi video",
+                "voice": "Đang có cuộc gọi thoại",
+                "sub": "{elapsed} · {count} người"
+            },
+            "message": {
+                "info": "Thông tin",
+                "options": "Tùy chọn tin nhắn",
+                "react": "Thêm cảm xúc",
+                "copied": "Đã sao chép",
+                "copyFailed": "Không thể sao chép tin nhắn",
+                "privateReplyFailed": "Không thể mở cuộc trò chuyện với người này",
+                "pinned": "Đã ghim tin nhắn",
+                "unpinned": "Đã bỏ ghim tin nhắn",
+                "deleting": "Đang xóa tin nhắn…",
+                "deleted": "Đã xóa tin nhắn",
+                "deleteFailed": "Không thể xóa tin nhắn",
+                "restoring": "Đang khôi phục tin nhắn…",
+                "restored": "Đã khôi phục tin nhắn",
+                "translateTitle": "Dịch tin nhắn",
+                "translateDiamond": "Dịch tin nhắn dành cho thành viên Diamond.",
+                "getDiamond": "Nhận Diamond",
+                "copyLink": "Sao chép liên kết"
+            },
+            "forward": {
+                "title": "Chuyển tiếp",
+                "search": "Tìm cuộc trò chuyện",
+                "noChats": "Không có cuộc trò chuyện nào để chuyển tiếp",
+                "noMatches": "Không có cuộc trò chuyện nào khớp với “{query}”",
+                "note": "Thêm ghi chú (không bắt buộc)",
+                "pick": "Chọn cuộc trò chuyện để chuyển tiếp",
+                "send": "Chuyển tiếp đến {count} cuộc trò chuyện",
+                "forwarding": "Đang chuyển tiếp đến {count} cuộc trò chuyện…",
+                "forwarded": "Đã chuyển tiếp đến {count} cuộc trò chuyện",
+                "failed": "Không thể chuyển tiếp đến mọi cuộc trò chuyện",
+                "throttled": "Số tin nhắn vượt quá giới hạn có thể gửi trong một phút: hãy chuyển tiếp tới ít cuộc trò chuyện hơn, hoặc đợi một chút"
+            },
+            "report": {
+                "reporting": "Đang báo cáo tin nhắn…",
+                "reported": "Đã báo cáo tin nhắn"
+            },
+            "info": {
+                "title": "Thông tin tin nhắn",
+                "sentAt": "Đã gửi",
+                "status": "Trạng thái",
+                "forwarded": "Đã chuyển tiếp",
+                "edited": "Đã sửa",
+                "reactions": "Cảm xúc",
+                "sending": "Đang gửi",
+                "sent": "Đã gửi",
+                "read": "Đã đọc",
+                "failed": "Chưa gửi",
+                "you": "Bạn"
+            },
+            "pinned": {
+                "strip": "Tin nhắn đã ghim",
+                "stripOf": "Tin nhắn đã ghim · {current} / {total}",
+                "all": "Tất cả tin nhắn đã ghim",
+                "title": "{count} tin nhắn đã ghim",
+                "options": "Tùy chọn tin nhắn đã ghim",
+                "unpinAll": "Bỏ ghim tất cả {count} tin nhắn",
+                "unpinAllTitle": "Bỏ ghim tất cả {count} tin nhắn?",
+                "unpinAllBody": "Các tin nhắn vẫn ở trong cuộc trò chuyện. Chỉ các ghim bị gỡ, cho mọi người.",
+                "unpinAllConfirm": "Bỏ ghim tất cả",
+                "unpinnedAll": "Đã bỏ ghim {count} tin nhắn",
+                "unpin": "Bỏ ghim tin nhắn",
+                "goTo": "Đi đến tin nhắn",
+                "unpinning": "Đang bỏ ghim tin nhắn…",
+                "emptyTitle": "Không có tin nhắn đã ghim",
+                "emptyBody": "Nhấn giữ một tin nhắn trong cuộc trò chuyện và chọn Ghim để giữ nó ở trên cùng.",
+                "loadFailed": "Không thể tải các tin nhắn đã ghim",
+                "by": "Được ghim bởi {name}",
+                "byYou": "Được ghim bởi bạn"
+            },
+            "latestCall": "Đi đến tin nhắn mới nhất. Đang có cuộc gọi",
+            "save": {
+                "saved": "Đã lưu",
+                "failed": "Không thể lưu"
+            }
+        },
+        "start": {
+            "welcome": {
+                "controls": "Giao diện và ngôn ngữ",
+                "language": "Ngôn ngữ: {language}",
+                "featured": "Đầy đủ tính năng.",
+                "yours": "Hoàn toàn của bạn.",
+                "proofLabel": "Một cuộc bình chọn cộng đồng, một cộng đồng để tham gia và một cuộc trò chuyện chúc mừng tính năng vừa ra mắt",
+                "voteKicker": "Bình chọn cộng đồng",
+                "voteQuestion": "Thêm phòng thoại cho cộng đồng",
+                "voteYes": "{percent}% đồng ý",
+                "voteLeft": "Còn 2 ngày",
+                "communityName": "Hội leo núi cuối tuần",
+                "communityMembers": "3,2k thành viên",
+                "join": "Tham gia",
+                "message": "Phòng thoại đã ra mắt 🎉",
+                "createAccount": "Tạo tài khoản",
+                "haveAccount": "Tôi đã có tài khoản",
+                "terms": "Khi tiếp tục, bạn đồng ý với {terms} và {privacy}",
+                "termsLink": "Điều khoản",
+                "privacyLink": "Chính sách quyền riêng tư"
+            },
+            "appearance": {
+                "title": "Giao diện",
+                "theme": "Chủ đề",
+                "light": "Sáng",
+                "dark": "Tối",
+                "system": "Hệ thống",
+                "accent": "Màu nhấn",
+                "accents": {
+                    "pink": "Hồng",
+                    "orange": "Cam",
+                    "blue": "Xanh dương",
+                    "green": "Xanh lá"
+                }
+            },
+            "language": {
+                "title": "Ngôn ngữ",
+                "search": "Tìm ngôn ngữ",
+                "none": "Không có ngôn ngữ phù hợp."
+            },
+            "welcomeBack": {
+                "title": "Chào mừng trở lại",
+                "sub": "Bạn muốn đăng nhập bằng cách nào?",
+                "passkey": "Đăng nhập bằng khóa truy cập",
+                "passkeySub": "Dùng khóa truy cập đã lưu trên điện thoại này hoặc trong trình quản lý mật khẩu.",
+                "fastest": "Nhanh nhất",
+                "link": "Liên kết với tài khoản hiện có",
+                "linkSub": "Đã đăng nhập trên oc.app? Lấy mã từ hồ sơ của bạn và nhập vào đây.",
+                "newHere": "Mới dùng OpenChat?",
+                "create": "Tạo tài khoản"
+            },
+            "link": {
+                "title": "Liên kết với tài khoản của bạn",
+                "sub": "Dùng tài khoản bạn đang đăng nhập trên web.",
+                "computer": "Trên máy tính",
+                "openApp": "Mở oc.app trong trình duyệt",
+                "signInThere": "Đăng nhập nếu bạn chưa đăng nhập",
+                "goToProfile": "Vào Hồ sơ → Liên kết thiết bị",
+                "codeChanges": "Mã thay đổi sau vài phút",
+                "phone": "Trên điện thoại này",
+                "codeLabel": "Mã liên kết",
+                "hint": "6 chữ cái và số. Không phân biệt hoa thường.",
+                "paste": "Dán",
+                "pasteFailed": "Không đọc được bộ nhớ tạm. Hãy nhập mã.",
+                "more": "Còn {count}",
+                "linkPhone": "Liên kết điện thoại này",
+                "linking": "Đang liên kết…"
+            },
+            "signUp": {
+                "title": "Chúng tôi nên gọi bạn là gì?",
+                "sub": "Tên người dùng giúp mọi người tìm và nhắc đến bạn.",
+                "username": "Tên người dùng",
+                "usernamePlaceholder": "ten_nguoi_dung",
+                "rules": "5–20 chữ cái, số hoặc dấu gạch dưới.",
+                "checking": "Đang kiểm tra…",
+                "available": "@{username} còn trống",
+                "taken": "@{username} đã có người dùng",
+                "checkFailed": "Không kiểm tra được tên người dùng này. Hãy thử lại.",
+                "email": "Email khôi phục",
+                "emailLabel": "Email khôi phục, không bắt buộc",
+                "emailNote": "(Không bắt buộc) Nếu bạn mất điện thoại này, chúng tôi có thể giúp bạn lấy lại tài khoản. Chúng tôi không bao giờ hiển thị nó cho ai.",
+                "emailUsed": "Chỉ dùng để giúp bạn vào lại tài khoản.",
+                "emailInvalid": "Đây có vẻ không phải là địa chỉ email",
+                "addPhoto": "Thêm ảnh",
+                "changePhoto": "Đổi ảnh của bạn",
+                "photoTitle": "Ảnh của bạn",
+                "photoHint": "Kéo để di chuyển, chụm để thu phóng",
+                "choosePhoto": "Chọn ảnh khác",
+                "removePhoto": "Xoá ảnh",
+                "photoFailed": "Không dùng được ảnh này. Hãy thử ảnh khác.",
+                "askReferrer": "Có ai giới thiệu bạn không?",
+                "optional": "Không bắt buộc",
+                "invitedBy": "{name} đã mời bạn",
+                "referredBy": "Được {name} giới thiệu",
+                "firstChat": "Bạn sẽ bắt đầu bằng cuộc trò chuyện với {name}",
+                "removeReferrer": "Xóa người giới thiệu",
+                "continue": "Tiếp tục",
+                "creating": "Đang tạo tài khoản…"
+            },
+            "referrer": {
+                "title": "Ai đã giới thiệu bạn?",
+                "heading": "Ai đã kể cho bạn về OpenChat?",
+                "sub": "Họ sẽ được ghi nhận vì đã đưa bạn đến đây, và bạn sẽ bắt đầu bằng cuộc trò chuyện với họ.",
+                "search": "Tìm tên hoặc @tên người dùng",
+                "scan": "Quét mã QR của họ",
+                "scanSub": "Từ hồ sơ của họ, khi gặp trực tiếp",
+                "paste": "Dán liên kết mời của họ",
+                "pasteSub": "oc.app/…?ref=…",
+                "select": "Chọn",
+                "none": "Không có ai phù hợp. Thử @tên người dùng của họ.",
+                "searchFailed": "Hiện không tìm kiếm được. Hãy thử lại.",
+                "scanHint": "Hướng camera vào mã QR trên hồ sơ của họ.",
+                "cameraUnavailable": "Không dùng được camera. Hãy dán liên kết mời của họ.",
+                "cancelScan": "Tìm kiếm thay vào đó",
+                "clipboardEmpty": "Bộ nhớ tạm không có liên kết mời. Hãy dán nó vào ô tìm kiếm.",
+                "noReferrer": "Liên kết này không cho biết ai đã gửi.",
+                "unknown": "Không tìm thấy người đã gửi liên kết này.",
+                "viaLink": "Từ liên kết mời của họ",
+                "viaQr": "Từ mã QR của họ",
+                "confirmLine": "{name} sẽ được ghi nhận vì đã đưa bạn đến đây, và bạn sẽ bắt đầu bằng cuộc trò chuyện với họ.",
+                "that": "Đúng là họ",
+                "other": "Chọn người khác"
+            }
+        },
+        "tabs": {
+            "activity": "Hoạt động",
+            "chats": "Trò chuyện",
+            "communities": "Cộng đồng",
+            "wallet": "Ví",
+            "you": "Bạn"
+        },
+        "you": {
+            "about": "Giới thiệu",
+            "userId": "ID người dùng",
+            "copyUserId": "Sao chép ID người dùng",
+            "memberSince": "Thành viên từ",
+            "shareProfile": "Chia sẻ hồ sơ",
+            "settings": "Cài đặt",
+            "off": "Tắt",
+            "editProfile": {
+                "title": "Chỉnh sửa hồ sơ",
+                "cover": "Ảnh bìa",
+                "changeCover": "Đổi ảnh bìa",
+                "changePhoto": "Đổi ảnh",
+                "displayName": "Tên hiển thị",
+                "nameHint": "Hiện thay cho tên người dùng của bạn.",
+                "nameRules": "Từ 3 đến 25 ký tự.",
+                "username": "Tên người dùng",
+                "usernameHint": "Mọi người có thể tìm bạn bằng tên này.",
+                "bio": "Tiểu sử",
+                "save": "Lưu thay đổi",
+                "noChanges": "Không có thay đổi",
+                "saving": "Đang lưu…",
+                "saved": "Đã cập nhật hồ sơ"
+            },
+            "diamond": {
+                "row": "Hội viên Diamond",
+                "explore": "Khám phá Diamond",
+                "lifetime": "Trọn đời",
+                "active": "Đang hoạt động",
+                "lifetimeTitle": "Diamond trọn đời",
+                "activeTitle": "Diamond",
+                "inactiveTitle": "Hội viên Diamond",
+                "neverExpires": "Không bao giờ hết hạn",
+                "until": "Đến {date}",
+                "inactiveSub": "Thêm chỗ cho những gì bạn chia sẻ, và tạo được nhiều hơn.",
+                "perks": "Quyền lợi của bạn",
+                "badgeSub": "Bên cạnh tên bạn ở mọi nơi",
+                "communitiesSub": "Tạo cộng đồng của riêng bạn",
+                "gatedSub": "Chọn ai có thể tham gia nhóm của bạn",
+                "inviteLink": "Liên kết mời của bạn",
+                "inviteNote": "Khi người tham gia qua liên kết của bạn nâng cấp lên Diamond, bạn sẽ nhận được CHIT.",
+                "shareLink": "Chia sẻ liên kết mời",
+                "none": "Chưa là hội viên",
+                "buySoon": "Thanh toán Diamond tại đây sẽ có cùng mã PIN của ví, sắp ra mắt. Trong lúc chờ, bạn có thể mua trên oc.app bằng máy tính, đăng nhập vào tài khoản này."
+            },
+            "chit": {
+                "title": "CHIT",
+                "streak": "{count, plural, other {# ngày}}",
+                "dailyClaim": "Nhận hằng ngày",
+                "pays": "+{amount} CHIT",
+                "next": "Lần tới sau {time}",
+                "claim": "Nhận",
+                "claimed": "Đã nhận",
+                "enableHelp": "Kiếm CHIT từ lượt nhận hằng ngày, chuỗi ngày và thành tích.",
+                "notify": "Thông báo thành tích",
+                "notifyHelp": "Một chút ăn mừng mỗi khi bạn hoàn thành một thành tích.",
+                "hideButton": "Ẩn nút CHIT sau khi nhận",
+                "hideButtonHelp": "Giữ đầu trang Trò chuyện gọn gàng khi đã nhận CHIT hôm nay. Nút sẽ hiện lại khi đến lượt nhận tiếp theo.",
+                "off": "CHIT đang tắt. Bạn sẽ không kiếm CHIT, không thấy chuỗi ngày và không nhận thông báo thành tích ở bất kỳ đâu trong OpenChat. {amount} CHIT của bạn vẫn được giữ lại cho đến khi bạn bật lại."
+            },
+            "chats": {
+                "title": "Trò chuyện",
+                "messages": "Tin nhắn",
+                "lowBandwidthHelp": "Dùng ít dữ liệu hơn khi kết nối kém. Nội dung đa phương tiện chỉ tải khi bạn mở.",
+                "hideBlocked": "Ẩn tin nhắn từ người dùng bị chặn",
+                "hideBlockedHelp": "Ẩn cả tin nhắn của họ trong nhóm và cộng đồng. Bạn có thể bỏ lỡ một phần cuộc trò chuyện.",
+                "askBeforeDeleting": "Hỏi trước khi xoá",
+                "askBeforeDeletingHelp": "Xác nhận trước khi xoá tin nhắn.",
+                "calls": "Cuộc gọi",
+                "cameraOnHelp": "Camera của bạn bật ngay khi bạn tham gia cuộc gọi.",
+                "micOnHelp": "Bạn tham gia cuộc gọi mà không tắt tiếng.",
+                "speakerViewHelp": "Cuộc gọi mở ra với người đang nói được hiển thị lớn, thay vì dạng lưới.",
+                "ringtone": "Nhạc chuông",
+                "ringtoneHelp": "Dành cho cuộc gọi đến. Chọn nhạc chuông nào sẽ phát thử nhạc đó.",
+                "ringtones": {
+                    "boring": "Nhàm chán",
+                    "pleasant": "Dễ chịu",
+                    "boomboom": "Bùm bùm",
+                    "garage": "Hai bước",
+                    "siren": "Còi hú"
+                },
+                "restricted": "Nội dung bị hạn chế",
+                "offensiveHelp": "Hiện các cộng đồng và nhóm bị đánh dấu là xúc phạm.",
+                "adultHelp": "Hiện các cộng đồng và nhóm bị đánh dấu là nội dung người lớn.",
+                "underReviewHelp": "Hiện các cộng đồng và nhóm đang được xem xét."
+            },
+            "communities": {
+                "title": "Cộng đồng",
+                "intro": "Bạn có thể dùng tên khác nhau trong mỗi cộng đồng. Thành viên khác sẽ thấy tên đó thay cho tên hiển thị của bạn.",
+                "names": "Tên của bạn trong từng cộng đồng",
+                "none": "Bạn chưa tham gia cộng đồng nào.",
+                "nameLabel": "Tên của bạn trong cộng đồng này",
+                "nameHelp": "Để trống để dùng tên hiển thị của bạn.",
+                "useDisplayName": "Dùng tên hiển thị của tôi",
+                "saved": "Đã lưu tên",
+                "reset": "Đang dùng tên hiển thị của bạn",
+                "failed": "Không lưu được tên. Hãy thử lại.",
+                "noneBody": "Khi tham gia một cộng đồng, bạn có thể chọn tên mình dùng ở đó."
+            },
+            "appearance": {
+                "title": "Giao diện",
+                "mode": "Chế độ",
+                "text": "Chữ",
+                "textSize": "Cỡ chữ",
+                "textNote": "Thay đổi cỡ chữ trong toàn bộ ứng dụng, cộng thêm với cỡ chữ của điện thoại. Chế độ Hệ thống theo cài đặt sáng và tối của điện thoại.",
+                "sizes": {
+                    "small": "Nhỏ",
+                    "default": "Mặc định",
+                    "large": "Lớn",
+                    "larger": "Lớn hơn"
+                }
+            },
+            "notifications": {
+                "title": "Thông báo",
+                "help": "Nhận thông báo về tin nhắn mới khi OpenChat không mở.",
+                "blocked": "Trình duyệt của bạn đang chặn thông báo từ OpenChat. Hãy cho phép trong cài đặt trang web của trình duyệt để bật ở đây.",
+                "phone": "Thông báo của OpenChat được bật và tắt trong cài đặt điện thoại."
+            },
+            "storage": {
+                "title": "Bộ nhớ",
+                "remote": "Bộ nhớ từ xa",
+                "used": "Đã dùng",
+                "ofLimit": "{used} / {limit}",
+                "remoteHelp": "Hình ảnh, video và tệp bạn gửi. Xóa tin nhắn bạn đã gửi sẽ giải phóng dung lượng của chúng.",
+                "noAllowance": "Hội viên Diamond được 1 GB.",
+                "onThisPhone": "Trên điện thoại này",
+                "cache": "Bộ nhớ đệm",
+                "cacheNote": "Xóa bộ nhớ đệm không xóa tin nhắn: chúng sẽ tải lại từ mạng. OpenChat sẽ khởi động lại để thực hiện.",
+                "clearing": "Đang xóa dữ liệu bộ nhớ đệm. OpenChat sẽ khởi động lại."
+            },
+            "bots": {
+                "title": "Bot",
+                "intro": "Thông tin nhà phát triển bot cần để kết nối với OpenChat.",
+                "connection": "Kết nối",
+                "icHost": "URL máy chủ IC",
+                "storageIndex": "Canister chỉ mục OpenStorage",
+                "publicKey": "Khóa công khai OpenChat",
+                "copied": "Đã sao chép {label}"
+            },
+            "account": {
+                "title": "Tài khoản",
+                "signedInWith": "Đăng nhập bằng",
+                "thisSession": "Phiên này",
+                "passkey": "Khóa truy cập",
+                "ii": "Internet Identity",
+                "email": "Email",
+                "eth": "Ví Ethereum",
+                "sol": "Ví Solana",
+                "nfid": "Google qua NFID",
+                "reportIssue": "Báo cáo sự cố",
+                "signInAgain": "Đăng nhập lại để xác nhận đó là bạn. Tài khoản của bạn sẽ bị xóa ngay sau đó.",
+                "emailPlaceholder": "Địa chỉ email của bạn",
+                "sendLink": "Gửi cho tôi liên kết đăng nhập qua email",
+                "checkEmail": "Mở liên kết chúng tôi đã gửi đến {email}. Kiểm tra xem mã trong email có khớp với mã này không:",
+                "noSignIn": "Không có cách đăng nhập nào của bạn dùng được trên điện thoại này. Hãy xóa tài khoản trên trang web.",
+                "deleting": "Đang xóa tài khoản của bạn…",
+                "recoveryCode": "Nhập mã này trên trang được mở ra:",
+                "sendAgain": "Gửi lại",
+                "sendRecoveryLink": "Gửi liên kết cho tôi qua email",
+                "done": "Xong"
+            },
+            "signOut": {
+                "title": "Đăng xuất?",
+                "message": "Bạn sẽ cần đăng nhập lại để dùng OpenChat trên điện thoại này."
+            },
+            "deleteAccount": {
+                "stepOf": "Bước {step}/{total}",
+                "step1Title": "Bạn định để mọi người \"đã xem\" luôn sao?",
+                "step1Body": "Mọi cuộc trò chuyện, ảnh và danh bạ của bạn sẽ {gone}. Không sao lưu, không rút lại được — hay là tiếp tục trò chuyện nhé?",
+                "step1Gone": "biến mất vĩnh viễn",
+                "step1Stay": "Thôi được, mình ở lại",
+                "step1Next": "Vẫn tiếp tục",
+                "step2Title": "Ví của bạn cũng đi theo",
+                "step2Body": "Ví tiền mã hóa của bạn cũng ở đây. Xóa tài khoản là xóa luôn ví, nên hãy {moveOut} — hoặc đơn giản là đừng chia tay chúng tôi.",
+                "step2MoveOut": "chuyển tiền ra trước",
+                "step2Stay": "Mình ở lại vì ví",
+                "step2Next": "Vẫn muốn tiếp tục",
+                "step3Title": "Nghĩ đến CHIT của bạn đi!",
+                "step3Body": "Bạn sẽ mất {balance} và {streak}. Bỏ đi bấy nhiêu ngày thì tiếc lắm.",
+                "chitAmount": "{amount} CHIT",
+                "streak": "chuỗi {count} ngày",
+                "step3Stay": "Thôi được, mình giữ CHIT",
+                "step3Next": "Tiếp tục",
+                "step3NoChitTitle": "Bạn chưa khám phá CHIT",
+                "step3NoChitBody": "Bạn chưa kiếm được CHIT nào, nên gần như chưa thấy OpenChat đáp lại những gì: nhận thưởng hằng ngày, thưởng chuỗi, thành tích và những món để tiêu CHIT. Ở lại vài ngày xem mình sẽ bỏ lỡ gì nhé?",
+                "step3NoChitStay": "Được rồi, mình thử CHIT",
+                "dayStreak": "Chuỗi ngày",
+                "chitBalance": "Số dư CHIT",
+                "nextMilestone": "Còn {days} ngày nữa đến mốc {milestone} ngày",
+                "allMilestones": "Đã đạt mọi cột mốc",
+                "earnedTotal": "Tổng cộng đã kiếm {amount}",
+                "step4Title": "Đến lúc rồi. Không rút lại được.",
+                "step4Body": "Tài khoản, cuộc trò chuyện, ví và CHIT của bạn sẽ {gone}. Bạn sẽ đăng nhập lại để xác nhận là chính bạn.",
+                "step4Gone": "mất vĩnh viễn",
+                "typeToConfirm": "Nhập {username} để xác nhận",
+                "reauthenticate": "Đăng nhập lại & xóa",
+                "step4Stay": "Đùa thôi, mình ở lại"
+            }
+        },
+        "invite": {
+            "title": "Mời mọi người",
+            "tabs": {
+                "people": "Mọi người",
+                "link": "Liên kết mời"
+            },
+            "search": "Tìm tên hoặc @username",
+            "noneSelected": "Chưa chọn ai",
+            "noneLeft": "Không còn ai để mời: họ đã tham gia hoặc đã được mời",
+            "pending": "Đang chờ · {count}",
+            "pendingSub": "Đã mời · chưa chấp nhận",
+            "cancel": "Hủy",
+            "cancelled": "Đã hủy lời mời cho {name}",
+            "suggested": "Gợi ý",
+            "searchHint": "Tìm người để mời",
+            "results": "Kết quả",
+            "member": "Thành viên",
+            "invited": "Đã mời",
+            "noMatch": "Không có kết quả",
+            "send": "{count, plural, =0 {Gửi lời mời} other {Gửi # lời mời}}",
+            "add": "{count, plural, other {Thêm # người}}",
+            "sent": "{count, plural, other {Đã gửi # lời mời}}",
+            "sentOne": "Đã gửi lời mời đến {name}",
+            "added": "{count, plural, other {Đã thêm # người}}",
+            "addedOne": "Đã thêm {name}",
+            "sentBoth": "Đã thêm {added} · đã mời {invited}",
+            "shareViaLink": "Chia sẻ qua liên kết",
+            "shareViaLinkHelp": "Bất kỳ ai có liên kết đều có thể tham gia {level} này.",
+            "alwaysOnHelp": "Đây là công khai: ai cũng có thể tìm và tham gia, nên liên kết luôn bật.",
+            "linkOff": "Chia sẻ qua liên kết đang tắt. Chỉ những người bạn mời mới tham gia được.",
+            "copyLink": "Sao chép liên kết",
+            "share": "Chia sẻ",
+            "resetLink": "Đặt lại liên kết",
+            "resetHelp": "Liên kết hiện tại sẽ ngừng hoạt động. Người đã tham gia vẫn ở lại.",
+            "linkReset": "Đã đặt lại liên kết",
+            "linkFailed": "Không thể tải liên kết mời.",
+            "retry": "Thử lại",
+            "notAllowed": {
+                "owner": "Chỉ chủ sở hữu mới có thể mời vào {level} này",
+                "admin": "Chỉ quản trị viên mới có thể mời vào {level} này",
+                "moderator": "Chỉ người kiểm duyệt mới có thể mời vào {level} này",
+                "member": "Chỉ thành viên mới có thể mời vào {level} này"
+            }
+        },
+        "details": {
+            "back": "Quay lại",
+            "chitEarned": "CHIT đã kiếm",
+            "thisChat": "Cuộc trò chuyện này",
+            "disappearing": "Tin nhắn tự xóa",
+            "disappearAfter": {
+                "minute": "{count, plural, other {Sau # phút}}",
+                "hour": "{count, plural, other {Sau # giờ}}",
+                "day": "{count, plural, other {Sau # ngày}}",
+                "week": "{count, plural, other {Sau # tuần}}"
+            },
+            "duration": {
+                "minute": "{count, plural, other {# phút}}",
+                "hour": "{count, plural, other {# giờ}}",
+                "day": "{count, plural, other {# ngày}}",
+                "week": "{count, plural, other {# tuần}}"
+            },
+            "saveFailed": "Không lưu được. Hãy thử lại.",
+            "unblock": "Bỏ chặn {name}",
+            "tiles": {
+                "call": "Gọi",
+                "search": "Tìm kiếm",
+                "mute": "Tắt tiếng",
+                "unmute": "Bật tiếng",
+                "invite": "Mời"
+            },
+            "createdBy": "Người tạo",
+            "created": "Ngày tạo",
+            "history": "Lịch sử",
+            "historyVisible": "Thành viên mới xem được",
+            "historyHidden": "Ẩn với thành viên mới",
+            "viewAll": "Xem tất cả · {count}",
+            "muteEveryone": "Tắt tiếng @everyone",
+            "muteEveryoneHelp": "Tin nhắn nhắc đến @everyone sẽ không thông báo cho bạn.",
+            "rules": "Quy tắc",
+            "manage": {
+                "title": "Quản lý",
+                "gates": "Điều kiện tham gia",
+                "rules": "Quy tắc",
+                "permissions": "Quyền",
+                "bots": "Bot và webhook",
+                "stats": "Thống kê",
+                "convert": "Chuyển thành cộng đồng",
+                "import": "Nhập vào cộng đồng"
+            },
+            "convert": {
+                "title": "Chuyển {name} thành cộng đồng?",
+                "message": "Nhóm trở thành một cộng đồng cùng tên, và một kênh công khai giữ lại thành viên và lịch sử. Sau đó nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Chuyển",
+                "done": "{name} giờ là một cộng đồng"
+            },
+            "import": {
+                "title": "Nhập vào cộng đồng",
+                "pick": "Cộng đồng bạn sở hữu",
+                "confirmTitle": "Nhập {group} vào {community}?",
+                "message": "Nhóm trở thành một kênh ở đó với thành viên và lịch sử, và nhóm bị xóa. Không thể hoàn tác.",
+                "confirm": "Nhập",
+                "done": "{group} giờ là một kênh trong {community}"
+            },
+            "deleteGroup": "Xóa nhóm",
+            "deleteChannel": "Xóa kênh",
+            "deleted": "Đã xóa {name}",
+            "deleteMessage": "Nó sẽ biến mất với mọi người, cùng toàn bộ tin nhắn. Không thể hoàn tác.",
+            "typeName": "Nhập tên để xác nhận",
+            "menu": {
+                "editGroup": "Chỉnh sửa nhóm",
+                "editChannel": "Chỉnh sửa kênh"
+            },
+            "members": {
+                "you": "Bạn",
+                "search": "Tìm thành viên",
+                "owners": "{count, plural, =1 {Chủ sở hữu} other {Chủ sở hữu · #}}",
+                "admins": "{count, plural, =1 {Quản trị viên} other {Quản trị viên · #}}",
+                "moderators": "{count, plural, =1 {Điều hành viên} other {Điều hành viên · #}}",
+                "members": "{count, plural, =1 {Thành viên} other {Thành viên · #}}",
+                "options": "Tùy chọn thành viên",
+                "make": {
+                    "owner": "Đặt làm chủ sở hữu",
+                    "admin": "Đặt làm quản trị viên",
+                    "moderator": "Đặt làm điều hành viên",
+                    "member": "Đặt làm thành viên"
+                },
+                "stepDown": {
+                    "admin": "Hạ xuống quản trị viên",
+                    "moderator": "Hạ xuống người kiểm duyệt",
+                    "member": "Hạ xuống thành viên",
+                    "title": "Hạ vai trò của bạn?",
+                    "message": "Bạn sẽ mất vai trò của mình ở đây. Chỉ người có vai trò cao hơn mới có thể trả lại.",
+                    "confirm": "Hạ vai trò"
+                },
+                "remove": "Xóa",
+                "block": "Chặn",
+                "unblock": "Bỏ chặn",
+                "removed": "Đã xóa {name}",
+                "unblockedRejoin": "Đã bỏ chặn {name}. Họ có thể tham gia lại",
+                "now": {
+                    "owner": "{name} giờ là chủ sở hữu",
+                    "admin": "{name} giờ là quản trị viên",
+                    "moderator": "{name} giờ là điều hành viên",
+                    "member": "{name} giờ là thành viên"
+                },
+                "notAllowed": "Vai trò của bạn không cho phép đổi vai trò hay xóa thành viên ở đây.",
+                "noMatch": "Không có thành viên phù hợp",
+                "message": "Nhắn tin",
+                "tabs": {
+                    "members": "Thành viên",
+                    "lapsed": "Hết hạn",
+                    "blocked": "Đã chặn"
+                },
+                "searchLapsed": "Tìm thành viên hết hạn",
+                "searchBlocked": "Tìm người bị chặn",
+                "lapsedNote": "Thành viên không còn đáp ứng điều kiện truy cập của {level} này. Điều kiện được kiểm tra lại theo lịch đặt trong Điều kiện truy cập.",
+                "blockedNote": "Những người bị chặn khỏi {level} này. Bỏ chặn để họ có thể tham gia lại.",
+                "lapsedEmpty": "Không có thành viên hết hạn. Mọi người đều đáp ứng điều kiện.",
+                "blockedEmpty": "Không ai bị chặn.",
+                "noOneMatches": "Không có kết quả",
+                "removeFrom": "Xóa khỏi {level}",
+                "lapsedNotAllowed": "Vai trò của bạn không cho phép xóa thành viên ở đây.",
+                "blockedNotAllowed": "Vai trò của bạn không cho phép bỏ chặn ở đây."
+            },
+            "membersCount": "{count, plural, other {# thành viên}}"
+        },
+        "call": {
+            "askToSpeak": "Xin phát biểu",
+            "askedToSpeak": "Đã xin",
+            "backToCall": "Quay lại cuộc gọi",
+            "bluetooth": "Bluetooth",
+            "calling": "Đang gọi…",
+            "cameraOff": "Tắt camera",
+            "cameraOn": "Bật camera",
+            "flipCamera": "Lật camera",
+            "headphones": "Tai nghe",
+            "inCall": "{count} trong cuộc gọi",
+            "join": "Tham gia",
+            "joinVideo": "Tham gia cuộc gọi video",
+            "joinVoice": "Tham gia cuộc gọi thoại",
+            "joining": "Đang tham gia…",
+            "leave": "Rời",
+            "minimise": "Thu nhỏ cuộc gọi",
+            "mute": "Tắt tiếng",
+            "output": "Đầu ra âm thanh",
+            "phone": "Điện thoại",
+            "returnTo": "Quay lại cuộc gọi với {name}",
+            "speaker": "Loa ngoài",
+            "startBroadcast": "Bắt đầu phát sóng",
+            "unmute": "Bật tiếng",
+            "you": "Bạn",
+            "yourCamera": "Camera của bạn. Kéo để di chuyển",
+            "speakRequests": "Yêu cầu phát biểu: {count}"
+        },
+        "join": {
+            "previewingChannel": "Bạn đang xem trước #{channel} trong {community}. Tham gia để gửi tin nhắn.",
+            "notInChannel": "Bạn chưa ở trong #{channel}. Tham gia kênh để gửi tin nhắn.",
+            "previewingGroup": "Bạn đang xem trước {group}. Tham gia để gửi tin nhắn.",
+            "review": "Xem và tham gia",
+            "signIn": "Đăng nhập để tham gia",
+            "decline": "Từ chối",
+            "sheet": {
+                "title": "Tham gia {name}",
+                "introAll": "Đáp ứng tất cả yêu cầu bên dưới để tham gia.",
+                "introAny": "Đáp ứng một trong các yêu cầu bên dưới để tham gia.",
+                "introPick": "Đáp ứng một trong các yêu cầu bên dưới để tham gia. Chọn yêu cầu bạn sẽ dùng.",
+                "pay": "Trả {amount} {symbol}",
+                "hold": "Giữ {amount} {symbol}",
+                "charged": "Bị trừ khi bạn tham gia",
+                "notEnough": "Không đủ {symbol} trong ví của bạn",
+                "youHold": "Bạn đang giữ {amount} {symbol}",
+                "diamondYes": "Bạn là thành viên Diamond",
+                "diamondNo": "Bạn chưa là thành viên Diamond",
+                "lifetimeYes": "Bạn là thành viên Diamond trọn đời",
+                "getDiamond": "Nhận Diamond",
+                "payAndJoin": "Trả {amount} {symbol} và tham gia",
+                "leaveAnyTime": "Bạn có thể rời đi bất cứ lúc nào.",
+                "storePayment": "Khoản thanh toán mà ứng dụng này không thể thực hiện"
+            }
+        },
+        "community": {
+            "preview": {
+                "requirements": "Yêu cầu",
+                "channels": "Kênh",
+                "channelsNote": "Chỉ hiển thị các kênh công khai. Mở một kênh để đọc trước khi tham gia.",
+                "channelsNoteMembersOnly": "Chỉ hiển thị các kênh công khai.",
+                "met": "Đã đạt",
+                "onJoin": "Khi tham gia",
+                "notMet": "Chưa đạt",
+                "toDo": "Cần làm",
+                "all": "Bạn cần đáp ứng tất cả các yêu cầu này.",
+                "any": "Chỉ cần đáp ứng một trong số này.",
+                "channelMembers": "{count} thành viên",
+                "recheck": {
+                    "minute": "{count, plural, other {Thành viên được kiểm tra lại mỗi # phút.}}",
+                    "hour": "{count, plural, other {Thành viên được kiểm tra lại mỗi # giờ.}}",
+                    "day": "{count, plural, other {Thành viên được kiểm tra lại mỗi # ngày.}}",
+                    "week": "{count, plural, other {Thành viên được kiểm tra lại mỗi # tuần.}}"
+                }
+            },
+            "details": "Chi tiết cộng đồng",
+            "options": "Tùy chọn cộng đồng",
+            "threads": "Chủ đề",
+            "notJoined": "Chưa tham gia · nhấn để đọc",
+            "menu": {
+                "moveToTop": "Chuyển lên đầu",
+                "invite": "Mời mọi người",
+                "unmuteAll": "Bật tiếng tất cả các kênh",
+                "muteEveryone": "Tắt tiếng @everyone trong tất cả các kênh",
+                "unmuteEveryone": "Bật tiếng @everyone trong tất cả các kênh",
+                "manage": "Quản lý"
+            },
+            "toast": {
+                "mutedAll": "Đã tắt tiếng tất cả kênh",
+                "muteFailed": "Không thể tắt tiếng các kênh",
+                "mutedEveryone": "Đã tắt tiếng @everyone trong tất cả các kênh",
+                "muteEveryoneFailed": "Không thể tắt tiếng @everyone",
+                "unmutedEveryone": "Đã bật tiếng @everyone trong tất cả các kênh",
+                "unmuteEveryoneFailed": "Không thể bật tiếng @everyone",
+                "left": "Bạn đã rời {name}"
+            },
+            "switcher": {
+                "label": "Cộng đồng",
+                "expand": "Mở rộng cộng đồng",
+                "collapse": "Thu gọn cộng đồng",
+                "explore": "Khám phá cộng đồng",
+                "exploreButton": "Khám phá",
+                "create": "Tạo",
+                "search": "Tìm trong cộng đồng của bạn",
+                "yours": "Cộng đồng của bạn",
+                "reorder": "Cộng đồng của bạn, kéo để sắp xếp lại",
+                "moveUp": "Chuyển {name} lên"
+            },
+            "language": "Ngôn ngữ",
+            "manage": {
+                "channels": "Kênh",
+                "userGroups": "Nhóm người dùng",
+                "invite": "Mời và chia sẻ"
+            }
+        },
+        "communityDetails": {
+            "muteHelpOff": "Thông báo theo cài đặt của từng kênh.",
+            "muteHelpOn": "Bạn sẽ không nhận thông báo từ kênh nào.",
+            "none": "Không có",
+            "rulesCount": "{count, plural, other {# quy tắc}}",
+            "gatesCount": "{count, plural, other {# điều kiện}}",
+            "channelsCount": "{count, plural, other {# kênh}}",
+            "linkOn": "Liên kết bật",
+            "botsCount": "{count, plural, other {# bot}}",
+            "unmutedAll": "Đã bật tiếng tất cả các kênh",
+            "unmuteFailed": "Không thể bật tiếng các kênh",
+            "language": "Ngôn ngữ",
+            "you": "Bạn trong cộng đồng này",
+            "muteAll": "Tắt tiếng tất cả các kênh",
+            "leave": "Rời cộng đồng",
+            "delete": "Xóa cộng đồng",
+            "leaveTitle": "Rời {name}?",
+            "leaveMessage": "Bạn sẽ rời mọi kênh trong đó. Bạn có thể tham gia lại nếu được phép.",
+            "leaveConfirm": "Rời",
+            "deleteTitle": "Xóa {name}?",
+            "deleteMessage": "Cộng đồng sẽ bị xóa với mọi người, cùng tất cả kênh và tin nhắn. Không thể hoàn tác.",
+            "deleteConfirm": "Xóa",
+            "deleted": "Đã xóa {name}",
+            "noRules": "Cộng đồng này không có quy tắc.",
+            "noGates": "Ai cũng có thể tham gia: cộng đồng này không có điều kiện truy cập."
+        },
+        "communitySearch": {
+            "joined": "Kênh của bạn",
+            "others": "Kênh khác",
+            "placeholder": "Tìm trong {name}",
+            "noResultsHint": "Thử tên kênh khác."
+        },
+        "botsSettings": {
+            "bots": "Bot",
+            "addBot": "Thêm bot",
+            "addWebhook": "Thêm webhook",
+            "permissions": "Quyền",
+            "removed": "Đã xóa {name}",
+            "botOptions": "Tùy chọn cho {name}",
+            "copyUrl": "Sao chép URL của {name}",
+            "urlCopied": "Đã sao chép URL webhook",
+            "webhooksHelpGroup": "Bất cứ thứ gì gửi được yêu cầu HTTP đều có thể đăng vào nhóm này qua webhook. Hãy giữ URL ở chế độ riêng tư.",
+            "webhooksHelpChannel": "Bất cứ thứ gì gửi được yêu cầu HTTP đều có thể đăng vào kênh này qua webhook. Hãy giữ URL ở chế độ riêng tư.",
+            "noBots": "Chưa có bot nào.",
+            "noWebhooks": "Chưa có webhook nào.",
+            "openChat": "Mở cuộc trò chuyện để quản lý bot và webhook của nó.",
+            "openCommunity": "Mở cộng đồng để quản lý bot của nó.",
+            "loadFailed": "Không tải được các bot",
+            "noneToAdd": "Không có bot nào để thêm ở đây.",
+            "installed": "Đã cài đặt {name}",
+            "updated": "Đã lưu quyền của {name}",
+            "keepPrivate": "URL chứa một mã bí mật: ai có nó đều có thể đăng ở đây. Hãy giữ riêng tư."
+        },
+        "communitySettings": {
+            "edit": "Chỉnh sửa cộng đồng",
+            "photo": "Ảnh cộng đồng",
+            "banner": "Ảnh bìa",
+            "changeBanner": "Đổi ảnh bìa",
+            "namePlaceholder": "Tên cộng đồng",
+            "public": "Cộng đồng công khai",
+            "publicHelp": "Ai cũng có thể tìm và tham gia một cộng đồng công khai. Cộng đồng riêng tư dành cho những người được mời.",
+            "permissions": {
+                "channels": "Kênh và nhóm người dùng",
+                "perm": {
+                    "changeRoles": "Đổi vai trò thành viên",
+                    "updateDetails": "Sửa thông tin cộng đồng",
+                    "inviteUsers": "Mời người khác",
+                    "removeMembers": "Xóa hoặc chặn thành viên",
+                    "createPublicChannel": "Tạo kênh công khai",
+                    "createPrivateChannel": "Tạo kênh riêng tư",
+                    "manageUserGroups": "Quản lý nhóm người dùng"
+                }
+            },
+            "channels": {
+                "note": "Chạm vào một kênh để chỉnh sửa.",
+                "public": "Công khai",
+                "private": "Riêng tư",
+                "add": "Thêm kênh",
+                "none": "Bạn chưa tham gia kênh nào của cộng đồng này."
+            },
+            "rules": {
+                "notSelected": "Mở cộng đồng để xem quy tắc của nó."
+            },
+            "userGroups": {
+                "intro": "Thành viên có thể nhắc đến cả một nhóm cùng lúc, như @builders.",
+                "notSelected": "Mở cộng đồng để xem ai trong các nhóm của nó hoặc để thay đổi chúng.",
+                "none": "Chưa có nhóm người dùng nào.",
+                "new": "Nhóm người dùng mới",
+                "edit": "Chỉnh sửa nhóm người dùng",
+                "members": "{count, plural, other {# thành viên}}",
+                "namePlaceholder": "tên",
+                "nameHint": "Thành viên nhắc đến nhóm bằng tên của nhóm.",
+                "mention": "Được nhắc đến là {mention}",
+                "nameReserved": "{mention} đã có ý nghĩa khi được nhắc đến. Hãy chọn tên khác.",
+                "nameTaken": "Đã có nhóm người dùng khác dùng tên này.",
+                "noMembers": "Chưa có ai",
+                "search": "Tìm thành viên trong cộng đồng",
+                "create": "Tạo nhóm người dùng",
+                "delete": "Xóa nhóm người dùng",
+                "deleteTitle": "Xóa nhóm người dùng này?",
+                "deleteMessage": "{name} sẽ bị xóa và không thể được nhắc đến nữa.",
+                "deleted": "Đã xóa {name}",
+                "confirmDelete": "Xóa",
+                "people": "Thành viên cộng đồng"
+            },
+            "create": {
+                "title": "Cộng đồng mới",
+                "channelsTitle": "Kênh",
+                "settingsTitle": "Cài đặt",
+                "inviteTitle": "Mời mọi người",
+                "step": "{step}/{count}",
+                "nameNeeded": "Đặt tên cho cộng đồng",
+                "checkChannels": "Kiểm tra tên kênh",
+                "create": "Tạo cộng đồng",
+                "createAndInvite": "Tạo và mời {count} người",
+                "channelsIntro": "Mỗi cộng đồng cần ít nhất một kênh. Bạn có thể thêm sau.",
+                "channelName": "Tên kênh",
+                "removeChannel": "Xóa #{name}",
+                "channelLength": "Tên kênh dài từ {min} đến {max} ký tự.",
+                "channelDuplicate": "Hai kênh không thể trùng tên.",
+                "settingsNote": "Đều không bắt buộc. Bạn có thể đổi sau trong Quản lý.",
+                "noneInvited": "Chưa mời ai. Bạn cũng có thể chia sẻ liên kết sau khi tạo.",
+                "discardTitle": "Bỏ cộng đồng này?",
+                "created": "Đã tạo {name}",
+                "upsellTitle": "Cộng đồng cần Diamond",
+                "upsellBody": "Thành viên Diamond có thể tạo cộng đồng có kênh, điều kiện tham gia và nhóm người dùng. Bạn vẫn có thể tạo nhóm miễn phí.",
+                "getDiamond": "Nhận Diamond",
+                "languageHelp": "Mọi người lọc Khám phá theo ngôn ngữ."
+            }
+        },
+        "explore": {
+            "title": "Khám phá",
+            "search": "Tìm cộng đồng",
+            "languages": "Ngôn ngữ",
+            "filterByLanguage": "Lọc theo ngôn ngữ",
+            "languagesPicked": "Ngôn ngữ: {languages}",
+            "removeLanguage": "Bỏ {language}",
+            "clear": "Xoá",
+            "featured": "Nổi bật",
+            "viewAll": "Xem tất cả",
+            "results": "Kết quả",
+            "communitiesIn": "Cộng đồng bằng {languages}",
+            "inLanguages": "Bằng {languages}.",
+            "none": "Không có cộng đồng phù hợp. Hãy thử tìm kiếm hoặc ngôn ngữ khác.",
+            "members": "{count} thành viên",
+            "joined": "Đã tham gia",
+            "failed": "Không tải được cộng đồng. Hãy kiểm tra kết nối và thử lại.",
+            "showLanguages": "{count, plural, =0 {Hiện mọi ngôn ngữ} other {Hiện # ngôn ngữ}}",
+            "shelf": {
+                "popular": "Phổ biến"
+            },
+            "shelfSub": {
+                "popular": "Nhiều thành viên nhất."
+            }
+        },
+        "groupSettings": {
+            "photo": "Ảnh nhóm",
+            "changePhoto": "Đổi ảnh",
+            "photoFailed": "Không dùng được ảnh này. Hãy thử ảnh khác.",
+            "name": "Tên",
+            "namePlaceholder": "Tên nhóm",
+            "channelNamePlaceholder": "Tên kênh",
+            "nameRules": "Từ {min} đến {max} ký tự.",
+            "description": "Mô tả",
+            "descriptionPlaceholder": "Nói về điều gì? (không bắt buộc)",
+            "settings": "Cài đặt",
+            "public": "Nhóm công khai",
+            "publicChannel": "Kênh công khai",
+            "publicHelp": "Ai cũng có thể tìm và tham gia nhóm công khai. Nhóm riêng tư dành cho người được mời.",
+            "publicChannelHelp": "Ai trong cộng đồng cũng có thể tìm và tham gia kênh công khai. Kênh riêng tư dành cho người được thêm.",
+            "history": "Lịch sử tin nhắn",
+            "historyHelp": "Thành viên mới thấy các tin nhắn gửi trước khi họ tham gia.",
+            "on": "Bật",
+            "save": "Lưu thay đổi",
+            "saving": "Đang lưu…",
+            "noChanges": "Không có thay đổi",
+            "saved": "Đã lưu thay đổi",
+            "discardTitle": "Bỏ các thay đổi?",
+            "discardMessage": "Các thay đổi trên trang này chưa được lưu.",
+            "discard": "Bỏ",
+            "keepEditing": "Tiếp tục sửa",
+            "gates": {
+                "intro": "{level, select, channel {Chọn ai có thể tham gia kênh này.} community {Chọn ai có thể tham gia cộng đồng này.} other {Chọn ai có thể tham gia nhóm này.}} Người bạn mời không cần đáp ứng điều kiện.",
+                "diamondOnly": "Điều kiện tham gia là tính năng Diamond.",
+                "getDiamond": "Nâng cấp Diamond",
+                "card": "Điều kiện",
+                "payEntry": "Trả {amount} {symbol}",
+                "balanceEntry": "Giữ từ {amount} {symbol} trở lên",
+                "delayEntry": "{count, plural, other {Trì hoãn giải thể # ngày}}",
+                "stakeEntry": "Stake {amount} {symbol}",
+                "chitEntry": "Đã kiếm {amount} CHIT",
+                "remove": "Xóa {gate}",
+                "removed": "Đã xóa: {gate}",
+                "settings": "Cài đặt điều kiện",
+                "mustMeet": "Thành viên phải đáp ứng",
+                "all": "Tất cả",
+                "any": "Bất kỳ một",
+                "recheck": "Kiểm tra lại thành viên",
+                "recheckHelp": "Tần suất kiểm tra lại điều kiện của thành viên",
+                "never": "Không bao giờ",
+                "weekly": "Hằng tuần",
+                "monthly": "Hằng tháng",
+                "quarterly": "Hằng quý",
+                "everyDays": "{count, plural, other {Mỗi # ngày}}",
+                "noMatches": "Không có kết quả",
+                "change": "Đổi",
+                "minBalance": "Số dư tối thiểu",
+                "minDelay": "Trì hoãn giải thể tối thiểu",
+                "minStake": "Stake tối thiểu",
+                "minChit": "CHIT kiếm được tối thiểu",
+                "optional": "Không bắt buộc",
+                "help": {
+                    "diamond": "Chỉ thành viên Diamond mới tham gia được.",
+                    "lifetime": "Chỉ thành viên Diamond trọn đời mới tham gia được.",
+                    "locked": "Hiện chưa ai mới tham gia được.",
+                    "credential": "Thành viên phải có thông tin xác thực đã được xác minh.",
+                    "payment": "Thành viên trả một lần để tham gia.",
+                    "balance": "Thành viên phải giữ ít nhất lượng token này.",
+                    "neuron": "Thành viên phải giữ một neuron trong một hệ thần kinh.",
+                    "chit": "Thành viên phải kiếm được ít nhất lượng CHIT này."
+                },
+                "amountOf": "{amount} {symbol}",
+                "more": "{list} +{count}",
+                "payValue": "{amount} để tham gia",
+                "balanceValue": "Ít nhất {amount}",
+                "anyNeuron": "Neuron bất kỳ",
+                "delayAny": "Bất kỳ",
+                "delayMonth": "1 tháng",
+                "delaySixMonths": "6 tháng",
+                "delayYear": "1 năm",
+                "delayDays": "{count, plural, other {# ngày}}",
+                "on": "Bật",
+                "off": "Tắt",
+                "mustMeetLater": "Áp dụng khi bật từ 2 điều kiện trở lên",
+                "mustMeetAll": "Phải đáp ứng mọi điều kiện để tham gia",
+                "mustMeetAny": "Đáp ứng một điều kiện là đủ để tham gia",
+                "recheckLater": "Áp dụng khi có một điều kiện được bật",
+                "save": "Lưu",
+                "removeGate": "Gỡ điều kiện",
+                "addToken": "Thêm token",
+                "addNervousSystem": "Thêm hệ thần kinh",
+                "searchTokens": "Tìm token",
+                "searchNervousSystems": "Tìm hệ thần kinh",
+                "neuronsOf": "Neuron {symbol}",
+                "price": "Giá",
+                "worth": "≈ {value}",
+                "tokens": "Token",
+                "nervousSystems": "Hệ thần kinh",
+                "noTokens": "Chưa có token nào. Thêm một token để bật điều kiện này.",
+                "noNervousSystems": "Chưa có hệ thần kinh nào. Thêm một hệ để bật điều kiện này.",
+                "chooseToken": "Chọn token",
+                "chooseNervousSystem": "Chọn hệ thần kinh",
+                "addTokenCta": "Thêm token",
+                "addNervousSystemCta": "Thêm hệ thần kinh",
+                "entryAdded": "Đã thêm {name}"
+            },
+            "rules": {
+                "enable": "Bật quy tắc",
+                "enableHelp": "Thành viên mới đồng ý với quy tắc trước khi có thể gửi tin nhắn.",
+                "templates": "Bắt đầu từ mẫu",
+                "text": "Quy tắc",
+                "clear": "Xóa",
+                "placeholder": "Thành viên nên biết điều gì?",
+                "markdown": "Có thể dùng Markdown ở đây.",
+                "needed": "Hãy viết quy tắc hoặc tắt chúng.",
+                "tooLong": "Nội quy quá dài.",
+                "newVersion": "Yêu cầu thành viên chấp nhận lại",
+                "newVersionHelp": "Cho quy tắc mới hoặc thay đổi thực sự. Để tắt nếu chỉ sửa lỗi chính tả."
+            },
+            "templates": {
+                "standard": {
+                    "label": "Chuẩn cộng đồng",
+                    "desc": "Tôn trọng, không mạo danh, đúng chủ đề",
+                    "rule1": "Không mạo danh người khác một cách lừa dối",
+                    "rule2": "Không cố ý chia sẻ thông tin sai lệch",
+                    "rule3": "Giữ tin nhắn đúng chủ đề của nhóm"
+                },
+                "trading": {
+                    "label": "Nhóm giao dịch",
+                    "desc": "Không tư vấn tài chính, không thổi giá",
+                    "rule1": "Không tư vấn tài chính: hãy tự tìm hiểu",
+                    "rule2": "Không thổi giá hay quảng bá có tổ chức",
+                    "rule3": "Nêu rõ vị thế bạn nắm giữ ở token bạn nhắc đến"
+                },
+                "support": {
+                    "label": "Nhóm hỗ trợ",
+                    "desc": "Riêng tư, không tự quảng cáo",
+                    "rule1": "Không chia sẻ thông tin riêng của thành viên khác",
+                    "rule2": "Không quảng cáo hay chiêu mộ",
+                    "rule3": "Giả định thiện ý: bất đồng mà không xúc phạm"
+                },
+                "civil": {
+                    "label": "Giữ lịch sự",
+                    "desc": "Chống quấy rối và lăng mạ",
+                    "rule1": "Không quấy rối, lăng mạ hay phát ngôn thù ghét",
+                    "rule2": "Không nội dung khiêu dâm",
+                    "rule3": "Tranh cãi gay gắt hãy chuyển sang tin nhắn riêng"
+                },
+                "project": {
+                    "label": "Nhóm dự án",
+                    "desc": "Tập trung công việc, quyết định bằng văn bản",
+                    "rule1": "Thảo luận về công việc đang làm",
+                    "rule2": "Ghi lại các quyết định để không ai phải tìm",
+                    "rule3": "Dùng chủ đề con cho các cuộc trò chuyện phụ"
+                },
+                "announce": {
+                    "label": "Thông báo",
+                    "desc": "Ít người đăng, trả lời trong chủ đề con",
+                    "rule1": "Chỉ chủ sở hữu và quản trị viên đăng trong cuộc trò chuyện chính",
+                    "rule2": "Trả lời trong chủ đề con thay vì trong cuộc trò chuyện",
+                    "rule3": "Không quảng bá nhóm hay sản phẩm khác"
+                }
+            },
+            "permissions": {
+                "members": "Thành viên",
+                "moderation": "Kiểm duyệt",
+                "messages": "Tin nhắn",
+                "threads": "Chủ đề con",
+                "perm": {
+                    "changeRoles": "Đổi vai trò thành viên",
+                    "updateGroup": "Sửa thông tin nhóm",
+                    "inviteUsers": "Mời người khác",
+                    "addMembers": "Thêm thành viên",
+                    "removeMembers": "Xóa hoặc chặn thành viên",
+                    "deleteMessages": "Xóa tin nhắn",
+                    "pinMessages": "Ghim tin nhắn",
+                    "reactToMessages": "Bày tỏ cảm xúc với tin nhắn",
+                    "tipMessages": "Tặng tiền boa cho tin nhắn",
+                    "mentionAllMembers": "Nhắc @everyone",
+                    "startVideoCall": "Bắt đầu cuộc gọi"
+                },
+                "send": "Gửi tin nhắn",
+                "sendInThreads": "Gửi tin nhắn trong chủ đề con",
+                "customise": "Tùy chỉnh theo loại tin nhắn",
+                "customiseHelp": "Đặt vai trò riêng cho từng loại tin nhắn.",
+                "separateThreads": "Quyền riêng cho chủ đề con",
+                "separateThreadsHelp": "Chủ đề con có quyền riêng thay vì theo quyền của tin nhắn.",
+                "reset": "Đặt lại mặc định",
+                "sameAsDefault": "Như mặc định",
+                "role": {
+                    "owner": "Chỉ chủ sở hữu",
+                    "admin": "Quản trị viên trở lên",
+                    "moderator": "Người kiểm duyệt trở lên",
+                    "member": "Mọi người",
+                    "none": "Không ai"
+                },
+                "type": {
+                    "text": "Văn bản",
+                    "image": "Hình ảnh",
+                    "video": "Video",
+                    "audio": "Âm thanh",
+                    "file": "Tệp",
+                    "poll": "Bình chọn",
+                    "crypto": "Chuyển crypto",
+                    "giphy": "GIF",
+                    "prize": "Giải thưởng",
+                    "memeFighter": "Meme Fighter",
+                    "p2pSwap": "Đề nghị hoán đổi"
+                },
+                "default": "Mặc định",
+                "changedCount": "{count, plural, other {# thay đổi}}"
+            },
+            "publicDiamond": "Nhóm công khai là tính năng Diamond.",
+            "gatesCount": "{count, plural, other {# điều kiện}}",
+            "create": {
+                "membersStep": "Thêm người",
+                "detailsStep": "Chi tiết",
+                "noneInvited": "Chưa mời ai",
+                "noMatches": "Không ai khớp",
+                "next": "Tiếp",
+                "create": "Tạo nhóm",
+                "creating": "Đang tạo…",
+                "done": "Xong",
+                "discardTitle": "Bỏ nhóm này?",
+                "discardMessage": "Những gì bạn đã nhập sẽ không được giữ.",
+                "createChannel": "Tạo kênh",
+                "discardChannelTitle": "Bỏ kênh này?"
+            }
+        },
+        "activity": {
+            "empty": {
+                "all": "Chưa có gì ở đây.",
+                "mentions": "Chưa có lượt nhắc nào. Khi ai đó @nhắc đến bạn, nó sẽ hiện ở đây.",
+                "payments": "Chưa có khoản thanh toán nào."
+            },
+            "privateChat": "Trò chuyện riêng"
+        },
+        "chit": {
+            "settings": "Cài đặt CHIT",
+            "lifetime": "Tổng cộng {amount}",
+            "lastSevenDays": "Bảy ngày qua",
+            "claimAmount": "Nhận {amount} CHIT",
+            "claimedNext": "Đã nhận · lần tới sau {time}",
+            "insurance": "Bảo hiểm chuỗi",
+            "insuranceHintOn": "{streak, plural, =0 {Lỡ một ngày thì một ngày bảo hiểm được dùng và chuỗi vẫn tiếp tục.} other {Lỡ một ngày thì một ngày bảo hiểm được dùng và chuỗi # ngày vẫn tiếp tục.}}",
+            "insuranceHintOff": "{streak, plural, =0 {Bảo hiểm giữ chuỗi của bạn khi lỡ một ngày.} other {Lỡ ngày mai là mất chuỗi # ngày.}} Bảo hiểm từ {price} CHAT.",
+            "insuredFor": "{count, plural, other {Đã bảo hiểm # ngày}}",
+            "noInsurance": "Chưa có bảo hiểm",
+            "streakCovered": "chuỗi được bảo vệ",
+            "streakAtRisk": "chuỗi có nguy cơ mất",
+            "dailyPuzzle": "Câu đố hằng ngày",
+            "milestones": "Các mốc chuỗi",
+            "milestoneDay": "Chuỗi {days} ngày",
+            "milestoneRate": "{amount}/ngày",
+            "achievements": "Thành tích",
+            "achievementsOf": "Thành tích · {done}/{total}",
+            "unlocked": "{group} · Đã mở khóa",
+            "viewAll": "Xem tất cả",
+            "noAchievements": "Chưa có. Mỗi thành tích bạn hoàn thành đều được trả CHIT.",
+            "achievementsDone": "Đã xong {done}/{total}",
+            "achievementDone": "Đã xong",
+            "claimHistory": "Lịch sử nhận",
+            "insuranceUsed": "Đã dùng {count} ngày",
+            "insuranceAdd": "Thêm bảo hiểm",
+            "insuranceUpTo": "Thêm tối đa {count}",
+            "insuranceFewer": "Ít ngày hơn",
+            "insuranceMore": "Nhiều ngày hơn",
+            "insuranceLadderNote": "Mỗi ngày bảo hiểm có giá gấp đôi ngày trước.",
+            "insuranceDay": "Ngày {n}",
+            "insuranceBuy": "Mua {count} ngày · {amount} CHAT",
+            "insuranceBalance": "Số dư",
+            "insuranceFull": "Đã bảo hiểm đầy đủ",
+            "insuranceNoStreak": "Hãy bắt đầu chuỗi ngày trước",
+            "insuranceBought": "Đã thêm {count} ngày bảo hiểm",
+            "challengeSolved": "Đã giải thử thách",
+            "solvedIn": "Giải trong {time}",
+            "nextPuzzle": "Câu đố tiếp theo sau {time}",
+            "shareToChat": "Chia sẻ vào cuộc trò chuyện",
+            "done": "Xong",
+            "strip": {
+                "claimed": "Đã nhận",
+                "insured": "Được bảo hiểm",
+                "missed": "Đã bỏ lỡ",
+                "open": "Chưa nhận",
+                "none": "Trước khi bạn tham gia"
+            }
+        },
+        "walletFlows": {
+            "receive": "Nhận",
+            "send": "Gửi",
+            "chooseToken": "Chọn token",
+            "chooseTokenFirst": "Hãy chọn token trước",
+            "chooseNetwork": "Mạng: {network}. Chọn mạng khác",
+            "network": "Mạng",
+            "addressLoading": "Đang lấy địa chỉ của bạn…",
+            "addressFailed": "Không tải được địa chỉ của bạn.",
+            "receiveWarning": "Chỉ gửi {token} trên mạng {network} đến địa chỉ này. Token hoặc mạng khác có thể bị mất.",
+            "payByName": "Người dùng OpenChat có thể trả tiền cho bạn từ bất kỳ cuộc trò chuyện nào, không cần địa chỉ.",
+            "copyUsername": "Sao chép tên người dùng",
+            "copyAddress": "Sao chép địa chỉ",
+            "copied": "Đã sao chép",
+            "addressCopied": "Đã sao chép địa chỉ",
+            "share": "Chia sẻ",
+            "token": "Token",
+            "to": "Đến",
+            "amount": "Số lượng",
+            "balance": "Số dư {amount}",
+            "chooseRecipient": "Chọn người nhận",
+            "anAddress": "Một địa chỉ",
+            "max": "Tối đa",
+            "overBalance": "Vượt quá số dư",
+            "atLeast": "Ít nhất {amount}",
+            "atMost": "Nhiều nhất {amount}",
+            "messageOptional": "Tin nhắn · không bắt buộc",
+            "messagePlaceholder": "Thêm ghi chú cho cuộc trò chuyện",
+            "message": "Tin nhắn",
+            "networkFee": "Phí mạng",
+            "total": "Tổng",
+            "enterAmount": "Nhập số lượng",
+            "notEnough": "Không đủ {symbol}",
+            "gettingFee": "Đang lấy phí mạng…",
+            "sendToName": "Gửi {amount} cho {name}",
+            "sendToAnAddress": "Gửi {amount} đến địa chỉ này",
+            "stepOf": "{step} / {steps}",
+            "sending": "Đang gửi…",
+            "sendingSub": "Việc này mất vài giây.",
+            "sent": "Đã gửi {amount}",
+            "sentToPerson": "{name} đã nhận và nó nằm trong cuộc trò chuyện của bạn",
+            "sentToAddress": "Đã chuyển đến địa chỉ",
+            "onItsWayToAddress": "Đang trên đường đến địa chỉ",
+            "viewInChat": "Xem trong trò chuyện",
+            "saveAddress": "Lưu địa chỉ",
+            "addressSaved": "Đã lưu địa chỉ",
+            "done": "Xong",
+            "sendFailed": "Không gửi được token",
+            "sendTo": "Gửi đến",
+            "searchRecipient": "Tìm người hoặc dán địa chỉ",
+            "pasteAddress": "Dán địa chỉ",
+            "pasteAddressSub": "Gửi đến ví bên ngoài OpenChat",
+            "sendToAddress": "Gửi đến địa chỉ này",
+            "saved": "Đã lưu",
+            "recent": "Gần đây",
+            "noRecipients": "Không có ai khớp.",
+            "notAnAddress": "Không thể gửi {symbol} đến địa chỉ đó",
+            "youPay": "Bạn trả",
+            "youGet": "Bạn nhận",
+            "amountToPay": "Số lượng phải trả",
+            "choose": "Chọn",
+            "choosePay": "Chọn token bạn dùng để trả",
+            "chooseGet": "Chọn token bạn muốn",
+            "quoteToSee": "Lấy báo giá để xem số lượng",
+            "comparing": "Đang so sánh tỷ giá giữa các sàn…",
+            "maxSlippage": "Trượt giá tối đa",
+            "rate": "Tỷ giá",
+            "bestRate": "Tỷ giá tốt nhất",
+            "bestOf": "{dex} · trong {count} sàn đã kiểm tra",
+            "minimumReceived": "Nhận tối thiểu",
+            "understand": "Tôi hiểu, vẫn hoán đổi",
+            "quoteHint": "Đổi số lượng hoặc token sẽ hủy báo giá.",
+            "chooseTokens": "Chọn token",
+            "getQuote": "Lấy báo giá",
+            "gettingQuote": "Đang lấy báo giá…",
+            "swapFor": "Hoán đổi {amount} lấy {out}",
+            "moreThan": "Cần nhiều hơn {amount}",
+            "swapUnavailable": "Không thể hoán đổi ở đây",
+            "swapping": "Đang hoán đổi…",
+            "swapComplete": "Hoán đổi hoàn tất",
+            "stepDeposit": "Nạp {amount} vào {dex}",
+            "stepSwap": "Đổi {from} lấy {to}",
+            "stepWithdraw": "Rút {amount} về ví của bạn",
+            "swapDoneNote": "Số dư mới hiển thị trong Ví.",
+            "swapFailed": "Hoán đổi không thành công",
+            "enterPin": "Nhập mã PIN",
+            "pin": "Mã PIN",
+            "deleteDigit": "Xóa",
+            "pinSend": "Gửi {amount} cho {name}",
+            "pinSendAddress": "Gửi {amount} đến một địa chỉ",
+            "pinSwap": "Đổi {amount} lấy {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "Cuộc thăm dò mới",
+                "question": "Câu hỏi",
+                "questionLabel": "Câu hỏi thăm dò",
+                "questionPlaceholder": "Hãy hỏi điều gì đó",
+                "answers": "Câu trả lời",
+                "answer": "Câu trả lời",
+                "endsAfter": "Kết thúc sau",
+                "durationLabel": "Thời lượng thăm dò",
+                "durations": {
+                    "hour1": "1 giờ",
+                    "hours6": "6 giờ",
+                    "day1": "1 ngày",
+                    "days3": "3 ngày",
+                    "week1": "1 tuần",
+                    "month1": "1 tháng"
+                },
+                "settings": "Cài đặt",
+                "done": "Xong",
+                "summary": {
+                    "publicVotes": "Bình chọn công khai",
+                    "anonymous": "Ẩn danh",
+                    "multiple": "Nhiều câu trả lời",
+                    "single": "Một câu trả lời",
+                    "canChange": "Có thể đổi bình chọn",
+                    "locked": "Đã khóa bình chọn",
+                    "resultsHidden": "Ẩn kết quả đến khi kết thúc",
+                    "resultsVisible": "Hiện kết quả"
+                },
+                "publicVotes": "Bình chọn công khai",
+                "publicVotesHelp": "Mọi người thấy ai đã chọn gì. Tắt: bình chọn ẩn danh.",
+                "multiple": "Cho phép nhiều câu trả lời",
+                "multipleHelp": "Mọi người có thể chọn nhiều hơn một câu trả lời.",
+                "lockVotes": "Khóa bình chọn",
+                "lockVotesHelp": "Đã bình chọn thì không đổi được nữa.",
+                "hideResults": "Ẩn kết quả đến khi kết thúc",
+                "hideResultsHelp": "Không ai thấy kết quả cho đến khi thăm dò đóng lại.",
+                "publish": "Đăng thăm dò",
+                "addQuestion": "Thêm một câu hỏi",
+                "addTwoAnswers": "Thêm ít nhất hai câu trả lời",
+                "answersDifferent": "Các câu trả lời phải khác nhau",
+                "answerTooLong": "Một câu trả lời quá dài",
+                "failed": "Không đăng được thăm dò. Hãy thử lại."
+            },
+            "crypto": {
+                "title": "Gửi tiền mã hóa",
+                "to": "Đến",
+                "chooseMember": "Chọn một thành viên",
+                "enterAmount": "Nhập số tiền",
+                "notEnough": "Không đủ {symbol}",
+                "atLeast": "Ít nhất {amount}",
+                "attach": "Đính kèm {amount} cho {name}",
+                "confirmTitle": "Đính kèm {amount} cho {name}?",
+                "thisChat": "Cuộc trò chuyện này",
+                "memberOf": "Thành viên của {name}",
+                "members": "Thành viên",
+                "searchMembers": "Tìm thành viên"
+            },
+            "noTokens": "Không có token để gửi",
+            "noTokensSub": "Hãy nhận một ít vào ví trước, rồi gửi ở đây.",
+            "receive": "Nhận",
+            "prize": {
+                "title": "Giải thưởng",
+                "totalPrize": "Tổng giải thưởng",
+                "winners": "Người thắng",
+                "winnersLabel": "Số người thắng",
+                "fewer": "Ít người thắng hơn",
+                "more": "Nhiều người thắng hơn",
+                "randomSplit": "Chia ngẫu nhiên {amount}",
+                "eachWins": "Mỗi người thắng {amount}",
+                "randomShare": "Mỗi người thắng nhận một phần ngẫu nhiên",
+                "equalShare": "Mỗi người thắng nhận phần bằng nhau",
+                "endsAfter": "Kết thúc sau",
+                "durationLabel": "Giải thưởng kéo dài bao lâu",
+                "durations": {
+                    "oneHour": "1 giờ",
+                    "sixHours": "6 giờ",
+                    "oneDay": "1 ngày",
+                    "sevenDays": "7 ngày",
+                    "thirtyDays": "30 ngày",
+                    "ninetyDays": "90 ngày"
+                },
+                "whoCanClaim": "Ai có thể nhận",
+                "gates": {
+                    "diamond": "Diamond",
+                    "lifetime": "Diamond trọn đời",
+                    "chit": "CHIT",
+                    "chitMin": "{amount}+ CHIT",
+                    "streak": "Chuỗi ngày",
+                    "streakMin": "Chuỗi {count} ngày",
+                    "age": "Tuổi tài khoản",
+                    "ageMin": "Tài khoản {count}+ ngày"
+                },
+                "gateHintAll": "Chỉ người đáp ứng tất cả điều kiện này mới nhận được.",
+                "gateHintAnyone": "Bất kỳ ai trong cuộc trò chuyện đều có thể nhận.",
+                "pick": {
+                    "chit": "CHIT kiếm được tối thiểu",
+                    "streak": "Chuỗi tối thiểu",
+                    "age": "Tuổi tài khoản tối thiểu",
+                    "none": "Không có mức tối thiểu"
+                },
+                "moreOptions": "Tùy chọn khác",
+                "split": "Chia đều",
+                "splitHelp": "Mỗi người thắng nhận phần như nhau. Khi tắt, các phần là ngẫu nhiên.",
+                "summaryRandom": "Chia ngẫu nhiên",
+                "summaryEqual": "Chia đều",
+                "summaryNobody": "Không loại trừ ai",
+                "summaryExcluded": "Đã loại trừ {count}",
+                "excluded": "Không thể nhận",
+                "excludeSearch": "Loại trừ ai đó",
+                "excludeFull": "Bạn có thể loại trừ tối đa {max} người.",
+                "remove": "Xóa {name}",
+                "done": "Xong",
+                "fees": "Phí",
+                "total": "Tổng",
+                "chooseWinners": "Chọn từ 1 đến {max} người thắng",
+                "enterAmount": "Nhập số tiền giải thưởng",
+                "atLeast": "Ít nhất {amount}",
+                "notEnough": "Không đủ {symbol}",
+                "attach": "Đính kèm giải thưởng {amount}",
+                "pinFund": "Nạp tiền cho giải thưởng {amount}"
+            },
+            "swap": {
+                "title": "Đề nghị hoán đổi",
+                "youOffer": "Bạn đưa",
+                "youWant": "Bạn muốn",
+                "offerToken": "Token để đưa",
+                "wantToken": "Token muốn nhận",
+                "flip": "Đổi chiều đề nghị",
+                "whatYouPutIn": "Thứ bạn bỏ vào",
+                "whatYouWant": "Thứ bạn muốn nhận lại",
+                "price": "Giá",
+                "market": "Thị trường",
+                "expires": "Đề nghị hết hạn sau",
+                "hours": "{count} giờ",
+                "days": "{count} ngày",
+                "yourRate": "Tỷ giá của bạn",
+                "vsMarket": "so với thị trường",
+                "atMarket": "Bằng giá thị trường",
+                "aboveMarket": "Cao hơn {pct}%",
+                "belowMarket": "Thấp hơn {pct}%",
+                "fees": "Phí",
+                "escrow": "Token của bạn được giữ ký quỹ cho đến khi có người chấp nhận hoặc đề nghị hết hạn.",
+                "enterOffer": "Nhập thứ bạn đưa",
+                "atLeast": "Ít nhất {amount}",
+                "notEnough": "Không đủ {symbol}",
+                "enterWant": "Nhập thứ bạn muốn",
+                "sameToken": "Chọn token khác để yêu cầu",
+                "attach": "Đính kèm đề nghị",
+                "confirmTitle": "Đính kèm đề nghị này?",
+                "pinOffer": "Đưa {amount} để lấy {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Trình tạo Meme Fighter",
+                "yourMeme": "Meme của bạn",
+                "startAgain": "Làm lại",
+                "send": "Gửi meme",
+                "failed": "Không gửi được meme. Hãy thử lại."
+            }
         }
     },
     "new": "Mới",
@@ -1615,21 +3760,23 @@
     "no": "Không",
     "noAccess": "Không truy cập",
     "noAccessText": "Rất tiếc, nhưng bạn không có quyền truy cập vào cộng đồng, nhóm hoặc kênh mà bạn đang cố truy cập.",
+    "pageNotFound": "Không tìm thấy trang",
     "noAudio": "Trình duyệt của bạn không hỗ trợ nhúng âm thanh (embedded audio)",
     "noChangeToStorage": "Chọn giới hạn bộ nhớ mới bằng cách sử dụng thanh trượt ở trên để chúng tôi có thể tính giá nâng cấp cho bạn.",
     "noChannelSelected": "Hiện không có kênh nào được chọn",
     "noChatsAvailable": "Không có cuộc trò chuyện nào!",
     "noChatSelected": "Hiện không có cuộc trò chuyện nào được chọn",
-    "noGroupsFound": "Không tìm thấy nhóm nào 😭",
     "noMatchingTokens": "Không có mã thông báo phù hợp",
     "noThanks": "Bỏ qua",
     "notificationsDisabled": "Đã tắt thông báo",
     "notificationsEnabled": "Đã bật thông báo",
     "notInterested": "Không cần chú ý",
+    "notWalletAddressesWarning": "Đây không phải là địa chỉ ví. Đừng gửi mã thông báo đến các địa chỉ này. Bạn có thể xem địa chỉ nạp tiền trong [ví] của mình.",
     "noUserSelected": "Hiện không có người dùng nào được chọn",
     "noVideo": "Trình duyệt của bạn không hỗ trợ nhúng video (embedded video)",
     "nUsersJoined": "{number} người dùng đã tham gia {level}",
     "offline": "Offine",
+    "offlineBanner": "Bạn đang ngoại tuyến. Nội dung bạn thấy có thể chưa được cập nhật.",
     "offlineError": "Xin lỗi - có vẻ như bạn đang ngoại tuyến vào lúc này",
     "offlineMessage": "Ngoại tuyến",
     "oneDay": "1 ngày",
@@ -1643,6 +3790,9 @@
     "owner": "Chủ",
     "ownerCantLeave": "Bạn phải thêm chủ sở hữu khác trước khi có thể rời khỏi {level}",
     "p2pSwap": {
+        "cancelOffer": "Hủy đề nghị",
+        "cancelOfferQuestion": "Hủy đề nghị hoán đổi này?",
+        "keepOffer": "Giữ đề nghị",
         "accept": "Chấp nhận",
         "accepted": "Đã được chấp nhận",
         "acceptedBy": "Ưu đãi này đã được {user} chấp nhận và đang chờ hoàn thành.",
@@ -1651,16 +3801,17 @@
         "cancel": "Hủy bỏ",
         "cancelled": "Đã hủy",
         "completed": "Ưu đãi này đã được {user} chấp nhận.",
-        "confirmAccept": "Khi bạn chấp nhận ưu đãi này, {amount} {token} (bao gồm 2 phí giao dịch) sẽ được chuyển từ ví của bạn sang hộp Ký quỹ OpenChat. Đổi lại bạn sẽ nhận được {amountOther} {tokenOther}. Bạn có muốn tiếp tục?",
+        "confirmAccept": "Khi bạn chấp nhận ưu đãi này, {amount} {token} (bao gồm {fees} phí giao dịch) sẽ được chuyển từ ví của bạn sang hộp Ký quỹ OpenChat. Đổi lại bạn sẽ nhận được {amountOther} {tokenOther}. Bạn có muốn tiếp tục?",
         "confirmCancel": "Khi bạn hủy ưu đãi này, {amount} {token} sẽ được chuyển từ hộp Ký quỹ OpenChat trở lại ví của bạn. Bạn có muốn tiếp tục?",
-        "confirmSend": "Khi bạn tạo ưu đãi này, {amount} {token} (bao gồm 2 phí giao dịch) sẽ được chuyển từ ví của bạn sang hộp Ký quỹ OpenChat. Nó sẽ ở đó cho đến khi ưu đãi hết hạn, bạn hủy ưu đãi hoặc ưu đãi được chấp nhận. Bạn có muốn tiếp tục?",
+        "confirmSend": "Khi bạn tạo ưu đãi này, {amount} {token} (bao gồm {fees} phí giao dịch) sẽ được chuyển từ ví của bạn sang hộp Ký quỹ OpenChat. Nó sẽ ở đó cho đến khi ưu đãi hết hạn, bạn hủy ưu đãi hoặc ưu đãi được chấp nhận. Bạn có muốn tiếp tục?",
         "creatingYourMessage": "Vui lòng đợi trong khi đề nghị hoán đổi được tạo",
         "expired": "Hết hạn",
         "expiryTime": "Thời gian hết hạn",
+        "maxExpiry": "tối đa {days} ngày",
         "failedToCreateMessage": "Không tạo được ưu đãi hoán đổi",
         "insufficient_funds": "Bạn không còn đủ tiền để chấp nhận đề nghị hoán đổi này",
         "insufficientBalance": "Thiếu cân bằng",
-        "insufficientBalanceMessage": "Bạn cần ít nhất {amount} {token} (bao gồm 2 phí giao dịch) để chấp nhận giao dịch hoán đổi này.",
+        "insufficientBalanceMessage": "Bạn cần ít nhất {amount} {token} (bao gồm {fees} phí giao dịch) để chấp nhận giao dịch hoán đổi này.",
         "notAvailable": "Không có sẵn",
         "progress": {
             "accepted": "[Chuyển khoản {amount1} {token1}]({token1TxnIn}) từ {user1} sang ký quỹ",
@@ -1719,11 +3870,13 @@
             "giphy": "gửi tin nhắn gif",
             "image": "gửi tin nhắn hình ảnh",
             "memeFighter": "gửi tin nhắn Meme Fighter",
+            "miniApp": "đăng ứng dụng nhỏ, ví dụ trò chơi",
             "p2pSwap": "gửi tin nhắn trao đổi P2P",
             "poll": "tạo tin nhắn thăm dò ý kiến",
             "prize": "gửi tin nhắn trúng thưởng",
             "text": "gửi tin nhắn văn bản",
-            "video": "gửi tin nhắn video"
+            "video": "gửi tin nhắn video",
+            "videoCall": "bắt đầu cuộc gọi video"
         },
         "nobody": "Không ai có thể",
         "notPermitted": "Bạn không được phép {permission}",
@@ -1758,6 +3911,7 @@
             "text": "gửi tin nhắn văn bản trong chủ đề",
             "video": "gửi tin nhắn video trong chủ đề"
         },
+        "tipMessages": "tặng tiền boa cho tin nhắn",
         "updateDetails": "chỉnh sửa thông tin cơ bản",
         "updateGroup": "chỉnh sửa thông tin nhóm",
         "whoCan": "Ai có thể"
@@ -1875,6 +4029,8 @@
         "customProfileBackground": "Nền hồ sơ tùy chỉnh",
         "insufficientChit": "Tính năng này sử dụng {price} CHIT và hiện tại bạn chỉ có {balance}. Hãy tiếp tục thu thập nhé!",
         "paymentFailure": "Rất tiếc nhưng chúng tôi không thể chấp nhận thanh toán.",
+        "paid": "Đã thanh toán: giờ nó là của bạn.",
+        "pay": "Thanh toán",
         "popularEmojis": "Gói biểu tượng cảm xúc phổ biến",
         "priceMessage": "Bạn có muốn sử dụng {price} trong số dư CHIT hiện tại của mình là {balance} cho tính năng này không?",
         "priceTooltip": "{price} CHIT",
@@ -1889,9 +4045,6 @@
     "prizes": {
         "allClaimed": "Yêu cầu đầy đủ",
         "anyone": "Bất kỳ người dùng nào",
-        "authRequiredLabel": "Yêu cầu xác thực",
-        "authRequiredMessage": "Để nhận giải thưởng này, trước tiên bạn phải xác thực lại.",
-        "authRequiredTitle": "Đăng nhập để yêu cầu",
         "claim": "Yêu cầu",
         "claimed": "Sự thành công!",
         "claimFailed": "Rất tiếc, khiếu nại của bạn không thành công! Chúc may mắn lần sau.",
@@ -1903,22 +4056,27 @@
         "distribution": "Giải thưởng nên được phân phối như thế nào?",
         "duration": "Giải thưởng sẽ có hiệu lực trong bao lâu?",
         "equalDistribution": "Phân phối bình đẳng",
+        "excludeUsers": "Loại trừ người dùng",
+        "excludeUsersInfo": "Người dùng bị loại trừ không thể nhận giải thưởng này và chỉ được thông báo rằng họ không đủ điều kiện. Không ai khác có thể thấy bạn đã loại trừ ai. Tối đa {n} người dùng.",
+        "excludeUsersSearch": "Nhập tên thành viên để loại trừ",
         "finished": "Hoàn thành",
         "lifetimeDiamond": "Trọn đời",
         "lifetimeDiamondMembership": "Thành viên kim cương trọn đời",
         "live": "Tin nhắn giải thưởng trực tiếp! Những người khác có thể nhấp để yêu cầu 🎁",
         "maxPrize": "Giải thưởng tối đa là bao nhiêu?",
+        "minAccountAge": "Tuổi tài khoản tối thiểu",
+        "minAccountAgeValue": "Tài khoản đã tạo ít nhất {n} ngày",
         "minChitEarned": "Số CHIT tối thiểu kiếm được",
         "minChitEarnedValue": "Ít nhất {n} CHIT đã kiếm được",
         "minPrize": "Giải thưởng tối thiểu là gì?",
         "numberOfWinners": "Số người chiến thắng",
         "onlyChit": "Chỉ người dùng có CHIT",
         "onlyDiamond": "Chỉ người dùng kim cương",
+        "onlyOlderAccounts": "Chỉ tài khoản cũ hơn",
         "onlyStreak": "Chỉ những người dùng có streak",
         "onlyUniquePerson": "Chỉ có con người độc nhất",
         "prizeFinished": "Tin nhắn giải thưởng của bạn hiện đã kết thúc",
         "randomDistribution": "Phân phối ngẫu nhiên",
-        "requiresCaptcha": "Yêu cầu CAPTCHA",
         "restrictedMessage": "Giải thưởng này có những hạn chế sau",
         "restrictions": "Yêu cầu hạn chế",
         "standardDiamond": "Tiêu chuẩn",
@@ -1932,7 +4090,28 @@
         "winner": "**{recipient}** đã thắng **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "Cập nhật nền hồ sơ không thành công",
         "block": "Khối",
+        "card": {
+            "edit": "Chỉnh sửa hồ sơ",
+            "role": {
+                "channel": {
+                    "admin": "Quản trị viên kênh",
+                    "moderator": "Người kiểm duyệt kênh",
+                    "owner": "Chủ sở hữu kênh"
+                },
+                "community": {
+                    "admin": "Quản trị viên cộng đồng",
+                    "moderator": "Người kiểm duyệt cộng đồng",
+                    "owner": "Chủ sở hữu cộng đồng"
+                },
+                "group": {
+                    "admin": "Quản trị viên nhóm",
+                    "moderator": "Người kiểm duyệt nhóm",
+                    "owner": "Chủ sở hữu nhóm"
+                }
+            }
+        },
         "chat": "Trò chuyện",
         "communities": "Cộng đồng",
         "earnMore": "Kiếm nhiều hơn",
@@ -1950,6 +4129,7 @@
     },
     "promoteFailed": "Không thể thăng hạng lên {role}",
     "promoteTo": "Quảng cáo lên {role}",
+    "qrCodeLoadFailed": "Không thể tải mã QR",
     "proposal": {
         "action": "hoạt động",
         "additionalContent": "nội dung bổ sung",
@@ -2000,6 +4180,8 @@
             "recipientSubaccount": "Tài khoản phụ của người nhận",
             "recipientSubaccountRules": "phải là một chuỗi hex",
             "selectType": "Chọn loại đề xuất",
+            "submitAgain": "Tôi đã kiểm tra, gửi lại",
+            "submitAgainWarning": "Nếu lần gửi đầu đã thành công, gửi lại sẽ tạo đề xuất thứ hai và trừ thêm {cost} {token} từ ví của bạn",
             "summary": "Bản tóm tắt",
             "summaryRules": "hỗ trợ đánh dấu",
             "title": "Tiêu đề",
@@ -2008,14 +4190,22 @@
             "transactionUrlFormat": "Định dạng url giao dịch",
             "treasury": "Token để chuyển từ kho bạc",
             "type": "Loại đề xuất",
+            "unconfirmed": "Không thể xác nhận đề xuất của bạn đã được tạo hay chưa. Hãy tìm đề xuất trong nhóm đề xuất trước khi gửi lại. Có thể mất vài phút để đề xuất hiển thị ở đó",
             "unexpectedError": "Lỗi không mong đợi khi gửi đề xuất",
             "url": "Url",
             "urlRules": "liên kết đến chi tiết bổ sung"
         },
         "neuronControllerAction": "Hành động điều khiển nơ-ron",
+        "neuronDissolveDelayTooShort": "Thời gian trì hoãn giải thể ({delay} ngày) ít hơn {minimum} ngày cần thiết để bỏ phiếu",
+        "neuronNotEligible": "Nó không đủ điều kiện bỏ phiếu khi đề xuất được gửi",
+        "neuronVoteCallFailed": "Không thể kết nối với quản trị - vui lòng thử lại",
+        "neuronVoteRejected": "Phiếu bầu đã bị từ chối: {message}",
+        "neuronVotesFailed": "Các neuron của bạn không thể bỏ phiếu",
+        "neuronVotesFailedIntro": "Không neuron nào của bạn có thể bỏ phiếu cho đề xuất này:",
         "noEligibleNeurons": "Không tìm thấy tế bào thần kinh đủ điều kiện",
-        "noEligibleNeuronsMessage": "Không tìm thấy tế bào thần kinh đủ điều kiện hoặc liên kết. Để bỏ phiếu cho các đề xuất từ bên trong OpenChat, trước tiên bạn phải thêm id người dùng OpenChat của mình làm phím nóng cho bất kỳ nơ-ron nào mà bạn muốn bỏ phiếu.<br/><br/> Id người dùng OpenChat của bạn là: {userId}.<br/><br/> Để biết thêm thông tin về bỏ phiếu và quản trị, hãy đọc <a target=\"_blank\" href=\"https://oc.app/blog/governance\">bài đăng trên blog này</a> .",
-        "noEligibleNeuronsPrincipalMessage": "Không tìm thấy tế bào thần kinh đủ điều kiện hoặc liên kết. Để bỏ phiếu cho các đề xuất từ bên trong OpenChat, trước tiên bạn phải thêm principal OpenChat của mình làm phím nóng cho bất kỳ nơ-ron nào mà bạn muốn bỏ phiếu.<br/><br/> Principal OpenChat của bạn là: {principal}.<br/><br/> Để biết thêm thông tin về bỏ phiếu và quản trị, hãy đọc <a target=\"_blank\" href=\"https://oc.app/blog/governance\">bài đăng trên blog này</a> .",
+        "noEligibleNeuronsMoreInfo": "Để biết thêm thông tin về bỏ phiếu và quản trị, hãy đọc <a target=\"_blank\" href=\"https://oc.app/blog/governance\">bài đăng trên blog này</a> .",
+        "noEligibleNeuronsPrincipalIntro": "Không tìm thấy tế bào thần kinh đủ điều kiện hoặc liên kết. Để bỏ phiếu cho các đề xuất từ bên trong OpenChat, trước tiên bạn phải thêm principal OpenChat của mình làm phím nóng cho bất kỳ nơ-ron nào mà bạn muốn bỏ phiếu.",
+        "noEligibleNeuronsPrincipalLabel": "Principal OpenChat của bạn là:",
         "notificationsAction": "Thông báo Chỉ mục Hành động",
         "openchatInstallerAction": "Hành động cài đặt OpenChat",
         "passing": {
@@ -2039,7 +4229,7 @@
                 "regular": "Để một đề xuất được thông qua, cần phải đáp ứng hai điều kiện sau:"
             }
         },
-        "proposalNotAceptingVotes": "Đề xuất này không chấp nhận phiếu bầu - hãy thử tải lại trang",
+        "proposalNotAcceptingVotes": "Cuộc bỏ phiếu cho đề xuất này đã kết thúc",
         "proposalsBotAction": "Hành động bot đề xuất",
         "proposedBy": "đề nghị bởi",
         "readless": "Đọc ít hơn",
@@ -2075,9 +4265,11 @@
     "readOnlyThread": "Chủ đề này ở chế độ chỉ đọc",
     "reason": "Lý do",
     "reasonForSuspension": "lý do đình chỉ",
+    "recipientSuspended": "Tài khoản của người dùng này đã bị tạm ngưng. Bạn không thể gửi tin nhắn cho họ.",
     "recordAudioMessage": "Ghi lại tin nhắn âm thanh",
     "referralHeader": "Mời bạn bè / gia đình",
     "refresh": "Tải lại",
+    "regionLoadFailed": "Không thể tải phần này của OpenChat. Hãy kiểm tra kết nối rồi thử lại.",
     "register": {
         "agree": "Đồng ý",
         "bioTooLong": "Tiểu sử của bạn quá dài",
@@ -2145,11 +4337,15 @@
         "oneHour": "Trong 1 giờ",
         "optional": "Không bắt buộc",
         "remindAt": "Tôi sẽ nhắc bạn về tin nhắn này lúc {datetime}",
+        "setOn": "Tôi sẽ nhắc bạn vào {date} lúc {time}",
+        "setToday": "Tôi sẽ nhắc bạn hôm nay lúc {time}",
+        "setTomorrow": "Tôi sẽ nhắc bạn ngày mai lúc {time}",
         "success": "Lời nhắc của bạn đã được đặt thành công",
         "threeHours": "Trong 3 tiếng",
         "title": "Đặt một lời nhắc nhở",
         "tomorrow": "Ngày mai",
         "twentyMinutes": "Trong 20 phút",
+        "view": "Xem",
         "youAsked": "Bạn yêu cầu tôi nhắc bạn về tin nhắn này."
     },
     "remove": "Xóa",
@@ -2157,6 +4353,7 @@
     "removedBy": "{changedBy} đã xóa {changed} khỏi {level}",
     "removeMemberFailed": "Không thể xóa thành viên",
     "removePreviewQuestion": "Xóa bản xem trước?",
+    "errorRemovingLinkPreview": "Không thể xóa bản xem trước",
     "renderPreviews": "Tự động hiển thị bản xem trước liên kết",
     "reply": "Phản hồi",
     "replyPrivately": "Phản hồi kín",
@@ -2171,6 +4368,7 @@
         "nonConsensual": "Tin nhắn chứa nội dung khiêu dâm không có sự đồng thuận",
         "note": "Thêm một lưu ý",
         "notePlaceholder": "Hãy cho chúng tôi biết lý do bạn báo cáo nội dung này",
+        "notes": "Ghi chú",
         "optional": "Không bắt buộc",
         "other": "Lý do khác",
         "pleaseSelect": "Vui lòng chọn một lý do",
@@ -2194,6 +4392,7 @@
     "restrictedContent": "Nội dung bị hạn chế",
     "restrictedContentInfo": "Chọn xem bạn có muốn xem các nhóm và cộng đồng đã áp dụng các cờ kiểm duyệt sau hay không.",
     "retryMessage": "Thử lại tin nhắn",
+    "hideRevealedMessage": "Ẩn",
     "revealDeletedMessage": "Tiết lộ tin nhắn",
     "roadmap": "Lộ trình",
     "role": {
@@ -2213,10 +4412,13 @@
     "rules": {
         "accept": "Chấp nhận",
         "acceptTitle": "Quy tắc trò chuyện",
+        "agreeAndJoin": "Đồng ý và tham gia",
         "channelRulesExplanation": "những điều này sẽ được đặt trước bất kỳ quy tắc cộng đồng nào",
         "communityRulesExplanation": "mọi quy tắc kênh sẽ được đặt trước các quy tắc này",
         "enable": "Bật quy tắc",
         "instructions": "Nếu được bật, thành viên mới phải đồng ý với các quy tắc trước khi họ có thể gửi tin nhắn.",
+        "joinIntro": "Đọc quy tắc của {name} và đồng ý để tham gia.",
+        "joinTitle": "Quy tắc của {name}",
         "levelRules": "quy tắc {level}",
         "placeholder": "các quy tắc {level} là gì?",
         "promptExistingUsers": "Nhắc nhở các thành viên hiện có",
@@ -2236,7 +4438,6 @@
     "selectAChannel": "Chọn một kênh từ danh sách hoặc tìm kiếm các kênh khác trong cộng đồng này.",
     "selectAChat": "Tìm kiếm bạn, tạo nhóm mới hoặc chọn một cuộc trò chuyện",
     "selectAFavourite": "Bạn có thể thêm các cuộc trò chuyện trực tiếp, trò chuyện nhóm hoặc các kênh cộng đồng vào mục yêu thích của mình và bạn sẽ thấy chúng ở đây.",
-    "selectAGroup": "Chọn một nhóm để xem trước hoặc tham gia",
     "selectAGroupChat": "Chọn một nhóm từ danh sách hoặc tìm kiếm một nhóm toàn cầu để tham gia.",
     "selectAUser": "Chọn người dùng từ danh sách hoặc tìm kiếm người dùng để trò chuyện.",
     "selectCommunityTheme": "Chọn một chủ đề cộng đồng",
@@ -2254,6 +4455,7 @@
     "showPreview": "Hiển thị bản xem trước",
     "showTweet": "Hiển thị tweet",
     "showVideo": "Hiển thị video",
+    "signUpInterrupted": "Quá trình đăng ký đã bị gián đoạn trước khi tài khoản của bạn được tạo, nên bạn đã bị đăng xuất. Vui lòng tạo lại tài khoản.",
     "skip": "Bỏ qua",
     "startNewChat": "Bắt đầu cuộc trò chuyện mới",
     "stats": {
@@ -2280,6 +4482,10 @@
     "stopRecording": "Dừng ghi âm",
     "storage": "Lưu trữ",
     "storagePercentRemaining": "/ {percent}% còn lại",
+    "storageUnavailable": {
+        "body": "Trình duyệt này chặn bộ nhớ mà OpenChat cần để giữ bạn đăng nhập. Hãy mở OpenChat trên trình duyệt khác, chẳng hạn Safari hoặc Chrome.",
+        "title": "OpenChat không chạy được trên trình duyệt này"
+    },
     "storageUsed": "{used} GB đã sử dụng trong số {limit} GB",
     "streakInsurance": {
         "addDay": "Thêm một ngày",
@@ -2309,6 +4515,7 @@
         "requested": "Đã gửi yêu cầu xem xét. Một người kiểm duyệt sẽ xem xét lại quyết định và tài khoản của bạn sẽ được khôi phục nếu bị đình chỉ nhầm."
     },
     "suspendedNotice": {
+        "seeWhy": "Xem lý do",
         "appealDeleted": "Bạn có thể khiếu nại việc đình chỉ này bằng cách gửi email tới {email}, nếu không tài khoản của bạn sẽ bị xóa vào {date}.",
         "appealUnsuspended": "Bạn có thể khiếu nại việc đình chỉ này bằng cách gửi email tới {email}. Tài khoản của bạn sẽ được gỡ đình chỉ vào {date}.",
         "intro": "Tài khoản của bạn đã bị đình chỉ.",
@@ -2316,6 +4523,7 @@
     },
     "suspendedUser": "người dùng bị treo",
     "suspendUser": "tạm ngưng người dùng",
+    "suspendUserFailed": "Không thể tạm ngưng {username}. Hãy thử lại.",
     "tapForReferralLink": "Nhấn để sao chép liên kết giới thiệu cá nhân của bạn",
     "tellMeMore": "Thêm thông tin",
     "termsUpdated": {
@@ -2355,6 +4563,7 @@
     "tip": {
         "advice": "Nhấn bao nhiêu lần tùy thích để để lại tiền boa",
         "failure": "Rất tiếc, chúng tôi không thể thêm mẹo của bạn",
+        "insufficient": "Không đủ {token} cho khoản tiền tip này và phí của nó",
         "menu": "Mẹo",
         "noExchangeRate": "Chúng tôi không có tỷ giá hối đoái nào được định cấu hình cho {token}",
         "plusFee": "+ phí {fee} {token}",
@@ -2375,25 +4584,30 @@
         "noQuotes": "Không có DEX nào cung cấp báo giá để hoán đổi {tokenIn}",
         "proceedWithSwap": "Việc hoán đổi chỉ được tiến hành nếu số tiền {tokenOut} nhận được ít nhất là 98% số tiền được báo giá. Bạn có muốn tiếp tục và thử hoán đổi không?",
         "progress": {
-            "deposit": "Chuyển {amountIn} {tokenIn} sang {dex}",
+            "approve": "Cho phép {dex} chuyển {tokenIn} từ ví của bạn",
             "done": "Hoán đổi hoàn tất",
             "error": "Lỗi hoán đổi - không có khoản tiền nào bị mất",
             "failed": "Hoán đổi không thành công - tỷ giá hối đoái đã thay đổi",
-            "get": "Nhận tài khoản tiền gửi",
+            "init": "Đang khởi tạo hoán đổi",
             "insufficientFunds": "Hoán đổi không thành công - không đủ tiền",
-            "notify": "Thông báo {dex} về khoản tiền gửi",
-            "refund": "Hoàn tiền {amountIn} {tokenIn} từ {dex}",
             "swap": "Hướng dẫn {dex} thực hiện hoán đổi",
+            "unknown": "Không thể xác nhận hoán đổi đã hoàn tất hay chưa - hãy kiểm tra số dư trước khi thử lại",
             "withdraw": "Rút {amountOut} {tokenOut} từ {dex}"
         },
         "quote": "Trích dẫn",
         "quoteError": "Lỗi nhận báo giá để hoán đổi {tokenIn}",
+        "quotes": {
+            "best": "Tỷ giá tốt nhất",
+            "declined": "Không thể hoán đổi số tiền này",
+            "failed": "Không thể nhận báo giá",
+            "unsupported": "Không hỗ trợ hoán đổi này"
+        },
         "quoteTooLow": "Tỷ giá được trích dẫn tốt nhất là {rate} {tokenOut} trên {tokenIn} từ {dex}. Điều này mang lại {amountOut} {tokenOut} cho {amountIn} {tokenIn}. Bạn chỉ có thể hoán đổi nếu số tiền trích dẫn vượt quá {minAmountOut}.",
         "requote": "Báo giá lại",
         "swap": "Tráo đổi",
         "swapNotAvailable": "Hiện tại không thể hoán đổi {tokenIn} sang bất kỳ mã thông báo nào khác",
         "swapToken": "Hoán đổi {tokenIn}",
-        "swapTokenTo": "Hoán đổi {tokenIn} thành {tokenOut}",
+        "swapTokenTo": "Hoán đổi {amountIn} {tokenIn} thành {tokenOut}",
         "warningValueDropped": "Do tính thanh khoản thấp, giá trị của {tokenOut} bạn sẽ nhận được sẽ < 90% giá trị của {tokenIn} bạn sẽ hoán đổi (dựa trên giá trị USD được báo giá của các token này).",
         "warningValueUnknown": "Giá đô la hiện tại của một hoặc nhiều mã thông báo này không có sẵn nên không thể xác định liệu việc hoán đổi này có mang lại giá trị tốt hay không.",
         "youWillReceive": "Bạn sẽ nhận được **{amountOut}** {tokenOut} (${usdOut}) cho **{amountIn}** {tokenIn} (${usdIn})."
@@ -2549,8 +4763,13 @@
     "upgradeStorage": "Nâng cấp lưu trữ",
     "urlCopiedToClipboard": "Đã sao chép URL vào bảng tạm!",
     "useAtOwnRisk": "Sử dụng có nguy cơ của riêng bạn",
-    "userId": "tên người dùng",
+    "userId": "Id người dùng",
     "userIdCopiedToClipboard": "Đã sao chép Id người dùng vào bảng nhớ tạm",
+    "userIdCopyWarning": {
+        "title": "Đây không phải là địa chỉ ví",
+        "message": "Đừng gửi mã thông báo đến Id người dùng của bạn, chúng sẽ bị mất. Bạn có thể xem địa chỉ nạp tiền trong ví của mình.",
+        "confirm": "Tôi hiểu, sao chép"
+    },
     "userInfoHeader": "Công cộng",
     "userIsBlocked": "Bỏ chặn người dùng trước khi gửi tin nhắn",
     "userJoined": "{username} đã tham gia {level}",
@@ -2560,6 +4779,7 @@
     "users": "Người dùng",
     "usersAndBots": "Người dùng và bot",
     "userSearchFailed": "Đã xảy ra lỗi khi tìm kiếm người dùng",
+    "userSuspended": "{username} đã bị đình chỉ",
     "vaultLog": {
         "button": "Nhật ký truy cập",
         "empty": "Không có mục nào",
@@ -2572,9 +4792,13 @@
         "cancel": "Hủy bỏ",
         "close": "Đóng",
         "error": "Không tải được phương tiện - hãy kiểm tra kết nối của bạn và thử lại",
+        "unplayable": "Trình duyệt này không phát được tệp ({mimeType}, {size}). Hãy thử trình duyệt khác, hoặc quyết định dựa trên những gì bạn xem được.",
         "interstitial": "Bạn sắp xem tài liệu bị cách ly được lưu giữ trong kho bằng chứng. Hành động này được ghi lại trong nhật ký truy cập có khả năng phát hiện can thiệp, kèm theo danh tính và thời điểm truy cập của bạn. Chỉ tiếp tục để quyết định nên giữ nguyên hay bác bỏ báo cáo này.",
         "interstitialLive": "Bạn sắp xem phương tiện đính kèm trong một tin nhắn đã bị báo cáo. Chỉ xem xét nội dung này để quyết định nên giữ nguyên hay bác bỏ báo cáo.",
         "loading": "Đang tải từ kho bằng chứng...",
+        "progress": "Tệp {file}/{files}: {received}/{total}",
+        "progressUnsized": "Tệp {file}/{files}",
+        "closeCancels": "Đóng ngay bây giờ sẽ hủy việc xem xét. Quyết định vẫn bị khóa cho đến khi tất cả các tệp được tải xong.",
         "loadingLive": "Đang tải phương tiện đã báo cáo...",
         "notAuthorized": "Bạn không phải là người xem xét kho bằng chứng được chỉ định",
         "notFound": "Phương tiện này không còn tồn tại - nó đã bị xóa trước khi kịp được lưu giữ",
@@ -2643,13 +4867,17 @@
         "speakerOn": "Loa đang bật",
         "speakerOff": "Loa đang tắt",
         "toggleShare": "Chuyển đổi chia sẻ máy tính để bàn",
-        "viewers": "Người xem ({count})"
+        "viewers": "Người xem ({count})",
+        "unsupported": "Cuộc gọi không hoạt động trên trình duyệt này."
     },
     "viewer": "người xem",
+    "votingHotkey": "Hotkey để bỏ phiếu cho các đề xuất",
+    "votingHotkeyCopiedToClipboard": "Đã sao chép Hotkey vào bảng nhớ tạm",
     "wallet": "Cái ví",
     "walletSettings": "Cài đặt ví",
     "webhook": {
         "avatarLabel": "Hình đại diện",
+        "deleted": "Webhook đã xóa",
         "nameLabel": "Tên",
         "namePlaceholder": "Nhập tên webhook",
         "nameRules": "Phải là duy nhất trong cuộc trò chuyện này và chỉ chứa các ký tự chữ và số và dấu gạch dưới",
@@ -2663,7 +4891,10 @@
         "updateTitle": "Cập nhật {name}",
         "urlLabel": "URL Webhook",
         "username": "móc treo",
-        "viewEditAction": "Xem/chỉnh sửa chi tiết webhook"
+        "viewEditAction": "Xem/chỉnh sửa chi tiết webhook",
+        "registerFailed": "Rất tiếc, chúng tôi không thể đăng ký webhook",
+        "updateFailed": "Rất tiếc, chúng tôi không thể cập nhật webhook",
+        "regenerateFailed": "Rất tiếc, chúng tôi không thể tạo lại URL của webhook"
     },
     "websiteVersion": "của trang web",
     "weeks": "Tuần",
@@ -2676,5 +4907,6 @@
     "yourAccountIsSuspended": "Tài khoản của bạn bị treo",
     "yourChats": "Mục trờ chuyện của bạn",
     "youreBlocked": "Xin lỗi, bạn đã bị chặn khỏi nhóm này",
-    "yourRoleChanged": "{changedBy} đã thay đổi vai trò của bạn thành {newRole}"
+    "yourRoleChanged": "{changedBy} đã thay đổi vai trò của bạn thành {newRole}",
+    "failedToShare": "Chia sẻ thất bại"
 }

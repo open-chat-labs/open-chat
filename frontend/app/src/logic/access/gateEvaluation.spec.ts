@@ -1,0 +1,288 @@
+import {
+    cryptoBalanceStore,
+    type AccessGate,
+    type EnhancedAccessGate,
+    type LeafGate,
+    type PaymentGate,
+} from "@client";
+import { afterEach, describe, expect, test } from "vitest";
+import { GateEvaluation, refusalNamesRequirement } from "./gateEvaluation.svelte";
+
+const ledger = "ryjl3-tyaaa-aaaaa-aaaba-cai";
+
+// Payment and credential gates always need the user, as they do in the client
+const client = { doesUserMeetAccessGate: () => false };
+
+function payment(amount: bigint): PaymentGate {
+    return { kind: "payment_gate", ledgerCanister: ledger, amount, fee: 10n };
+}
+
+const credential: LeafGate = {
+    kind: "credential_gate",
+    credential: {
+        credentialName: "c",
+        issuerCanisterId: "i",
+        issuerOrigin: "o",
+        credentialType: "t",
+    },
+};
+
+function enhanced(
+    gate: AccessGate,
+    level: "community" | "channel" = "community",
+): EnhancedAccessGate {
+    return { ...gate, level, collectionName: "c", expiry: undefined };
+}
+
+function leaf(evaluation: GateEvaluation, kind: LeafGate["kind"]) {
+    const found = evaluation.leaves.find((g) => g.kind === kind);
+    if (found === undefined) throw new Error(`no ${kind} leaf`);
+    return found;
+}
+
+describe("evaluating access gates", () => {
+    afterEach(() => cryptoBalanceStore.setBalance(ledger, 0n));
+
+    test("payments on the same ledger are sent as one approval with a single fee", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced(payment(100n)),
+            enhanced(payment(50n), "channel"),
+        ]);
+
+        const approval = { ledger, approvalFee: 10n };
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), { ...approval, amount: 100n });
+        expect(evaluation.next()).toBeUndefined();
+        // the channel's payment is not satisfied by the community's
+        expect(leaf(evaluation, "payment_gate").satisfied).toBe(false);
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), { ...approval, amount: 50n });
+
+        expect(evaluation.next()?.paymentApprovals).toEqual(
+            new Map([[ledger, { amount: 150n, approvalFee: 10n }]]),
+        );
+    });
+
+    test("an 'or' gate sends the index of the branch the user satisfied, counting hidden unique person branches", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "or",
+                gates: [{ kind: "unique_person_gate" }, credential, payment(100n)],
+            }),
+        ]);
+        expect(evaluation.leaves.map((g) => g.kind)).toEqual(["credential_gate", "payment_gate"]);
+
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), {
+            ledger,
+            amount: 100n,
+            approvalFee: 10n,
+        });
+
+        expect(evaluation.next()?.compositeGateIndex).toBe(2);
+    });
+
+    test("an 'or' gate sends the approval for one branch only", () => {
+        const otherLedger = "mxzaz-hqaaa-aaaar-qaada-cai";
+        const evaluation = new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "or",
+                gates: [payment(100n), { ...payment(50n), ledgerCanister: otherLedger }],
+            }),
+        ]);
+        const [first, second] = evaluation.leaves;
+
+        evaluation.approvePayment(first, { ledger, amount: 100n, approvalFee: 10n });
+        evaluation.approvePayment(second, { ledger: otherLedger, amount: 50n, approvalFee: 10n });
+
+        expect(evaluation.next()?.paymentApprovals).toEqual(
+            new Map([[ledger, { amount: 100n, approvalFee: 10n }]]),
+        );
+    });
+
+    test("approving the same payment gate twice sends it once", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "and",
+                gates: [payment(100n), credential],
+            }),
+        ]);
+        const approval = { ledger, amount: 100n, approvalFee: 10n };
+
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), approval);
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), approval);
+        evaluation.addCredential(leaf(evaluation, "credential_gate"), "jwt");
+
+        expect(evaluation.next()?.paymentApprovals).toEqual(
+            new Map([[ledger, { amount: 100n, approvalFee: 10n }]]),
+        );
+    });
+
+    test("a balance gate counts payments the user already approved in this evaluation", () => {
+        cryptoBalanceStore.setBalance(ledger, 100n);
+        const evaluation = new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "and",
+                gates: [
+                    payment(60n),
+                    { kind: "token_balance_gate", ledgerCanister: ledger, minBalance: 50n },
+                ],
+            }),
+        ]);
+        expect(leaf(evaluation, "token_balance_gate").satisfied).toBe(true);
+
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), {
+            ledger,
+            amount: 60n,
+            approvalFee: 10n,
+        });
+
+        expect(leaf(evaluation, "token_balance_gate").satisfied).toBe(false);
+        expect(evaluation.complete).toBe(false);
+        expect(evaluation.next()).toBeUndefined();
+    });
+
+    test("an 'and' gate sends nothing until every leaf is satisfied, then sends what the user produced", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "and",
+                gates: [payment(100n), credential],
+            }),
+        ]);
+
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), {
+            ledger,
+            amount: 100n,
+            approvalFee: 10n,
+        });
+        expect(evaluation.complete).toBe(false);
+        expect(evaluation.next()).toBeUndefined();
+
+        evaluation.addCredential(leaf(evaluation, "credential_gate"), "jwt");
+        expect(evaluation.next()).toEqual({
+            credentials: ["jwt"],
+            paymentApprovals: new Map([[ledger, { amount: 100n, approvalFee: 10n }]]),
+            compositeGateIndex: undefined,
+        });
+    });
+});
+
+describe("Diamond bought for a join", () => {
+    const diamond: LeafGate = { kind: "diamond_gate" };
+    const lifetime: LeafGate = { kind: "lifetime_diamond_gate" };
+    const needed = (...gates: EnhancedAccessGate[]) =>
+        new GateEvaluation(client, gates).lifetimeDiamondNeeded;
+
+    test("#11226 invariant 3: has to be lifetime when a gate still to meet asks for lifetime Diamond", () => {
+        expect(needed(enhanced(diamond))).toBe(false);
+        expect(needed(enhanced(lifetime))).toBe(true);
+        // beside other requirements, and at the level after the one showing
+        expect(
+            needed(
+                enhanced({ kind: "composite_gate", operator: "and", gates: [diamond, lifetime] }),
+            ),
+        ).toBe(true);
+        // as one of several ways in: the Diamond row there is still the lifetime one
+        expect(
+            needed(
+                enhanced({
+                    kind: "composite_gate",
+                    operator: "or",
+                    gates: [lifetime, payment(1n)],
+                }),
+            ),
+        ).toBe(true);
+        expect(needed(enhanced(diamond), enhanced(lifetime, "channel"))).toBe(true);
+    });
+});
+
+describe("a join the backend refused at a gate", () => {
+    // the app finds every requirement met, as it does when it sends the join without asking
+    const meets = { doesUserMeetAccessGate: () => true };
+    const gate = enhanced({
+        kind: "composite_gate",
+        operator: "and",
+        gates: [
+            { kind: "diamond_gate" },
+            { kind: "chit_earned_gate", minEarned: 10 },
+            { kind: "neuron_gate", governanceCanister: "gov" },
+        ],
+    });
+
+    // #10815 invariant 1: after a refused join, the requirements marked unmet are exactly the
+    // ones the backend named
+    test("marks unmet exactly the requirements the backend named", () => {
+        expect(new GateEvaluation(meets, [gate]).gate).toBeUndefined();
+
+        const evaluation = new GateEvaluation(meets, [gate], "min_stake_not_met");
+
+        expect(evaluation.gate).toBe(gate);
+        expect(evaluation.leaves.filter((l) => l.refused).map((l) => l.kind)).toEqual([
+            "neuron_gate",
+        ]);
+        expect(evaluation.leaves.filter((l) => !l.satisfied).map((l) => l.kind)).toEqual([
+            "neuron_gate",
+        ]);
+        expect(evaluation.complete).toBe(false);
+    });
+
+    test("a refusal naming nothing shown has nothing to mark", () => {
+        expect(refusalNamesRequirement([gate], "not_diamond")).toBe(true);
+        expect(refusalNamesRequirement([gate], "no_unique_person_proof")).toBe(false);
+    });
+
+    test("checking again drops the refusal", () => {
+        const evaluation = new GateEvaluation(meets, [gate], "not_diamond");
+        evaluation.clearRefusal();
+        expect(evaluation.leaves.some((l) => l.refused)).toBe(false);
+        expect(evaluation.complete).toBe(true);
+    });
+});
+
+describe("a balance gate on a ledger the join also pays from", () => {
+    afterEach(() => cryptoBalanceStore.setBalance(ledger, 0n));
+
+    const balance: LeafGate = {
+        kind: "token_balance_gate",
+        ledgerCanister: ledger,
+        minBalance: 100n,
+    };
+
+    function balanceShortfall(operator: "and" | "or"): bigint | undefined {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({ kind: "composite_gate", operator, gates: [payment(50n), balance] }),
+        ]);
+        return evaluation.shortfalls.get(1);
+    }
+
+    // #10815 invariant 2: a balance gate on a ledger the same join also pays from is checked
+    // against the balance left after that payment
+    test("is checked against the balance left after the payment", () => {
+        cryptoBalanceStore.setBalance(ledger, 120n);
+        expect(balanceShortfall("and")).toBe(30n);
+        cryptoBalanceStore.setBalance(ledger, 150n);
+        expect(balanceShortfall("and")).toBeUndefined();
+    });
+
+    test("is a way in of its own in an 'any' gate, with nothing paid", () => {
+        cryptoBalanceStore.setBalance(ledger, 120n);
+        expect(balanceShortfall("or")).toBeUndefined();
+    });
+
+    test("counts a payment approved at an earlier level", () => {
+        cryptoBalanceStore.setBalance(ledger, 120n);
+        const evaluation = new GateEvaluation(client, [
+            enhanced(payment(50n)),
+            enhanced(balance, "channel"),
+        ]);
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), {
+            ledger,
+            amount: 50n,
+            approvalFee: 10n,
+        });
+        evaluation.next();
+        expect(evaluation.shortfalls.get(0)).toBe(30n);
+    });
+});

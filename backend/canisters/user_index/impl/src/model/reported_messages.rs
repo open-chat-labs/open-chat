@@ -4,9 +4,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use types::{
     BlobReference, Chat, MessageContent, MessageContentInitial, MessageId, MessageIndex, ModerationReportResolution,
-    ModerationReportStatus, TextContent, TimestampMillis, UserId,
+    ModerationReportStatus, ReportReason, TextContent, TimestampMillis, UserId,
 };
 use user_index_canister::resolve_moderation_report::ModerationVerdict;
+use utils::migrated_user_ids::MigratedUserIds;
 
 // Generous cap on how many not-yet-reported messages a single user can report per hour, so that
 // one user cannot mass-report to trigger unbounded OpenAI calls and flood the moderation channel
@@ -46,6 +47,9 @@ impl ReportedMessages {
             }
 
             let new_reporter = message.reports.insert(args.reporter, args.timestamp).is_none();
+            if new_reporter && let Some(reason) = args.reason {
+                message.reasons.insert(args.reporter, reason);
+            }
             let new_assertion = args.csam && !message.csam_asserted_by.contains(&args.reporter);
 
             if !new_reporter && !new_assertion {
@@ -76,6 +80,7 @@ impl ReportedMessages {
                 sender: args.sender,
                 already_deleted: args.already_deleted,
                 reports: HashMap::from([(args.reporter, args.timestamp)]),
+                reasons: args.reason.map(|r| HashMap::from([(args.reporter, r)])).unwrap_or_default(),
                 outcome: None,
                 moderation_channel_message_id: None,
                 blob_references: Vec::new(),
@@ -119,7 +124,13 @@ impl ReportedMessages {
                 RecordOutcomeResult::OutcomeExists(report_index)
             } else {
                 message.outcome = Some(ReportOutcome::Automated(outcome));
-                self.pending_classifications.remove(&report_index);
+                // The classified text is kept whatever the outcome: the content is deleted later,
+                // and a CSAM assertion's alert and an authority filing both read it from here
+                if let Some(pending) = self.pending_classifications.remove(&report_index)
+                    && message.content_excerpt.is_none()
+                {
+                    message.content_excerpt = pending.content.moderation_input().text;
+                }
                 RecordOutcomeResult::Success(Box::new(message.clone()))
             }
         } else {
@@ -221,6 +232,7 @@ impl ReportedMessages {
             // No message was ever created - there is nothing to delete or restore
             already_deleted: true,
             reports: HashMap::new(),
+            reasons: HashMap::new(),
             outcome: Some(ReportOutcome::Automated(AutomatedOutcome {
                 timestamp: now,
                 flagged_categories: types::ModerationCategories::SEXUAL_MINORS.bits(),
@@ -387,31 +399,52 @@ impl ReportedMessages {
         }
     }
 
-    // Records a proactive (pipeline) CSAM detection. Returns the report index and whether a
-    // new report was created (vs filling in an unresolved user report - already recorded
-    // against the sender), or None if an outcome already exists (duplicate event - the
-    // sanction must not re-apply).
-    pub fn add_proactive_detection(&mut self, args: AddProactiveDetectionArgs) -> Option<(u64, bool)> {
+    // Records a proactive (pipeline) detection: a CSAM detection or a moderation referral.
+    // See ProactiveDetectionResult for what the caller must apply in each case.
+    pub fn add_proactive_detection(&mut self, args: AddProactiveDetectionArgs) -> ProactiveDetectionResult {
         let key = (args.chat_id, args.thread_root_message_index, args.message_index);
         let outcome = ReportOutcome::Automated(AutomatedOutcome {
             timestamp: args.timestamp,
             flagged_categories: args.flags,
             action: args.action,
-            // Pipeline CSAM detections suspend at detection time; referrals never do
-            sanctioned: matches!(args.action, ModerationAction::AutoSanctioned),
+            // Only a media hash match suspends at detection time. A text classifier flag (a
+            // single message judged without context) protects and escalates but never
+            // suspends before a verdict; referrals never do either.
+            sanctioned: args.suspend_sender,
             classification_failed: false,
             human_verdict: None,
         });
 
         if let Some(&index) = self.lookup.get(&key) {
             let message = self.messages.get_mut(index).unwrap();
-            if message.outcome.is_some() {
-                // The sanction must not re-apply, but hash-match provenance arriving after a
-                // classifier-first detection still belongs on the report's audit trail
+            if let Some(existing) = message.outcome.as_mut() {
+                // Hash-match provenance arriving after a classifier-first detection belongs on
+                // the report's audit trail
                 if !args.media_matches.is_empty() && message.media_matches.is_empty() {
                     message.media_matches = args.media_matches;
                 }
-                None
+                // A hash match arriving after an outcome which did not suspend (a text flag, a
+                // reporter assertion or a referral) and is still awaiting its verdict: the
+                // stronger evidence upgrades it to a sanctioned CSAM detection. Recorded here,
+                // once, so that a redelivered event finds it sanctioned and applies nothing.
+                if args.suspend_sender
+                    && let ReportOutcome::Automated(a) = existing
+                    && !a.sanctioned
+                    && a.human_verdict.is_none()
+                {
+                    a.sanctioned = true;
+                    a.action = ModerationAction::AutoSanctioned;
+                    a.flagged_categories |= args.flags;
+                    // The quarantine must cover the blobs which actually matched
+                    for blob in args.blob_references {
+                        if !message.blob_references.iter().any(|b| b.blob_id == blob.blob_id) {
+                            message.blob_references.push(blob);
+                        }
+                    }
+                    return ProactiveDetectionResult::UpgradedToSanction(index as u64);
+                }
+                // Otherwise a duplicate: the outcome's actions must not re-apply
+                ProactiveDetectionResult::OutcomeExists
             } else {
                 message.outcome = Some(outcome);
                 message.blob_references = args.blob_references;
@@ -420,7 +453,7 @@ impl ReportedMessages {
                     message.content_excerpt = args.content_excerpt;
                 }
                 self.pending_classifications.remove(&(index as u64));
-                Some((index as u64, false))
+                ProactiveDetectionResult::FilledUserReport(index as u64)
             }
         } else {
             let new_index = self.messages.len();
@@ -433,6 +466,7 @@ impl ReportedMessages {
                 sender: args.sender,
                 already_deleted: false,
                 reports: HashMap::new(),
+                reasons: HashMap::new(),
                 outcome: Some(outcome),
                 moderation_channel_message_id: None,
                 blob_references: args.blob_references,
@@ -448,7 +482,7 @@ impl ReportedMessages {
                 repeat_attempts: Vec::new(),
                 unrecorded_repeat_attempts: 0,
             });
-            Some((new_index as u64, true))
+            ProactiveDetectionResult::New(new_index as u64)
         }
     }
 
@@ -578,6 +612,15 @@ impl ReportedMessages {
     }
 }
 
+// The chat, with the other user in a direct chat named by their latest id rather than one they had
+// before being migrated to a MultiUser canister
+pub fn latest_chat(chat: Chat, migrated_user_ids: &MigratedUserIds) -> Chat {
+    match chat {
+        Chat::Direct(chat_id) => Chat::Direct(migrated_user_ids.latest(chat_id.into()).into()),
+        chat => chat,
+    }
+}
+
 pub enum ContestResult {
     Success(Box<ReportedMessage>),
     NotFound,
@@ -612,12 +655,14 @@ pub struct AddReportArgs {
     pub reporter: UserId,
     pub already_deleted: bool,
     pub csam: bool,
+    pub reason: Option<ReportReason>,
     pub timestamp: TimestampMillis,
 }
 
 #[derive(Clone)]
 pub struct AddProactiveDetectionArgs {
-    // AutoSanctioned for CSAM detections, EscalatedForHumanReview for moderation referrals
+    // AutoSanctioned for CSAM detections (the message is deleted and its media quarantined),
+    // EscalatedForHumanReview for moderation referrals
     pub action: ModerationAction,
     pub chat_id: Chat,
     pub thread_root_message_index: Option<MessageIndex>,
@@ -628,7 +673,22 @@ pub struct AddProactiveDetectionArgs {
     pub blob_references: Vec<BlobReference>,
     pub media_matches: Vec<types::MediaScanMatch>,
     pub content_excerpt: Option<String>,
+    // True only for media hash matches: the one detection trusted to suspend before a verdict
+    pub suspend_sender: bool,
     pub timestamp: TimestampMillis,
+}
+
+pub enum ProactiveDetectionResult {
+    // A new report was created (and must be recorded against the sender)
+    New(u64),
+    // An unresolved user report awaiting classification was filled in (already recorded
+    // against the sender)
+    FilledUserReport(u64),
+    // A hash match landed on a report whose outcome did not suspend: the sanction applies now,
+    // and the report's existing alert is updated rather than a second one posted
+    UpgradedToSanction(u64),
+    // The report already has an outcome (a duplicate event): nothing may re-apply
+    OutcomeExists,
 }
 
 #[derive(PartialEq, Debug)]
@@ -664,6 +724,10 @@ pub struct ReportedMessage {
     pub sender: UserId,
     pub already_deleted: bool,
     pub reports: HashMap<UserId, TimestampMillis>,
+    // The reason each reporter gave, where they gave one (reports made before reasons were sent,
+    // and reports from older clients, have none)
+    #[serde(default)]
+    pub reasons: HashMap<UserId, ReportReason>,
     pub outcome: Option<ReportOutcome>,
     // The id of the alert message posted into the internal moderation channel
     #[serde(default)]
@@ -741,6 +805,14 @@ pub enum DetectionSource {
 }
 
 impl ReportedMessage {
+    // The reasons the reporters gave, each once, for the moderators' alert
+    pub fn reasons_given(&self) -> Vec<ReportReason> {
+        let mut reasons: Vec<_> = self.reasons.values().copied().collect();
+        reasons.sort();
+        reasons.dedup();
+        reasons
+    }
+
     pub fn automated_timestamp(&self) -> Option<TimestampMillis> {
         match &self.outcome {
             Some(ReportOutcome::Automated(a)) => Some(a.timestamp),
@@ -851,9 +923,10 @@ pub struct AutomatedOutcome {
     pub timestamp: TimestampMillis,
     pub flagged_categories: u32,
     pub action: ModerationAction,
-    // True only when a suspension was actually applied without a verdict (classifier
-    // detections). A reporter-asserted quarantine sets AutoSanctioned action but NOT this:
-    // an unverified assertion must never count as a strike nor block an unsuspension.
+    // True only when a suspension was actually applied without a verdict (media hash matches;
+    // text classifier detections recorded before that rule also set it). A text classifier
+    // flag or a reporter-asserted quarantine sets AutoSanctioned action but NOT this: neither
+    // must count as a strike, block an unsuspension, or suspend third-party re-posters.
     #[serde(default)]
     pub sanctioned: bool,
     // True if the OpenAI classification could not be completed (even after retries), in which
@@ -874,7 +947,8 @@ pub struct HumanVerdict {
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModerationAction {
-    // CSAM: the message was deleted and the sender suspended, then escalated to the moderators
+    // Suspected CSAM: the message was deleted and its media quarantined, then escalated to the
+    // moderators. The sender is also suspended only when `AutomatedOutcome::sanctioned` is set
     AutoSanctioned,
     // Escalated to the internal moderation channel for human review
     EscalatedForHumanReview,
@@ -906,8 +980,15 @@ pub fn build_message_to_reporter(reported_message: &ReportedMessage, reporter: U
             }
             let link = build_message_link(reported_message);
             match outcome.action {
-                ModerationAction::AutoSanctioned => format!(
+                ModerationAction::AutoSanctioned if outcome.sanctioned => format!(
                     "You reported [this message]({link}) for breaking [the platform rules](https://oc.app/guidelines?section=3). Automated moderation determined that it contained prohibited content, so the message has been removed and the sender suspended."
+                ),
+                // Direct chat messages are never deleted by moderation
+                ModerationAction::AutoSanctioned if matches!(reported_message.chat_id, Chat::Direct(_)) => format!(
+                    "You reported [this message]({link}) for breaking [the platform rules](https://oc.app/guidelines?section=3). It has been referred to the OpenChat moderation team for review."
+                ),
+                ModerationAction::AutoSanctioned => format!(
+                    "You reported [this message]({link}) for breaking [the platform rules](https://oc.app/guidelines?section=3). The message has been removed and referred to the OpenChat moderation team for review."
                 ),
                 ModerationAction::EscalatedForHumanReview => format!(
                     "You reported [this message]({link}) for breaking [the platform rules](https://oc.app/guidelines?section=3). It has been referred to the OpenChat moderation team for review."
@@ -1103,6 +1184,37 @@ mod tests {
         assert_eq!(result, AddReportResult::AlreadyReportedByUser);
     }
 
+    // Invariant 1 of #10393: a report keeps the content excerpt that was classified, whatever the
+    // outcome. FlaggedOnly is the outcome that posts no alert, so nothing else would carry the text
+    #[test]
+    fn recording_an_outcome_keeps_the_classified_excerpt() {
+        let mut reported_messages = ReportedMessages::default();
+        let AddReportResult::New(index) = reported_messages.add_report(dummy_report_args()) else {
+            panic!("Expected AddReportResult::New");
+        };
+        reported_messages.add_pending_classification(
+            index,
+            MessageContent::Text(TextContent {
+                text: "the reported text".to_string(),
+            }),
+            true,
+        );
+
+        let outcome = AutomatedOutcome {
+            action: ModerationAction::FlaggedOnly,
+            ..dummy_outcome()
+        };
+        assert!(matches!(
+            reported_messages.record_outcome(index, outcome),
+            RecordOutcomeResult::Success(_)
+        ));
+
+        assert_eq!(
+            reported_messages.get(index).unwrap().content_excerpt.as_deref(),
+            Some("the reported text")
+        );
+    }
+
     #[test]
     fn reporting_same_message_and_different_reporter_returns_expected() {
         let mut reported_messages = ReportedMessages::default();
@@ -1228,8 +1340,55 @@ mod tests {
             reporter: Principal::from_text("27eue-hyaaa-aaaaf-aaa4a-cai").unwrap().into(),
             already_deleted: false,
             csam: false,
+            reason: None,
             timestamp: 1706107415000,
         }
+    }
+
+    // Invariant 1 of #10717: the reason a reporter picks is stored with the report, for each
+    // reporter, and the moderators' alert lists each reason once
+    #[test]
+    fn each_reporters_reason_is_stored_with_the_report() {
+        let mut reported_messages = ReportedMessages::default();
+        let reporter = |b: u8| -> UserId { Principal::from_slice(&[b; 10]).into() };
+        let args = |r: u8, reason: Option<ReportReason>| AddReportArgs {
+            reporter: reporter(r),
+            reason,
+            ..dummy_report_args()
+        };
+
+        let AddReportResult::New(index) = reported_messages.add_report(args(1, Some(ReportReason::Scam))) else {
+            panic!("Expected AddReportResult::New");
+        };
+        reported_messages.add_report(args(2, Some(ReportReason::Threat)));
+        reported_messages.add_report(args(3, Some(ReportReason::Scam)));
+        // an older client's report, with no reason
+        reported_messages.add_report(args(4, None));
+        // a repeat report doesn't change the reason given
+        reported_messages.add_report(args(1, Some(ReportReason::Violence)));
+
+        let report = reported_messages.get(index).unwrap();
+        assert_eq!(report.reasons.get(&reporter(1)), Some(&ReportReason::Scam));
+        assert_eq!(report.reasons.get(&reporter(2)), Some(&ReportReason::Threat));
+        assert_eq!(report.reasons.get(&reporter(4)), None);
+        assert_eq!(report.reasons_given(), vec![ReportReason::Threat, ReportReason::Scam]);
+
+        // what the moderators' reported_messages query returns
+        let json = serde_json::to_value(report).unwrap();
+        assert_eq!(json["reasons"][reporter(1).to_string()], "Scam");
+    }
+
+    // Reports stored before reasons were sent still load after the upgrade, with none
+    #[test]
+    fn a_report_stored_without_reasons_loads_with_none() {
+        let mut reported_messages = ReportedMessages::default();
+        reported_messages.add_report(dummy_report_args());
+        let mut json = serde_json::to_value(reported_messages.get(0).unwrap()).unwrap();
+        json.as_object_mut().unwrap().remove("reasons");
+
+        let report: ReportedMessage = serde_json::from_value(json).unwrap();
+
+        assert!(report.reasons.is_empty());
     }
 
     fn dummy_outcome() -> AutomatedOutcome {
@@ -1258,6 +1417,7 @@ mod report_status_tests {
             sender: Principal::anonymous().into(),
             already_deleted: false,
             reports: HashMap::new(),
+            reasons: HashMap::new(),
             outcome: None,
             moderation_channel_message_id: None,
             blob_references: Vec::new(),

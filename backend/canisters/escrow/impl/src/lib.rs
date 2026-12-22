@@ -1,15 +1,19 @@
-use crate::model::notify_status_change_queue::NotifyStatusChangeQueue;
+use crate::model::escrow_event_batch::EscrowEventBatch;
 use crate::model::pending_payments_queue::PendingPaymentsQueue;
 use crate::model::swaps::Swaps;
 use crate::timer_job_types::TimerJob;
 use candid::Principal;
 use canister_state_macros::canister_state;
 use canister_timer_jobs::TimerJobs;
+use escrow_canister::{EscrowEvent, SwapStatusChange};
 use icrc_ledger_types::icrc1::account::Account;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
-use types::{BuildVersion, CanisterId, Cycles, TimestampMillis, Timestamped};
+use std::ops::Deref;
+use timer_job_queues::GroupedTimerJobQueue;
+use types::{BuildVersion, CanisterId, Cycles, IdempotentEnvelope, TimestampMillis, Timestamped};
 use utils::env::Environment;
 
 mod guards;
@@ -37,6 +41,33 @@ impl RuntimeState {
         RuntimeState { env, data }
     }
 
+    // Tells the canister the swap names in `canister_to_notify`, if any, of its status now
+    pub fn notify_status_change(&mut self, swap_id: u32) {
+        let now = self.env.now();
+        let Some((canister_id, change)) = self.data.swaps.get(swap_id).and_then(|swap| {
+            swap.canister_to_notify.map(|canister_id| {
+                (
+                    canister_id,
+                    SwapStatusChange {
+                        swap_id,
+                        offered_by: swap.offered_by,
+                        location: swap.location.clone(),
+                        status: swap.status(now),
+                    },
+                )
+            })
+        }) else {
+            return;
+        };
+
+        let event = IdempotentEnvelope {
+            created_at: now,
+            idempotency_id: self.env.rng().next_u64(),
+            value: EscrowEvent::SwapStatusChanged(change),
+        };
+        self.data.status_change_event_queue.push(canister_id, event);
+    }
+
     pub fn is_caller_registry_canister(&self) -> bool {
         self.env.caller() == self.data.registry_canister_id
     }
@@ -53,7 +84,15 @@ impl RuntimeState {
             wasm_version: WASM_VERSION.with_borrow(|v| **v),
             git_commit_id: git_commit_id::git_commit_id().to_string(),
             swaps: self.data.swaps.metrics(now),
-            notify_status_change_queue_len: self.data.notify_status_change_queue.len() as u32,
+            notify_status_change_queue_len: self.data.status_change_event_queue.len() as u32,
+            payments_awaiting_retry: self
+                .data
+                .timer_jobs
+                .iter()
+                // A job which has already run leaves an empty entry behind
+                .filter(|(_, wrapper)| matches!(wrapper.deref().borrow().as_ref(), Some(TimerJob::RetryPayment(_))))
+                .count() as u32,
+            parked_payments: self.data.pending_payments_queue.parked_len() as u32,
             stable_memory_sizes: memory::memory_sizes(),
             disabled_tokens: self.data.disabled_tokens.iter().copied().collect(),
             canister_ids: CanisterIds {
@@ -68,7 +107,7 @@ impl RuntimeState {
 struct Data {
     pub swaps: Swaps,
     pub pending_payments_queue: PendingPaymentsQueue,
-    pub notify_status_change_queue: NotifyStatusChangeQueue,
+    pub status_change_event_queue: GroupedTimerJobQueue<EscrowEventBatch>,
     timer_jobs: TimerJobs<TimerJob>,
     pub registry_canister_id: CanisterId,
     pub cycles_dispenser_canister_id: CanisterId,
@@ -82,7 +121,7 @@ impl Data {
         Data {
             swaps: Swaps::default(),
             pending_payments_queue: PendingPaymentsQueue::default(),
-            notify_status_change_queue: NotifyStatusChangeQueue::default(),
+            status_change_event_queue: GroupedTimerJobQueue::new(10, false),
             timer_jobs: TimerJobs::default(),
             registry_canister_id,
             cycles_dispenser_canister_id,
@@ -104,6 +143,8 @@ pub struct Metrics {
     pub git_commit_id: String,
     pub swaps: SwapMetrics,
     pub notify_status_change_queue_len: u32,
+    pub payments_awaiting_retry: u32,
+    pub parked_payments: u32,
     pub stable_memory_sizes: BTreeMap<u8, u64>,
     pub disabled_tokens: Vec<CanisterId>,
     pub canister_ids: CanisterIds,

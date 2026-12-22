@@ -1,12 +1,14 @@
 import { addPluginListener, invoke, type PluginListener } from "@tauri-apps/api/core";
 import {
     isAndroidTauriApp,
+    isIosTauriApp,
     publish,
     routeForChatIdentifier,
     type ChatIdentifier,
     type VideoCallType,
 } from "@shared";
 import { navigate } from "@utils/navigation";
+import { coldStartIntents } from "./coldStart.svelte";
 
 // The only file that knows the native call event and command names.
 //
@@ -76,15 +78,6 @@ function videoCallType(kind: string | undefined): VideoCallType {
     }
 }
 
-// Set by the cold-start drain, consumed once by Router.svelte's auto-selection effect.
-let pendingColdStartAction: NativeCallAction | null = null;
-
-export function consumePendingCallAction(): NativeCallAction | null {
-    const action = pendingColdStartAction;
-    pendingColdStartAction = null;
-    return action;
-}
-
 // Registers the warm listener, then drains the action the shell parked while the WebView
 // was starting. Resolves to undefined on a shell without native calls.
 export async function expectCallActions(
@@ -110,7 +103,8 @@ export async function expectCallActions(
     if (pending?.payload) {
         try {
             const action = parseCallAction(JSON.parse(pending.payload));
-            if (action) pendingColdStartAction = action;
+            // parked for the router, which opens it once it can (coldStart.svelte.ts)
+            if (action) coldStartIntents.parkCall(action);
         } catch (e) {
             console.error("Call action: failed to parse pending payload", pending.payload, e);
         }
@@ -118,22 +112,38 @@ export async function expectCallActions(
     return listener;
 }
 
-// Opens the chat and joins or starts the call.
+// Opens the chat and joins or starts the call. An accept is the user's answer on the ring
+// (End & answer, End & Accept), so it replaces a call in progress without asking.
 export function runCallAction(action: NativeCallAction): void {
     navigate(routeForChatIdentifier("none", action.chatId), "notification");
+    const accept = action.kind === "accept";
     publish("startVideoCall", {
         chatId: action.chatId,
         callType: action.callType,
-        join: action.kind === "accept",
+        join: accept,
+        ...(accept ? { answer: true } : {}),
     });
 }
 
 // What the shell needs to act on a call with the app not running: the bridge to tell
 // when the user declines from the ring. Sent on every start so a changed URL is picked
 // up. Never rejects: a shell without the command is a no-op.
-export function setCallConfig(videoBridgeUrl: string): Promise<void> {
-    if (!isAndroidTauriApp()) return Promise.resolve();
-    return invoke<void>("plugin:oc|set_call_config", { videoBridgeUrl }).catch(() => undefined);
+export function setCallConfig(videoBridgeUrl: string, username?: string): Promise<void> {
+    if (!endsCallsNatively()) return Promise.resolve();
+    return invoke<void>("plugin:oc|set_call_config", {
+        videoBridgeUrl,
+        ...(username === undefined ? {} : { username }),
+    }).catch(() => undefined);
+}
+
+// A ring can start the iOS app with no web layer running, so the shell keeps who to join as
+// (#10398 invariant 22).
+export function rememberCallIdentity(
+    videoBridgeUrl: string | undefined,
+    username: string,
+): Promise<void> {
+    if (!isIosTauriApp() || videoBridgeUrl === undefined) return Promise.resolve();
+    return setCallConfig(videoBridgeUrl, username);
 }
 
 // In-call (#9559). The shell needs to know when a call is active so it can keep the
@@ -181,6 +191,11 @@ function chatArgs(chatId: ChatIdentifier): {
     }
 }
 
+// The shells that tell the bridge about a call themselves when the web layer can't
+function endsCallsNatively(): boolean {
+    return isAndroidTauriApp() || isIosTauriApp();
+}
+
 // What the shell does with the token when the app is killed mid-call: a direct call is
 // ended for both sides; a group or channel call is only left, since ending a room ends
 // it for everyone.
@@ -196,7 +211,7 @@ export function setCallTeardownToken(
     kind: "end" | "leave",
     sessionId: string | undefined,
 ): Promise<void> {
-    if (!isAndroidTauriApp()) return Promise.resolve();
+    if (!endsCallsNatively()) return Promise.resolve();
     return invoke<void>("plugin:oc|set_call_end_token", {
         ...chatArgs(chatId),
         messageId: messageId.toString(),
@@ -218,7 +233,7 @@ export function keepCallTeardownTokenFresh(
     sessionId: string | undefined,
     intervalMs = TEARDOWN_TOKEN_REFRESH_MS,
 ): () => void {
-    if (!isAndroidTauriApp()) return () => undefined;
+    if (!endsCallsNatively()) return () => undefined;
     const kind = teardownKind(chatId);
     const refresh = () =>
         fetchToken(kind)
@@ -237,19 +252,79 @@ export function setCallRingback(on: boolean): Promise<void> {
     return invoke<void>("plugin:oc|set_call_ringback", { on }).catch(() => undefined);
 }
 
-// The in-app speaker control. Telecom owns the route in the shell; this is a request.
+// iOS: the strip shown while the call is minimised drives the native call through these (#10402)
+export function nativeCallControl(control: {
+    kind: "mic" | "camera" | "speaker" | "show";
+    on: boolean;
+}): Promise<void> {
+    if (!isIosTauriApp()) return Promise.resolve();
+    return invoke<void>("plugin:oc|native_call_control", control).catch(() => undefined);
+}
+
+// The output menu's pick (N14, Android). A shell without the command never lists outputs, so the
+// menu never shows there; a rejection is ignored all the same.
+export function setCallOutput(route: CallOutputRoute): Promise<void> {
+    if (!isAndroidTauriApp()) return Promise.resolve();
+    return invoke<void>("plugin:oc|set_call_output", { route }).catch(() => undefined);
+}
+
+// Picture in picture for a video call the new UI draws (N14, Android): armed while `on`. A shell
+// without the command has no picture in picture, and ignores it.
+export function setCallPip(on: boolean): Promise<void> {
+    if (!isAndroidTauriApp()) return Promise.resolve();
+    return invoke<void>("plugin:oc|set_call_pip", { on }).catch(() => undefined);
+}
+
+// The in-app speaker control. The shell owns the route (Telecom, or the native call on iOS);
+// this is a request.
 export function setCallSpeaker(speaker: boolean): Promise<void> {
+    if (isIosTauriApp()) return nativeCallControl({ kind: "speaker", on: speaker });
     if (!isAndroidTauriApp()) return Promise.resolve();
     return invoke<void>("plugin:oc|set_call_speaker", { speaker }).catch(() => undefined);
 }
 
-// What a native surface (the ongoing notification, a headset, Telecom) did to the call.
+// Where a call's audio can go, as the Android shell names it (N14): the loudspeaker, the phone's
+// earpiece, a wired headset in its place, or a Bluetooth device.
+export type CallOutputRoute = "speaker" | "earpiece" | "wired" | "bluetooth";
+export type CallOutput = { route: CallOutputRoute; name?: string };
+
+// What a native surface (the ongoing notification, a headset, Telecom) did to the call, or what
+// the shell reports about it: the outputs it can be put on (N14) and picture in picture entered or
+// left (N14).
 export type NativeCallControl =
     | { kind: "hangup"; messageId: bigint }
     | { kind: "mute"; messageId: bigint; muted: boolean }
-    | { kind: "route"; messageId: bigint; speaker: boolean };
+    | { kind: "route"; messageId: bigint; speaker: boolean }
+    | { kind: "outputs"; messageId: bigint; route: string; outputs: CallOutput[] }
+    | { kind: "pip"; messageId: bigint; on: boolean };
 
-type RawCallControl = { kind?: string; messageId?: string; muted?: boolean; speaker?: boolean };
+type RawCallControl = {
+    kind?: string;
+    messageId?: string;
+    muted?: boolean;
+    speaker?: boolean;
+    route?: unknown;
+    outputs?: unknown;
+    on?: boolean;
+};
+
+const OUTPUT_ROUTES: readonly string[] = ["speaker", "earpiece", "wired", "bluetooth"];
+
+// Pure. Outputs the shell doesn't name as one of ours are left out.
+function parseOutputs(raw: unknown): CallOutput[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    return raw.flatMap((o: unknown) => {
+        if (typeof o !== "object" || o === null) return [];
+        const { route, name } = o as { route?: unknown; name?: unknown };
+        if (typeof route !== "string" || !OUTPUT_ROUTES.includes(route)) return [];
+        return [
+            {
+                route: route as CallOutputRoute,
+                ...(typeof name === "string" && name !== "" ? { name } : {}),
+            },
+        ];
+    });
+}
 
 // Pure. Anything malformed is dropped rather than guessed at.
 export function parseCallControl(raw: unknown): NativeCallControl | undefined {
@@ -268,6 +343,14 @@ export function parseCallControl(raw: unknown): NativeCallControl | undefined {
             return typeof r.speaker === "boolean"
                 ? { kind: "route", messageId, speaker: r.speaker }
                 : undefined;
+        case "outputs": {
+            const outputs = parseOutputs(r.outputs);
+            return typeof r.route === "string" && outputs !== undefined
+                ? { kind: "outputs", messageId, route: r.route, outputs }
+                : undefined;
+        }
+        case "pip":
+            return typeof r.on === "boolean" ? { kind: "pip", messageId, on: r.on } : undefined;
         default:
             return undefined;
     }
@@ -292,7 +375,7 @@ export async function expectCallControls(
 // while the shell may still be ringing for it: the shell ends its ring as answered
 // here. Never rejects: a shell without the command is a no-op.
 export function notifyCallJoined(messageId: bigint): Promise<void> {
-    if (!isAndroidTauriApp()) return Promise.resolve();
+    if (!endsCallsNatively()) return Promise.resolve();
     return invoke<void>("plugin:oc|call_ring_handled", { messageId: messageId.toString() }).catch(
         () => undefined,
     );

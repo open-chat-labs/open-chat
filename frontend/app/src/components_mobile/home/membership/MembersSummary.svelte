@@ -5,17 +5,19 @@
         allChatsStore,
         allUsersStore,
         communitiesStore,
+        knownMembers,
         OpenChat,
+        publish,
         type CommunitySummary,
         type FullMember,
         type MultiUserChat,
     } from "@client";
-    import { getContext, onDestroy } from "svelte";
+    import { getContext } from "svelte";
     import AccountPlus from "svelte-material-icons/AccountPlusOutline.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import Separator from "../Separator.svelte";
     import MemberList from "./MemberList.svelte";
-    import { MemberManagement } from "./membersState.svelte";
+    import { MemberManagement } from "@src/logic/members/memberManagement.svelte";
 
     const TO_SHOW = 5;
 
@@ -25,7 +27,7 @@
 
     let { collection }: Props = $props();
 
-    let membersState = new MemberManagement(getContext<OpenChat>("client"), collection);
+    const membersState = new MemberManagement(getContext<OpenChat>("client"), collection);
     // The collection is as it was when the page was opened, so the count is read from its summary
     // as it is now
     let memberCount = $derived.by(() => {
@@ -39,15 +41,8 @@
     });
 
     let subset = $derived<FullMember[]>(
-        membersState.getKnownUsers(
-            $allUsersStore,
-            [...membersState.members.values()].slice(0, TO_SHOW),
-        ),
+        knownMembers($allUsersStore, [...membersState.members.values()].slice(0, TO_SHOW)),
     );
-
-    onDestroy(() => {
-        membersState.destroy();
-    });
 </script>
 
 <Separator />
@@ -59,7 +54,7 @@
         </Body>
 
         <CommonButton
-            onClick={() => membersState.showAllMembers()}
+            onClick={() => publish("showMembers", { collection, view: "members" })}
             size={"small_text"}
             mode={"active"}>
             <Translatable resourceKey={i18nKey(`View all (${memberCount})`)}
@@ -67,7 +62,7 @@
         </CommonButton>
     </Container>
 
-    <ListAction onClick={() => membersState.showInviteUsers()}>
+    <ListAction onClick={() => publish("inviteAndShare", { collection, view: "invite" })}>
         {#snippet icon(color)}
             <AccountPlus {color} />
         {/snippet}
@@ -75,7 +70,7 @@
     </ListAction>
 
     {#if membersState.canAdd()}
-        <ListAction colour={"tertiary"} onClick={() => membersState.showAllMembers("add")}>
+        <ListAction colour={"tertiary"} onClick={() => publish("showMembers", { collection, view: "add" })}>
             {#snippet icon(color)}
                 <AccountPlus {color} />
             {/snippet}

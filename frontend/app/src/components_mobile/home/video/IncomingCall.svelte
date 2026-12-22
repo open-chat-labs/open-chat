@@ -1,9 +1,10 @@
 <script lang="ts">
+    import { videoCallChat } from "@src/logic/video/callChat";
+    import type { IconComponent } from "@src/utils/iconComponent";
     import { Avatar, Body, ColourVars, Column, Row, Sheet, Subtitle } from "component-lib";
     import {
         allUsersStore,
         communitiesStore,
-        selectedCommunitySummaryStore,
         type ChatIdentifier,
         type OpenChat,
         type VideoCallType,
@@ -20,7 +21,7 @@
         type IncomingVideoCall,
         type RingtoneKey,
     } from "../../../stores/video";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     interface Props {
         onJoinVideoCall: (chatId: ChatIdentifier, callType: VideoCallType) => void;
@@ -35,41 +36,17 @@
     const isOnAnotherCall = $derived($activeVideoCall !== undefined);
 
     function normaliseChatSummary(call: IncomingVideoCall | undefined) {
-        if (call) {
-            const chat = client.lookupChatSummary(call.chatId);
-            const initiator = $allUsersStore.get(call.userId);
-            if (chat && initiator) {
-                switch (chat.kind) {
-                    case "direct_chat":
-                        const them = $allUsersStore.get(chat.them.userId);
-                        return {
-                            chatId: chat.id,
-                            name: client.displayName(them),
-                            avatarUrl: client.userAvatarUrl(them),
-                            initiator: initiator.username,
-                        };
-                    case "group_chat":
-                        return {
-                            chatId: chat.id,
-                            name: chat.name,
-                            avatarUrl: client.groupAvatarUrl(chat),
-                            initiator: initiator.username,
-                        };
-                    case "channel":
-                        return {
-                            chatId: chat.id,
-                            name: `${
-                                $communitiesStore.get({
-                                    kind: "community",
-                                    communityId: chat.id.communityId,
-                                })?.name
-                            } > ${chat.name}`,
-                            avatarUrl: client.groupAvatarUrl(chat, $selectedCommunitySummaryStore),
-                            initiator: initiator.username,
-                        };
-                }
-            }
-        }
+        if (call === undefined) return undefined;
+        const chat = client.lookupChatSummary(call.chatId);
+        const initiator = $allUsersStore.get(call.userId);
+        if (chat === undefined || initiator === undefined) return undefined;
+        const { chatId, name, avatarUrl } = videoCallChat(
+            client,
+            chat,
+            $allUsersStore,
+            $communitiesStore,
+        );
+        return { chatId, name, avatarUrl, initiator: initiator.username };
     }
 
     function join() {
@@ -128,7 +105,7 @@
     </Sheet>
 {/if}
 
-{#snippet button(Icon: any, colour: string, onClick: () => void)}
+{#snippet button(Icon: IconComponent, colour: string, onClick: () => void)}
     <Column
         mainAxisAlignment={"center"}
         crossAxisAlignment={"center"}

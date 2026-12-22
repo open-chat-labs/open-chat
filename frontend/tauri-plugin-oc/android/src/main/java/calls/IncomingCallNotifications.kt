@@ -17,6 +17,7 @@ import androidx.core.graphics.drawable.IconCompat
 import com.ocplugin.app.LOG_TAG
 import com.ocplugin.app.OCPluginCompanion
 import com.ocplugin.app.R
+import com.ocplugin.app.localized
 
 // The ring notification: CallStyle, full-screen intent to the ring activity, Accept and
 // Decline actions. The channel carries the ringtone and vibration and the notification is
@@ -27,6 +28,9 @@ import com.ocplugin.app.R
 object IncomingCallNotifications {
     // Channel settings are fixed at creation, so a change means a new id.
     const val CHANNEL_ID = "oc_calls_ring"
+    // A call that arrives during another: heads-up, no sound of its own (CallWaitingTone
+    // beeps over the call), one short vibration.
+    const val WAITING_CHANNEL_ID = "oc_calls_waiting"
     private const val TAG = "oc_call"
 
     const val ACTION_ACCEPT = "com.ocplugin.app.calls.ACCEPT"
@@ -37,8 +41,10 @@ object IncomingCallNotifications {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = OCPluginCompanion.getNotificationsManager(context)
         nm.deleteNotificationChannel("oc_calls")
-        val channel = NotificationChannel(CHANNEL_ID, "Calls", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Incoming calls"
+        val channel = NotificationChannel(
+            CHANNEL_ID, context.localized().getString(R.string.notification_channel_calls), NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.localized().getString(R.string.notification_channel_calls_description)
             setSound(
                 Settings.System.DEFAULT_RINGTONE_URI,
                 AudioAttributes.Builder()
@@ -51,6 +57,21 @@ object IncomingCallNotifications {
             lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
         }
         nm.createNotificationChannel(channel)
+    }
+
+    private fun createWaitingChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val channel = NotificationChannel(
+            WAITING_CHANNEL_ID,
+            context.localized().getString(R.string.oc_call_waiting_channel),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 300)
+            lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+        }
+        OCPluginCompanion.getNotificationsManager(context).createNotificationChannel(channel)
     }
 
     fun notificationId(id: CallId): Int = "${id.chat.chatType}:${id.chat.chatId}:${id.messageId}".hashCode()
@@ -73,7 +94,7 @@ object IncomingCallNotifications {
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification_small)
                 .setContentTitle(call.title)
-                .setContentText(subtitle(call))
+                .setContentText(subtitle(context, call))
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setOngoing(true)
@@ -102,18 +123,59 @@ object IncomingCallNotifications {
         }
     }
 
+    // The ring for a call that arrives while this device is in another call: a heads-up with
+    // Decline and End & answer, on the quiet channel. No full-screen intent and not insistent,
+    // so it never takes over the screen or loops a ringtone over the call. Same id as the
+    // ring, so every path that cancels a ring cancels this.
+    fun postWaiting(context: Context, call: IncomingCall, avatar: Bitmap?) {
+        try {
+            createWaitingChannel(context)
+            val remaining = (call.started + CallRegistry.RING_WINDOW_MS - System.currentTimeMillis())
+                .coerceIn(1_000L, CallRegistry.RING_WINDOW_MS)
+            val notification = NotificationCompat.Builder(context, WAITING_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification_small)
+                .setContentTitle(call.title)
+                .setContentText(subtitle(context, call))
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setOnlyAlertOnce(true)
+                .setTimeoutAfter(remaining)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setLargeIcon(avatar)
+                .addAction(0, context.localized().getString(R.string.oc_call_waiting_decline), receiverIntent(context, call))
+                // The answer path, which hangs up the current call first (CallRinger.accept).
+                .addAction(0, context.localized().getString(R.string.oc_call_waiting_end_and_answer), activityIntent(context, call, ACTION_ACCEPT))
+                .build()
+            OCPluginCompanion.getNotificationsManager(context).notify(TAG, notificationId(call.id), notification)
+        } catch (e: Exception) {
+            Log.e(LOG_TAG, "Failed to post the call waiting notification", e)
+        }
+    }
+
     fun cancelRing(context: Context, id: CallId) {
         OCPluginCompanion.getNotificationsManager(context).cancel(TAG, notificationId(id))
     }
 
-    // TODO i18n
-    fun subtitle(call: IncomingCall): String {
-        val kind = when (call.kind) {
-            CallKind.AUDIO -> "audio call"
-            CallKind.VIDEO -> "video call"
-            CallKind.BROADCAST -> "broadcast"
+    fun subtitle(context: Context, call: IncomingCall): String {
+        if (call.callerName == null) {
+            return context.localized().getString(
+                when (call.kind) {
+                    CallKind.AUDIO -> R.string.call_incoming_audio
+                    CallKind.VIDEO -> R.string.call_incoming_video
+                    CallKind.BROADCAST -> R.string.call_incoming_broadcast
+                }
+            )
         }
-        return if (call.callerName != null) "${call.callerName} is calling · $kind" else "Incoming $kind"
+        val kind = context.localized().getString(
+            when (call.kind) {
+                CallKind.AUDIO -> R.string.call_kind_audio
+                CallKind.VIDEO -> R.string.call_kind_video
+                CallKind.BROADCAST -> R.string.call_kind_broadcast
+            }
+        )
+        return context.localized().getString(R.string.call_is_calling, call.callerName, kind)
     }
 
     private fun activityIntent(context: Context, call: IncomingCall, action: String): PendingIntent {

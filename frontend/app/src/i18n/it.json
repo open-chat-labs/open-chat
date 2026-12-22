@@ -39,7 +39,8 @@
             "issuerOrigin": "Origine dell'emittente",
             "issuerOriginPlaceholder": "Inserisci l'origine dell'emittente",
             "label": "Credenziale verificata",
-            "requiredCredential": "Credenziale richiesta"
+            "requiredCredential": "Credenziale richiesta",
+            "unavailable": "Al momento la credenziale \"{credential}\" non può essere verificata, quindi questo requisito non può essere soddisfatto."
         },
         "diamondGateInfo": "Solo gli utenti con abbonamento Diamond potranno iscriversi",
         "diamondGateInfo2": "Per iscriverti a questo {level} devi avere l'abbonamento Diamond.",
@@ -50,8 +51,15 @@
         "evaluationIntervalSummary": "Questo gate di accesso verrà rivalutato ogni {interval}",
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
+        "refusedRequirement": "Non soddisfatto quando hai provato a unirti",
         "gateInvalid": "Il cancello di accesso non è valido",
+        "chitInvalid": "Il minimo di CHIT deve essere un numero intero maggiore di 0",
+        "priceInvalid": "Inserisci un prezzo maggiore di 0",
+        "minBalanceInvalid": "Inserisci un saldo minimo maggiore di 0",
+        "neuronInvalid": "Il ritardo di scioglimento e lo stake di un gate neurone devono essere numeri maggiori di 0, oppure restare vuoti",
+        "tooManyGates": "Puoi aggiungere fino a {n} gate di accesso",
         "join": "Giuntura",
+        "joined": "Ti sei unito a {name}",
         "lapsed": {
             "label": "L'iscrizione è scaduta",
             "rejoin": "Rientra in {level}",
@@ -70,6 +78,7 @@
         "minimumBalanceInfo2": "Gli utenti possono partecipare solo se hanno almeno {n} token {token} nel proprio portafoglio",
         "minimumBalanceN": "Saldo minimo di token {n}",
         "minimumChitEarned": "CHIT minimo guadagnato",
+        "minimumPrice": "Il prezzo deve essere di almeno {n} {token}",
         "minimumTokenBalance": "Saldo minimo {token}",
         "minStake": "Puntata minima (token)",
         "minStakeN": "Puntata minima {n} gettoni",
@@ -86,9 +95,25 @@
         "paymentApprovalMessage": "Per unirti a questo {level} devi pagare i token **{amount}** {token}.",
         "paymentDistributionMessage": "Di questo, l&#39;98% va ai proprietari di {level} e il 2% alla tesoreria di OpenChat SNS.",
         "paymentFailed": "Pagamento fallito",
+        "paymentLeavesBalanceShort": "Il pagamento viene detratto dal tuo saldo, che scenderebbe sotto il saldo minimo richiesto. Ricarica e riprova.",
+        "paymentsExceedBalance": "Il tuo portafoglio non contiene abbastanza per effettuare tutti questi pagamenti insieme. Ricarica e riprova.",
+        "recurringPayment": {
+            "minute": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni minuto per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # minuti per restare membro.}}",
+            "hour": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni ora per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # ore per restare membro.}}",
+            "day": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni giorno per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # giorni per restare membro.}}",
+            "week": "{count, plural, one {Pagamento ricorrente: paghi di nuovo ogni settimana per restare membro.} other {Pagamento ricorrente: paghi di nuovo ogni # settimane per restare membro.}}"
+        },
         "predefinedCredentialIssuer": "Emittente di credenziali predefinite",
+        "previewGatedHint": "Per unirti ci sono {count, plural, one {# requisito} other {# requisiti}}; li vedrai prima che venga addebitato qualcosa.",
+        "previewHint": "Unisciti per inviare messaggi.",
         "private": "Privato",
+        "privateChannel": "Canale privato",
+        "privateCommunity": "Comunità privata",
+        "privateGroup": "Gruppo privato",
         "public": "Pubblico",
+        "publicChannel": "Canale pubblico",
+        "publicCommunity": "Comunità pubblica",
+        "publicGroup": "Gruppo pubblico",
         "readonlyTitle": "Cancello di accesso",
         "referredByMember": "Segnalato dal membro",
         "referredByMemberInfo": "Solo gli utenti che sono stati segnalati da un membro della community potranno partecipare",
@@ -104,6 +129,7 @@
         "uniquePersonInfo1": "Cosa succede se non ho ancora verificato?",
         "uniquePersonInfo2": "Se non lo hai fatto, vai semplicemente su <a target='_blank' href='https://id.decideai.xyz'>DecideAI</a> , accedi utilizzando la stessa identità Internet che hai utilizzato per accedere a OpenChat e segui le istruzioni per dimostrare la tua personalità unica.",
         "uniquePersonInfo3": "È semplice da fare, richiede solo pochi minuti e deve essere fatto solo una volta. Una volta completato il processo, torna qui e premi &quot;Verifica&quot;.",
+        "unknownTokenPayment": "OpenChat non riconosce questo token, quindi qui non può essere verificato né pagato.",
         "verify": "Verificare",
         "visibility": "Accesso"
     },
@@ -149,18 +175,46 @@
         "title": "Feed attività"
     },
     "addedBy": "{changedBy} ha aggiunto {changed} a {level}",
+    "addressBook": {
+        "add": "Aggiungi indirizzo",
+        "address": "Indirizzo",
+        "addressPlaceholder": "Inserisci l'indirizzo",
+        "alreadySaved": "Questo indirizzo è già salvato come \"{name}\"",
+        "confirmDelete": "Eliminare \"{name}\" dalla tua rubrica?",
+        "delete": "Elimina",
+        "deleteFailed": "Spiacenti, non è stato possibile eliminare questo indirizzo",
+        "empty": "Non hai ancora salvato alcun indirizzo. Gli indirizzi che salvi possono essere scelti quando invii token dal tuo portafoglio.",
+        "invalidAddress": "Questo non è un indirizzo ICRC-1, ICP, Bitcoin, Ethereum o Solana",
+        "name": "Nome",
+        "namePlaceholder": "Inserisci un nome per questo indirizzo",
+        "nameTaken": "Hai già un indirizzo salvato con questo nome",
+        "noneForToken": "Nessuno dei tuoi indirizzi salvati può ricevere {token}",
+        "network": {
+            "btc": "Indirizzo Bitcoin",
+            "eth": "Indirizzo Ethereum",
+            "icp": "Identificatore account ICP",
+            "icrc": "Account ICRC-1",
+            "sol": "Indirizzo Solana"
+        },
+        "rename": "Rinomina",
+        "saveFailed": "Spiacenti, non è stato possibile salvare questo indirizzo",
+        "title": "Rubrica indirizzi"
+    },
     "admin": "amministratore",
+    "adminConsole": "Amministrazione",
     "advanced": "Avanzate",
     "airdropWarning": "Per qualificarti per il prossimo Airdrop, devi essere un membro del canale **{channelName}** nella community **{communityName}**. [Clicca qui per unirti.]({url})",
-    "alsoCanisterId": "anche l'ID del tuo canister",
     "andNMore": ", e {n} altro",
     "appearance": "Aspetto",
     "apply": "Applicare",
+    "chooseImage": "Scegli immagine",
+    "cropImage": "Ritaglia immagine",
     "appStore": {
         "chatNotAvailable": "Un gruppo di cui fai parte non è disponibile in questa versione dell'app",
         "communityNotAvailable": "Una community di cui fai parte non è disponibile in questa versione dell'app",
         "messageNotAvailable": "Questo messaggio non è disponibile in questa versione dell'app",
         "notAvailable": "Questo contenuto non è disponibile in questa versione dell'app. Puoi comunque accedervi dalla web app su [oc.app](https://oc.app).",
+        "notAvailableOnWeb": "Questo contenuto non è disponibile in questa versione dell'app. Puoi comunque accedervi dalla web app su oc.app.",
         "notAvailableTitle": "Contenuto non disponibile"
     },
     "autoTranslate": {
@@ -175,6 +229,59 @@
         "translateFrom": "Traduci da: {language}",
         "translatedFrom": "Tradotto sul dispositivo da: {language}"
     },
+    "bridgedAccounts": {
+        "comingSoon": "Prossimamente",
+        "info": "Collega i tuoi account su altre piattaforme, così i messaggi che inviano su OpenChat tramite i nostri bridge appariranno come tuoi.",
+        "link": "Collega {platform}",
+        "linkFailed": "Impossibile avviare il collegamento del tuo account {platform}",
+        "section": "Account collegati",
+        "unlink": "Scollega",
+        "unlinkFailed": "Impossibile scollegare l'account"
+    },
+    "builders": {
+        "noTokens": {
+            "title": "Non hai ancora nessun token",
+            "body": "Ricevine prima qualcuno nel tuo wallet, poi potrai inviarli, finanziare un premio o proporre uno scambio."
+        },
+        "paymentRefused": "Impossibile allegarlo. Controlla l'importo e il tuo saldo, poi riprova.",
+        "replace": {
+            "confirm": "Sostituisci",
+            "title": {
+                "prize": "Sostituire il premio?",
+                "transfer": "Sostituire il trasferimento?",
+                "swap": "Sostituire l'offerta di scambio?"
+            },
+            "with": {
+                "photo": "Questa foto prenderà il suo posto e ciò che hai impostato andrà perso.",
+                "video": "Questo video prenderà il suo posto e ciò che hai impostato andrà perso.",
+                "file": "Questo file prenderà il suo posto e ciò che hai impostato andrà perso.",
+                "gif": "Questa GIF prenderà il suo posto e ciò che hai impostato andrà perso.",
+                "prize": "Un nuovo premio prenderà il suo posto una volta impostato e ciò che hai impostato per questo andrà perso.",
+                "transfer": "Un trasferimento prenderà il suo posto una volta impostato e ciò che hai impostato per questo andrà perso.",
+                "swap": "Una nuova offerta di scambio prenderà il suo posto una volta impostata e ciò che hai impostato per questa andrà perso.",
+                "result": "Questo risultato del puzzle del giorno prenderà il suo posto e ciò che hai impostato andrà perso."
+            }
+        }
+    },
+    "cashtag": {
+        "chartLabel": "Prezzo di {symbol} negli ultimi 7 giorni",
+        "change7d": "{change} in 7 giorni",
+        "noHistory": "Nessuno scambio negli ultimi 7 giorni",
+        "noPrice": "Nessun prezzo disponibile",
+        "priceDataBy": "Dati sui prezzi forniti da {source}"
+    },
+    "bridgedUserUnknown": "Utente {platform}",
+    "bridgedUserWithPlatform": "{name} ({platform})",
+    "layoutSwitch": {
+        "dismiss": "Chiudi",
+        "reload": "Ricarica",
+        "toDesktop": "Questa finestra ora è abbastanza larga per il layout desktop. Ricarica per passare.",
+        "toPhone": "Questa finestra ora ha le dimensioni di un telefono. Ricarica per passare al layout per telefono.",
+        "toDesktopSite": "Passa al sito desktop",
+        "toDesktopSiteHelp": "Ricarica OpenChat su questo dispositivo con il layout per schermi grandi.",
+        "toMobileSite": "Passa al sito mobile",
+        "toMobileSiteHelp": "Ricarica OpenChat su questo dispositivo con il layout per telefoni."
+    },
     "nativeUpdate": {
         "downloadingTitle": "Un attimo! Aggiornamento ...",
         "downloadingMessage": "Stiamo scaricando un rapido aggiornamento e poi potrai continuare ...",
@@ -188,7 +295,15 @@
         "reinstallTitle": "Reinstalla OpenChat",
         "reinstallMessage": "Questa copia di OpenChat non può più essere aggiornata e a un certo punto smetterà di funzionare. Scarica la versione attuale per continuare a ricevere gli aggiornamenti.",
         "reinstallUninstallOld": "Dopo aver installato quella nuova, disinstalla questa. Se restano entrambe, ogni notifica arriva due volte.",
-        "reinstallDownload": "Scarica la versione attuale"
+        "reinstallDownload": "Scarica la versione attuale",
+        "failedTitle": "Aggiornamento non riuscito",
+        "failedMessage": "Non è stato possibile scaricare l'aggiornamento. OpenChat continua a funzionare così com'è e riproverà tra un minuto."
+    },
+    "fullScreenCalls": {
+        "title": "Chiamate a schermo intero",
+        "message": "Android ha bisogno del tuo permesso perché OpenChat mostri le chiamate in arrivo a schermo intero quando il telefono è bloccato. Finché non lo consenti, le chiamate arrivano come una normale notifica.",
+        "openSettings": "Apri impostazioni",
+        "notNow": "Non ora"
     },
     "appWallet": {
         "header": {
@@ -202,6 +317,7 @@
     "archiveChatFailed": "Impossibile archiviare la chat",
     "areYouSure": "Sei sicuro?",
     "attachFile": "Allega immagine/video/file",
+    "attachFileFailed": "Spiacenti, non è stato possibile allegare il file",
     "avatarTooBig": "L'avatar selezionato è troppo grande",
     "avatarUpdated": "Avatar aggiornato correttamente",
     "avatarUpdateFailed": "Aggiornamento dell'avatar non riuscito",
@@ -235,6 +351,7 @@
             "title": "Aggiungi bot alla community",
             "titleDirect": "Scegli i permessi per interagire con questo bot"
         },
+        "badge": "Bot",
         "builder": {
             "addAnother": "Aggiungine un altro",
             "addChoice": "Aggiungi una scelta",
@@ -266,6 +383,7 @@
             "errors": {
                 "alphaOnly": "Deve contenere solo caratteri alfanumerici e caratteri di sottolineatura",
                 "botNameInvalid": "Il nome di questo bot non è valido",
+                "condition": "La condizione su \"{param}\" deve indicare un parametro precedente con delle scelte e fornire solo valori tra quelle scelte",
                 "duplicateCommands": "Il bot contiene comandi duplicati",
                 "duplicateName": "Quel nome bot è già stato preso",
                 "duplicateParams": "Il comando contiene parametri duplicati",
@@ -348,7 +466,9 @@
         "direct": {
             "placeholder": "Digitare \"/\" per selezionare un comando ...",
             "warning": "Puoi inviare solo comandi slash ai bot. \n\nInserisci \"/\" per vedere quali comandi sono disponibili.",
-            "warningTitle": "Chat diretta con il bot"
+            "warningTitle": "Chat diretta con il bot",
+            "installBot": "Installa bot",
+            "thisChat": "questa chat"
         },
         "edit": {
             "failure": "Spiacenti, non siamo riusciti ad aggiornare le autorizzazioni del bot",
@@ -422,11 +542,42 @@
             "people": "Persone",
             "webhooks": "Webhook"
         },
+        "miniApp": {
+            "closed": "Non partecipi più a questa partita, e non si può guardare.",
+            "exitFullScreen": "Esci da schermo intero",
+            "finished": "Partita finita",
+            "fullScreen": "Schermo intero",
+            "join": "Partecipa",
+            "leave": "Esci",
+            "playing": "{count} in gioco",
+            "playingOf": "{count} di {max} in gioco",
+            "refusals": {
+                "botUnavailable": "Il gioco non ha risposto. Riprova.",
+                "finished": "Questa partita è finita.",
+                "full": "Questa partita è al completo.",
+                "invalidToken": "Impossibile verificare che tu possa giocare qui. Riprova.",
+                "noSpectators": "Questa partita non si può guardare.",
+                "notAPlayer": "Non stai giocando a questa partita.",
+                "notMember": "Solo i membri di questa chat possono partecipare.",
+                "notOpen": "Questa partita è già iniziata.",
+                "refusedByBot": "Il gioco dice: {message}",
+                "refusedByBotNoReason": "Il gioco non ti ha fatto partecipare.",
+                "unavailable": "Qualcosa è andato storto. Riprova.",
+                "unknownGame": "Questa partita non è più in corso.",
+                "unreachable": "Impossibile raggiungere il gioco. Riprova."
+            },
+            "waitingFor": "In attesa di {names}",
+            "watching": "{count} spettatori",
+            "yourTurn": "Tocca a te"
+        },
         "poll": {
             "desc": "Crea un sondaggio nella chat corrente"
         },
         "register_bot": {
             "desc": "Registra un nuovo bot con OpenChat"
+        },
+        "register_webhook": {
+            "desc": "Registra un webhook in questa chat"
         },
         "search": {
             "desc": "Avvia una ricerca nella chat corrente",
@@ -448,6 +599,7 @@
             "select": "Seleziona il bot da aggiornare",
             "title": "Aggiorna {name}"
         },
+        "usedCommand": "{user} ha usato /{command}",
         "view": {
             "close": "Vicino",
             "title": "Dettagli del bot"
@@ -472,6 +624,7 @@
     "channelAlreadyExists": "Esiste già un canale con quel nome",
     "chatDetails": "Dettagli della chat",
     "chatFrozen": "Questa chat è stata bloccata",
+    "chatUnfrozen": "Chat sbloccata",
     "chatFrozenBy": "Chat bloccata da {frozenBy}",
     "chatMenu": "Menù chat",
     "chatNotFound": "Spiacenti, non siamo riusciti a trovare la chat selezionata",
@@ -482,7 +635,6 @@
     },
     "chatUnfrozenBy": "Chat sbloccata da {unfrozenBy}",
     "chatWith": "Chatta con {username}",
-    "checkBackLater": "Per favore riprova più tardi.",
     "chitBalance": "Equilibrio CHIT",
     "chitReferralRewardReason": {
         "diamond": "Un utente da te segnalato è passato a Diamond",
@@ -526,11 +678,14 @@
         "descriptionPlaceholder": "Raccontaci di cosa tratta la tua comunità",
         "details": "Dettagli",
         "directAndGroupChats": "Chat",
+        "dmsAndGroupChats": "Messaggi diretti e chat di gruppo",
         "directChats": "Chat dirette",
         "edit": "Modifica comunità",
         "embed": "Aggiungi canale incorporato",
         "enterUserGroupName": "Inserisci il nome del gruppo utenti",
         "errors": {
+            "cantCreatePrivateChannel": "Non puoi creare canali privati in questa community",
+            "cantCreatePublicChannel": "Non puoi creare canali pubblici in questa community",
             "convertFailed": "Siamo spiacenti ma non siamo riusciti a convertire i tuoi gruppi in una community",
             "createGroupFailed": "Siamo spiacenti, non siamo riusciti a creare il gruppo utenti",
             "deleteFailed": "Spiacenti, non siamo riusciti a eliminare questa community",
@@ -541,10 +696,15 @@
             "inviteUsers": "Spiacenti, non siamo riusciti a invitare questi utenti",
             "joinFailed": "Siamo spiacenti, non è stato possibile unirti a questa community",
             "leaveFailed": "Siamo spiacenti, non siamo riusciti a rimuoverti da questa community",
+            "maxCreated": "Hai già creato il numero massimo di community",
             "name_taken": "Spiacenti, esiste già una comunità pubblica o un gruppo con questo nome",
+            "notDiamond": "Solo i membri Diamond possono creare una community",
             "saveFailed": "Spiacenti, non siamo riusciti a salvare i tuoi aggiornamenti",
             "updateGroupFailed": "Siamo spiacenti, non siamo riusciti ad aggiornare il gruppo utenti",
-            "userGroupNameTaken": "Siamo spiacenti, il nome del gruppo utente è già in uso"
+            "userGroupNameLength": "Il nome di un gruppo di utenti deve avere da {min} a {max} caratteri",
+            "userGroupNameReserved": "«{name}» è riservato. Scegli un altro nome",
+            "userGroupNameTaken": "Siamo spiacenti, il nome del gruppo utente è già in uso",
+            "userGroupTooManyMembers": "Un gruppo di utenti può avere al massimo {max} membri"
         },
         "explore": "Esplora le comunità",
         "exploreMobile": "Esplorare",
@@ -638,6 +798,9 @@
         "comingSoon": "(Prossimamente)",
         "configureWallet": "Configura il tuo portafoglio",
         "configureWalletFailure": "Spiacenti, non siamo riusciti a salvare la configurazione del tuo portafoglio",
+        "invalidMinimum": "Le impostazioni del portafoglio non sono state salvate: il saldo minimo deve essere un numero",
+        "cameraUnavailable": "Impossibile usare la fotocamera. Consenti l'accesso alla fotocamera e riprova.",
+        "scanHint": "Inquadra con la fotocamera il codice QR dell'indirizzo",
         "failedToFetchDepositFee": "Impossibile recuperare la commissione di deposito",
         "failedToGenerateAddress": "Impossibile generare l'indirizzo",
         "fetchingDepositFee": "Recupero della quota di deposito in corso...",
@@ -648,6 +811,7 @@
         "manual": "Manuale",
         "manualInfo": "Organizza manualmente il tuo portafoglio selezionando esattamente i token che vuoi vedere",
         "minDollarPlaceholder": "Saldo minimo in dollari",
+        "minimumDeposit": "Deposito minimo: {amount} {token}",
         "network": "Rete:",
         "networkFee": "Costo della rete: {amount} {token}",
         "receive": "Ricevere",
@@ -660,9 +824,11 @@
         "sendSucceeded": "Il tuo {symbol} è stato inviato con successo!",
         "sendTarget": "inserire un indirizzo a cui inviare",
         "sendToken": "Invia {symbol}",
+        "sendToUserId": "Questo indirizzo è l'ID di un utente OpenChat, non il suo portafoglio, quindi tutto ciò che vi viene inviato andrebbe perso. Per inviargli token, fallo in una chat con lui oppure chiedigli l'indirizzo del suo portafoglio.",
         "shortBalanceLabel": "Bilancio",
         "shortRemainingBalanceLabel": "equilibrio restante",
         "showZeroBalance": "mostra di più",
+        "solDepositFee": "Commissione di deposito: {first} {token} per il primo deposito, poi {subsequent} {token}",
         "swap": "Scambio",
         "token": "gettone",
         "tokens": "Token",
@@ -700,6 +866,8 @@
         "startFee": "Inizia per {fee} CHIT",
         "hintsUsed": "{count} suggerimenti",
         "hintCost": "Suggerimento ({price} CHIT)",
+        "useHint": "Usa un suggerimento",
+        "hintPrice": "{price} CHIT",
         "hintsLeft": "{count} rimasti",
         "noHintsLeft": "Nessun suggerimento rimasto per il puzzle di oggi",
         "streakDays": "Serie di {streak} giorni",
@@ -718,6 +886,11 @@
         "wrong": "Non è così. Controlla le celle rosse.",
         "mistake": "C'è qualcosa che non va nelle celle rosse. Correggile, poi chiedi di nuovo un suggerimento.",
         "fixMistakeFirst": "Prima correggi le celle rosse",
+        "howToPlay": "Come si gioca",
+        "howGameWorks": "Come funziona {game}",
+        "demoStep": "Passo {step} di {count}",
+        "backToPuzzle": "Torna al puzzle",
+        "resume": "Riprendi",
         "noFreeChecks": "Nessun controllo gratuito rimasto per il puzzle di oggi",
         "checksLeft": "{count} controlli rimasti",
         "reset": "Azzera",
@@ -748,6 +921,14 @@
                     "4": "Nessuna isola può superare il suo numero. Questa ha bisogno di tre ponti e ne ha quattro.",
                     "5": "Un ponte sul lato invece di due, e ha i suoi tre.",
                     "6": "Ogni numero rispettato e ogni isola collegata alle altre. Così è finito."
+                },
+                "demoTitle": {
+                    "1": "Unisci le isole",
+                    "2": "Dritti, mai incrociati",
+                    "3": "Ponte doppio",
+                    "4": "Mai oltre il numero",
+                    "5": "Uno sul lato",
+                    "6": "Tutto collegato"
                 },
                 "hint": {
                     "allSpaces": {
@@ -784,6 +965,14 @@
                     "4": "Questo angolo è ancora buio e nient'altro può raggiungerlo, quindi gli serve una lampadina tutta sua.",
                     "5": "Nessuna lampadina può illuminarne un'altra. Queste due sono nella stessa colonna senza niente in mezzo.",
                     "6": "Ogni cella bianca è illuminata, il 4 ha le sue quattro lampadine e nessuna lampadina ne illumina un'altra."
+                },
+                "demoTitle": {
+                    "1": "Illumina ogni cella",
+                    "2": "Righe e colonne",
+                    "3": "Conta le lampadine",
+                    "4": "Un angolo buio",
+                    "5": "Nessuna lampadina ne vede un'altra",
+                    "6": "Tutto illuminato"
                 },
                 "hint": {
                     "onlyWay": {
@@ -824,6 +1013,14 @@
                     "4": "Un tratto che finisce nel nulla non è un anello. Ogni punto ha bisogno di due tratti, o di nessuno.",
                     "5": "Non può nemmeno ramificarsi. Tre tratti a un punto sono troppi.",
                     "6": "Un solo circuito chiuso e ogni numero rispettato. Seguilo e torni al punto di partenza."
+                },
+                "demoTitle": {
+                    "1": "Disegna un anello",
+                    "2": "Parti da uno 0",
+                    "3": "Da punto a punto",
+                    "4": "Niente vicoli ciechi",
+                    "5": "Niente diramazioni",
+                    "6": "Anello chiuso"
                 }
             },
             "slant": {
@@ -844,6 +1041,14 @@
                     "4": "Questo angolo ne vuole quattro, quindi tutte e quattro le celle intorno devono puntare verso di lui. C'è un solo modo per farlo.",
                     "5": "Queste quattro si sono unite in un anello chiuso. Gli anelli non sono ammessi, quindi una di loro deve inclinarsi dall'altra parte.",
                     "6": "Ogni cella piena, ogni numero rispettato e nessun anello da nessuna parte."
+                },
+                "demoTitle": {
+                    "1": "Una diagonale per cella",
+                    "2": "Conta gli angoli",
+                    "3": "Angoli vuoti liberi",
+                    "4": "Un angolo da quattro",
+                    "5": "Niente anelli chiusi",
+                    "6": "Tutto riempito"
                 },
                 "hint": {
                     "satisfied": {
@@ -891,6 +1096,14 @@
                     "5": "Accanto a questo albero è rimasta libera una sola cella, quindi la sua tenda va lì.",
                     "6": "Ogni albero ha una tenda accanto, nessuna tenda ne tocca un'altra e tutti i conti tornano."
                 },
+                "demoTitle": {
+                    "1": "Una tenda per albero",
+                    "2": "Proprio accanto",
+                    "3": "Contale",
+                    "4": "Le tende non si toccano",
+                    "5": "L'ultima cella libera",
+                    "6": "Ogni albero ha la sua"
+                },
                 "hint": {
                     "noFreeTree": {
                         "none": "Nessun albero sta subito sopra, sotto o accanto alla cella ?, quindi una tenda lì non avrebbe nessun albero a cui appartenere.",
@@ -926,6 +1139,7 @@
                 }
             },
             "unruly": {
+                "changeColours": "Cambia colori",
                 "name": "Unruly",
                 "rules": "Riempi ogni cella con uno di due colori. Mai tre dello stesso colore di fila in una riga o colonna, e ogni riga e colonna finisce con metà di ciascuno.",
                 "technique": {
@@ -936,11 +1150,18 @@
                     "5": "A questa linea manca esattamente una cella di un colore, e metterla fuori da queste tre celle lascerebbe qui tre dell'altro colore di fila, quindi ogni cella vuota altrove nella linea prende l'altro colore."
                 },
                 "demo": {
-                    "1": "Riempi ogni cella di arancione o viola. Quelle cerchiate sono date, quindi non puoi cambiarle.",
-                    "2": "Mai tre dello stesso colore di fila, in orizzontale o in verticale. Qui c'è un arancione di troppo.",
-                    "3": "Ogni riga e colonna finisce con tre di ogni colore. Questa riga ha quattro viola.",
-                    "4": "Due arancioni con uno spazio. Arancione in mezzo ne farebbe tre, quindi deve essere viola.",
+                    "1": "Riempi ogni cella di chiaro o scuro. Alcune sono già riempite, e quelle non puoi cambiarle.",
+                    "2": "Mai tre dello stesso colore di fila, in orizzontale o in verticale. Qui c'è un chiaro di troppo.",
+                    "3": "Ogni riga e colonna finisce con tre di ogni colore. Questa riga ha quattro scuri.",
+                    "4": "Due chiari con uno spazio. Chiaro in mezzo ne farebbe tre, quindi deve essere scuro.",
                     "5": "Ogni cella piena, nessuna serie di tre e tre di ogni colore in ogni riga e colonna."
+                },
+                "demoTitle": {
+                    "1": "Chiaro o scuro",
+                    "2": "Mai tre di fila",
+                    "3": "Tre per colore",
+                    "4": "Riempi il buco",
+                    "5": "Tutto bilanciato"
                 },
                 "hint": {
                     "pairEnd": {
@@ -965,8 +1186,8 @@
                     }
                 },
                 "colour": {
-                    "1": "arancione",
-                    "2": "viola"
+                    "1": "chiaro",
+                    "2": "scuro"
                 }
             },
             "chat_rooms": {
@@ -985,6 +1206,13 @@
                     "3": "Ogni stanza contiene un CHAT. La stanza in alto ne ha due.",
                     "4": "Questa stanza è una sola cella, quindi il suo CHAT va lì. Ogni cella che esclude viene barrata per te.",
                     "5": "Un CHAT in ogni riga, colonna e stanza, e nessuno si tocca."
+                },
+                "demoTitle": {
+                    "1": "Metti i CHAT",
+                    "2": "Niente contatti",
+                    "3": "Uno per stanza",
+                    "4": "Una stanza di una cella",
+                    "5": "Tutto piazzato"
                 },
                 "hint": {
                     "shadow": "Il CHAT in riga {row}, colonna {column} esclude ogni altra cella della sua riga e della sua colonna, ogni cella che lo tocca e ogni altra cella della sua stanza, cioè {room}, quindi le celle ? non possono averne uno.",
@@ -1036,6 +1264,7 @@
         "failedToClaim": "Spiacenti, non siamo riusciti a richiedere il tuo CHIT giornaliero",
         "hideWhenClaimed": "Nascondi l'icona di richiesta CHIT ⚡️ dopo aver richiesto ogni giorno",
         "info": "Più a lungo mantieni la tua serie, più CHIT giornalieri puoi richiedere!",
+        "memeContestWin": "Concorso di meme vinto",
         "settings": "Impostazioni CHIT",
         "title": "Mantieni la tua serie",
         "utcInfo": "Le serie CHIT e le finestre di reclamo sono rappresentate utilizzando l'UTC, quindi potresti trovare più chiaro visualizzare il tuo calendario in UTC anziché nel fuso orario locale.",
@@ -1098,11 +1327,14 @@
     "enterCaption": "Inserisci una didascalia",
     "enterInviteCode": "Inserisci il tuo codice di invito",
     "enterMessage": "Inserisci un messaggio...",
+    "emoticonsToEmoji": "Converti le emoticon in emoji",
+    "emoticonsToEmojiHint": "Scrivendo <3 o :) compare ❤️ o 🙂. Premi Backspace subito dopo per mantenere ciò che hai scritto.",
     "enterToSend": "Il tasto Invio invia il messaggio",
     "errorBlurb": "Spiacenti, si è verificato un errore imprevisto. Prova a ricaricare OpenChat.",
     "errorEditingMessage": "Si è verificato un errore imprevisto durante la modifica del messaggio",
     "errorLoadingChats": "Impossibile caricare le tue chat",
     "errorSearchingForUser": "Si è verificato un errore imprevisto durante la ricerca degli utenti",
+    "paymentUnconfirmed": "Impossibile confermare se il pagamento è andato a buon fine. Controlla il saldo prima di riprovare",
     "errorSendingMessage": "Si è verificato un errore imprevisto durante l'invio del messaggio",
     "excessiveLinksNote": "Le anteprime dei collegamenti sono nascoste per i messaggi con più di 5 collegamenti.",
     "expand": "Espandere",
@@ -1181,6 +1413,16 @@
     "fontSize": "Dimensione del font",
     "forward": "Inoltra",
     "freezeCommunity": "Congelare la comunità",
+    "freezeConfirm": {
+        "groupTitle": "Congelare il gruppo?",
+        "groupBody": "I membri non potranno inviare messaggi né apportare modifiche finché non verrà scongelato.",
+        "communityTitle": "Congelare la comunità?",
+        "communityBody": "Tutti i canali di {name} verranno congelati. I membri non potranno inviare messaggi né apportare modifiche finché non verrà scongelata.",
+        "groupReasonHint": "Mostrato ai membri nella cronologia della chat",
+        "communityReasonHint": "Conservato, ma non mostrato ai membri",
+        "reasonLabel": "Motivo (facoltativo)",
+        "confirm": "Congela"
+    },
     "freezeGroup": "Congelare il gruppo",
     "generating": "Generazione in corso...",
     "giphyMessage": "Messaggio gif",
@@ -1218,10 +1460,13 @@
         "next": "Prossimo",
         "privateGroup": "Privato {level}",
         "privateGroupInfo": "Gli utenti non possono unirsi liberamente a questo {level}. Devono essere aggiunti o invitati da un membro autorizzato.",
+        "membersOnly": "Solo membri",
+        "membersOnlyInfo": "Solo i membri possono vedere i messaggi qui.",
         "publicGroup": "Pubblico {level}",
         "searchForCommunityMember": "Cerca un membro della comunità",
         "searchForUser": "Cerca un utente",
         "shareTab": "Condividere",
+        "shareToChat": "Condividi in una chat",
         "tooManyInvites": "Puoi avere solo 100 inviti in sospeso",
         "update": "Aggiorna {level}",
         "updateInfo": "Aggiorna le informazioni {level}",
@@ -1258,6 +1503,7 @@
         "menu": "I migliori referrer",
         "start": "Inizio",
         "thisMonth": "Questo mese",
+        "tryAgain": "Riprova",
         "username": "Nome utente",
         "users": "Utenti",
         "value": "Valore"
@@ -1271,7 +1517,6 @@
     "historyVisible": "cronologia chat visibile",
     "home": "Home",
     "homepage": "Pagina iniziale",
-    "hotGroups": "Gruppi caldi",
     "hours": "Ore",
     "human": {
         "already": "Congratulazioni! Hai già verificato che sei una persona reale, unica!",
@@ -1289,12 +1534,14 @@
             "alreadyLinked": "Siamo spiacenti ma sembra che l'identità Internet sia già collegata a un account OpenChat",
             "identityNotFound": "Non siamo riusciti a trovare il provider collegato e pertanto non possiamo procedere con la procedura di scollegamento.",
             "link": "Siamo spiacenti ma non siamo riusciti a collegare la tua identità Internet al tuo account OpenChat",
+            "limitReached": "Limite di provider di accesso raggiunto. Scollegane uno in Impostazioni del profilo → Provider di accesso, poi riprova.",
             "login_approver": "Spiacenti, non siamo riusciti ad accedere al tuo attuale provider di autenticazione OpenChat",
             "login_initiator": "Spiacenti, non siamo riusciti ad accedere al nuovo provider di autenticazione",
             "loginApprover": "Siamo spiacenti, non siamo riusciti ad accedere al tuo attuale provider di autenticazione OpenChat",
             "loginInitiator": "Siamo spiacenti, non siamo riusciti ad accedere all'identità Internet scelta",
             "pollingError": "Si è verificato un errore imprevisto durante l'attesa dell'accesso all'e-mail",
             "principalMismatch": "Sembra che tu non abbia effettuato nuovamente l'autenticazione con lo stesso provider con cui hai attualmente effettuato l'accesso",
+            "signInNotLinked": "Questo accesso non è collegato al tuo account. Riprova con l'identità, il portafoglio o l'indirizzo email che hai collegato.",
             "unexpectedError": "Impossibile elaborare la tua richiesta. Riprova più tardi.",
             "unlinkActivePrincipal": "Non puoi scollegare il provider con cui hai effettuato l'accesso.",
             "userNotFound": "Sembra che il provider con cui hai effettuato l'accesso non sia disponibile e non può essere utilizzato per la disconnessione."
@@ -1303,6 +1550,7 @@
         "link": "Collegamento",
         "linkedAccounts": {
             "currentAccount": "Attualmente connesso con questo preside",
+            "lastUsed": "Ultimo utilizzo il {date}",
             "linkAdvice": "Per aggiungere un nuovo provider di accesso, accedi prima con il nuovo provider che desideri aggiungere, poi accedi con il tuo provider attuale e infine collega i due.",
             "linkAnother": "Aggiungine un altro",
             "section": "Provider di accesso",
@@ -1316,6 +1564,24 @@
         "linkIdentity": "Collegamento Identità",
         "linkTwoIdentities": "Ora siamo pronti a collegare insieme le due identità.",
         "mismatch": "Questo non corrisponde all'entità con cui hai attualmente effettuato l'accesso. Sei sicuro di aver utilizzato lo stesso provider di autenticazione?",
+        "recoveryEmail": {
+            "add": "Aggiungi un'email di recupero",
+            "another": "Un'altra email",
+            "confirm": "Conferma la tua email di recupero",
+            "confirmWithPasskey": "Conferma con la tua passkey",
+            "explain": "Un'email di recupero ti fa rientrare nel tuo account se perdi il tuo metodo di accesso. Non è attiva finché non apri il link che le inviamo.",
+            "followed": "Link aperto. Ora conferma che sei tu, con il metodo che hai usato per accedere.",
+            "later": "Più tardi",
+            "linked": "La tua email di recupero è confermata. Può farti rientrare nel tuo account.",
+            "linking": "Conferma dell'email di recupero in corso…",
+            "notSaved": "La tua email non è salvata e non può essere usata per recuperare l'account finché non viene confermata. Puoi aggiungere un'email di recupero in qualsiasi momento dal tuo profilo.",
+            "oneMethod": "Hai un solo metodo di accesso. Se lo perdi, perdi l'account.",
+            "sendAgain": "Invia di nuovo",
+            "sent": "Abbiamo inviato un link a {email}. Aprilo, da qualsiasi dispositivo, per confermare che l'indirizzo è tuo.",
+            "taken": "Questa email è già usata per accedere a un account OpenChat, quindi non può essere aggiunta qui. Puoi provare un'altra email ora, o più tardi dal tuo profilo.",
+            "takenTitle": "Questa email è già in uso",
+            "tryAnother": "Prova un'altra"
+        },
         "proceed": "Procedere",
         "signIn_approver": "Accedi con il provider di identità che stai utilizzando attualmente",
         "signIn_initiator": "Accedi con il provider di identità che desideri collegare al tuo account OpenChat",
@@ -1323,6 +1589,10 @@
         "signInNext": "Crea o accedi con l'identità Internet che desideri collegare al tuo account OpenChat",
         "tryAgain": "Riprova",
         "unlinkIdentity": "Scollega identità"
+    },
+    "identityLoadFailed": {
+        "body": "Impossibile caricare OpenChat. Controlla la connessione, poi riprova.",
+        "title": "Impossibile connettersi a OpenChat"
     },
     "identityMigrationMessage": "Attendi mentre il tuo account viene aggiornato al nostro nuovo sistema. Ciò ci consentirà di supportare molte più opzioni di accesso in futuro, incluso il recupero facoltativo della posta elettronica nel caso in cui perdi l'accesso al tuo dispositivo.",
     "inheritSystem": "Eredita il tema del sistema",
@@ -1427,6 +1697,7 @@
         "upgraded_to_diamond": "Passa all'abbonamento Diamond",
         "voted_on_poll": "Vota in un sondaggio"
     },
+    "leftPanelResize": "Ridimensiona l'elenco",
     "leave": "Abbandona",
     "leaveGroup": "Lascia {level}",
     "leftGroup": "Hai lasciato con successo il gruppo",
@@ -1434,6 +1705,258 @@
         "channel": "Canale",
         "community": "Comunità",
         "group": "Gruppo"
+    },
+    "levelText": {
+        "joinGroup": {
+            "group": "Unisciti al gruppo",
+            "channel": "Unisciti al canale",
+            "community": "Unisciti alla comunità"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "Questo gruppo è bloccato e non è possibile unirsi",
+                "channel": "Questo canale è bloccato e non è possibile unirsi",
+                "community": "Questa comunità è bloccata e non è possibile unirsi"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "Rientra nel gruppo",
+                    "channel": "Rientra nel canale",
+                    "community": "Rientra nella comunità"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "Di questo importo, il 98% va ai proprietari del gruppo e il 2% alla tesoreria di OpenChat SNS.",
+                "channel": "Di questo importo, il 98% va ai proprietari del canale e il 2% alla tesoreria di OpenChat SNS.",
+                "community": "Di questo importo, il 98% va ai proprietari della comunità e il 2% alla tesoreria di OpenChat SNS."
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "Solo i membri possono vedere i messaggi di questo gruppo.",
+                "channel": "Solo i membri possono vedere i messaggi di questo canale.",
+                "community": "Solo i membri possono vedere i messaggi di questa comunità."
+            },
+            "privateGroup": {
+                "group": "Gruppo privato",
+                "channel": "Canale privato",
+                "community": "Comunità privata"
+            },
+            "privateGroupInfo": {
+                "group": "Gli utenti non possono unirsi liberamente a questo gruppo. Devono essere aggiunti o invitati da un membro autorizzato.",
+                "channel": "Gli utenti non possono unirsi liberamente a questo canale. Devono essere aggiunti o invitati da un membro autorizzato.",
+                "community": "Gli utenti non possono unirsi liberamente a questa comunità. Devono essere aggiunti o invitati da un membro autorizzato."
+            },
+            "inviteUsers": {
+                "group": "Invita membri nel gruppo",
+                "channel": "Invita membri nel canale",
+                "community": "Invita membri nella comunità"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "Solo i proprietari possono invitare in questo gruppo",
+                        "channel": "Solo i proprietari possono invitare in questo canale",
+                        "community": "Solo i proprietari possono invitare in questa comunità"
+                    },
+                    "admin": {
+                        "group": "Solo gli admin possono invitare in questo gruppo",
+                        "channel": "Solo gli admin possono invitare in questo canale",
+                        "community": "Solo gli admin possono invitare in questa comunità"
+                    },
+                    "moderator": {
+                        "group": "Solo i moderatori possono invitare in questo gruppo",
+                        "channel": "Solo i moderatori possono invitare in questo canale",
+                        "community": "Solo i moderatori possono invitare in questa comunità"
+                    },
+                    "member": {
+                        "group": "Solo i membri possono invitare in questo gruppo",
+                        "channel": "Solo i membri possono invitare in questo canale",
+                        "community": "Solo i membri possono invitare in questa comunità"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "Questo gruppo è pubblico: chiunque può trovarlo ed entrare, quindi il suo link è sempre attivo.",
+                    "channel": "Questo canale è pubblico: chiunque può trovarlo ed entrare, quindi il suo link è sempre attivo.",
+                    "community": "Questa comunità è pubblica: chiunque può trovarla ed entrare, quindi il suo link è sempre attivo."
+                },
+                "shareViaLinkHelp": {
+                    "group": "Chiunque abbia il link può entrare in questo gruppo.",
+                    "channel": "Chiunque abbia il link può entrare in questo canale.",
+                    "community": "Chiunque abbia il link può entrare in questa comunità."
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "Membri che non soddisfano più i requisiti di accesso di questo gruppo. I requisiti vengono ricontrollati con la frequenza impostata in Requisiti di accesso.",
+                        "channel": "Membri che non soddisfano più i requisiti di accesso di questo canale. I requisiti vengono ricontrollati con la frequenza impostata in Requisiti di accesso.",
+                        "community": "Membri che non soddisfano più i requisiti di accesso di questa comunità. I requisiti vengono ricontrollati con la frequenza impostata in Requisiti di accesso."
+                    },
+                    "blockedNote": {
+                        "group": "Persone bloccate in questo gruppo. Sblocca qualcuno per permettergli di rientrare.",
+                        "channel": "Persone bloccate in questo canale. Sblocca qualcuno per permettergli di rientrare.",
+                        "community": "Persone bloccate in questa comunità. Sblocca qualcuno per permettergli di rientrare."
+                    },
+                    "removeFrom": {
+                        "group": "Rimuovi dal gruppo",
+                        "channel": "Rimuovi dal canale",
+                        "community": "Rimuovi dalla comunità"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "Se cambi il nome di questo gruppo perderai il tuo stato verificato!",
+                "channel": "Se cambi il nome di questo canale perderai il tuo stato verificato!",
+                "community": "Se cambi il nome di questa comunità perderai il tuo stato verificato!"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "Vuoi davvero rendere pubblico questo gruppo?\n\nI messaggi esistenti rimarranno privati, tutti i nuovi messaggi saranno pubblici.",
+            "channel": "Vuoi davvero rendere pubblico questo canale?\n\nI messaggi esistenti rimarranno privati, tutti i nuovi messaggi saranno pubblici.",
+            "community": "Vuoi davvero rendere pubblica questa comunità?\n\nI messaggi esistenti rimarranno privati, tutti i nuovi messaggi saranno pubblici."
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "Vuoi davvero rendere privato questo gruppo?",
+            "channel": "Vuoi davvero rendere privato questo canale?",
+            "community": "Vuoi davvero rendere privata questa comunità?"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "Vuoi davvero reimpostare il link del gruppo? Nessuno potrà più entrare nel gruppo con il link attuale.",
+                "channel": "Vuoi davvero reimpostare il link del canale? Nessuno potrà più entrare nel canale con il link attuale.",
+                "community": "Vuoi davvero reimpostare il link della comunità? Nessuno potrà più entrare nella comunità con il link attuale."
+            }
+        },
+        "leaveGroup": {
+            "group": "Lascia il gruppo",
+            "channel": "Lascia il canale",
+            "community": "Lascia la comunità"
+        },
+        "joinGroupFailed": {
+            "group": "Impossibile unirsi al gruppo",
+            "channel": "Impossibile unirsi al canale",
+            "community": "Impossibile unirsi alla comunità"
+        },
+        "deleteGroupSuccess": {
+            "group": "Gruppo eliminato correttamente",
+            "channel": "Canale eliminato correttamente",
+            "community": "Comunità eliminata correttamente"
+        },
+        "ownerCantLeave": {
+            "group": "Devi aggiungere un altro proprietario prima di poter lasciare il gruppo",
+            "channel": "Devi aggiungere un altro proprietario prima di poter lasciare il canale",
+            "community": "Devi aggiungere un altro proprietario prima di poter lasciare la comunità"
+        },
+        "failedToLeaveGroup": {
+            "group": "Si è verificato un errore nel tentativo di rimuoverti dal gruppo",
+            "channel": "Si è verificato un errore nel tentativo di rimuoverti dal canale",
+            "community": "Si è verificato un errore nel tentativo di rimuoverti dalla comunità"
+        },
+        "deleteGroupFailure": {
+            "group": "Impossibile eliminare il gruppo",
+            "channel": "Impossibile eliminare il canale",
+            "community": "Impossibile eliminare la comunità"
+        },
+        "publicGroupWithN": {
+            "group": "Gruppo pubblico con {number} membri",
+            "channel": "Canale pubblico con {number} membri",
+            "community": "Comunità pubblica con {number} membri"
+        },
+        "privateGroupWithN": {
+            "group": "Gruppo privato con {number} membri",
+            "channel": "Canale privato con {number} membri",
+            "community": "Comunità privata con {number} membri"
+        },
+        "groupDescTooLong": {
+            "group": "La descrizione del gruppo è troppo lunga",
+            "channel": "La descrizione del canale è troppo lunga",
+            "community": "La descrizione della comunità è troppo lunga"
+        },
+        "groupNameReserved": {
+            "group": "Il nome del gruppo è riservato",
+            "channel": "Il nome del canale è riservato",
+            "community": "Il nome della comunità è riservato"
+        },
+        "groupNameTooLong": {
+            "group": "Il nome del gruppo è troppo lungo",
+            "channel": "Il nome del canale è troppo lungo",
+            "community": "Il nome della comunità è troppo lungo"
+        },
+        "groupNameTooShort": {
+            "group": "Il nome del gruppo è troppo corto",
+            "channel": "Il nome del canale è troppo corto",
+            "community": "Il nome della comunità è troppo corto"
+        },
+        "groupAlreadyExists": {
+            "group": "Esiste già un gruppo pubblico con quel nome",
+            "channel": "Esiste già un canale pubblico con quel nome",
+            "community": "Esiste già una comunità pubblica con quel nome"
+        },
+        "maxGroupsCreated": {
+            "group": "Hai già creato il numero massimo di gruppi",
+            "channel": "Hai già creato il numero massimo di canali",
+            "community": "Hai già creato il numero massimo di comunità"
+        },
+        "groupCreatedBy": {
+            "group": "{username} ha creato il gruppo",
+            "channel": "{username} ha creato il canale",
+            "community": "{username} ha creato la comunità"
+        },
+        "addedBy": {
+            "group": "{changedBy} ha aggiunto {changed} al gruppo",
+            "channel": "{changedBy} ha aggiunto {changed} al canale",
+            "community": "{changedBy} ha aggiunto {changed} alla comunità"
+        },
+        "invitedBy": {
+            "group": "{changedBy} ha invitato {changed} nel gruppo",
+            "channel": "{changedBy} ha invitato {changed} nel canale",
+            "community": "{changedBy} ha invitato {changed} nella comunità"
+        },
+        "removedBy": {
+            "group": "{changedBy} ha rimosso {changed} dal gruppo",
+            "channel": "{changedBy} ha rimosso {changed} dal canale",
+            "community": "{changedBy} ha rimosso {changed} dalla comunità"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} ha cambiato il nome del gruppo",
+            "channel": "{changedBy} ha cambiato il nome del canale",
+            "community": "{changedBy} ha cambiato il nome della comunità"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} ha cambiato la descrizione del gruppo",
+            "channel": "{changedBy} ha cambiato la descrizione del canale",
+            "community": "{changedBy} ha cambiato la descrizione della comunità"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} ha cambiato l'avatar del gruppo",
+            "channel": "{changedBy} ha cambiato l'avatar del canale",
+            "community": "{changedBy} ha cambiato l'avatar della comunità"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} ha cambiato la visibilità del gruppo",
+            "channel": "{changedBy} ha cambiato la visibilità del canale",
+            "community": "{changedBy} ha cambiato la visibilità della comunità"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} ha cambiato i permessi del gruppo",
+            "channel": "{changedBy} ha cambiato i permessi del canale",
+            "community": "{changedBy} ha cambiato i permessi della comunità"
+        },
+        "nUsersJoined": {
+            "group": "{number} utenti si sono uniti al gruppo",
+            "channel": "{number} utenti si sono uniti al canale",
+            "community": "{number} utenti si sono uniti alla comunità"
+        },
+        "userJoined": {
+            "group": "{username} si è unito al gruppo",
+            "channel": "{username} si è unito al canale",
+            "community": "{username} si è unito alla comunità"
+        }
     },
     "light": "luce",
     "linkCopiedToClipboard": "Link copiato negli appunti",
@@ -1474,8 +1997,8 @@
         "enterCode": "Inserisci il codice di verifica",
         "link_expired": "Il collegamento è valido solo per 5 minuti e ora è scaduto",
         "link_invalid": "Il collegamento non è valido",
-        "success": "Successo! Ora hai effettuato l'accesso",
-        "title": "Accedi con il collegamento e-mail"
+        "success": "Link confermato",
+        "title": "Conferma il link email"
     },
     "makeGroupPrivate": "Rendi il gruppo privato",
     "makeGroupPrivateFailed": "Impossibile rendere privato {level}",
@@ -1487,18 +2010,34 @@
     "maxImageSize": "Superata la dimensione massima dell'immagine di 1 MB",
     "maxStorage": "È possibile eseguire l'aggiornamento a un massimo di 1 GB di spazio di archiviazione",
     "maxVideoSize": "Superata la dimensione massima del video di 5 MB",
+    "twitch": {
+        "play": "Riproduci {title}",
+        "watchOnTwitch": "Guarda su Twitch"
+    },
     "videoProcessing": "Ottimizzazione del video…",
+    "videoProcessingPercent": "Ottimizzazione del video… {percent}%",
     "member": "membro",
-    "memberCount": "{count} membro/i",
+    "memberCount": "{count, plural, one {# membro} other {# membri}}",
     "memberIsTyping": "{username} sta digitando",
     "members": "Membri",
     "membersAreTyping": "{number} membri stanno digitando",
     "membersHeader": "{level} membri",
     "messageBlocked": "Messaggio nascosto",
+    "messageUnsupported": "Questo messaggio richiede una versione più recente di OpenChat",
+    "deletedMessage": {
+        "by": "Eliminato da {name}",
+        "byModerator": "Eliminato da un moderatore",
+        "byYou": "Eliminato da te",
+        "label": "Eliminato",
+        "mine": "Hai eliminato questo messaggio",
+        "theirs": "Questo messaggio è stato eliminato",
+        "when": "{day} alle {time}"
+    },
     "messageDeleted": "Messaggio eliminato da {username} il {timestamp}",
     "messageDeletedByOpenChatBot": "Questo messaggio è stato segnalato per la prima volta da un utente OpenChat, quindi inviato a [Modclub]({modclub}) dove è stato deciso che il messaggio violava una [regola della piattaforma]({rules}) e infine eliminato da {username} su {xyz }",
     "messages": "Messaggi",
     "messageUrlCopiedToClipboard": "URL del messaggio copiato negli appunti!",
+    "maximumAmount": "Massimo: {amount} {symbol}",
     "minimumAmount": "Minimo: {amount} {symbol}",
     "minutes": "Minuti",
     "moderationReport": {
@@ -1520,6 +2059,7 @@
         "linkUnavailable": "Link al messaggio non disponibile per le segnalazioni CSAM",
         "mediaFetchFailed": "Recupero del media non riuscito - controlla la connessione e usa Esamina media per riprovare",
         "mediaUnavailable": "Non è stato possibile recuperare il media (potrebbe essere stato eliminato prima della quarantena) - decidi in base alle prove rimanenti",
+        "mediaUnplayable": "Alcuni contenuti multimediali non sono stati riprodotti nel tuo browser - decidi in base a ciò che hai potuto vedere, oppure rivedili in un altro browser",
         "ncaDue": "Segnalazione all'autorità dovuta - presentala all'NCA (CSEA-IRP), poi registra il riferimento",
         "ncaDueUrgent": "URGENTE: minaccia imminente - chiama prima l'NCA/999, poi presenta la segnalazione dal portale",
         "ncaFiled": "Segnalazione all'autorità presentata",
@@ -1577,6 +2117,16 @@
         "viewMessage": "Visualizza messaggio"
     },
     "moderator": "moderatore",
+    "moderationToast": {
+        "frozen": "{name} è stato congelato",
+        "freezeFailed": "Impossibile congelare {name}. Riprova.",
+        "unfreezing": "Scongelamento di {name}…",
+        "unfrozen": "{name} scongelato",
+        "unfreezeFailed": "Impossibile scongelare {name}",
+        "unsuspending": "Revoca della sospensione di {username}…",
+        "unsuspended": "Sospensione di {username} revocata",
+        "unsuspendFailed": "Impossibile revocare la sospensione di {username}"
+    },
     "months": "Mesi",
     "mustBeFutureDateError": "Devi selezionare una data futura",
     "muteAtEveryone": "Disattiva @everyone",
@@ -1584,6 +2134,65 @@
     "muteNotifications": "Notifiche mute",
     "myAccount": "Il mio account",
     "native": {
+        "wallet": {
+            "title": "Portafoglio",
+            "totalBalance": "Saldo totale",
+            "switchCurrency": "Saldo totale, tocca per cambiare valuta",
+            "hideBalances": "Nascondi i saldi",
+            "showBalances": "Mostra i saldi",
+            "today": "{change} oggi",
+            "tokenCount": "{count, plural, one {# token} other {# token}}",
+            "send": "Invia",
+            "receive": "Ricevi",
+            "swap": "Scambia",
+            "addFundsFirst": "Prima aggiungi fondi",
+            "welcomeTitle": "Il tuo portafoglio è pronto",
+            "welcomeBody": "Mance nelle chat, premi da finanziare e scambi, tutto qui. Aggiungi fondi per iniziare.",
+            "getPaid": "Fatti pagare con @{username}",
+            "copy": "Copia",
+            "usernameCopied": "@{username} copiato",
+            "tokens": "Token",
+            "supportedTokens": "Token supportati",
+            "viewAll": "Vedi tutti · {count}",
+            "canReceive": "{count} che puoi ricevere",
+            "smallBalances": "{count, plural, one {# saldo piccolo} other {# saldi piccoli}}",
+            "smallSub": "Sotto {floor} ciascuno",
+            "tokenOptions": "Opzioni del token",
+            "hideToken": "Nascondi",
+            "showToken": "Mostra",
+            "tokenHidden": "{symbol} nascosto",
+            "tokenShown": "{symbol} mostrato",
+            "refreshBalances": "Aggiorna saldi",
+            "refreshBalance": "Aggiorna saldo",
+            "sendSymbol": "Invia {symbol}",
+            "receiveSymbol": "Ricevi {symbol}",
+            "swapSymbol": "Scambia {symbol}",
+            "copyLedgerId": "Copia l'ID del ledger",
+            "ledgerCopied": "ID del ledger di {symbol} copiato",
+            "shareOfWallet": "{share} del portafoglio",
+            "filterAll": "Tutti",
+            "filterSent": "Inviati",
+            "filterReceived": "Ricevuti",
+            "filterSwaps": "Scambi",
+            "receivedFrom": "Ricevuto da {name}",
+            "sentTo": "Inviato a {name}",
+            "betweenWallets": "Tra i tuoi portafogli",
+            "todayDay": "Oggi",
+            "yesterday": "Ieri",
+            "noActivity": "Ancora nessuna attività {symbol}",
+            "noSent": "Ancora nessun {symbol} inviato",
+            "noReceived": "Ancora nessun {symbol} ricevuto",
+            "noSwaps": "Ancora nessuno scambio di {symbol}",
+            "historyFailed": "Impossibile caricare la cronologia di {symbol}",
+            "tryAgain": "Riprova",
+            "noHistory": "Le transazioni {symbol} non possono essere elencate qui",
+            "loadOlder": "Carica precedenti",
+            "searchTokens": "Cerca token",
+            "yourTokens": "I tuoi token",
+            "allTokens": "Tutti i token",
+            "noMatch": "Nessun token corrisponde",
+            "notFound": "Questo portafoglio non ha quel token"
+        },
         "auth": {
             "createAccount": "Crea un nuovo account",
             "errors": {
@@ -1602,6 +2211,1542 @@
                 "note": "La password monouso si trova nella sezione \"Profilo\"/\"Avanzate\" del dispositivo su cui hai effettuato l'accesso.",
                 "title": "Collegamento con account esistente"
             }
+        },
+        "chats": {
+            "chit": "CHIT",
+            "chitClaimable": "CHIT: il premio di oggi è pronto",
+            "options": "Opzioni chat",
+            "empty": "Le tue chat appariranno qui.",
+            "noneMatch": "Nessuna chat corrisponde",
+            "showAllChats": "Mostra tutte le chat",
+            "markRead": "Segna come letta",
+            "rowOptions": "Opzioni di {name}",
+            "search": {
+                "placeholder": "Cerca chat, persone e gruppi",
+                "clear": "Cancella",
+                "searchFor": "Cerca",
+                "chats": "Chat",
+                "people": "Persone",
+                "chatsCount": "Chat · {count}",
+                "peopleCount": "Persone · {count}",
+                "publicGroupsCount": "Gruppi pubblici · {count}",
+                "showAll": "Mostra tutto",
+                "showLess": "Mostra meno",
+                "noResults": "Nessun risultato per «{query}»",
+                "noResultsHint": "Prova con un nome o un @nomeutente."
+            },
+            "toast": {
+                "allRead": "Tutte le chat segnate come lette",
+                "caughtUp": "Sei in pari",
+                "pinned": "Fissata in alto",
+                "unpinned": "Non più fissata",
+                "muted": "Silenziata",
+                "unmuted": "Audio riattivato",
+                "archived": "Chat archiviata",
+                "left": "Hai lasciato {name}",
+                "deleted": "Chat eliminata",
+                "favourited": "Aggiunto ai preferiti",
+                "unfavourited": "Rimosso dai preferiti",
+                "favouriteFailed": "Impossibile modificare i tuoi preferiti"
+            },
+            "newChat": {
+                "placeholder": "Cerca nome o @nomeutente",
+                "frequent": "Contattati spesso",
+                "results": "Risultati",
+                "noOne": "Nessuno corrisponde. Prova con il suo @nomeutente.",
+                "noContacts": "Ancora nessun contatto",
+                "noContactsBody": "Le persone con cui chatti di più appariranno qui. Cerca per nome o @nomeutente per iniziare una conversazione."
+            },
+            "gettingStarted": {
+                "label": "Primi passi",
+                "welcome": "Ti diamo il benvenuto, @{username}",
+                "progress": "{done} di {total} completati. Qualche cosa per iniziare.",
+                "allSet": "Tutto pronto",
+                "allSetSub": "È tutto. Le tue chat appaiono qui sotto.",
+                "done": "Fatto",
+                "photo": "Aggiungi una foto profilo",
+                "photoSub": "Così gli amici ti riconoscono",
+                "firstChat": "Inizia la tua prima chat",
+                "firstChatSub": "Trova qualcuno per nome o @nomeutente",
+                "chit": "Riscatta il tuo primo CHIT",
+                "chitSub": "Punti per ogni giorno in cui passi",
+                "recovery": "Aggiungi un'email di recupero",
+                "recoverySub": "Così puoi rientrare se perdi la passkey"
+            }
+        },
+        "composer": {
+            "attach": {
+                "label": "Allega",
+                "camera": "Fotocamera",
+                "allPhotos": "Tutte le foto",
+                "file": "File",
+                "poll": "Sondaggio",
+                "prize": "Premio",
+                "sendCrypto": "Invia cripto",
+                "swap": "Scambia",
+                "memeFighter": "Meme fighter",
+                "photosAndVideos": "Foto e video",
+                "photo": "Foto",
+                "video": "Video",
+                "videoLength": "Video {duration}",
+                "selected": "{name}, selezionata {n}",
+                "clear": "Cancella",
+                "max": "Fino a 10 foto o video",
+                "recents": "Recenti",
+                "ofMax": "{count} di {max}",
+                "upTo": "Fino a {max}",
+                "collapse": "Comprimi",
+                "drag": "Trascina su per tutte le foto, giù per chiudere",
+                "dragBack": "Trascina giù per tornare indietro",
+                "dragToClose": "Trascina giù per chiudere",
+                "notAllSent": "Alcune foto o video non sono stati inviati. Sono ancora allegati.",
+                "notAllKept": "Alcune foto o video non sono stati inviati e {count} non sono potuti restare allegati (fino a 10).",
+                "done": "Fine",
+                "caption": "Aggiungi una didascalia…"
+            },
+            "emoji": {
+                "recent": "Recenti",
+                "smileys": "Faccine ed emozioni",
+                "people": "Persone e corpo",
+                "animals": "Animali e natura",
+                "food": "Cibo e bevande",
+                "travel": "Viaggi e luoghi",
+                "activities": "Attività",
+                "objects": "Oggetti",
+                "symbols": "Simboli",
+                "flags": "Bandiere",
+                "categories": "Categorie di emoji",
+                "backspace": "Elimina",
+                "unavailable": "Impossibile caricare le emoji. Controlla la connessione.",
+                "results": "Risultati",
+                "noMatch": "Nessuna emoji per “{query}”",
+                "clearSearch": "Cancella ricerca",
+                "expand": "Trascina su per espandere",
+                "shrink": "Trascina giù per ridurre",
+                "searchHandle": "Trascina su per espandere, giù per chiudere la ricerca"
+            },
+            "gif": {
+                "none": "Nessuna GIF trovata",
+                "unavailable": "Impossibile caricare le GIF. Controlla la connessione.",
+                "searchHandle": "Trascina giù per nascondere la tastiera",
+                "searchKlipy": "Cerca su KLIPY",
+                "noMatch": "Nessuna GIF per “{query}”"
+            }
+        },
+        "conversation": {
+            "options": "Opzioni chat",
+            "members": "{visibility} · {count, plural, one {# membro} other {# membri}}",
+            "videoCall": "Videochiamata",
+            "voiceCall": "Chiamata vocale",
+            "menu": {
+                "search": "Cerca nella chat",
+                "contactDetails": "Dettagli contatto",
+                "groupDetails": "Dettagli gruppo",
+                "channelDetails": "Dettagli canale",
+                "mute": "Silenzia",
+                "unmute": "Riattiva notifiche",
+                "favourite": "Aggiungi ai preferiti",
+                "unfavourite": "Rimuovi dai preferiti",
+                "leaveGroup": "Esci dal gruppo",
+                "leaveChannel": "Esci dal canale",
+                "block": "Blocca {name}",
+                "unblock": "Sblocca",
+                "delete": "Elimina chat"
+            },
+            "toast": {
+                "blocked": "{name} bloccato",
+                "unblocked": "{name} sbloccato",
+                "blocking": "Blocco di {name}…",
+                "unblocking": "Sblocco di {name}…"
+            },
+            "search": {
+                "placeholder": "Cerca in questa chat",
+                "close": "Chiudi ricerca",
+                "older": "Risultato precedente",
+                "newer": "Risultato successivo",
+                "count": "{current} di {total}",
+                "none": "Nessun risultato"
+            },
+            "live": {
+                "video": "Videochiamata in corso",
+                "voice": "Chiamata vocale in corso",
+                "sub": "{elapsed} · {count, plural, one {# persona} other {# persone}}"
+            },
+            "message": {
+                "info": "Info",
+                "options": "Opzioni del messaggio",
+                "react": "Aggiungi una reazione",
+                "copied": "Copiato",
+                "copyFailed": "Impossibile copiare il messaggio",
+                "privateReplyFailed": "Impossibile aprire una chat con questa persona",
+                "pinned": "Messaggio fissato",
+                "unpinned": "Messaggio non più fissato",
+                "deleting": "Eliminazione del messaggio…",
+                "deleted": "Messaggio eliminato",
+                "deleteFailed": "Impossibile eliminare il messaggio",
+                "restoring": "Ripristino del messaggio…",
+                "restored": "Messaggio ripristinato",
+                "translateTitle": "Traduci i messaggi",
+                "translateDiamond": "La traduzione dei messaggi è per i membri Diamond.",
+                "getDiamond": "Ottieni Diamond",
+                "copyLink": "Copia link"
+            },
+            "forward": {
+                "title": "Inoltra",
+                "search": "Cerca chat",
+                "noChats": "Nessuna chat a cui inoltrare",
+                "noMatches": "Nessuna chat corrisponde a «{query}»",
+                "note": "Aggiungi una nota (facoltativa)",
+                "pick": "Scegli le chat a cui inoltrare",
+                "send": "{count, plural, one {Inoltra a # chat} other {Inoltra a # chat}}",
+                "forwarding": "{count, plural, one {Inoltro a # chat…} other {Inoltro a # chat…}}",
+                "forwarded": "{count, plural, one {Inoltrato a # chat} other {Inoltrato a # chat}}",
+                "failed": "Impossibile inoltrare a tutte le chat",
+                "throttled": "Sono più messaggi di quanti se ne possano inviare in un minuto: inoltra a meno chat o attendi un momento"
+            },
+            "report": {
+                "reporting": "Segnalazione del messaggio…",
+                "reported": "Messaggio segnalato"
+            },
+            "info": {
+                "title": "Info messaggio",
+                "sentAt": "Inviato",
+                "status": "Stato",
+                "forwarded": "Inoltrato",
+                "edited": "Modificato",
+                "reactions": "Reazioni",
+                "sending": "Invio in corso",
+                "sent": "Inviato",
+                "read": "Letto",
+                "failed": "Non inviato",
+                "you": "Tu"
+            },
+            "pinned": {
+                "strip": "Messaggio fissato",
+                "stripOf": "Messaggio fissato · {current} di {total}",
+                "all": "Tutti i messaggi fissati",
+                "title": "{count, plural, one {# messaggio fissato} other {# messaggi fissati}}",
+                "options": "Opzioni dei messaggi fissati",
+                "unpinAll": "Sblocca tutti i {count} messaggi",
+                "unpinAllTitle": "Sbloccare tutti i {count} messaggi?",
+                "unpinAllBody": "I messaggi restano nella chat. Vengono tolti solo i fissaggi, per tutti.",
+                "unpinAllConfirm": "Sblocca tutti",
+                "unpinnedAll": "{count} messaggi non più fissati",
+                "unpin": "Sblocca messaggio",
+                "goTo": "Vai al messaggio",
+                "unpinning": "Sblocco del messaggio…",
+                "emptyTitle": "Nessun messaggio fissato",
+                "emptyBody": "Tieni premuto un messaggio nella chat e scegli Fissa per tenerlo in alto.",
+                "loadFailed": "Impossibile caricare i messaggi fissati",
+                "by": "Fissato da {name}",
+                "byYou": "Fissato da te"
+            },
+            "latestCall": "Vai all'ultimo messaggio. È in corso una chiamata",
+            "save": {
+                "saved": "Salvato",
+                "failed": "Impossibile salvare"
+            }
+        },
+        "start": {
+            "welcome": {
+                "controls": "Aspetto e lingua",
+                "language": "Lingua: {language}",
+                "featured": "Completo.",
+                "yours": "Tutto tuo.",
+                "proofLabel": "Un voto della community, una community a cui unirsi e una chat che festeggia una novità appena uscita",
+                "voteKicker": "Voto della community",
+                "voteQuestion": "Aggiungere stanze vocali alle community",
+                "voteYes": "{percent}% sì",
+                "voteLeft": "Mancano 2 giorni",
+                "communityName": "Arrampicatori del weekend",
+                "communityMembers": "3,2k membri",
+                "join": "Unisciti",
+                "message": "Sono arrivate le stanze vocali 🎉",
+                "createAccount": "Crea account",
+                "haveAccount": "Ho già un account",
+                "terms": "Continuando accetti i {terms} e l'{privacy}",
+                "termsLink": "Termini",
+                "privacyLink": "Informativa sulla privacy"
+            },
+            "appearance": {
+                "title": "Aspetto",
+                "theme": "Tema",
+                "light": "Chiaro",
+                "dark": "Scuro",
+                "system": "Sistema",
+                "accent": "Colore",
+                "accents": {
+                    "pink": "Rosa",
+                    "orange": "Arancione",
+                    "blue": "Blu",
+                    "green": "Verde"
+                }
+            },
+            "language": {
+                "title": "Lingua",
+                "search": "Cerca lingue",
+                "none": "Nessuna lingua corrisponde."
+            },
+            "welcomeBack": {
+                "title": "Bentornato",
+                "sub": "Come vuoi accedere?",
+                "passkey": "Accedi con passkey",
+                "passkeySub": "Usa la passkey salvata su questo telefono o nel tuo gestore di password.",
+                "fastest": "Più veloce",
+                "link": "Collega a un account esistente",
+                "linkSub": "Hai effettuato l'accesso su oc.app? Ottieni un codice dal tuo profilo e inseriscilo qui.",
+                "newHere": "Nuovo su OpenChat?",
+                "create": "Crea un account"
+            },
+            "link": {
+                "title": "Collega al tuo account",
+                "sub": "Usa l'account con cui hai effettuato l'accesso sul web.",
+                "computer": "Sul tuo computer",
+                "openApp": "Apri oc.app nel browser",
+                "signInThere": "Accedi, se non l'hai già fatto",
+                "goToProfile": "Vai su Profilo → Collega un dispositivo",
+                "codeChanges": "Il codice cambia ogni pochi minuti",
+                "phone": "Su questo telefono",
+                "codeLabel": "Codice di collegamento",
+                "hint": "6 lettere e numeri. Maiuscole o minuscole.",
+                "paste": "Incolla",
+                "pasteFailed": "Impossibile leggere gli appunti. Digita il codice.",
+                "more": "Ancora {count}",
+                "linkPhone": "Collega questo telefono",
+                "linking": "Collegamento…"
+            },
+            "signUp": {
+                "title": "Come dobbiamo chiamarti?",
+                "sub": "Il tuo nome utente è il modo in cui le persone ti trovano e ti menzionano.",
+                "username": "Nome utente",
+                "usernamePlaceholder": "nomeutente",
+                "rules": "Da 5 a 20 lettere, numeri o trattini bassi.",
+                "checking": "Verifica…",
+                "available": "@{username} è disponibile",
+                "taken": "@{username} è già in uso",
+                "checkFailed": "Impossibile verificare il nome utente. Riprova.",
+                "email": "Email di recupero",
+                "emailLabel": "Email di recupero, facoltativa",
+                "emailNote": "(Facoltativa) Se perdi questo telefono, possiamo aiutarti a rientrare nel tuo account. Non la mostriamo mai a nessuno.",
+                "emailUsed": "Usata solo per aiutarti a rientrare.",
+                "emailInvalid": "Non sembra un indirizzo email",
+                "addPhoto": "Aggiungi una foto",
+                "changePhoto": "Cambia la tua foto",
+                "photoTitle": "La tua foto",
+                "photoHint": "Trascina per spostarla, pizzica per ingrandire",
+                "choosePhoto": "Scegli un'altra foto",
+                "removePhoto": "Rimuovi foto",
+                "photoFailed": "Impossibile usare questa immagine. Provane un'altra.",
+                "askReferrer": "Qualcuno ti ha invitato?",
+                "optional": "Facoltativo",
+                "invitedBy": "{name} ti ha invitato",
+                "referredBy": "Invitato da {name}",
+                "firstChat": "Inizierai in una chat con {name}",
+                "removeReferrer": "Rimuovi invito",
+                "continue": "Continua",
+                "creating": "Creazione dell'account…"
+            },
+            "referrer": {
+                "title": "Chi ti ha invitato?",
+                "heading": "Chi ti ha parlato di OpenChat?",
+                "sub": "Riceverà il merito di averti portato qui e inizierai in una chat con questa persona.",
+                "search": "Cerca nome o @nomeutente",
+                "scan": "Scansiona il suo codice QR",
+                "scanSub": "Dal suo profilo, di persona",
+                "paste": "Incolla il suo link di invito",
+                "pasteSub": "oc.app/…?ref=…",
+                "select": "Scegli",
+                "none": "Nessun risultato. Prova con il suo @nomeutente.",
+                "searchFailed": "Impossibile cercare ora. Riprova.",
+                "scanHint": "Inquadra il codice QR nel suo profilo.",
+                "cameraUnavailable": "Impossibile usare la fotocamera. Incolla invece il suo link di invito.",
+                "cancelScan": "Cerca invece",
+                "clipboardEmpty": "Negli appunti non c'è nessun link di invito. Incollalo nel campo di ricerca.",
+                "noReferrer": "Quel link non indica chi l'ha inviato.",
+                "unknown": "Non siamo riusciti a trovare chi ha inviato quel link.",
+                "viaLink": "Dal suo link di invito",
+                "viaQr": "Dal suo codice QR",
+                "confirmLine": "{name} riceverà il merito di averti portato qui e inizierai in una chat con questa persona.",
+                "that": "È questa persona",
+                "other": "Scegli qualcun altro"
+            }
+        },
+        "tabs": {
+            "activity": "Attività",
+            "chats": "Chat",
+            "communities": "Community",
+            "wallet": "Portafoglio",
+            "you": "Tu"
+        },
+        "you": {
+            "about": "Info",
+            "userId": "ID utente",
+            "copyUserId": "Copia ID utente",
+            "memberSince": "Membro dal",
+            "shareProfile": "Condividi profilo",
+            "settings": "Impostazioni",
+            "off": "Disattivato",
+            "editProfile": {
+                "title": "Modifica profilo",
+                "cover": "Copertina",
+                "changeCover": "Cambia copertina",
+                "changePhoto": "Cambia foto",
+                "displayName": "Nome visualizzato",
+                "nameHint": "Mostrato al posto del tuo nome utente.",
+                "nameRules": "Da 3 a 25 caratteri.",
+                "username": "Nome utente",
+                "usernameHint": "Le persone possono trovarti con questo.",
+                "bio": "Bio",
+                "save": "Salva modifiche",
+                "noChanges": "Nessuna modifica",
+                "saving": "Salvataggio…",
+                "saved": "Profilo aggiornato"
+            },
+            "diamond": {
+                "row": "Abbonamento Diamond",
+                "explore": "Scopri Diamond",
+                "lifetime": "A vita",
+                "active": "Attivo",
+                "lifetimeTitle": "Diamond a vita",
+                "activeTitle": "Diamond",
+                "inactiveTitle": "Abbonamento Diamond",
+                "neverExpires": "Non scade mai",
+                "until": "Fino al {date}",
+                "inactiveSub": "Più spazio per ciò che condividi e più cose che puoi creare.",
+                "perks": "Cosa ottieni",
+                "badgeSub": "Accanto al tuo nome, ovunque",
+                "communitiesSub": "Crea le tue community",
+                "gatedSub": "Scegli chi può entrare nei tuoi gruppi",
+                "inviteLink": "Il tuo link di invito",
+                "inviteNote": "Quando qualcuno che si è iscritto con il tuo link passa a Diamond, guadagni CHIT.",
+                "shareLink": "Condividi link di invito",
+                "none": "Non membro",
+                "buySoon": "Il pagamento di Diamond qui arriverà con il PIN del portafoglio, in arrivo. Nel frattempo puoi ottenerlo su oc.app da un computer, con questo account."
+            },
+            "chit": {
+                "title": "CHIT",
+                "streak": "{count, plural, one {# giorno} other {# giorni}}",
+                "dailyClaim": "Riscatto giornaliero",
+                "pays": "+{amount} CHIT",
+                "next": "Prossimo tra {time}",
+                "claim": "Riscatta",
+                "claimed": "Riscattato",
+                "enableHelp": "Guadagna CHIT con riscatti giornalieri, serie e traguardi.",
+                "notify": "Avvisi dei traguardi",
+                "notifyHelp": "Una piccola festa ogni volta che raggiungi un traguardo.",
+                "hideButton": "Nascondi il pulsante CHIT dopo il riscatto",
+                "hideButtonHelp": "Tiene in ordine l'intestazione delle Chat una volta riscattati i CHIT di oggi. Ricompare quando si apre il prossimo riscatto.",
+                "off": "CHIT è disattivato. Non guadagnerai CHIT, non vedrai serie né riceverai avvisi dei traguardi in OpenChat. I tuoi {amount} CHIT restano conservati per quando lo riattiverai."
+            },
+            "chats": {
+                "title": "Chat",
+                "messages": "Messaggi",
+                "lowBandwidthHelp": "Usa meno dati quando la connessione è scarsa. I contenuti multimediali si caricano quando li apri.",
+                "hideBlocked": "Nascondi i messaggi degli utenti bloccati",
+                "hideBlockedHelp": "Rimuove i loro messaggi anche da gruppi e community. Potresti perdere parte della conversazione.",
+                "askBeforeDeleting": "Chiedi prima di eliminare",
+                "askBeforeDeletingHelp": "Conferma prima che un messaggio venga eliminato.",
+                "calls": "Chiamate",
+                "cameraOnHelp": "La fotocamera è accesa appena entri in una chiamata.",
+                "micOnHelp": "Entri nelle chiamate con il microfono attivo.",
+                "speakerViewHelp": "Le chiamate si aprono mostrando in grande chi parla, invece di una griglia.",
+                "ringtone": "Suoneria",
+                "ringtoneHelp": "Per le chiamate in arrivo. Selezionane una per ascoltarla.",
+                "ringtones": {
+                    "boring": "Noiosa",
+                    "pleasant": "Piacevole",
+                    "boomboom": "Bum bum",
+                    "garage": "Two step",
+                    "siren": "Sirena"
+                },
+                "restricted": "Contenuti limitati",
+                "offensiveHelp": "Mostra community e gruppi segnalati come offensivi.",
+                "adultHelp": "Mostra community e gruppi segnalati come contenuti per adulti.",
+                "underReviewHelp": "Mostra community e gruppi in fase di revisione."
+            },
+            "communities": {
+                "title": "Community",
+                "intro": "Puoi usare un nome diverso in ogni community. Gli altri membri vedono quel nome al posto del tuo nome visualizzato.",
+                "names": "Il tuo nome in ogni community",
+                "none": "Non sei ancora entrato in nessuna community.",
+                "nameLabel": "Il tuo nome in questa community",
+                "nameHelp": "Lascia vuoto per usare il tuo nome visualizzato.",
+                "useDisplayName": "Usa il mio nome visualizzato",
+                "saved": "Nome salvato",
+                "reset": "Ora usi il tuo nome visualizzato",
+                "failed": "Impossibile salvare il nome. Riprova.",
+                "noneBody": "Quando ti unirai a una, potrai scegliere il nome con cui comparire lì."
+            },
+            "appearance": {
+                "title": "Aspetto",
+                "mode": "Modalità",
+                "text": "Testo",
+                "textSize": "Dimensione del testo",
+                "textNote": "Cambia la dimensione del testo in tutta l'app, oltre alla dimensione del testo del telefono. La modalità Sistema segue l'impostazione chiara o scura del telefono.",
+                "sizes": {
+                    "small": "Piccolo",
+                    "default": "Predefinito",
+                    "large": "Grande",
+                    "larger": "Più grande"
+                }
+            },
+            "notifications": {
+                "title": "Notifiche",
+                "help": "Ricevi notifiche dei nuovi messaggi quando OpenChat non è aperto.",
+                "blocked": "Il tuo browser blocca le notifiche di OpenChat. Consentile nelle impostazioni del sito per attivarle qui.",
+                "phone": "Le notifiche di OpenChat si attivano e disattivano dalle impostazioni del telefono."
+            },
+            "storage": {
+                "title": "Archiviazione",
+                "remote": "Archiviazione remota",
+                "used": "Usato",
+                "ofLimit": "{used} di {limit}",
+                "remoteHelp": "Le immagini, i video e i file che invii. Eliminare i messaggi che hai inviato libera il loro spazio.",
+                "noAllowance": "I membri Diamond hanno 1 GB.",
+                "onThisPhone": "Su questo telefono",
+                "cache": "Cache",
+                "cacheNote": "Svuotare la cache non elimina i messaggi: si ricaricano dalla rete. OpenChat si riavvia per farlo.",
+                "clearing": "Cancellazione dei dati nella cache. OpenChat si riavvierà."
+            },
+            "bots": {
+                "title": "Bot",
+                "intro": "I dati che servono agli sviluppatori di bot per collegarsi a OpenChat.",
+                "connection": "Connessione",
+                "icHost": "URL host IC",
+                "storageIndex": "Canister indice di OpenStorage",
+                "publicKey": "Chiave pubblica di OpenChat",
+                "copied": "Copiato: {label}"
+            },
+            "account": {
+                "title": "Account",
+                "signedInWith": "Accesso con",
+                "thisSession": "Questa sessione",
+                "passkey": "Passkey",
+                "ii": "Internet Identity",
+                "email": "Email",
+                "eth": "Portafoglio Ethereum",
+                "sol": "Portafoglio Solana",
+                "nfid": "Google tramite NFID",
+                "reportIssue": "Segnala un problema",
+                "signInAgain": "Accedi di nuovo per confermare che sei tu. Il tuo account viene eliminato subito dopo.",
+                "emailPlaceholder": "Il tuo indirizzo email",
+                "sendLink": "Inviami un link di accesso via email",
+                "checkEmail": "Apri il link che abbiamo inviato a {email}. Controlla che il codice nell'email corrisponda:",
+                "noSignIn": "Nessuno dei tuoi metodi di accesso funziona su questo telefono. Elimina invece l'account dal sito web.",
+                "deleting": "Eliminazione dell'account…",
+                "recoveryCode": "Inserisci questo codice nella pagina che si apre:",
+                "sendAgain": "Invia di nuovo",
+                "sendRecoveryLink": "Inviami il link via email",
+                "done": "Fatto"
+            },
+            "signOut": {
+                "title": "Disconnettersi?",
+                "message": "Dovrai accedere di nuovo per usare OpenChat su questo telefono."
+            },
+            "deleteAccount": {
+                "stepOf": "Passo {step} di {total}",
+                "step1Title": "Lasci tutti con la spunta blu?",
+                "step1Body": "Tutte le tue chat, foto e contatti {gone}. Nessun backup, nessun ripensamento: perché non continuare la conversazione?",
+                "step1Gone": "spariranno per sempre",
+                "step1Stay": "Ok, resto",
+                "step1Next": "Continua comunque",
+                "step2Title": "Il tuo portafoglio se ne va con lui",
+                "step2Body": "Anche il tuo portafoglio crypto vive qui. Eliminando l'account lo elimini, quindi {moveOut}, oppure semplicemente non lasciarci.",
+                "step2MoveOut": "sposta prima i tuoi fondi",
+                "step2Stay": "Resto per il mio portafoglio",
+                "step2Next": "Voglio comunque continuare",
+                "step3Title": "Pensa ai tuoi CHIT!",
+                "step3Body": "Perderai {balance} e la tua {streak}. Sono tanti giorni da buttare via.",
+                "chitAmount": "{amount} CHIT",
+                "streak": "serie di {count} giorni",
+                "step3Stay": "Ok, tengo i miei CHIT",
+                "step3Next": "Vai avanti",
+                "step3NoChitTitle": "Non hai ancora scoperto CHIT",
+                "step3NoChitBody": "Non hai ancora guadagnato CHIT, quindi hai visto ben poco di ciò che OpenChat restituisce: un riscatto giornaliero, premi per le serie, obiettivi ed extra su cui spenderli. Resti qualche giorno e vedi cosa lasceresti?",
+                "step3NoChitStay": "Va bene, provo CHIT",
+                "dayStreak": "Serie di giorni",
+                "chitBalance": "Saldo CHIT",
+                "nextMilestone": "{days, plural, one {# giorno} other {# giorni}} al traguardo dei {milestone} giorni",
+                "allMilestones": "Tutti i traguardi raggiunti",
+                "earnedTotal": "{amount} guadagnati in totale",
+                "step4Title": "Ci siamo. Niente ripensamenti.",
+                "step4Body": "Il tuo account, le chat, il portafoglio e i CHIT {gone}. Accederai di nuovo per confermare che sei tu.",
+                "step4Gone": "spariranno per sempre",
+                "typeToConfirm": "Scrivi {username} per confermare",
+                "reauthenticate": "Accedi di nuovo ed elimina",
+                "step4Stay": "No, scherzavo, resto"
+            }
+        },
+        "invite": {
+            "title": "Invita persone",
+            "tabs": {
+                "people": "Persone",
+                "link": "Link di invito"
+            },
+            "search": "Cerca nome o @username",
+            "noneSelected": "Nessuno selezionato",
+            "noneLeft": "Nessuno da invitare: si sono già uniti o sono già stati invitati",
+            "pending": "In attesa · {count}",
+            "pendingSub": "Invitato · non ancora accettato",
+            "cancel": "Annulla",
+            "cancelled": "Invito a {name} annullato",
+            "suggested": "Suggeriti",
+            "searchHint": "Cerca persone da invitare",
+            "results": "Risultati",
+            "member": "Membro",
+            "invited": "Invitato",
+            "noMatch": "Nessun risultato",
+            "send": "{count, plural, =0 {Invia inviti} one {Invia invito} other {Invia # inviti}}",
+            "add": "{count, plural, one {Aggiungi # persona} other {Aggiungi # persone}}",
+            "sent": "{count, plural, one {# invito inviato} other {# inviti inviati}}",
+            "sentOne": "Invito inviato a {name}",
+            "added": "{count, plural, one {# persona aggiunta} other {# persone aggiunte}}",
+            "addedOne": "{name} aggiunto",
+            "sentBoth": "{added} aggiunti · {invited} invitati",
+            "shareViaLink": "Condividi tramite link",
+            "shareViaLinkHelp": "Chiunque abbia il link può entrare.",
+            "alwaysOnHelp": "È pubblico: chiunque può trovarlo e unirsi, quindi il link è sempre attivo.",
+            "linkOff": "La condivisione tramite link è disattivata. Può entrare solo chi inviti.",
+            "copyLink": "Copia link",
+            "share": "Condividi",
+            "resetLink": "Reimposta link",
+            "resetHelp": "Il link attuale smette di funzionare. Chi è già entrato resta.",
+            "linkReset": "Link reimpostato",
+            "linkFailed": "Impossibile caricare il link d'invito.",
+            "retry": "Riprova",
+            "notAllowed": {
+                "owner": "Solo i proprietari possono invitare qui",
+                "admin": "Solo gli admin possono invitare qui",
+                "moderator": "Solo i moderatori possono invitare qui",
+                "member": "Solo i membri possono invitare qui"
+            }
+        },
+        "details": {
+            "back": "Indietro",
+            "chitEarned": "CHIT guadagnati",
+            "thisChat": "Questa chat",
+            "disappearing": "Messaggi a scomparsa",
+            "disappearAfter": {
+                "minute": "{count, plural, other {Dopo # min}}",
+                "hour": "{count, plural, one {Dopo # ora} other {Dopo # ore}}",
+                "day": "{count, plural, one {Dopo # giorno} other {Dopo # giorni}}",
+                "week": "{count, plural, one {Dopo # settimana} other {Dopo # settimane}}"
+            },
+            "duration": {
+                "minute": "{count, plural, other {# min}}",
+                "hour": "{count, plural, one {# ora} other {# ore}}",
+                "day": "{count, plural, one {# giorno} other {# giorni}}",
+                "week": "{count, plural, one {# settimana} other {# settimane}}"
+            },
+            "saveFailed": "Impossibile salvare. Riprova.",
+            "unblock": "Sblocca {name}",
+            "tiles": {
+                "call": "Chiama",
+                "search": "Cerca",
+                "mute": "Silenzia",
+                "unmute": "Riattiva",
+                "invite": "Invita"
+            },
+            "createdBy": "Creato da",
+            "created": "Creato",
+            "history": "Cronologia",
+            "historyVisible": "Visibile ai nuovi membri",
+            "historyHidden": "Nascosta ai nuovi membri",
+            "viewAll": "Vedi tutti · {count}",
+            "muteEveryone": "Silenzia @everyone",
+            "muteEveryoneHelp": "I messaggi che menzionano @everyone non ti inviano notifiche.",
+            "rules": "Regole",
+            "manage": {
+                "title": "Gestisci",
+                "gates": "Requisiti di accesso",
+                "rules": "Regole",
+                "permissions": "Autorizzazioni",
+                "bots": "Bot e webhook",
+                "stats": "Statistiche",
+                "convert": "Converti in comunità",
+                "import": "Importa in una comunità"
+            },
+            "convert": {
+                "title": "Convertire {name} in una comunità?",
+                "message": "Diventa una comunità con lo stesso nome, e un canale pubblico ne conserva membri e cronologia. Poi il gruppo viene eliminato. Non si può annullare.",
+                "confirm": "Converti",
+                "done": "{name} ora è una comunità"
+            },
+            "import": {
+                "title": "Importa in una comunità",
+                "pick": "Comunità di cui sei proprietario",
+                "confirmTitle": "Importare {group} in {community}?",
+                "message": "Lì diventa un canale con i suoi membri e la sua cronologia, e il gruppo viene eliminato. Non si può annullare.",
+                "confirm": "Importa",
+                "done": "{group} ora è un canale di {community}"
+            },
+            "deleteGroup": "Elimina gruppo",
+            "deleteChannel": "Elimina canale",
+            "deleted": "{name} eliminato",
+            "deleteMessage": "Sparisce per tutti, con tutti i suoi messaggi. Non si può annullare.",
+            "typeName": "Digita il nome per confermare",
+            "menu": {
+                "editGroup": "Modifica gruppo",
+                "editChannel": "Modifica canale"
+            },
+            "members": {
+                "you": "Tu",
+                "search": "Cerca membri",
+                "owners": "{count, plural, =1 {Proprietari} other {Proprietari · #}}",
+                "admins": "{count, plural, =1 {Amministratori} other {Amministratori · #}}",
+                "moderators": "{count, plural, =1 {Moderatori} other {Moderatori · #}}",
+                "members": "{count, plural, =1 {Membri} other {Membri · #}}",
+                "options": "Opzioni membro",
+                "make": {
+                    "owner": "Rendi proprietario",
+                    "admin": "Rendi amministratore",
+                    "moderator": "Rendi moderatore",
+                    "member": "Rendi membro"
+                },
+                "stepDown": {
+                    "admin": "Passa ad amministratore",
+                    "moderator": "Passa a moderatore",
+                    "member": "Passa a membro",
+                    "title": "Rinunciare al ruolo?",
+                    "message": "Perderai il tuo ruolo qui. Solo chi ha un ruolo più alto può restituirtelo.",
+                    "confirm": "Rinuncia"
+                },
+                "remove": "Rimuovi",
+                "block": "Blocca",
+                "unblock": "Sblocca",
+                "removed": "{name} rimosso",
+                "unblockedRejoin": "{name} sbloccato. Può unirsi di nuovo",
+                "now": {
+                    "owner": "{name} ora è proprietario",
+                    "admin": "{name} ora è amministratore",
+                    "moderator": "{name} ora è moderatore",
+                    "member": "{name} ora è membro"
+                },
+                "notAllowed": "Il tuo ruolo non ti consente di cambiare i ruoli o rimuovere membri qui.",
+                "noMatch": "Nessun membro corrisponde",
+                "message": "Messaggio",
+                "tabs": {
+                    "members": "Membri",
+                    "lapsed": "Decaduti",
+                    "blocked": "Bloccati"
+                },
+                "searchLapsed": "Cerca decaduti",
+                "searchBlocked": "Cerca bloccati",
+                "lapsedNote": "Membri che non soddisfano più i requisiti di accesso. I requisiti vengono ricontrollati con la frequenza impostata in Requisiti di accesso.",
+                "blockedNote": "Persone bloccate qui. Sblocca qualcuno per permettergli di rientrare.",
+                "lapsedEmpty": "Nessun membro decaduto. Tutti soddisfano i requisiti.",
+                "blockedEmpty": "Nessuno è bloccato.",
+                "noOneMatches": "Nessun risultato",
+                "removeFrom": "Rimuovi ({level})",
+                "lapsedNotAllowed": "Il tuo ruolo non ti permette di rimuovere membri qui.",
+                "blockedNotAllowed": "Il tuo ruolo non ti permette di sbloccare persone qui."
+            },
+            "membersCount": "{count, plural, one {# membro} other {# membri}}"
+        },
+        "call": {
+            "askToSpeak": "Chiedi di parlare",
+            "askedToSpeak": "Richiesto",
+            "backToCall": "Torna alla chiamata",
+            "bluetooth": "Bluetooth",
+            "calling": "Chiamata in corso…",
+            "cameraOff": "Disattiva fotocamera",
+            "cameraOn": "Attiva fotocamera",
+            "flipCamera": "Cambia fotocamera",
+            "headphones": "Cuffie",
+            "inCall": "{count} in chiamata",
+            "join": "Partecipa",
+            "joinVideo": "Partecipa alla videochiamata",
+            "joinVoice": "Partecipa alla chiamata vocale",
+            "joining": "Connessione…",
+            "leave": "Esci",
+            "minimise": "Riduci chiamata",
+            "mute": "Silenzia",
+            "output": "Uscita audio",
+            "phone": "Telefono",
+            "returnTo": "Torna alla chiamata con {name}",
+            "speaker": "Altoparlante",
+            "startBroadcast": "Avvia trasmissione",
+            "unmute": "Riattiva audio",
+            "you": "Tu",
+            "yourCamera": "La tua fotocamera. Trascina per spostare",
+            "speakRequests": "Richieste di parola: {count}"
+        },
+        "join": {
+            "previewingChannel": "Stai visualizzando un'anteprima di #{channel} in {community}. Unisciti per inviare messaggi.",
+            "notInChannel": "Non sei ancora in #{channel}. Unisciti al canale per inviare messaggi.",
+            "previewingGroup": "Stai visualizzando un'anteprima di {group}. Unisciti per inviare messaggi.",
+            "review": "Controlla e unisciti",
+            "signIn": "Accedi per unirti",
+            "decline": "Rifiuta",
+            "sheet": {
+                "title": "Unisciti a {name}",
+                "introAll": "Soddisfa tutti i requisiti qui sotto per unirti.",
+                "introAny": "Soddisfa uno qualsiasi dei requisiti qui sotto per unirti.",
+                "introPick": "Soddisfa uno qualsiasi dei requisiti qui sotto per unirti. Scegli quello che userai.",
+                "pay": "Paga {amount} {symbol}",
+                "hold": "Possiedi {amount} {symbol}",
+                "charged": "Addebitato quando ti unisci",
+                "notEnough": "Non hai abbastanza {symbol} nel tuo portafoglio",
+                "youHold": "Possiedi {amount} {symbol}",
+                "diamondYes": "Sei un membro Diamond",
+                "diamondNo": "Non sei ancora un membro Diamond",
+                "lifetimeYes": "Sei un membro Diamond a vita",
+                "getDiamond": "Ottieni Diamond",
+                "payAndJoin": "Paga {amount} {symbol} e unisciti",
+                "leaveAnyTime": "Puoi uscire in qualsiasi momento.",
+                "storePayment": "Un pagamento che questa app non può effettuare"
+            }
+        },
+        "community": {
+            "preview": {
+                "requirements": "Requisiti",
+                "channels": "Canali",
+                "channelsNote": "Sono mostrati solo i canali pubblici. Aprine uno per leggere prima di unirti.",
+                "channelsNoteMembersOnly": "Sono mostrati solo i canali pubblici.",
+                "met": "Soddisfatto",
+                "onJoin": "All'adesione",
+                "notMet": "Non soddisfatto",
+                "toDo": "Da fare",
+                "all": "Devi soddisfarli tutti.",
+                "any": "Basta soddisfarne uno.",
+                "channelMembers": "{count, plural, one {# membro} other {# membri}}",
+                "recheck": {
+                    "minute": "{count, plural, one {I membri vengono ricontrollati ogni minuto.} other {I membri vengono ricontrollati ogni # minuti.}}",
+                    "hour": "{count, plural, one {I membri vengono ricontrollati ogni ora.} other {I membri vengono ricontrollati ogni # ore.}}",
+                    "day": "{count, plural, one {I membri vengono ricontrollati ogni giorno.} other {I membri vengono ricontrollati ogni # giorni.}}",
+                    "week": "{count, plural, one {I membri vengono ricontrollati ogni settimana.} other {I membri vengono ricontrollati ogni # settimane.}}"
+                }
+            },
+            "details": "Dettagli della community",
+            "options": "Opzioni della community",
+            "threads": "Thread",
+            "notJoined": "Non iscritto · tocca per leggere",
+            "menu": {
+                "moveToTop": "Sposta in cima",
+                "invite": "Invita persone",
+                "unmuteAll": "Riattiva l'audio di tutti i canali",
+                "muteEveryone": "Silenzia @everyone in tutti i canali",
+                "unmuteEveryone": "Riattiva l'audio di @everyone in tutti i canali",
+                "manage": "Gestisci"
+            },
+            "toast": {
+                "mutedAll": "Tutti i canali silenziati",
+                "muteFailed": "Impossibile silenziare i canali",
+                "mutedEveryone": "@everyone silenziato in tutti i canali",
+                "muteEveryoneFailed": "Impossibile silenziare @everyone",
+                "unmutedEveryone": "Audio di @everyone riattivato in tutti i canali",
+                "unmuteEveryoneFailed": "Impossibile riattivare l'audio di @everyone",
+                "left": "Hai lasciato {name}"
+            },
+            "switcher": {
+                "label": "Community",
+                "expand": "Espandi le community",
+                "collapse": "Comprimi le community",
+                "explore": "Esplora le community",
+                "exploreButton": "Esplora",
+                "create": "Crea",
+                "search": "Cerca nelle tue community",
+                "yours": "Le tue community",
+                "reorder": "Le tue community, trascina per riordinare",
+                "moveUp": "Sposta {name} in su"
+            },
+            "language": "Lingua",
+            "manage": {
+                "channels": "Canali",
+                "userGroups": "Gruppi di utenti",
+                "invite": "Invita e condividi"
+            }
+        },
+        "communityDetails": {
+            "muteHelpOff": "Le notifiche seguono le impostazioni di ogni canale.",
+            "muteHelpOn": "Non riceverai notifiche da nessun canale.",
+            "none": "Nessuna",
+            "rulesCount": "{count, plural, one {# regola} other {# regole}}",
+            "gatesCount": "{count, plural, one {# requisito} other {# requisiti}}",
+            "channelsCount": "{count, plural, one {# canale} other {# canali}}",
+            "linkOn": "Link attivo",
+            "botsCount": "{count, plural, one {# bot} other {# bot}}",
+            "unmutedAll": "Audio riattivato in tutti i canali",
+            "unmuteFailed": "Impossibile riattivare l'audio dei canali",
+            "language": "Lingua",
+            "you": "Tu in questa comunità",
+            "muteAll": "Silenzia tutti i canali",
+            "leave": "Lascia la comunità",
+            "delete": "Elimina comunità",
+            "leaveTitle": "Lasciare {name}?",
+            "leaveMessage": "Lascerai tutti i suoi canali. Puoi rientrare se lo consente.",
+            "leaveConfirm": "Lascia",
+            "deleteTitle": "Eliminare {name}?",
+            "deleteMessage": "Sparisce per tutti, con tutti i canali e i messaggi. Non si può annullare.",
+            "deleteConfirm": "Elimina",
+            "deleted": "{name} eliminata",
+            "noRules": "Questa comunità non ha regole.",
+            "noGates": "Chiunque può unirsi: questa comunità non ha requisiti di accesso."
+        },
+        "communitySearch": {
+            "joined": "I tuoi canali",
+            "others": "Altri canali",
+            "placeholder": "Cerca in {name}",
+            "noResultsHint": "Prova un altro nome di canale."
+        },
+        "botsSettings": {
+            "bots": "Bot",
+            "addBot": "Aggiungi un bot",
+            "addWebhook": "Aggiungi webhook",
+            "permissions": "Autorizzazioni",
+            "removed": "{name} rimosso",
+            "botOptions": "Opzioni per {name}",
+            "copyUrl": "Copia l'URL di {name}",
+            "urlCopied": "URL del webhook copiato",
+            "webhooksHelpGroup": "Qualsiasi cosa possa inviare una richiesta HTTP può pubblicare in questo gruppo tramite un webhook. Mantieni privato l'URL.",
+            "webhooksHelpChannel": "Qualsiasi cosa possa inviare una richiesta HTTP può pubblicare in questo canale tramite un webhook. Mantieni privato l'URL.",
+            "noBots": "Ancora nessun bot.",
+            "noWebhooks": "Ancora nessun webhook.",
+            "openChat": "Apri la chat per gestire i suoi bot e webhook.",
+            "openCommunity": "Apri la community per gestire i suoi bot.",
+            "loadFailed": "Impossibile caricare i bot",
+            "noneToAdd": "Nessun bot da aggiungere qui.",
+            "installed": "{name} installato",
+            "updated": "Autorizzazioni di {name} salvate",
+            "keepPrivate": "L'URL contiene un segreto: chiunque lo abbia può pubblicare qui. Mantienilo privato."
+        },
+        "communitySettings": {
+            "edit": "Modifica comunità",
+            "photo": "Foto della comunità",
+            "banner": "Banner",
+            "changeBanner": "Cambia banner",
+            "namePlaceholder": "Nome della comunità",
+            "public": "Comunità pubblica",
+            "publicHelp": "Chiunque può trovare una comunità pubblica e unirsi. Una privata è per le persone invitate.",
+            "permissions": {
+                "channels": "Canali e gruppi di utenti",
+                "perm": {
+                    "changeRoles": "Cambiare i ruoli",
+                    "updateDetails": "Modificare le info della comunità",
+                    "inviteUsers": "Invitare persone",
+                    "removeMembers": "Rimuovere o bloccare membri",
+                    "createPublicChannel": "Creare canali pubblici",
+                    "createPrivateChannel": "Creare canali privati",
+                    "manageUserGroups": "Gestire i gruppi di utenti"
+                }
+            },
+            "channels": {
+                "note": "Tocca un canale per modificarlo.",
+                "public": "Pubblico",
+                "private": "Privato",
+                "add": "Aggiungi canale",
+                "none": "Non sei ancora in nessuno dei suoi canali."
+            },
+            "rules": {
+                "notSelected": "Apri la community per vedere le sue regole."
+            },
+            "userGroups": {
+                "intro": "I membri possono menzionare un intero gruppo in una volta, come @builders.",
+                "notSelected": "Apri la community per vedere chi è nei suoi gruppi o per modificarli.",
+                "none": "Ancora nessun gruppo di utenti.",
+                "new": "Nuovo gruppo di utenti",
+                "edit": "Modifica gruppo di utenti",
+                "members": "{count, plural, one {# membro} other {# membri}}",
+                "namePlaceholder": "nome",
+                "nameHint": "I membri menzionano il gruppo con il suo nome.",
+                "mention": "Menzionato come {mention}",
+                "nameReserved": "{mention} ha già un significato come menzione. Scegli un altro nome.",
+                "nameTaken": "Un altro gruppo di utenti ha questo nome.",
+                "noMembers": "Ancora nessuno",
+                "search": "Cerca tra i membri della comunità",
+                "create": "Crea gruppo di utenti",
+                "delete": "Elimina gruppo di utenti",
+                "deleteTitle": "Eliminare questo gruppo di utenti?",
+                "deleteMessage": "{name} sparirà e non potrà più essere menzionato.",
+                "deleted": "{name} eliminato",
+                "confirmDelete": "Elimina",
+                "people": "Membri della comunità"
+            },
+            "create": {
+                "title": "Nuova comunità",
+                "channelsTitle": "Canali",
+                "settingsTitle": "Impostazioni",
+                "inviteTitle": "Invita persone",
+                "step": "{step} di {count}",
+                "nameNeeded": "Dai un nome alla tua comunità",
+                "checkChannels": "Controlla i nomi dei canali",
+                "create": "Crea comunità",
+                "createAndInvite": "Crea e invita {count}",
+                "channelsIntro": "Ogni comunità ha bisogno di almeno un canale. Potrai aggiungerne altri in seguito.",
+                "channelName": "Nome del canale",
+                "removeChannel": "Rimuovi #{name}",
+                "channelLength": "Il nome di un canale ha da {min} a {max} caratteri.",
+                "channelDuplicate": "Due canali non possono avere lo stesso nome.",
+                "settingsNote": "Tutto facoltativo. Potrai cambiarlo in seguito da Gestisci.",
+                "noneInvited": "Nessun invitato per ora. Dopo averla creata puoi anche condividere un link.",
+                "discardTitle": "Annullare questa comunità?",
+                "created": "{name} creata",
+                "upsellTitle": "Le comunità richiedono Diamond",
+                "upsellBody": "I membri Diamond possono creare comunità con canali, accessi e gruppi di utenti. Puoi comunque creare gruppi gratis.",
+                "getDiamond": "Ottieni Diamond",
+                "languageHelp": "In Esplora si filtra per lingua."
+            }
+        },
+        "explore": {
+            "title": "Esplora",
+            "search": "Cerca community",
+            "languages": "Lingue",
+            "filterByLanguage": "Filtra per lingua",
+            "languagesPicked": "Lingue: {languages}",
+            "removeLanguage": "Rimuovi {language}",
+            "clear": "Cancella",
+            "featured": "In evidenza",
+            "viewAll": "Vedi tutto",
+            "results": "Risultati",
+            "communitiesIn": "Community in {languages}",
+            "inLanguages": "In {languages}.",
+            "none": "Nessuna community corrisponde. Prova un'altra ricerca o lingua.",
+            "members": "{count, plural, one {# membro} other {# membri}}",
+            "joined": "Iscritto",
+            "failed": "Impossibile caricare le community. Controlla la connessione e riprova.",
+            "showLanguages": "{count, plural, =0 {Mostra tutte le lingue} one {Mostra # lingua} other {Mostra # lingue}}",
+            "shelf": {
+                "popular": "Popolari"
+            },
+            "shelfSub": {
+                "popular": "Più membri."
+            }
+        },
+        "groupSettings": {
+            "photo": "Foto del gruppo",
+            "changePhoto": "Cambia foto",
+            "photoFailed": "Non è stato possibile usare questa immagine. Provane un'altra.",
+            "name": "Nome",
+            "namePlaceholder": "Nome del gruppo",
+            "channelNamePlaceholder": "Nome del canale",
+            "nameRules": "Da {min} a {max} caratteri.",
+            "description": "Descrizione",
+            "descriptionPlaceholder": "Di cosa si tratta? (facoltativo)",
+            "settings": "Impostazioni",
+            "public": "Gruppo pubblico",
+            "publicChannel": "Canale pubblico",
+            "publicHelp": "Chiunque può trovare un gruppo pubblico e unirsi. Uno privato è per le persone invitate.",
+            "publicChannelHelp": "Chiunque nella community può trovare un canale pubblico e unirsi. Uno privato è per le persone aggiunte.",
+            "history": "Cronologia messaggi",
+            "historyHelp": "I nuovi membri vedono i messaggi inviati prima del loro ingresso.",
+            "on": "Attivo",
+            "save": "Salva modifiche",
+            "saving": "Salvataggio…",
+            "noChanges": "Nessuna modifica",
+            "saved": "Modifiche salvate",
+            "discardTitle": "Annullare le modifiche?",
+            "discardMessage": "Le modifiche in questa pagina non sono state salvate.",
+            "discard": "Annulla modifiche",
+            "keepEditing": "Continua a modificare",
+            "gates": {
+                "intro": "{level, select, channel {Scegli chi può unirsi a questo canale.} community {Scegli chi può unirsi a questa community.} other {Scegli chi può unirsi a questo gruppo.}} Le persone che inviti non devono soddisfare i requisiti.",
+                "diamondOnly": "I requisiti di accesso sono una funzione Diamond.",
+                "getDiamond": "Passa a Diamond",
+                "card": "Requisiti",
+                "payEntry": "Paga {amount} {symbol}",
+                "balanceEntry": "Possiedi almeno {amount} {symbol}",
+                "delayEntry": "{count, plural, one {# giorno di ritardo di scioglimento} other {# giorni di ritardo di scioglimento}}",
+                "stakeEntry": "{amount} {symbol} in stake",
+                "chitEntry": "{amount} CHIT guadagnati",
+                "remove": "Rimuovi {gate}",
+                "removed": "Rimosso: {gate}",
+                "settings": "Impostazioni dei requisiti",
+                "mustMeet": "I membri devono soddisfare",
+                "all": "Tutti",
+                "any": "Almeno uno",
+                "recheck": "Ricontrolla i membri",
+                "recheckHelp": "Ogni quanto si ricontrollano i requisiti dei membri",
+                "never": "Mai",
+                "weekly": "Ogni settimana",
+                "monthly": "Ogni mese",
+                "quarterly": "Ogni trimestre",
+                "everyDays": "{count, plural, one {Ogni giorno} other {Ogni # giorni}}",
+                "noMatches": "Nessun risultato",
+                "change": "Cambia",
+                "minBalance": "Saldo minimo",
+                "minDelay": "Ritardo di scioglimento minimo",
+                "minStake": "Stake minimo",
+                "minChit": "CHIT minimi guadagnati",
+                "optional": "Facoltativo",
+                "help": {
+                    "diamond": "Possono entrare solo i membri Diamond.",
+                    "lifetime": "Possono entrare solo i membri Diamond a vita.",
+                    "locked": "Per ora non può entrare nessuno di nuovo.",
+                    "credential": "I membri devono avere una credenziale verificata.",
+                    "payment": "I membri pagano una volta per entrare.",
+                    "balance": "I membri devono possedere almeno questa quantità di un token.",
+                    "neuron": "I membri devono possedere un neurone in un sistema nervoso.",
+                    "chit": "I membri devono aver guadagnato almeno questa quantità di CHIT."
+                },
+                "amountOf": "{amount} {symbol}",
+                "more": "{list} +{count}",
+                "payValue": "{amount} per entrare",
+                "balanceValue": "Almeno {amount}",
+                "anyNeuron": "Qualsiasi neurone",
+                "delayAny": "Qualsiasi",
+                "delayMonth": "1 mese",
+                "delaySixMonths": "6 mesi",
+                "delayYear": "1 anno",
+                "delayDays": "{count, plural, one {# giorno} other {# giorni}}",
+                "on": "Attivo",
+                "off": "Disattivo",
+                "mustMeetLater": "Vale con 2 o più requisiti attivi",
+                "mustMeetAll": "Per entrare vanno soddisfatti tutti i requisiti",
+                "mustMeetAny": "Per entrare basta soddisfare un requisito",
+                "recheckLater": "Vale quando c'è un requisito attivo",
+                "save": "Salva",
+                "removeGate": "Rimuovi requisito",
+                "addToken": "Aggiungi un token",
+                "addNervousSystem": "Aggiungi un sistema nervoso",
+                "searchTokens": "Cerca token",
+                "searchNervousSystems": "Cerca sistemi nervosi",
+                "neuronsOf": "Neuroni {symbol}",
+                "price": "Prezzo",
+                "worth": "≈ {value}",
+                "tokens": "Token",
+                "nervousSystems": "Sistemi nervosi",
+                "noTokens": "Ancora nessun token. Aggiungine uno per attivare questo requisito.",
+                "noNervousSystems": "Ancora nessun sistema nervoso. Aggiungine uno per attivare questo requisito.",
+                "chooseToken": "Scegli un token",
+                "chooseNervousSystem": "Scegli un sistema nervoso",
+                "addTokenCta": "Aggiungi token",
+                "addNervousSystemCta": "Aggiungi sistema nervoso",
+                "entryAdded": "{name} aggiunto"
+            },
+            "rules": {
+                "enable": "Attiva le regole",
+                "enableHelp": "I nuovi membri accettano le regole prima di poter inviare messaggi.",
+                "templates": "Parti da un modello",
+                "text": "Regole",
+                "clear": "Cancella",
+                "placeholder": "Cosa dovrebbero sapere i membri?",
+                "markdown": "Qui funziona il Markdown.",
+                "needed": "Scrivi le regole o disattivale.",
+                "tooLong": "Le regole sono troppo lunghe.",
+                "newVersion": "Chiedi ai membri di accettarle di nuovo",
+                "newVersionHelp": "Per regole nuove o una modifica vera. Lascialo spento per un refuso."
+            },
+            "templates": {
+                "standard": {
+                    "label": "Standard della community",
+                    "desc": "Rispetto, niente impersonificazioni, in tema",
+                    "rule1": "Non impersonare altri in modo ingannevole",
+                    "rule2": "Non condividere di proposito informazioni false o fuorvianti",
+                    "rule3": "Mantieni i messaggi in tema con il gruppo"
+                },
+                "trading": {
+                    "label": "Gruppo di trading",
+                    "desc": "Niente consigli finanziari né pump",
+                    "rule1": "Niente consigli finanziari: fai le tue ricerche",
+                    "rule2": "Niente pump coordinati né shilling",
+                    "rule3": "Dichiara le posizioni sui token di cui parli"
+                },
+                "support": {
+                    "label": "Gruppo di supporto",
+                    "desc": "Privacy e niente autopromozione",
+                    "rule1": "Non condividere i dati privati degli altri membri",
+                    "rule2": "Niente promozioni né reclutamento",
+                    "rule3": "Presumi la buona fede: dissenti senza insulti"
+                },
+                "civil": {
+                    "label": "Restiamo civili",
+                    "desc": "Contro molestie e insulti",
+                    "rule1": "Niente molestie, insulti o incitamento all'odio",
+                    "rule2": "Niente contenuti sessualmente espliciti",
+                    "rule3": "Porta le discussioni accese nei messaggi diretti"
+                },
+                "project": {
+                    "label": "Team di progetto",
+                    "desc": "Concentrati sul lavoro, decisioni per iscritto",
+                    "rule1": "Resta sul lavoro in corso",
+                    "rule2": "Scrivi le decisioni così nessuno deve cercarle",
+                    "rule3": "Usa i thread per le conversazioni secondarie"
+                },
+                "announce": {
+                    "label": "Annunci",
+                    "desc": "Pochi pubblicano, risposte nei thread",
+                    "rule1": "Solo proprietari e admin pubblicano nella chat principale",
+                    "rule2": "Rispondi in un thread invece che nella chat",
+                    "rule3": "Niente promozione di altri gruppi o prodotti"
+                }
+            },
+            "permissions": {
+                "members": "Membri",
+                "moderation": "Moderazione",
+                "messages": "Messaggi",
+                "threads": "Thread",
+                "perm": {
+                    "changeRoles": "Cambiare i ruoli",
+                    "updateGroup": "Modificare le info del gruppo",
+                    "inviteUsers": "Invitare persone",
+                    "addMembers": "Aggiungere membri",
+                    "removeMembers": "Rimuovere o bloccare membri",
+                    "deleteMessages": "Eliminare messaggi",
+                    "pinMessages": "Fissare messaggi",
+                    "reactToMessages": "Reagire ai messaggi",
+                    "tipMessages": "Lasciare mance ai messaggi",
+                    "mentionAllMembers": "Menzionare @everyone",
+                    "startVideoCall": "Avviare chiamate"
+                },
+                "send": "Inviare messaggi",
+                "sendInThreads": "Inviare messaggi nei thread",
+                "customise": "Personalizza per tipo di messaggio",
+                "customiseHelp": "Dai ai tipi di messaggio un ruolo proprio.",
+                "separateThreads": "Permessi separati per i thread",
+                "separateThreadsHelp": "I thread hanno permessi propri invece di seguire quelli dei messaggi.",
+                "reset": "Ripristina predefiniti",
+                "sameAsDefault": "Come predefinito",
+                "role": {
+                    "owner": "Solo proprietari",
+                    "admin": "Admin e superiori",
+                    "moderator": "Moderatori e superiori",
+                    "member": "Tutti",
+                    "none": "Nessuno"
+                },
+                "type": {
+                    "text": "Testo",
+                    "image": "Immagini",
+                    "video": "Video",
+                    "audio": "Audio",
+                    "file": "File",
+                    "poll": "Sondaggi",
+                    "crypto": "Trasferimenti crypto",
+                    "giphy": "GIF",
+                    "prize": "Premi",
+                    "memeFighter": "Meme Fighter",
+                    "p2pSwap": "Offerte di scambio"
+                },
+                "default": "Predefiniti",
+                "changedCount": "{count, plural, one {# modificato} other {# modificati}}"
+            },
+            "publicDiamond": "I gruppi pubblici sono una funzione Diamond.",
+            "gatesCount": "{count, plural, one {# requisito} other {# requisiti}}",
+            "create": {
+                "membersStep": "Aggiungi persone",
+                "detailsStep": "Dettagli",
+                "noneInvited": "Nessun invitato per ora",
+                "noMatches": "Nessun risultato",
+                "next": "Avanti",
+                "create": "Crea gruppo",
+                "creating": "Creazione…",
+                "done": "Fatto",
+                "discardTitle": "Annullare questo gruppo?",
+                "discardMessage": "Quello che hai inserito non verrà conservato.",
+                "createChannel": "Crea canale",
+                "discardChannelTitle": "Scartare questo canale?"
+            }
+        },
+        "activity": {
+            "empty": {
+                "all": "Ancora niente qui.",
+                "mentions": "Ancora nessuna menzione. Quando qualcuno ti @menziona, apparirà qui.",
+                "payments": "Ancora nessun pagamento."
+            },
+            "privateChat": "Chat privata"
+        },
+        "chit": {
+            "settings": "Impostazioni CHIT",
+            "lifetime": "In totale {amount}",
+            "lastSevenDays": "Gli ultimi sette giorni",
+            "claimAmount": "Riscuoti {amount} CHIT",
+            "claimedNext": "Riscosso · prossimo tra {time}",
+            "insurance": "Assicurazione serie",
+            "insuranceHintOn": "{streak, plural, =0 {Se salti un giorno, ne viene usato uno e la serie continua.} other {Se salti un giorno, ne viene usato uno e la tua serie di # giorni continua.}}",
+            "insuranceHintOff": "{streak, plural, =0 {La copertura tiene viva la serie se salti un giorno.} other {Salta domani e la tua serie di # giorni è persa.}} Copertura da {price} CHAT.",
+            "insuredFor": "{count, plural, one {Assicurata per # giorno} other {Assicurata per # giorni}}",
+            "noInsurance": "Nessuna assicurazione",
+            "streakCovered": "serie coperta",
+            "streakAtRisk": "serie a rischio",
+            "dailyPuzzle": "Rompicapo del giorno",
+            "milestones": "Traguardi della serie",
+            "milestoneDay": "Serie di {days} giorni",
+            "milestoneRate": "{amount}/giorno",
+            "achievements": "Obiettivi",
+            "achievementsOf": "Obiettivi · {done} di {total}",
+            "unlocked": "{group} · Sbloccato",
+            "viewAll": "Vedi tutti",
+            "noAchievements": "Ancora nessuno. Ogni obiettivo completato paga CHIT.",
+            "achievementsDone": "{done} di {total} completati",
+            "achievementDone": "Completato",
+            "claimHistory": "Cronologia riscossioni",
+            "insuranceUsed": "{count, plural, one {# giorno usato finora} other {# giorni usati finora}}",
+            "insuranceAdd": "Aggiungi copertura",
+            "insuranceUpTo": "Fino a {count} in più",
+            "insuranceFewer": "Meno giorni",
+            "insuranceMore": "Più giorni",
+            "insuranceLadderNote": "Ogni giorno di copertura costa il doppio del precedente.",
+            "insuranceDay": "Giorno {n}",
+            "insuranceBuy": "{count, plural, one {Compra # giorno} other {Compra # giorni}} · {amount} CHAT",
+            "insuranceBalance": "Saldo",
+            "insuranceFull": "Copertura completa",
+            "insuranceNoStreak": "Inizia prima una serie",
+            "insuranceBought": "{count, plural, one {# giorno di copertura aggiunto} other {# giorni di copertura aggiunti}}",
+            "challengeSolved": "Sfida risolta",
+            "solvedIn": "Risolto in {time}",
+            "nextPuzzle": "Prossimo puzzle tra {time}",
+            "shareToChat": "Condividi in una chat",
+            "done": "Fatto",
+            "strip": {
+                "claimed": "Riscosso",
+                "insured": "Coperto dall'assicurazione",
+                "missed": "Saltato",
+                "open": "Non ancora riscosso",
+                "none": "Prima della tua iscrizione"
+            }
+        },
+        "walletFlows": {
+            "receive": "Ricevi",
+            "send": "Invia",
+            "chooseToken": "Scegli un token",
+            "chooseTokenFirst": "Scegli prima un token",
+            "chooseNetwork": "Rete: {network}. Scegline un'altra",
+            "network": "Rete",
+            "addressLoading": "Recupero del tuo indirizzo…",
+            "addressFailed": "Non è stato possibile caricare il tuo indirizzo.",
+            "receiveWarning": "Invia a questo indirizzo solo {token} sulla rete {network}. Altri token o reti potrebbero andare persi.",
+            "payByName": "Gli utenti di OpenChat possono pagarti da qualsiasi chat, senza indirizzo.",
+            "copyUsername": "Copia nome utente",
+            "copyAddress": "Copia indirizzo",
+            "copied": "Copiato",
+            "addressCopied": "Indirizzo copiato",
+            "share": "Condividi",
+            "token": "Token",
+            "to": "A",
+            "amount": "Importo",
+            "balance": "Saldo {amount}",
+            "chooseRecipient": "Scegli chi pagare",
+            "anAddress": "Un indirizzo",
+            "max": "Max",
+            "overBalance": "Più del tuo saldo",
+            "atLeast": "Almeno {amount}",
+            "atMost": "Al massimo {amount}",
+            "messageOptional": "Messaggio · facoltativo",
+            "messagePlaceholder": "Aggiungi una nota per la chat",
+            "message": "Messaggio",
+            "networkFee": "Commissione di rete",
+            "total": "Totale",
+            "enterAmount": "Inserisci un importo",
+            "notEnough": "{symbol} insufficienti",
+            "gettingFee": "Recupero della commissione di rete…",
+            "sendToName": "Invia {amount} a {name}",
+            "sendToAnAddress": "Invia {amount} a questo indirizzo",
+            "stepOf": "{step} di {steps}",
+            "sending": "Invio…",
+            "sendingSub": "Ci vuole qualche secondo.",
+            "sent": "{amount} inviato",
+            "sentToPerson": "{name} l'ha ricevuto ed è nella vostra chat",
+            "sentToAddress": "Consegnato all'indirizzo",
+            "onItsWayToAddress": "In viaggio verso l'indirizzo",
+            "viewInChat": "Vedi nella chat",
+            "saveAddress": "Salva indirizzo",
+            "addressSaved": "Indirizzo salvato",
+            "done": "Fatto",
+            "sendFailed": "Non è stato possibile inviare i token",
+            "sendTo": "Invia a",
+            "searchRecipient": "Cerca persone o incolla un indirizzo",
+            "pasteAddress": "Incolla un indirizzo",
+            "pasteAddressSub": "Invia a un portafoglio fuori da OpenChat",
+            "sendToAddress": "Invia a questo indirizzo",
+            "saved": "Salvati",
+            "recent": "Recenti",
+            "noRecipients": "Nessuna corrispondenza.",
+            "notAnAddress": "Non si possono inviare {symbol} a questo indirizzo",
+            "youPay": "Paghi",
+            "youGet": "Ricevi",
+            "amountToPay": "Importo da pagare",
+            "choose": "Scegli",
+            "choosePay": "Scegli il token con cui paghi",
+            "chooseGet": "Scegli il token che vuoi",
+            "quoteToSee": "Ottieni una quotazione per vedere l'importo",
+            "comparing": "Confronto dei tassi tra gli exchange…",
+            "maxSlippage": "Slippage max",
+            "rate": "Tasso",
+            "bestRate": "Miglior tasso",
+            "bestOf": "{dex} · su {count} verificati",
+            "minimumReceived": "Minimo ricevuto",
+            "understand": "Ho capito, scambia comunque",
+            "quoteHint": "Cambiare l'importo o i token annulla la quotazione.",
+            "chooseTokens": "Scegli i token",
+            "getQuote": "Ottieni quotazione",
+            "gettingQuote": "Recupero quotazione…",
+            "swapFor": "Scambia {amount} per {out}",
+            "moreThan": "Servono più di {amount}",
+            "swapUnavailable": "Gli scambi non sono disponibili qui",
+            "swapping": "Scambio in corso…",
+            "swapComplete": "Scambio completato",
+            "stepDeposit": "Deposita {amount} su {dex}",
+            "stepSwap": "Scambia {from} per {to}",
+            "stepWithdraw": "Preleva {amount} nel tuo portafoglio",
+            "swapDoneNote": "Il nuovo saldo è nel portafoglio.",
+            "swapFailed": "Lo scambio non è andato a buon fine",
+            "enterPin": "Inserisci il PIN",
+            "pin": "PIN",
+            "deleteDigit": "Cancella",
+            "pinSend": "Invia {amount} a {name}",
+            "pinSendAddress": "Invia {amount} a un indirizzo",
+            "pinSwap": "Scambia {amount} per {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "Nuovo sondaggio",
+                "question": "Domanda",
+                "questionLabel": "Domanda del sondaggio",
+                "questionPlaceholder": "Chiedi qualcosa",
+                "answers": "Risposte",
+                "answer": "Risposta",
+                "endsAfter": "Termina dopo",
+                "durationLabel": "Durata del sondaggio",
+                "durations": {
+                    "hour1": "1 ora",
+                    "hours6": "6 ore",
+                    "day1": "1 giorno",
+                    "days3": "3 giorni",
+                    "week1": "1 settimana",
+                    "month1": "1 mese"
+                },
+                "settings": "Impostazioni",
+                "done": "Fatto",
+                "summary": {
+                    "publicVotes": "Voti pubblici",
+                    "anonymous": "Anonimo",
+                    "multiple": "Più risposte",
+                    "single": "Una risposta",
+                    "canChange": "Voto modificabile",
+                    "locked": "Voti bloccati",
+                    "resultsHidden": "Risultati nascosti fino alla fine",
+                    "resultsVisible": "Risultati visibili"
+                },
+                "publicVotes": "Voti pubblici",
+                "publicVotesHelp": "Tutti vedono chi ha votato cosa. Disattivato: i voti sono anonimi.",
+                "multiple": "Consenti più risposte",
+                "multipleHelp": "Si può scegliere più di una risposta.",
+                "lockVotes": "Blocca i voti",
+                "lockVotesHelp": "Dopo aver votato, non si può cambiare.",
+                "hideResults": "Nascondi i risultati fino alla fine",
+                "hideResultsHelp": "Nessuno vede i risultati finché il sondaggio non si chiude.",
+                "publish": "Pubblica sondaggio",
+                "addQuestion": "Aggiungi una domanda",
+                "addTwoAnswers": "Aggiungi almeno due risposte",
+                "answersDifferent": "Le risposte devono essere diverse",
+                "answerTooLong": "Una risposta è troppo lunga",
+                "failed": "Impossibile pubblicare il sondaggio. Riprova."
+            },
+            "crypto": {
+                "title": "Invia cripto",
+                "to": "A",
+                "chooseMember": "Scegli un membro",
+                "enterAmount": "Inserisci un importo",
+                "notEnough": "{symbol} insufficienti",
+                "atLeast": "Almeno {amount}",
+                "attach": "Allega {amount} per {name}",
+                "confirmTitle": "Allegare {amount} per {name}?",
+                "thisChat": "Questa chat",
+                "memberOf": "Membro di {name}",
+                "members": "Membri",
+                "searchMembers": "Cerca membri"
+            },
+            "noTokens": "Nessun token da inviare",
+            "noTokensSub": "Ricevine prima un po' nel tuo portafoglio, poi inviali qui.",
+            "receive": "Ricevi",
+            "prize": {
+                "title": "Premio",
+                "totalPrize": "Premio totale",
+                "winners": "Vincitori",
+                "winnersLabel": "Numero di vincitori",
+                "fewer": "Meno vincitori",
+                "more": "Più vincitori",
+                "randomSplit": "Divisione casuale di {amount}",
+                "eachWins": "Ognuno vince {amount}",
+                "randomShare": "Ogni vincitore riceve una quota casuale",
+                "equalShare": "Ogni vincitore riceve una quota uguale",
+                "endsAfter": "Termina dopo",
+                "durationLabel": "Quanto dura il premio",
+                "durations": {
+                    "oneHour": "1 ora",
+                    "sixHours": "6 ore",
+                    "oneDay": "1 giorno",
+                    "sevenDays": "7 giorni",
+                    "thirtyDays": "30 giorni",
+                    "ninetyDays": "90 giorni"
+                },
+                "whoCanClaim": "Chi può riscattarlo",
+                "gates": {
+                    "diamond": "Diamond",
+                    "lifetime": "Diamond a vita",
+                    "chit": "CHIT",
+                    "chitMin": "{amount}+ CHIT",
+                    "streak": "Serie",
+                    "streakMin": "Serie di {count} giorni",
+                    "age": "Età dell'account",
+                    "ageMin": "{count}+ giorni di età"
+                },
+                "gateHintAll": "Solo chi soddisfa tutte queste condizioni può riscattarlo.",
+                "gateHintAnyone": "Chiunque nella chat può riscattarlo.",
+                "pick": {
+                    "chit": "CHIT guadagnati minimi",
+                    "streak": "Serie minima",
+                    "age": "Età minima dell'account",
+                    "none": "Nessun minimo"
+                },
+                "moreOptions": "Altre opzioni",
+                "split": "Divisione uguale",
+                "splitHelp": "Ogni vincitore riceve la stessa quota. Disattivato, le quote sono casuali.",
+                "summaryRandom": "Divisione casuale",
+                "summaryEqual": "Divisione uguale",
+                "summaryNobody": "Nessuno escluso",
+                "summaryExcluded": "{count} esclusi",
+                "excluded": "Non possono riscattarlo",
+                "excludeSearch": "Escludi qualcuno",
+                "excludeFull": "Puoi escludere fino a {max} persone.",
+                "remove": "Rimuovi {name}",
+                "done": "Fatto",
+                "fees": "Commissioni",
+                "total": "Totale",
+                "chooseWinners": "Scegli da 1 a {max} vincitori",
+                "enterAmount": "Inserisci l'importo del premio",
+                "atLeast": "Almeno {amount}",
+                "notEnough": "{symbol} insufficienti",
+                "attach": "Allega premio da {amount}",
+                "pinFund": "Finanzia un premio da {amount}"
+            },
+            "swap": {
+                "title": "Offerta di scambio",
+                "youOffer": "Offri",
+                "youWant": "Vuoi",
+                "offerToken": "Token da offrire",
+                "wantToken": "Token da chiedere",
+                "flip": "Inverti offerta e richiesta",
+                "whatYouPutIn": "Quello che metti",
+                "whatYouWant": "Quello che vuoi in cambio",
+                "price": "Prezzo",
+                "market": "Mercato",
+                "expires": "L'offerta scade tra",
+                "hours": "{count, plural, one {# ora} other {# ore}}",
+                "days": "{count, plural, one {# giorno} other {# giorni}}",
+                "yourRate": "Il tuo tasso",
+                "vsMarket": "rispetto al mercato",
+                "atMarket": "Al prezzo di mercato",
+                "aboveMarket": "{pct}% sopra",
+                "belowMarket": "{pct}% sotto",
+                "fees": "Commissioni",
+                "escrow": "I tuoi token restano in deposito finché qualcuno accetta o l'offerta scade.",
+                "enterOffer": "Inserisci cosa offri",
+                "atLeast": "Almeno {amount}",
+                "notEnough": "{symbol} insufficienti",
+                "enterWant": "Inserisci cosa vuoi",
+                "sameToken": "Scegli un altro token da chiedere",
+                "attach": "Allega offerta",
+                "confirmTitle": "Allegare questa offerta?",
+                "pinOffer": "Offri {amount} per {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Editor di Meme Fighter",
+                "yourMeme": "Il tuo meme",
+                "startAgain": "Ricomincia",
+                "send": "Invia meme",
+                "failed": "Non è stato possibile inviare il tuo meme. Riprova."
+            }
         }
     },
     "new": "nuovo",
@@ -1615,21 +3760,23 @@
     "no": "No",
     "noAccess": "Nessun accesso",
     "noAccessText": "Siamo spiacenti, ma non hai accesso alla community, al gruppo o al canale a cui stai tentando di accedere.",
+    "pageNotFound": "Pagina non trovata",
     "noAudio": "Il tuo browser non supporta l'audio incorporato",
     "noChangeToStorage": "Scegli un nuovo limite di archiviazione utilizzando il dispositivo di scorrimento sopra in modo che possiamo calcolare un prezzo di aggiornamento per te.",
     "noChannelSelected": "Nessun canale attualmente selezionato",
     "noChatsAvailable": "Nessuna chat disponibile!",
     "noChatSelected": "Nessuna chat attualmente selezionata",
-    "noGroupsFound": "Nessun gruppo trovato 😭",
     "noMatchingTokens": "Nessun token corrispondente",
     "noThanks": "No grazie",
     "notificationsDisabled": "Notifiche disabilitate",
     "notificationsEnabled": "Notifiche abilitate",
     "notInterested": "Non interessato",
+    "notWalletAddressesWarning": "Questi non sono indirizzi del portafoglio. Non inviare token a questi indirizzi. Puoi visualizzare i tuoi indirizzi di deposito nel tuo [portafoglio].",
     "noUserSelected": "Nessun utente attualmente selezionato",
     "noVideo": "Il tuo browser non supporta il video incorporato",
     "nUsersJoined": "{number} utenti si sono uniti a {level}",
     "offline": "disconnesso",
+    "offlineBanner": "Sei offline. Ciò che vedi potrebbe non essere aggiornato.",
     "offlineError": "Siamo spiacenti, sembra che tu sia offline al momento",
     "offlineMessage": "disconnesso",
     "oneDay": "1 giorno",
@@ -1643,6 +3790,9 @@
     "owner": "proprietario",
     "ownerCantLeave": "Devi aggiungere un altro proprietario prima di poter lasciare {level}",
     "p2pSwap": {
+        "cancelOffer": "Annulla offerta",
+        "cancelOfferQuestion": "Annullare questa offerta di scambio?",
+        "keepOffer": "Mantieni offerta",
         "accept": "Accettare",
         "accepted": "Accettato",
         "acceptedBy": "Questa offerta è stata accettata da {user} ed è in attesa di completamento.",
@@ -1651,16 +3801,17 @@
         "cancel": "Annulla",
         "cancelled": "Annullato",
         "completed": "Questa offerta è stata accettata da {user}.",
-        "confirmAccept": "Quando accetti questa offerta, {amount} {token} (include 2 commissioni di transazione) verrà trasferito dal tuo portafoglio al contenitore di deposito a garanzia di OpenChat. Riceverai {amountOther} {tokenOther} in cambio. Desideri procedere?",
+        "confirmAccept": "Quando accetti questa offerta, {amount} {token} (include {fees} commissioni di transazione) verrà trasferito dal tuo portafoglio al contenitore di deposito a garanzia di OpenChat. Riceverai {amountOther} {tokenOther} in cambio. Desideri procedere?",
         "confirmCancel": "Quando annulli questa offerta, {amount} {token} verrà trasferito dal contenitore di deposito in garanzia di OpenChat al tuo portafoglio. Desideri procedere?",
-        "confirmSend": "Quando crei questa offerta, {amount} {token} (include 2 commissioni di transazione) verrà trasferito dal tuo portafoglio al contenitore di deposito a garanzia di OpenChat. Rimarrà lì fino alla scadenza dell'offerta, all'annullamento dell'offerta o all'accettazione dell'offerta. Desideri procedere?",
+        "confirmSend": "Quando crei questa offerta, {amount} {token} (include {fees} commissioni di transazione) verrà trasferito dal tuo portafoglio al contenitore di deposito a garanzia di OpenChat. Rimarrà lì fino alla scadenza dell'offerta, all'annullamento dell'offerta o all'accettazione dell'offerta. Desideri procedere?",
         "creatingYourMessage": "Attendi mentre viene creata un'offerta di scambio",
         "expired": "Scaduto",
         "expiryTime": "Tempo di scadenza",
+        "maxExpiry": "max {days} giorni",
         "failedToCreateMessage": "Impossibile creare l'offerta di scambio",
         "insufficient_funds": "Non hai fondi rimanenti sufficienti per accettare questa offerta di scambio",
         "insufficientBalance": "Equilibrio insufficiente",
-        "insufficientBalanceMessage": "Sono necessari almeno {amount} {token} (include 2 commissioni di transazione) per accettare questo scambio.",
+        "insufficientBalanceMessage": "Sono necessari almeno {amount} {token} (include {fees} commissioni di transazione) per accettare questo scambio.",
         "notAvailable": "Non disponibile",
         "progress": {
             "accepted": "[Trasferimento di {amount1} {token1}]({token1TxnIn}) da {user1} al deposito a garanzia",
@@ -1719,11 +3870,13 @@
             "giphy": "inviare messaggi gif",
             "image": "inviare messaggi immagine",
             "memeFighter": "inviare messaggi di Meme Fighter",
+            "miniApp": "pubblicare mini app, ad es. giochi",
             "p2pSwap": "inviare messaggi di scambio P2P",
             "poll": "creare messaggi di sondaggio",
             "prize": "inviare messaggi premio",
             "text": "inviare messaggi di testo",
-            "video": "inviare videomessaggi"
+            "video": "inviare videomessaggi",
+            "videoCall": "avviare videochiamate"
         },
         "nobody": "Nessuno può",
         "notPermitted": "Non sei autorizzato a {permission}",
@@ -1758,6 +3911,7 @@
             "text": "inviare messaggi di testo nei thread",
             "video": "inviare messaggi video nei thread"
         },
+        "tipMessages": "lasciare mance ai messaggi",
         "updateDetails": "modificare le informazioni di base",
         "updateGroup": "modifica le informazioni sul gruppo",
         "whoCan": "Chi può"
@@ -1875,6 +4029,8 @@
         "customProfileBackground": "Sfondo del profilo personalizzato",
         "insufficientChit": "Questa funzione utilizza {price} CHIT e al momento ne hai solo {balance}. Continua a collezionare!",
         "paymentFailure": "Siamo spiacenti, ma non siamo riusciti ad accettare il pagamento.",
+        "paid": "Pagato: è tuo.",
+        "pay": "Paga",
         "popularEmojis": "Pacchetto emoji popolare",
         "priceMessage": "Vuoi utilizzare {price} del tuo saldo CHIT attuale di {balance} per questa funzionalità?",
         "priceTooltip": "{price} CHIT",
@@ -1889,9 +4045,6 @@
     "prizes": {
         "allClaimed": "Pienamente rivendicato",
         "anyone": "Qualsiasi utente",
-        "authRequiredLabel": "Richiede autenticazione",
-        "authRequiredMessage": "Per richiedere questo premio devi prima effettuare nuovamente l'autenticazione.",
-        "authRequiredTitle": "Accedi per richiedere",
         "claim": "Reclamo",
         "claimed": "Successo!",
         "claimFailed": "Ci dispiace che il tuo reclamo non abbia avuto successo! La prossima volta sarai più fortunato.",
@@ -1903,22 +4056,27 @@
         "distribution": "Come dovrebbero essere distribuiti i premi?",
         "duration": "Per quanto tempo sarà attivo il premio?",
         "equalDistribution": "Equa distribuzione",
+        "excludeUsers": "Escludi utenti",
+        "excludeUsersInfo": "Gli utenti esclusi non possono riscattare questo premio e vengono solo informati di non essere idonei. Nessun altro può vedere chi hai escluso. Fino a {n} utenti.",
+        "excludeUsersSearch": "Digita il nome di un membro per escluderlo",
         "finished": "Finito",
         "lifetimeDiamond": "Tutta la vita",
         "lifetimeDiamondMembership": "Abbonamento Diamond a vita",
         "live": "Messaggio del premio in diretta! Gli altri possono fare clic per rivendicare 🎁",
         "maxPrize": "Qual è il premio massimo?",
+        "minAccountAge": "Anzianità minima dell'account",
+        "minAccountAgeValue": "Un account creato da almeno {n} giorni",
         "minChitEarned": "CHIT minimo guadagnato",
         "minChitEarnedValue": "Almeno {n} CHIT guadagnati",
         "minPrize": "Qual è il premio minimo?",
         "numberOfWinners": "Numero di vincitori",
         "onlyChit": "Solo utenti con CHIT",
         "onlyDiamond": "Solo utenti Diamond",
+        "onlyOlderAccounts": "Solo account più vecchi di",
         "onlyStreak": "Solo utenti con una serie",
         "onlyUniquePerson": "Solo gli umani unici",
         "prizeFinished": "Il tuo messaggio premio è terminato",
         "randomDistribution": "Distribuzione casuale",
-        "requiresCaptcha": "Richiede CAPTCHA",
         "restrictedMessage": "Questo premio ha le seguenti restrizioni",
         "restrictions": "Restrizioni di richiesta",
         "standardDiamond": "Standard",
@@ -1932,7 +4090,28 @@
         "winner": "**{recipient}** ha vinto **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "Aggiornamento dello sfondo del profilo non riuscito",
         "block": "Bloccare",
+        "card": {
+            "edit": "Modifica profilo",
+            "role": {
+                "channel": {
+                    "admin": "Amministratore del canale",
+                    "moderator": "Moderatore del canale",
+                    "owner": "Proprietario del canale"
+                },
+                "community": {
+                    "admin": "Amministratore della community",
+                    "moderator": "Moderatore della community",
+                    "owner": "Proprietario della community"
+                },
+                "group": {
+                    "admin": "Amministratore del gruppo",
+                    "moderator": "Moderatore del gruppo",
+                    "owner": "Proprietario del gruppo"
+                }
+            }
+        },
         "chat": "Chiacchierata",
         "communities": "Comunità",
         "earnMore": "Guadagna di più",
@@ -1950,6 +4129,7 @@
     },
     "promoteFailed": "Impossibile promuovere a {role}",
     "promoteTo": "Promuovi a {role}",
+    "qrCodeLoadFailed": "Impossibile caricare il codice QR",
     "proposal": {
         "action": "azione",
         "additionalContent": "contenuto aggiuntivo",
@@ -2000,6 +4180,8 @@
             "recipientSubaccount": "Sottoconto del destinatario",
             "recipientSubaccountRules": "deve essere una stringa esadecimale",
             "selectType": "Seleziona un tipo di proposta",
+            "submitAgain": "Ho controllato, invia di nuovo",
+            "submitAgainWarning": "Se il primo tentativo è riuscito, inviarla di nuovo crea una seconda proposta e preleva altri {cost} {token} dal tuo portafoglio",
             "summary": "Riepilogo",
             "summaryRules": "supporta il ribasso",
             "title": "Titolo",
@@ -2008,14 +4190,22 @@
             "transactionUrlFormat": "Formato dell'URL della transazione",
             "treasury": "Gettone da trasferire dal tesoro",
             "type": "Tipo di proposta",
+            "unconfirmed": "Impossibile confermare se la tua proposta è stata creata. Cercala nel gruppo delle proposte prima di inviarla di nuovo. Può impiegare qualche minuto a comparire",
             "unexpectedError": "Errore imprevisto durante l'invio della proposta",
             "url": "URL",
             "urlRules": "collegamento a dettagli supplementari"
         },
         "neuronControllerAction": "Azioni del controller neuronale",
+        "neuronDissolveDelayTooShort": "Il suo ritardo di scioglimento ({delay} giorni) è inferiore ai {minimum} giorni necessari per votare",
+        "neuronNotEligible": "Non era idoneo a votare quando la proposta è stata presentata",
+        "neuronVoteCallFailed": "Impossibile raggiungere la governance - riprova",
+        "neuronVoteRejected": "Il voto è stato respinto: {message}",
+        "neuronVotesFailed": "I tuoi neuroni non hanno potuto votare",
+        "neuronVotesFailedIntro": "Nessuno dei tuoi neuroni ha potuto votare su questa proposta:",
         "noEligibleNeurons": "Nessun neurone idoneo trovato",
-        "noEligibleNeuronsMessage": "Nessun neurone idoneo o collegato trovato. Per votare proposte da OpenChat devi prima aggiungere il tuo ID utente OpenChat come tasto di scelta rapida a qualsiasi neurone con cui desideri votare.<br/><br/> Il tuo ID utente OpenChat è: {userId}.<br/><br/> Per ulteriori informazioni sul voto e sulla governance leggere <a target=\"_blank\" href=\"https://oc.app/blog/governance\">questo post del blog</a> .",
-        "noEligibleNeuronsPrincipalMessage": "Nessun neurone idoneo o collegato trovato. Per votare proposte da OpenChat devi prima aggiungere il tuo principal OpenChat come tasto di scelta rapida a qualsiasi neurone con cui desideri votare.<br/><br/> Il tuo principal OpenChat è: {principal}.<br/><br/> Per ulteriori informazioni sul voto e sulla governance leggere <a target=\"_blank\" href=\"https://oc.app/blog/governance\">questo post del blog</a> .",
+        "noEligibleNeuronsMoreInfo": "Per ulteriori informazioni sul voto e sulla governance leggere <a target=\"_blank\" href=\"https://oc.app/blog/governance\">questo post del blog</a> .",
+        "noEligibleNeuronsPrincipalIntro": "Nessun neurone idoneo o collegato trovato. Per votare proposte da OpenChat devi prima aggiungere il tuo principal OpenChat come tasto di scelta rapida a qualsiasi neurone con cui desideri votare.",
+        "noEligibleNeuronsPrincipalLabel": "Il tuo principal OpenChat è:",
         "notificationsAction": "Notifiche Indice Azioni",
         "openchatInstallerAction": "Azioni di installazione di OpenChat",
         "passing": {
@@ -2039,7 +4229,7 @@
                 "regular": "Perché una proposta venga adottata, devono essere soddisfatte le due seguenti condizioni:"
             }
         },
-        "proposalNotAceptingVotes": "Questa proposta non accetta voti: prova a ricaricare la pagina",
+        "proposalNotAcceptingVotes": "La votazione su questa proposta è chiusa",
         "proposalsBotAction": "Proposte Bot Azioni",
         "proposedBy": "proposto da",
         "readless": "Leggi di meno",
@@ -2075,9 +4265,11 @@
     "readOnlyThread": "Questo thread è di sola lettura",
     "reason": "Motivo",
     "reasonForSuspension": "motivo della sospensione",
+    "recipientSuspended": "L'account di questo utente è sospeso. Non puoi inviargli messaggi.",
     "recordAudioMessage": "Registra messaggio audio",
     "referralHeader": "Invita amici/familiari",
     "refresh": "ricarica",
+    "regionLoadFailed": "Questa parte di OpenChat non è stata caricata. Controlla la connessione, poi riprova.",
     "register": {
         "agree": "Essere d'accordo",
         "bioTooLong": "La tua biografia è troppo lunga",
@@ -2145,11 +4337,15 @@
         "oneHour": "Tra 1 ora",
         "optional": "Opzionale",
         "remindAt": "Ti ricorderò di questo messaggio all'indirizzo {datetime}",
+        "setOn": "Te lo ricorderò il {date} alle {time}",
+        "setToday": "Te lo ricorderò oggi alle {time}",
+        "setTomorrow": "Te lo ricorderò domani alle {time}",
         "success": "Il tuo promemoria è stato impostato correttamente",
         "threeHours": "Tra 3 ore",
         "title": "Imposta un promemoria",
         "tomorrow": "Domani",
         "twentyMinutes": "In 20 minuti",
+        "view": "Vedi",
         "youAsked": "Mi hai chiesto di ricordarti di questo messaggio."
     },
     "remove": "Rimuovi",
@@ -2157,6 +4353,7 @@
     "removedBy": "{changedBy} ha rimosso {changed} da {level}",
     "removeMemberFailed": "Impossibile rimuovere il membro",
     "removePreviewQuestion": "Rimuovere l'anteprima?",
+    "errorRemovingLinkPreview": "Impossibile rimuovere l'anteprima",
     "renderPreviews": "Anteprime dei collegamenti con rendering automatico",
     "reply": "Rispondi",
     "replyPrivately": "Rispondi in privato",
@@ -2171,6 +4368,7 @@
         "nonConsensual": "Il messaggio contiene contenuti sessuali non consensuali",
         "note": "Aggiungi una nota",
         "notePlaceholder": "Spiegaci perché stai segnalando questo contenuto",
+        "notes": "Note",
         "optional": "Opzionale",
         "other": "Un'altra ragione",
         "pleaseSelect": "Seleziona un motivo",
@@ -2194,6 +4392,7 @@
     "restrictedContent": "Contenuto limitato",
     "restrictedContentInfo": "Scegli se desideri visualizzare i gruppi e le community a cui sono stati applicati i seguenti contrassegni di moderazione.",
     "retryMessage": "Riprova messaggio",
+    "hideRevealedMessage": "Nascondi",
     "revealDeletedMessage": "Rivela messaggio",
     "roadmap": "Tabella di marcia",
     "role": {
@@ -2213,10 +4412,13 @@
     "rules": {
         "accept": "Accettare",
         "acceptTitle": "Regole della chat",
+        "agreeAndJoin": "Accetta e unisciti",
         "channelRulesExplanation": "questi saranno preceduti da eventuali regole comunitarie",
         "communityRulesExplanation": "qualsiasi regola del canale verrà preceduta da queste regole",
         "enable": "Abilita regole",
         "instructions": "Se abilitato, i nuovi membri devono accettare le regole prima di poter inviare messaggi.",
+        "joinIntro": "Leggi le regole di {name} e accettale per unirti.",
+        "joinTitle": "Regole di {name}",
         "levelRules": "{level} regole",
         "placeholder": "quali sono le regole {level}?",
         "promptExistingUsers": "Chiedi ai membri esistenti",
@@ -2236,7 +4438,6 @@
     "selectAChannel": "Seleziona un canale dall'elenco o cerca altri canali in questa community.",
     "selectAChat": "Cerca un amico, crea un nuovo gruppo o seleziona una chat.",
     "selectAFavourite": "Puoi aggiungere chat dirette, chat di gruppo o canali della community ai tuoi preferiti e li vedrai qui.",
-    "selectAGroup": "Seleziona un gruppo da visualizzare in anteprima o unirti.",
     "selectAGroupChat": "Seleziona un gruppo dall'elenco o cerca un gruppo globale a cui unirti.",
     "selectAUser": "Seleziona un utente dall'elenco o cerca un utente con cui chattare.",
     "selectCommunityTheme": "Seleziona un tema della community",
@@ -2254,6 +4455,7 @@
     "showPreview": "Anteprima dello spettacolo",
     "showTweet": "Mostra tweet",
     "showVideo": "Mostra filmato",
+    "signUpInterrupted": "La registrazione è stata interrotta prima che il tuo account fosse creato, quindi sei stato disconnesso. Crea di nuovo il tuo account.",
     "skip": "Salta",
     "startNewChat": "Avvia una nuova chat",
     "stats": {
@@ -2280,6 +4482,10 @@
     "stopRecording": "Interrompi la registrazione",
     "storage": "Spazio di archiviazione",
     "storagePercentRemaining": "/ {percent}% rimanente",
+    "storageUnavailable": {
+        "body": "Questo browser blocca lo spazio di archiviazione che serve a OpenChat per mantenere l'accesso. Apri OpenChat in un altro browser, come Safari o Chrome.",
+        "title": "OpenChat non funziona in questo browser"
+    },
     "storageUsed": "{used}GB utilizzati di {limit}GB",
     "streakInsurance": {
         "addDay": "Aggiungi un giorno",
@@ -2309,6 +4515,7 @@
         "requested": "Revisione richiesta. Un moderatore esaminerà la decisione e il tuo account verrà ripristinato se è stato sospeso per errore."
     },
     "suspendedNotice": {
+        "seeWhy": "Scopri perché",
         "appealDeleted": "Puoi presentare ricorso contro questa sospensione scrivendo a {email}, altrimenti il tuo account verrà eliminato il {date}.",
         "appealUnsuspended": "Puoi presentare ricorso contro questa sospensione scrivendo a {email}. La sospensione del tuo account verrà revocata il {date}.",
         "intro": "Il tuo account è stato sospeso.",
@@ -2316,6 +4523,7 @@
     },
     "suspendedUser": "Utente sospeso",
     "suspendUser": "Sospendi utente",
+    "suspendUserFailed": "Impossibile sospendere {username}. Riprova.",
     "tapForReferralLink": "Tocca per copiare il tuo link di riferimento personale",
     "tellMeMore": "Maggiori informazioni",
     "termsUpdated": {
@@ -2355,6 +4563,7 @@
     "tip": {
         "advice": "Tocca quante volte vuoi per lasciare una mancia",
         "failure": "Siamo spiacenti, non siamo riusciti ad aggiungere il tuo suggerimento",
+        "insufficient": "{token} insufficienti per questa mancia e la sua commissione",
         "menu": "Lascia una mancia",
         "noExchangeRate": "Non abbiamo configurato alcun tasso di cambio per {token}",
         "plusFee": "+ commissione {fee} {token}",
@@ -2375,25 +4584,30 @@
         "noQuotes": "Nessun DEX ha fornito un preventivo per lo scambio di {tokenIn}",
         "proceedWithSwap": "Lo swap verrà effettuato solo se l'importo di {tokenOut} da ricevere è almeno il 98% dell'importo quotato. Vuoi procedere e tentare lo swap?",
         "progress": {
-            "deposit": "Trasferisci {amountIn} {tokenIn} a {dex}",
+            "approve": "Autorizza {dex} a trasferire {tokenIn} dal tuo portafoglio",
             "done": "Scambio completato",
             "error": "Errore di scambio: nessun fondo è stato perso",
             "failed": "Scambio fallito: il tasso di cambio è cambiato",
-            "get": "Ottieni un conto di deposito",
+            "init": "Avvio dello scambio",
             "insufficientFunds": "Scambio fallito: fondi insufficienti",
-            "notify": "Avvisare {dex} del deposito",
-            "refund": "Rimborso {amountIn} {tokenIn} da {dex}",
             "swap": "Ordina a {dex} di eseguire lo scambio",
+            "unknown": "Impossibile confermare se lo scambio è andato a buon fine: controlla il saldo prima di riprovare",
             "withdraw": "Preleva {amountOut} {tokenOut} da {dex}"
         },
         "quote": "Citazione",
         "quoteError": "Errore durante il recupero delle virgolette da scambiare {tokenIn}",
+        "quotes": {
+            "best": "Tasso migliore",
+            "declined": "Impossibile scambiare questo importo",
+            "failed": "Impossibile ottenere una quotazione",
+            "unsupported": "Scambio non supportato"
+        },
         "quoteTooLow": "La migliore tariffa indicata è {rate} {tokenOut} per {tokenIn} da {dex}. Questo dà {amountOut} {tokenOut} per {amountIn} {tokenIn}. Puoi scambiare solo se l'importo indicato supera {minAmountOut}.",
         "requote": "Riquotare",
         "swap": "Scambio",
         "swapNotAvailable": "Attualmente non è possibile scambiare {tokenIn} con nessun altro token",
         "swapToken": "Scambia {tokenIn}",
-        "swapTokenTo": "Scambia {tokenIn} in {tokenOut}",
+        "swapTokenTo": "Scambia {amountIn} {tokenIn} in {tokenOut}",
         "warningValueDropped": "A causa della bassa liquidità, il valore di {tokenOut} che riceverai è < 90% del valore di {tokenIn} che scambierai (in base al valore USD quotato di questi token).",
         "warningValueUnknown": "Il prezzo attuale in dollari per uno o più di questi token non è disponibile, quindi non è possibile stabilire se questo swap rappresenti un buon valore.",
         "youWillReceive": "Riceverai **{amountOut}** {tokenOut} (${usdOut}) per **{amountIn}** {tokenIn} (${usdIn})."
@@ -2551,6 +4765,11 @@
     "useAtOwnRisk": "Utilizzare a proprio rischio",
     "userId": "ID utente",
     "userIdCopiedToClipboard": "ID utente copiato negli appunti",
+    "userIdCopyWarning": {
+        "title": "Questo non è un indirizzo del portafoglio",
+        "message": "Non inviare token al tuo ID utente, andrebbero persi. Puoi visualizzare i tuoi indirizzi di deposito nel tuo portafoglio.",
+        "confirm": "Ho capito, copia"
+    },
     "userInfoHeader": "Pubblico",
     "userIsBlocked": "Sblocca l'utente per inviare messaggi",
     "userJoined": "{username} si è unito a {level}",
@@ -2560,6 +4779,7 @@
     "users": "Utenti",
     "usersAndBots": "Utenti e bot",
     "userSearchFailed": "Si è verificato un errore durante la ricerca degli utenti",
+    "userSuspended": "{username} è stato sospeso",
     "vaultLog": {
         "button": "Registro accessi",
         "empty": "Nessuna voce",
@@ -2572,9 +4792,13 @@
         "cancel": "Annulla",
         "close": "Chiudi",
         "error": "Impossibile recuperare il media - controlla la connessione e riprova",
+        "unplayable": "Questo browser non riesce a riprodurre il file ({mimeType}, {size}). Prova un altro browser, oppure decidi in base a ciò che hai potuto vedere.",
         "interstitial": "Stai per visualizzare materiale in quarantena conservato nell'archivio delle prove. Questa azione viene registrata in un registro degli accessi a prova di manomissione, con la tua identità e l'ora. Procedi solo per decidere se questa segnalazione debba essere confermata o respinta.",
         "interstitialLive": "Stai per visualizzare i media allegati a un messaggio segnalato. Esaminali solo per decidere se la segnalazione debba essere confermata o respinta.",
         "loading": "Recupero dall'archivio...",
+        "progress": "File {file} di {files}: {received} di {total}",
+        "progressUnsized": "File {file} di {files}",
+        "closeCancels": "Chiudendo ora la revisione viene annullata. La decisione resta bloccata finché tutti i file non sono stati caricati.",
         "loadingLive": "Recupero dei media segnalati...",
         "notAuthorized": "Non sei un revisore designato dell'archivio",
         "notFound": "Il media non esiste più - è stato rimosso prima di poter essere conservato",
@@ -2643,13 +4867,17 @@
         "speakerOn": "Altoparlante attivo",
         "speakerOff": "Altoparlante disattivato",
         "toggleShare": "Attiva/disattiva la condivisione del desktop",
-        "viewers": "Spettatori ({count})"
+        "viewers": "Spettatori ({count})",
+        "unsupported": "Le chiamate non funzionano in questo browser."
     },
     "viewer": "spettatore",
+    "votingHotkey": "Hotkey per votare le proposte",
+    "votingHotkeyCopiedToClipboard": "Hotkey copiata negli appunti",
     "wallet": "Portafoglio",
     "walletSettings": "Impostazioni del portafoglio",
     "webhook": {
         "avatarLabel": "Avatar",
+        "deleted": "Webhook eliminato",
         "nameLabel": "Nome",
         "namePlaceholder": "Inserisci il nome del webhook",
         "nameRules": "Deve essere univoco in questa chat e contenere solo caratteri alfanumerici e caratteri di sottolineatura",
@@ -2663,7 +4891,10 @@
         "updateTitle": "Aggiorna {name}",
         "urlLabel": "URL del webhook",
         "username": "webhook",
-        "viewEditAction": "Visualizza/modifica i dettagli del webhook"
+        "viewEditAction": "Visualizza/modifica i dettagli del webhook",
+        "registerFailed": "Spiacenti, non siamo riusciti a registrare il webhook",
+        "updateFailed": "Spiacenti, non siamo riusciti ad aggiornare il webhook",
+        "regenerateFailed": "Spiacenti, non siamo riusciti a rigenerare l'URL del webhook"
     },
     "websiteVersion": "del sito web",
     "weeks": "Settimane",
@@ -2676,5 +4907,6 @@
     "yourAccountIsSuspended": "Il tuo account è sospeso",
     "yourChats": "Le tue chat",
     "youreBlocked": "Siamo spiacenti, sei stato bloccato da questo gruppo",
-    "yourRoleChanged": "{changedBy} ha cambiato il tuo ruolo in {newRole}"
+    "yourRoleChanged": "{changedBy} ha cambiato il tuo ruolo in {newRole}",
+    "failedToShare": "Condivisione non riuscita"
 }

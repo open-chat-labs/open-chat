@@ -1,14 +1,18 @@
+use crate::LocalUserIndexEventPusher;
 use crate::guards::caller_is_registry_canister;
 use crate::updates::upgrade_multi_user_canister_wasm::upgrade_multi_user_wasm_in_local_user_index;
-use crate::updates::upgrade_user_canister_wasm::upgrade_user_wasm_in_local_user_index;
 use crate::{RuntimeState, mutate_state};
 use canister_api_macros::update;
 use canister_tracing_macros::trace;
 use ic_cdk_management_canister::{CanisterInfoArgs, CanisterInstallMode};
-use local_user_index_canister::{SetPremiumItemCost, UserDetailsFull, UserIdMigrated, UserIndexEvent};
+use local_user_index_canister::{
+    BotPublished, BotRegistered, BridgedUserLinked, SetAlchemyApiKey, SetBridgeBot, SetPremiumItemCost, UserDetailsFull,
+    UserIdMigrated, UserIndexEvent,
+};
 use rand::RngExt;
+use std::collections::HashSet;
 use tracing::info;
-use types::{BuildVersion, CanisterId, CanisterWasm, Hash};
+use types::{BotRegistrationStatus, BuildVersion, CanisterId, CanisterWasm, Hash};
 use user_index_canister::ChildCanisterType;
 use user_index_canister::add_local_user_index_canister::{Response::*, *};
 use utils::canister::{
@@ -68,17 +72,6 @@ async fn add_local_user_index_canister(args: Args) -> Response {
                 info!("Installed wasm");
             }
 
-            if let Err(error) = upgrade_user_wasm_in_local_user_index(
-                args.canister_id,
-                &result.user_canister_wasm,
-                result.user_canister_wasm_hash,
-                None,
-            )
-            .await
-            {
-                return InternalError(format!("Failed to install user canister wasm: {error:?}"));
-            }
-
             // The MultiUser wasm is only pushed once one has been uploaded to the UserIndex, else
             // the new LocalUserIndex would reject the empty wasm with a hash mismatch
             if !result.multi_user_canister_wasm.module.is_empty()
@@ -105,8 +98,6 @@ struct PrepareResult {
     this_canister_id: CanisterId,
     canister_wasm: CanisterWasm,
     canister_wasm_hash: Hash,
-    user_canister_wasm: CanisterWasm,
-    user_canister_wasm_hash: Hash,
     multi_user_canister_wasm: CanisterWasm,
     multi_user_canister_wasm_hash: Hash,
     init_args: local_user_index_canister::init::Args,
@@ -116,16 +107,12 @@ fn prepare(args: &Args, state: &mut RuntimeState) -> Result<PrepareResult, Respo
     if !state.data.local_index_map.contains_key(&args.canister_id) {
         let canister_wasm = state.data.child_canister_wasms.get(ChildCanisterType::LocalUserIndex);
 
-        let user_canister_wasm = state.data.child_canister_wasms.get(ChildCanisterType::User);
-
         let multi_user_canister_wasm = state.data.child_canister_wasms.get(ChildCanisterType::MultiUser);
 
         Ok(PrepareResult {
             this_canister_id: state.env.canister_id(),
             canister_wasm: canister_wasm.wasm.clone(),
             canister_wasm_hash: canister_wasm.wasm_hash,
-            user_canister_wasm: user_canister_wasm.wasm.clone(),
-            user_canister_wasm_hash: user_canister_wasm.wasm_hash,
             multi_user_canister_wasm: multi_user_canister_wasm.wasm.clone(),
             multi_user_canister_wasm_hash: multi_user_canister_wasm.wasm_hash,
             init_args: local_user_index_canister::init::Args {
@@ -138,7 +125,6 @@ fn prepare(args: &Args, state: &mut RuntimeState) -> Result<PrepareResult, Respo
                 cycles_dispenser_canister_id: state.data.cycles_dispenser_canister_id,
                 escrow_canister_id: state.data.escrow_canister_id,
                 event_relay_canister_id: state.data.event_store_client.info().event_store_canister_id,
-                online_users_canister_id: state.data.online_users_canister_id,
                 registry_canister_id: state.data.registry_canister_id,
                 internet_identity_canister_id: state.data.internet_identity_canister_id,
                 website_canister_id: state.data.website_canister_id,
@@ -149,8 +135,8 @@ fn prepare(args: &Args, state: &mut RuntimeState) -> Result<PrepareResult, Respo
                 openai_api_key: state.data.openai_api_key.clone(),
                 moderation_referral_config: state.data.moderation_referral_config.clone(),
                 media_scan_config: state.data.media_scan_config.clone(),
-                multi_user_canisters_enabled: state.data.multi_user_canisters_enabled,
                 call_push_enabled: state.data.call_push_enabled,
+                alchemy_api_key: state.data.alchemy_api_key.clone(),
                 test_mode: state.data.test_mode,
             },
         })
@@ -161,9 +147,31 @@ fn prepare(args: &Args, state: &mut RuntimeState) -> Result<PrepareResult, Respo
 
 fn commit(canister_id: CanisterId, wasm_version: BuildVersion, state: &mut RuntimeState) -> Response {
     if state.data.local_index_map.add_index(canister_id, wasm_version) {
+        let now = state.env.now();
+        let this_canister_id = state.env.canister_id();
+        // Suspended moderators and operators aren't active ones
+        let platform_moderators: HashSet<_> = state
+            .data
+            .platform_moderators
+            .iter()
+            .filter(|u| state.data.is_platform_moderator_active(u))
+            .copied()
+            .collect();
+        let platform_operators: HashSet<_> = state
+            .data
+            .platform_operators
+            .iter()
+            .filter(|u| state.data.is_platform_operator_active(u))
+            .copied()
+            .collect();
+        let mut pusher = LocalUserIndexEventPusher {
+            now,
+            rng: state.env.rng(),
+            queue: &mut state.data.local_user_index_event_sync_queue_v2,
+        };
         // We need to initialize the new local user index with all the existing users
         for user in state.data.users.iter() {
-            state.data.user_index_event_sync_queue.push(
+            pusher.push(
                 canister_id,
                 UserIndexEvent::SyncExistingUser(UserDetailsFull {
                     user_id: user.user_id,
@@ -171,39 +179,94 @@ fn commit(canister_id: CanisterId, wasm_version: BuildVersion, state: &mut Runti
                     username: user.username.clone(),
                     user_type: user.user_type,
                     referred_by: user.referred_by,
-                    is_platform_moderator: state.data.is_platform_moderator_active(&user.user_id),
-                    is_platform_operator: state.data.is_platform_operator_active(&user.user_id),
+                    is_platform_moderator: platform_moderators.contains(&user.user_id),
+                    is_platform_operator: platform_operators.contains(&user.user_id),
                     diamond_membership_expires_at: user.diamond_membership_details.expires_at(),
                     unique_person_proof: user.unique_person_proof.clone(),
+                    date_created: user.date_created,
                 }),
             )
         }
         for (item_id, chit_cost) in state.data.premium_items.chit_costs() {
-            state.data.user_index_event_sync_queue.push(
+            pusher.push(
                 canister_id,
                 UserIndexEvent::SetPremiumItemCost(SetPremiumItemCost { item_id, chit_cost }),
             )
         }
         if let Some(daily_puzzle_canister_id) = state.data.daily_puzzle_canister_id {
-            state.data.user_index_event_sync_queue.push(
+            pusher.push(
                 canister_id,
                 UserIndexEvent::SetDailyPuzzleCanisterId(daily_puzzle_canister_id),
             );
         }
+        if let Some(principal) = state.data.mini_app_service_principal {
+            pusher.push(canister_id, UserIndexEvent::SetMiniAppServicePrincipal(principal));
+        }
+        for (&platform, &bot_id) in state.data.bridge_bots.iter() {
+            pusher.push(
+                canister_id,
+                UserIndexEvent::SetBridgeBot(SetBridgeBot {
+                    platform,
+                    bot_id: Some(bot_id),
+                }),
+            );
+        }
+        for (user, linked_user_id) in state.data.bridged_users.links() {
+            pusher.push(
+                canister_id,
+                UserIndexEvent::BridgedUserLinked(BridgedUserLinked {
+                    user,
+                    linked_user_id: Some(linked_user_id),
+                }),
+            );
+        }
+        // In case the key was changed while the LocalUserIndex was being installed with the previous one
+        pusher.push(
+            canister_id,
+            UserIndexEvent::SetAlchemyApiKey(SetAlchemyApiKey {
+                api_key: state.data.alchemy_api_key.clone(),
+            }),
+        );
+        // And with all the existing bots. The UserIndex is named as the canister to notify each bot
+        // of its registration, since the bots were notified when they registered.
+        for (bot_id, bot) in state.data.users.iter_bots() {
+            let Some(user) = state.data.users.get_by_user_id(bot_id) else {
+                continue;
+            };
+            let permitted_install_location = match &bot.registration_status {
+                BotRegistrationStatus::Public => None,
+                BotRegistrationStatus::Private(location) => *location,
+            };
+            pusher.push(
+                canister_id,
+                UserIndexEvent::BotRegistered(BotRegistered {
+                    bot_id: *bot_id,
+                    owner_id: bot.owner,
+                    user_principal: user.principal,
+                    name: bot.name.clone(),
+                    commands: bot.definition.commands.clone(),
+                    endpoint: bot.endpoint.clone(),
+                    autonomous_config: bot.definition.autonomous_config.clone(),
+                    permitted_install_location,
+                    default_subscriptions: bot.definition.default_subscriptions.clone(),
+                    data_encoding: bot.definition.data_encoding.unwrap_or_default(),
+                    mini_apps: bot.definition.mini_apps.clone().unwrap_or_default(),
+                    notification_canister: this_canister_id,
+                }),
+            );
+            if matches!(bot.registration_status, BotRegistrationStatus::Public) {
+                pusher.push(canister_id, UserIndexEvent::BotPublished(BotPublished { bot_id: *bot_id }));
+            }
+        }
         for (old_user_id, new_user_id) in state.data.migrated_user_ids.iter() {
-            state.data.user_index_event_sync_queue.push(
+            pusher.push(
                 canister_id,
                 UserIndexEvent::UserIdMigrated(UserIdMigrated {
                     old_user_id,
                     new_user_id,
-                    canisters_to_notify: Vec::new(),
-                    blocked_users: Vec::new(),
-                    users_to_notify: Vec::new(),
-                    migrated_earlier: Vec::new(),
                 }),
             );
         }
-        crate::jobs::sync_events_to_local_user_index_canisters::try_run_now(state);
         Success
     } else {
         AlreadyAdded

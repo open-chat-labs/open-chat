@@ -11,6 +11,7 @@
     import {
         allUsersStore,
         byContext,
+        getTypingString,
         selectedCommunitySummaryStore,
         UserStatus,
     } from "@client";
@@ -18,7 +19,7 @@
     import { _ } from "svelte-i18n";
     import { now } from "../../../stores/time";
     import Typing from "@shared_components/Typing.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -36,7 +37,7 @@
     }
 
     function normaliseChatSummary(_now: number, chatSummary: ChatSummary, typing: TypersByKey) {
-        const someoneTyping = client.getTypingString(
+        const someoneTyping = getTypingString(
             $_,
             $allUsersStore,
             { chatId: chatSummary.id, threadRootMessageIndex },

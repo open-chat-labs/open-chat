@@ -1,0 +1,281 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { User } from "./users";
+
+// The suite's replica has no ckSOL, no oneSec token and none of the minters that take them off the
+// IC. `stubMinters` stands in for them where the page talks to its worker: the tokens, what's held of
+// them and the minters' terms are made up, and a withdrawal is recorded and answered there. It never
+// reaches the worker, so nothing is sent to a canister or a chain. The app's own code, up to the
+// request it gives the worker, is what runs. A swap is stood in for the same way, by an exchange that
+// quotes 50 USDC for any amount of SOL.
+
+/** The ckSOL ledger, by which the app knows SOL (LEDGER_CANISTER_CKSOL). */
+export const CKSOL_LEDGER = "ls5lp-lqaaa-aaaar-qb5oa-cai";
+/** The ledger of the stand-in USDC, which oneSec takes to Ethereum, Arbitrum and Base. */
+export const USDC_LEDGER = "53nhb-haaaa-aaaar-qbn5q-cai";
+
+/** A withdrawal as the app asked its worker for it. The amount is in the ledger's units. */
+export type AskedWithdrawal = Record<string, unknown> & { kind: string; amount?: bigint };
+
+/** The backend's code for a wrong PIN (ErrorCode.PinIncorrect). */
+export const PIN_INCORRECT = 237;
+
+/** Withdrawals' replies, kept back while a test looks at what's shown as one runs. */
+type Held = { __e2eHeld?: (() => void)[] };
+
+type Message = Record<string, unknown> & { kind: string; correlationId: number };
+
+/**
+ * Puts the stand-ins in `user`'s pages from their next load on. Each holds 100.12346 SOL
+ * (more figures than the web shows) and 100 USDC. A swap goes through, or is refused with
+ * `swapError`. */
+export async function stubMinters(user: User, swapError?: number): Promise<void> {
+    await user.context.addInitScript(
+        ({ cksol, usdc, swapError }) => {
+            const token = {
+                index: undefined,
+                logo: "",
+                infoUrl: "",
+                transactionUrlFormat: "",
+                supportedStandards: ["ICRC-1", "ICRC-2"],
+                added: 0n,
+                enabled: true,
+                lastUpdated: 0n,
+            };
+            const chains = ["Ethereum", "Arbitrum", "Base"];
+            const tokens = [
+                {
+                    ...token,
+                    name: "Solana",
+                    symbol: "SOL",
+                    ledger: cksol,
+                    decimals: 9,
+                    transferFee: 5_000n,
+                    oneSecEnabled: false,
+                    evmContractAddresses: [],
+                },
+                {
+                    ...token,
+                    name: "USD Coin",
+                    symbol: "USDC",
+                    ledger: usdc,
+                    decimals: 6,
+                    transferFee: 10_000n,
+                    oneSecEnabled: true,
+                    evmContractAddresses: chains.map((chain) => ({
+                        token: "USDC",
+                        chain,
+                        address: "0x0000000000000000000000000000000000000001",
+                    })),
+                },
+            ];
+            const balances: Record<string, bigint> = {
+                [cksol]: 100_123_460_000n,
+                [usdc]: 10n ** 8n,
+            };
+            const asked: unknown[] = [];
+            (window as unknown as { __e2eWithdrawals: unknown[] }).__e2eWithdrawals = asked;
+
+            // what's answered here; undefined goes on to the worker
+            function answer(req: Message): { response: unknown } | undefined {
+                switch (req.kind) {
+                    case "cksolMinterWithdrawalInfo":
+                        return {
+                            response: {
+                                minWithdrawalAmount: 10_000_000n,
+                                withdrawalFee: 1_990_000n,
+                            },
+                        };
+                    case "oneSecGetTransferFees":
+                        return {
+                            response: chains.map((chain, i) => ({
+                                sourceToken: "USDC",
+                                sourceChain: "ICP",
+                                destinationToken: "USDC",
+                                destinationChain: chain,
+                                minAmount: 1_000_000n,
+                                maxAmount: 50_000_000n,
+                                // a different fee for each: 3, 2 and 1 USDC
+                                latestTransferFee: BigInt(3 - i) * 1_000_000n,
+                                protocolFeePercent: 0,
+                            })),
+                        };
+                    case "refreshAccountBalance": {
+                        const balance = balances[req.ledger as string];
+                        return balance === undefined ? undefined : { response: balance };
+                    }
+                    case "canSwap":
+                        return { response: new Set([cksol, usdc]) };
+                    case "getTokenSwaps":
+                        return {
+                            response: {
+                                [req.inputTokenLedger === cksol ? usdc : cksol]: ["icpswap"],
+                            },
+                        };
+                    case "getTokenSwapQuote":
+                        return { response: { kind: "quoted", amountOut: 50_000_000n } };
+                    case "swapTokens":
+                        asked.push({ kind: req.kind, amount: req.amountIn });
+                        if (swapError !== undefined) {
+                            return {
+                                response: { kind: "error", code: swapError, message: undefined },
+                            };
+                        }
+                        return { response: { kind: "success", amountOut: 50_000_000n } };
+                    case "withdrawSol":
+                    case "withdrawViaOneSec":
+                    case "withdrawBtc":
+                    case "withdrawCryptocurrency": {
+                        asked.push(
+                            Object.fromEntries(
+                                Object.entries(req).filter(([key]) => key !== "correlationId"),
+                            ),
+                        );
+                        return { response: { kind: "success" } };
+                    }
+                    default:
+                        return undefined;
+                }
+            }
+
+            type Handler = ((ev: MessageEvent) => unknown) | null;
+
+            window.Worker = class extends Worker {
+                #handler: Handler = null;
+
+                override postMessage(message: unknown, ...rest: unknown[]) {
+                    const req = message as Message;
+                    const stub = answer(req);
+                    if (stub === undefined) {
+                        super.postMessage(message, ...(rest as [Transferable[]]));
+                        return;
+                    }
+                    const reply = () =>
+                        this.#handler?.(
+                            new MessageEvent("message", {
+                                data: {
+                                    kind: "worker_response",
+                                    requestKind: req.kind,
+                                    correlationId: req.correlationId,
+                                    response: stub.response,
+                                    final: true,
+                                },
+                            }),
+                        );
+                    const { __e2eHeld: held } = window as unknown as Held;
+                    if (held !== undefined && req.kind.startsWith("withdraw")) held.push(reply);
+                    else setTimeout(reply);
+                }
+
+                override get onmessage() {
+                    return this.#handler;
+                }
+
+                override set onmessage(handler: Handler) {
+                    this.#handler = handler;
+                    super.onmessage =
+                        handler === null
+                            ? null
+                            : (ev: MessageEvent) => {
+                                  const data = ev.data;
+                                  if (
+                                      data?.kind === "worker_response" &&
+                                      data.requestKind === "updateRegistry"
+                                  ) {
+                                      data.response[0].tokenDetails.push(...tokens);
+                                      data.response[0].swapProviders = ["icpswap"];
+                                  }
+                                  handler(ev);
+                              };
+                }
+            };
+        },
+        { cksol: CKSOL_LEDGER, usdc: USDC_LEDGER, swapError },
+    );
+}
+
+/** The withdrawals the app has asked for since `page` loaded. */
+export function askedWithdrawals(page: Page): Promise<AskedWithdrawal[]> {
+    return page.evaluate(
+        () => (window as unknown as { __e2eWithdrawals: AskedWithdrawal[] }).__e2eWithdrawals,
+    );
+}
+
+/** Presses the web wallet's `send`: while it runs, it doesn't say it takes seconds (#11108). */
+export async function sendWithNoTime(page: Page, send: Locator): Promise<void> {
+    await page.evaluate(() => {
+        (window as unknown as Held).__e2eHeld = [];
+    });
+    await send.click();
+    await expect(page.getByRole("status").filter({ hasText: /Sending \d/ })).toBeVisible();
+    await expect(page.getByText(/arrives within a few seconds/)).toBeHidden();
+    await page.evaluate(() => {
+        (window as unknown as Held).__e2eHeld?.forEach((reply) => reply());
+    });
+}
+
+/** Opens Send, or mobile's Swap, from the page of `symbol`, a token the wallet holds. */
+export async function openWalletSend(
+    { page }: User,
+    symbol: string,
+    flow: "Send" | "Swap" = "Send",
+): Promise<void> {
+    await page.goto("/wallet");
+    // its row, once its balance is in
+    const row = page
+        .getByRole("button", { name: new RegExp(`\\b${symbol}\\b.*\\b100\\b`) })
+        .first();
+    await row.click();
+    await page.getByRole("button", { name: `${flow} ${symbol}`, exact: true }).click();
+}
+
+/** In the wallet's Send, gives `address` as where it goes. */
+export async function sendToAddress({ page, tree }: User, address: string): Promise<void> {
+    if (tree === "desktop") {
+        await page.getByText("Wallet address", { exact: true }).click();
+        await page.getByRole("textbox", { name: "Destination address" }).fill(address);
+        return;
+    }
+    await page.getByRole("button", { name: "Choose who to pay", disabled: false }).first().click();
+    const recipients = page.getByRole("dialog", { name: "Send to" });
+    await recipients.getByRole("searchbox").fill(address);
+    await recipients.getByRole("button", { name: /Send to this address/ }).click();
+}
+
+/** In the wallet's Send, `address` is shown in full as where it goes. */
+export async function expectAddress({ page, tree }: User, address: string): Promise<void> {
+    if (tree === "desktop") {
+        const field = page.getByRole("textbox", { name: "Destination address" });
+        await expect(field).toHaveValue(address);
+    } else {
+        await expect(page.getByText(address, { exact: true })).toBeVisible();
+    }
+}
+
+/** In the wallet's Send, the network shown for the address is `network`, at `fee`. */
+export async function expectNetwork({ page, tree }: User, network: string, fee: string) {
+    if (tree === "desktop") {
+        // the picker says both
+        await expect(
+            page.getByRole("button", { name: new RegExp(`^${network} ?${fee}`) }),
+        ).toBeVisible();
+        return;
+    }
+    const row = (label: string) =>
+        page.getByText(label, { exact: true }).locator("xpath=following-sibling::*");
+    await expect(row("Network").last()).toHaveText(network);
+    await expect(row("Network fee")).toHaveText(fee);
+}
+
+/** In the wallet's Send, picks the EVM chain to send on. */
+export async function pickChain({ page, tree }: User, chain: string, from: string): Promise<void> {
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: new RegExp(`^${from}`) }).click();
+        await page.getByRole("option", { name: new RegExp(`^${chain}`) }).click();
+    } else {
+        await page
+            .getByRole("group", { name: "Network" })
+            .getByText(chain, { exact: true })
+            .click();
+    }
+}

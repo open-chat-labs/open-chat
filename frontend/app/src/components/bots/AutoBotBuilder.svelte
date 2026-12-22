@@ -1,9 +1,12 @@
 <script lang="ts">
     import {
         allUsersStore,
+        botOwnerCandidates,
+        currentUserIdStore,
         debouncedDerived,
         iconSize,
         OpenChat,
+        serverDirectChatsStore,
         validateBot,
         ValidationErrors,
         validEndpoint,
@@ -18,12 +21,12 @@
     import { toastStore } from "../../stores/toast";
     import EditableAvatar from "../EditableAvatar.svelte";
     import ErrorMessage from "../ErrorMessage.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import SingleUserSelector from "../home/SingleUserSelector.svelte";
     import HoverIcon from "../HoverIcon.svelte";
     import Legend from "../Legend.svelte";
     import Tabs, { type Tab } from "../Tabs.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import BotCommands from "./BotCommands.svelte";
     import BotPermissionViewer from "./BotPermissionViewer.svelte";
     import CommandViewer from "./CommandViewer.svelte";
@@ -51,13 +54,16 @@
     }: Props = $props();
     let selectedCommand = $state<CommandDefinition | undefined>(undefined);
     let selectedCommandIndex = $state<number | undefined>(undefined);
-    let debug = $state(false);
+    const debug = $state(false);
     let schemaLoading = $state(false);
     let showNext = $derived(
         selectedCommandIndex !== undefined &&
             selectedCommandIndex < candidate.definition.commands.length - 1,
     );
     let showPrev = $derived(selectedCommandIndex !== undefined && selectedCommandIndex > 0);
+    let ownerCandidates = $derived(
+        botOwnerCandidates($serverDirectChatsStore, $allUsersStore, $currentUserIdStore),
+    );
 
     let errors = $derived.by(
         debouncedDerived(
@@ -144,6 +150,7 @@
             defaultSubscriptions: undefined,
             dataEncoding: undefined,
             restrictedLocations: undefined,
+            miniApps: [],
         };
     }
 
@@ -263,6 +270,7 @@
             border={false}
             direction={"up"}
             mentionSelf
+            users={ownerCandidates}
             onUserSelected={(user) => (candidate.ownerId = user.userId)}
             onUserRemoved={() => (candidate.ownerId = "")}
             selectedReceiver={$allUsersStore.get(candidate.ownerId)}

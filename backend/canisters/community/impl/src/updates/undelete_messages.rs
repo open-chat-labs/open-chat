@@ -19,13 +19,9 @@ fn undelete_messages_impl(args: Args, state: &mut RuntimeState) -> OCResult<Succ
     let channel = state.data.channels.get_mut_or_err(&args.channel_id)?;
     let now = state.env.now();
 
-    let results = channel.chat.undelete_messages(
-        member.user(),
-        args.thread_root_message_index,
-        args.message_ids,
-        now,
-        &state.data.migrated_user_ids,
-    )?;
+    let results = channel
+        .chat
+        .undelete_messages(member.user(), args.thread_root_message_index, args.message_ids, now)?;
 
     if results.is_empty() {
         return Ok(SuccessResult { messages: vec![] });
@@ -33,7 +29,7 @@ fn undelete_messages_impl(args: Args, state: &mut RuntimeState) -> OCResult<Succ
 
     let (messages, bot_notifications): (Vec<_>, Vec<_>) = results
         .into_iter()
-        .map(|success| (success.message, success.bot_notification))
+        .map(|success| (success.message, success.bot_notifications))
         .unzip();
 
     let message_ids: HashSet<_> = messages.iter().map(|m| m.message_id).collect();
@@ -47,7 +43,7 @@ fn undelete_messages_impl(args: Args, state: &mut RuntimeState) -> OCResult<Succ
         }
     });
 
-    state.push_bot_notifications(bot_notifications);
+    state.push_bot_notifications(bot_notifications.into_iter().flatten());
     handle_activity_notification(state);
     Ok(SuccessResult { messages })
 }

@@ -16,8 +16,8 @@
     import SwapIcon from "svelte-material-icons/SwapHorizontal.svelte";
     import { rtlStore } from "../../stores/rtl";
     import HoverIcon from "../HoverIcon.svelte";
-    import Bitcoin from "../icons/Bitcoin.svelte";
-    import MemeFighter from "../icons/MemeFighter.svelte";
+    import Bitcoin from "@shared_components/icons/Bitcoin.svelte";
+    import MemeFighter from "@shared_components/icons/MemeFighter.svelte";
     import FileAttacher from "./FileAttacher.svelte";
     import Smiley from "./Smiley.svelte";
 
@@ -35,7 +35,6 @@
         onAttachGif: (search: string) => void;
         onMakeMeme: () => void;
         messageContext: MessageContext;
-        onFileSelected: (content: AttachmentContent, context: MessageContext) => void;
     }
 
     let {
@@ -52,7 +51,6 @@
         onAttachGif,
         onMakeMeme,
         messageContext,
-        onFileSelected,
     }: Props = $props();
 
     let drawOpen = $state(false);
@@ -198,7 +196,7 @@
 
     {#if !editing && (permittedMessages.get("file") || permittedMessages.get("image") || permittedMessages.get("video"))}
         <div class="attach">
-            <FileAttacher {messageContext} {onFileSelected} onOpen={openFilePicker} />
+            <FileAttacher {messageContext} onOpen={openFilePicker} />
         </div>
     {/if}
 {/if}
@@ -228,7 +226,7 @@
     {#if !editing}
         {#if supportedActions.has("attach")}
             <div style={`${supportedActions.get("attach")}`} class="attach">
-                <FileAttacher {messageContext} {onFileSelected} onOpen={openFilePicker} />
+                <FileAttacher {messageContext} onOpen={openFilePicker} />
             </div>
         {/if}
         {#if supportedActions.has("crypto")}

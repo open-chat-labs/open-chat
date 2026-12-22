@@ -8,6 +8,7 @@ import replace from "@rollup/plugin-replace";
 import terser from "@rollup/plugin-terser";
 import typescript from "@rollup/plugin-typescript";
 import autoprefixer from "autoprefixer";
+import { execFileSync } from "node:child_process";
 import fs from "fs-extra";
 import path from "path";
 import { rimrafSync } from "rimraf";
@@ -17,18 +18,25 @@ import execute from "rollup-plugin-shell";
 import svelte from "rollup-plugin-svelte";
 import { visualizer } from "rollup-plugin-visualizer";
 import styles from "rollup-styles";
-import { sveltePreprocess } from "svelte-preprocess";
+import svelteConfig from "./svelte.config.js";
 import { sourcemapNewline } from "../sourcemapNewline.mjs";
 import { androidBundlePlugin } from "./rollup-plugin-android-bundle.mjs";
+import { ocPackageAliases } from "./oc-package-aliases.mjs";
 import {
     __dirname,
+    APP_FONTS_URL,
     copyFile,
+    fontsLink,
     generateCspForScripts,
     generateStartupScript,
     initEnv,
     manualChunks,
     maybeStringify,
+    nativeLayoutFlag,
+    PROFILE_LINK_TEMPLATE,
     resetManualChunksCache,
+    WEB_FONTS_URL,
+    webLayoutFlag,
 } from "./rollup.extras.mjs";
 
 // this is a bit ridiculous but there we are ...
@@ -68,7 +76,43 @@ function clean() {
 
 const { version, production } = initEnv();
 
+// The interactive canister map (architecture/canister_map) is regenerated from the backend
+// source on every build, so it always describes the code it was built with, and served from
+// the website canister under a name carrying the website version, so that it can be cached as
+// immutable (see .ic-assets.json5) and still change with each release. The Architecture page
+// frames it (CanisterMapFrame.svelte) at the path the app is told here. Prod and prod test
+// builds also fetch the headline counts (users, groups, files) from the prod canisters'
+// /metrics, except in CI. The native shells open the page in a browser, so their builds don't
+// carry it.
+const isNativeBuild = process.env.OC_APP_TYPE === "android" || process.env.OC_APP_TYPE === "ios";
+const canisterMapFileName = `canister-map-${version}.html`;
+function canisterMap() {
+    return {
+        name: "canister-map",
+        // closeBundle runs once every writeBundle has finished, so the OTA zips that
+        // androidBundlePlugin cuts from build/ in its writeBundle never pick the page up
+        closeBundle() {
+            if (isNativeBuild) return;
+            const args = [
+                "../../architecture/canister_map/extract.py",
+                "--out",
+                `build/${canisterMapFileName}`,
+            ];
+            if (["production", "prod_test"].includes(process.env.OC_BUILD_ENV) && !process.env.CI) {
+                args.push("--live");
+            }
+            // Synchronous and checked: a missing python3 or a generator error fails the build
+            // rather than shipping a release without the page
+            execFileSync("python3", args, { stdio: "inherit" });
+        },
+    };
+}
+
 const override = (key, val) => `(window.OC_CONFIG?.${key} ?? ${val})`;
+
+// The OTA zips are cut from this build's index.html but run inside the native shell,
+// so they need the native CSP (asset: and ipc: sources) with the same script hashes.
+let otaCsp;
 
 export default {
     input: `./src/main.ts`,
@@ -79,42 +123,23 @@ export default {
         dir: "build",
         entryFileNames: "[name]-[hash].js",
         manualChunks,
+        // a module manualChunks leaves out stays out, rather than joining the first group that imports it
+        onlyExplicitManualChunks: true,
+    },
+    onwarn: (warning, warn) => {
+        // whichever of the two ran first would find the other's exports missing
+        if (warning.code === "CIRCULAR_CHUNK") throw new Error(warning.message);
+        warn(warning);
     },
     plugins: [
         resetManualChunksCache(),
         clean(),
-        svelte({
-            preprocess: sveltePreprocess({
-                sourceMap: true,
-                scss: {
-                    prependData: `@use 'sass:math'; @use 'src/styles/mixins.scss' as *;`,
-                },
-            }),
-            compilerOptions: {
-                // runes: true,
-            },
-            onwarn: (warning, handler) => {
-                if (warning.code.startsWith("a11y-")) return;
-                handler(warning);
-            },
-        }),
-
+        // ahead of svelte(), which resolves packages with a "svelte" field (component-lib) itself
         alias({
             entries: [
-                // Resolve the former sub-packages from TypeScript source (bare
-                // import -> source entry point, subpath -> package src/).
-                ...[
-                    ["@shared", "openchat-shared", "src/index.ts"],
-                    ["@client", "openchat-client", "src/index.ts"],
-                    ["@agent", "openchat-agent", "src/index.ts"],
-                    ["@worker", "openchat-worker", "src/worker.ts"],
-                ].flatMap(([alias, dir, entry]) => {
-                    const root = path.resolve(__dirname, "..", dir);
-                    return [
-                        { find: new RegExp(`^${alias}/(.*)$`), replacement: `${root}/src/$1` },
-                        { find: new RegExp(`^${alias}$`), replacement: path.resolve(root, entry) },
-                    ];
-                }),
+                // Resolve the former sub-packages from TypeScript source (see
+                // ./oc-package-aliases.mjs).
+                ...ocPackageAliases,
                 // The Tauri plugin's guest JS is likewise resolved from source
                 // (guest-js/) rather than its built dist-js output.
                 {
@@ -124,6 +149,16 @@ export default {
                 {
                     find: /^tauri-plugin-oc-api$/,
                     replacement: path.resolve(__dirname, "../tauri-plugin-oc/guest-js/index.ts"),
+                },
+                // As is component-lib, whole or just its theme, so that each of its modules is loaded
+                // from one path however it's imported.
+                {
+                    find: /^component-lib\/theme$/,
+                    replacement: path.resolve(__dirname, "../component-lib/src/theme/index.ts"),
+                },
+                {
+                    find: /^component-lib$/,
+                    replacement: path.resolve(__dirname, "../component-lib/src/index.ts"),
                 },
                 { find: "@dfinity/agent", replacement: "@icp-sdk/core/agent" },
                 { find: "@dfinity/auth-client", replacement: "@icp-sdk/auth/client" },
@@ -141,6 +176,18 @@ export default {
             ],
         }),
 
+        svelte({
+            // the same as Vite's and vitest's: the legacy trees' scss with the app's mixins, the new UI's with the library's
+            preprocess: svelteConfig.preprocess,
+            compilerOptions: {
+                // runes: true,
+            },
+            onwarn: (warning, handler) => {
+                if (warning.code.startsWith("a11y-")) return;
+                handler(warning);
+            },
+        }),
+
         styles({ mode: "inject", plugins: [autoprefixer()] }),
 
         resolve({
@@ -150,16 +197,18 @@ export default {
         }),
         commonjs(),
         typescript({
+            tsconfig: "./tsconfig.build.json",
             include: [
                 "./src/**/*",
                 "../vite-env.d.ts",
-                "../node_modules/component-lib/src/**/*.ts",
+                "../component-lib/src/**/*.ts",
                 // The former sub-packages are now compiled from source.
                 "../openchat-shared/src/**/*",
                 "../openchat-client/src/**/*",
                 "../openchat-agent/src/**/*",
                 "../openchat-worker/src/**/*",
                 "../tauri-plugin-oc/guest-js/**/*",
+                "../openchat-ui/src/**/*",
             ],
         }),
         inject({
@@ -178,11 +227,21 @@ export default {
                 "OC_MOBILE_LAYOUT",
                 JSON.stringify(process.env.OC_MOBILE_LAYOUT),
             ),
+            // A build-time constant, not overridable at runtime: a build without the flag (or a
+            // native build) leaves the new web UI (src/web, @openchat/ui) out of the bundle.
+            "import.meta.env.OC_WEB_LAYOUT": JSON.stringify(webLayoutFlag()),
+            // The same for the native tree (src/native): a build without it leaves it out.
+            "import.meta.env.OC_NATIVE_LAYOUT": JSON.stringify(nativeLayoutFlag()),
+            "import.meta.env.OC_CANISTER_MAP_PATH": JSON.stringify(`/${canisterMapFileName}`),
+            "import.meta.env.OC_APP_FONTS_URL": JSON.stringify(APP_FONTS_URL),
+            "import.meta.env.OC_WEB_FONTS_URL": JSON.stringify(WEB_FONTS_URL),
             "import.meta.env.OC_OTA_UPDATES": override(
                 "OC_OTA_UPDATES",
                 JSON.stringify(process.env.OC_OTA_UPDATES),
             ),
             "import.meta.env.OC_BUILD_ENV": JSON.stringify(process.env.OC_BUILD_ENV),
+            // Only the e2e suite's dev server exposes the client (#10550): never a built bundle
+            "import.meta.env.OC_E2E": JSON.stringify("false"),
             "import.meta.env.OC_WEBAUTHN_ORIGIN": JSON.stringify(process.env.OC_WEBAUTHN_ORIGIN),
             "import.meta.env.OC_INTERNET_IDENTITY_URL": JSON.stringify(
                 process.env.OC_INTERNET_IDENTITY_URL,
@@ -233,9 +292,6 @@ export default {
             "import.meta.env.OC_REGISTRY_CANISTER": JSON.stringify(
                 process.env.OC_REGISTRY_CANISTER,
             ),
-            "import.meta.env.OC_MARKET_MAKER_CANISTER": JSON.stringify(
-                process.env.OC_MARKET_MAKER_CANISTER,
-            ),
             "import.meta.env.OC_SIGN_IN_WITH_EMAIL_CANISTER": JSON.stringify(
                 process.env.OC_SIGN_IN_WITH_EMAIL_CANISTER,
             ),
@@ -252,11 +308,29 @@ export default {
                 process.env.OC_ONESEC_MINTER_CANISTER,
             ),
             "import.meta.env.OC_BLOB_URL_PATTERN": JSON.stringify(process.env.OC_BLOB_URL_PATTERN),
+            "import.meta.env.OC_BRIDGE_AVATARS_URL": JSON.stringify(
+                process.env.OC_BRIDGE_AVATARS_URL ?? "",
+            ),
+            "import.meta.env.OC_PRICE_SERVICE_URL": JSON.stringify(
+                process.env.OC_PRICE_SERVICE_URL ?? "",
+            ),
+            "import.meta.env.OC_MINI_APP_SERVICE_URL": JSON.stringify(
+                process.env.OC_MINI_APP_SERVICE_URL ?? "",
+            ),
             "import.meta.env.OC_CANISTER_URL_PATH": JSON.stringify(
                 process.env.OC_CANISTER_URL_PATH,
             ),
             "import.meta.env.OC_USERGEEK_APIKEY": JSON.stringify(process.env.OC_USERGEEK_APIKEY),
             "import.meta.env.OC_VIDEO_BRIDGE_URL": JSON.stringify(process.env.OC_VIDEO_BRIDGE_URL),
+            "import.meta.env.OC_DISCORD_BRIDGE_LINK_URL": JSON.stringify(
+                process.env.OC_DISCORD_BRIDGE_LINK_URL ?? "",
+            ),
+            "import.meta.env.OC_TELEGRAM_BRIDGE_LINK_URL": JSON.stringify(
+                process.env.OC_TELEGRAM_BRIDGE_LINK_URL ?? "",
+            ),
+            "import.meta.env.OC_TWITCH_BRIDGE_LINK_URL": JSON.stringify(
+                process.env.OC_TWITCH_BRIDGE_LINK_URL ?? "",
+            ),
             "import.meta.env.OC_NCA_REPORTER_URL": JSON.stringify(process.env.OC_NCA_REPORTER_URL),
             "import.meta.env.OC_PREVIEW_PROXY_URL": JSON.stringify(
                 process.env.OC_PREVIEW_PROXY_URL,
@@ -331,6 +405,8 @@ export default {
                 // Goes ahead of the font stylesheet in the <head>, as a script placed after a
                 // stylesheet does not run until that stylesheet has loaded, but behind the
                 // entry's preloads, so that what has to run first is asked for first.
+                const webLayout = webLayoutFlag() === "v3";
+                const nativeLayout = nativeLayoutFlag() === "v4";
                 const startupScript = generateStartupScript({
                     chunks: files.js.filter((f) => f.type === "chunk"),
                     version,
@@ -338,6 +414,8 @@ export default {
                         "OC_MOBILE_LAYOUT",
                         JSON.stringify(process.env.OC_MOBILE_LAYOUT),
                     ),
+                    webLayout,
+                    nativeLayout,
                 });
                 const inlineScripts = [
                     `window.OC_WEBSITE_VERSION = "${version}";`,
@@ -345,6 +423,7 @@ export default {
                     analyticsBody,
                 ];
                 const csp = generateCspForScripts([startupScript, ...inlineScripts]);
+                otaCsp = generateCspForScripts([startupScript, ...inlineScripts], false, true);
 
                 const analyticsNoscript =
                     production && gaEnabled
@@ -383,14 +462,11 @@ export default {
                                 <script>${startupScript}</script>
                                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-                                <link
-                                    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Bebas+Neue&family=Manrope:wght@400;500;700&family=Roboto:wght@200;300;400;700&display=swap"
-                                    rel="stylesheet"
-                                />
+                                ${fontsLink(webLayout || nativeLayout)}
                                 <script type="module" defer src="/${jsEntryFile}"></script>
                                 ${inlineScripts.map((s) => `<script>${s}</script>`).join("")}
                             </head>
-                            <template id="profile-link-template" style="cursor: pointer; font-weight: 700; text-decoration: underline;"></template>
+                            ${PROFILE_LINK_TEMPLATE}
                             <body>
                                 ${analyticsNoscript}
                             </body>
@@ -435,10 +511,13 @@ export default {
                 // Build the worker + service worker from source into their lib/
                 // dirs before the copy step above pulls them into build/.
                 `node ./build-workers.mjs`,
+                // Daily's call machine, served from our own origin, pinned (#10124)
+                `node ./fetch-daily-call-machine.mjs`,
             ],
             hook: "buildStart",
         }),
-        androidBundlePlugin({ version }),
+        canisterMap(),
+        androidBundlePlugin({ version, csp: () => otaCsp }),
     ],
     watch: {
         clearScreen: false,

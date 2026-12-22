@@ -11,14 +11,14 @@
         Title,
     } from "component-lib";
     import type { AccessGateConfig, DataContent, OpenChat } from "@client";
-    import { ModerationFlags } from "@client";
+    import { communityFlagLabels } from "@client";
     import { getContext } from "svelte";
     import Translate from "svelte-material-icons/Translate.svelte";
     import { i18nKey, supportedLanguagesByCode } from "../../../../i18n/i18n";
-    import Translatable from "../../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import WithVerifiedBadge from "../../../icons/WithVerifiedBadge.svelte";
     import IntersectionObserver from "../../IntersectionObserver.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import AccessGateChip from "../../access_gates/AccessGateChip.svelte";
     import CommunityBanner from "./CommunityBanner.svelte";
 
@@ -54,22 +54,9 @@
         verified,
     }: Props = $props();
 
-    let gates = flattenGateConfig(gateConfig);
+    const gates = flattenGateConfig(gateConfig);
 
-    let flagsArray = $derived(serialiseFlags(flags));
-    function serialiseFlags(flags: number) {
-        const f: string[] = [];
-        if (client.hasModerationFlag(flags, ModerationFlags.Adult)) {
-            f.push("communities.adult");
-        }
-        if (client.hasModerationFlag(flags, ModerationFlags.Offensive)) {
-            f.push("communities.offensive");
-        }
-        if (client.hasModerationFlag(flags, ModerationFlags.UnderReview)) {
-            f.push("communities.underReview");
-        }
-        return f;
-    }
+    let flagsArray = $derived(communityFlagLabels(flags));
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -133,7 +120,7 @@
         <Container gap={"sm"} wrap>
             {#each flagsArray as flag}
                 <Chip mode={"default"}>
-                    <div class="flag"><Translatable resourceKey={i18nKey(flag)} /></div>
+                    <div class="flag"><Translatable resourceKey={flag} /></div>
                 </Chip>
             {/each}
         </Container>

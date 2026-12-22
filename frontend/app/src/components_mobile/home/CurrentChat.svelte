@@ -21,6 +21,7 @@
         type MessageContent,
         type MessageContext,
         messageContextsEqual,
+        messagePermissionsForSelectedChatStore,
         messagesRead,
         type OpenChat,
         publish,
@@ -31,9 +32,9 @@
         subscribe,
         suspendedUserStore,
         type User,
+        type SendMessageOutcome,
     } from "@client";
     import { getContext, onMount, tick } from "svelte";
-    import { releaseNotifications } from "tauri-plugin-oc-api";
     import { i18nKey } from "../../i18n/i18n";
     import { messageToForwardStore } from "../../stores/messageToForward";
     import { toastStore } from "../../stores/toast";
@@ -45,6 +46,7 @@
     import CurrentChatMessages from "./CurrentChatMessages.svelte";
     import CurrentChatSearchHeader from "./CurrentChatSearchHeader.svelte";
     import ExternalContent from "./ExternalContent.svelte";
+    import ActiveCallSummary from "./video/ActiveCallSummary.svelte";
     import Footer from "./Footer.svelte";
     import MemeBuilder from "./MemeBuilder.svelte";
     import { keyboard } from "@stores/keyboard.svelte";
@@ -65,7 +67,7 @@
     let firstUnreadMention = $state<Mention | undefined>();
     let creatingCryptoTransfer: { ledger: string; amount: bigint } | undefined = $state(undefined);
     let buildingMeme = $state(false);
-    //@ts-ignore
+    // @ts-expect-error bind:this sets it after mount
     let memeBuilder: MemeBuilder = $state();
     let showSearchHeader = $state(false);
     let searchTerm = $state("");
@@ -73,31 +75,7 @@
         $state(undefined);
 
     onMount(() => {
-        // Release any active notifications for the current chat when the component mounts
-        // TODO include thread index
-        if (client.isNativeApp()) {
-            switch (chat.id.kind) {
-                case "direct_chat":
-                    releaseNotifications({
-                        kind: "dms",
-                        senderId: chat.id.userId,
-                    });
-                    break;
-                case "group_chat":
-                    releaseNotifications({
-                        kind: "group",
-                        groupId: chat.id.groupId,
-                    });
-                    break;
-                case "channel":
-                    releaseNotifications({
-                        kind: "channel",
-                        communityId: chat.id.communityId,
-                        channelId: chat.id.channelId,
-                    });
-            }
-        }
-
+        // the chat's notifications go as it's opened: the native setup's releaseNotificationsOnOpen
         const unsubs = [
             subscribe("tokenTransfer", onTokenTransfer),
             subscribe("createTestMessages", onCreateTestMessages),
@@ -195,16 +173,17 @@
         send(0);
     }
 
-    function onSendMessage(detail: [string | undefined, User[], boolean]) {
-        if (!canSendAny) return;
-        let [text, mentioned, blockLevelMarkdown] = detail;
+    function onSendMessage(
+        detail: [string | undefined, User[], boolean],
+    ): Promise<SendMessageOutcome> | "nothing_sent" {
+        if (!canSendAny) return "nothing_sent";
+        const [text, mentioned, blockLevelMarkdown] = detail;
         if ($selectedChatDraftMessageStore?.editingEvent !== undefined) {
             client
-                .editMessageWithAttachment(
+                .editMessage(
                     messageContext,
                     text,
                     blockLevelMarkdown,
-                    $selectedChatDraftMessageStore.attachment,
                     $selectedChatDraftMessageStore.editingEvent,
                 )
                 .then((success) => {
@@ -212,8 +191,11 @@
                         toastStore.showFailureToast(i18nKey("errorEditingMessage"));
                     }
                 });
+            return "nothing_sent";
         } else {
-            sendMessageWithAttachment(
+            // the entry keeps the text until the message shows in the chat, or keeps it if refused
+            return client.sendMessage(
+                messageContext,
                 text,
                 blockLevelMarkdown,
                 $selectedChatDraftMessageStore?.attachment,
@@ -297,7 +279,8 @@
     let showFooter = $derived(!showSearchHeader && !$suspendedUserStore);
     let blocked = $derived(isBlocked(chat, $blockedUsersStore));
     let frozen = $derived(client.isChatOrCommunityFrozen(chat, $selectedCommunitySummaryStore));
-    let canSendAny = $derived(client.canSendMessage(chat.id, "message"));
+    // follows the chat, the current user and a DM's other user being suspended or un-suspended
+    let canSendAny = $derived($messagePermissionsForSelectedChatStore.size > 0);
     let preview = $derived(client.isPreviewing(chat.id));
     let lapsed = $derived(client.isLapsed(chat.id));
     let canPin = $derived(client.canPinMessages(chat.id));
@@ -305,6 +288,7 @@
     let canDelete = $derived(client.canDeleteOtherUsersMessages(chat.id));
     let canReplyInThread = $derived(client.canSendMessage(chat.id, "thread"));
     let canReact = $derived(client.canReactToMessages(chat.id));
+    let canTipMessages = $derived(client.canTipMessages(chat.id));
     let canInvite = $derived(client.canInviteUsers(chat.id));
     let readonly = $derived(client.isChatReadOnly(chat.id));
     let externalUrl = $derived(chat.kind === "channel" ? chat.externalUrl : undefined);
@@ -340,6 +324,7 @@
     <CryptoTransferBuilder
         {chat}
         ledger={creatingCryptoTransfer.ledger}
+        draftAmount={creatingCryptoTransfer.amount}
         defaultReceiver={defaultCryptoTransferReceiver()}
         {messageContext}
         onClose={() => {
@@ -367,6 +352,7 @@
             selectedChatSummary={chat}
             hasPinned={$selectedChatPinnedMessagesStore.size > 0} />
     {/if}
+    <ActiveCallSummary />
     {#if externalUrl !== undefined}
         <ExternalContent {privateChatPreview} {frozen} {externalUrl} />
     {:else}
@@ -383,6 +369,7 @@
             {canReplyInThread}
             {canSendAny}
             {canReact}
+            {canTipMessages}
             {canInvite}
             {readonly}
             {firstUnreadMention}
@@ -407,7 +394,7 @@
                 localUpdates.draftMessages.setReplyingTo({ chatId: chat.id }, undefined)}
             onClearAttachment={() =>
                 localUpdates.draftMessages.setAttachment({ chatId: chat.id }, undefined)}
-            onCancelEdit={() => localUpdates.draftMessages.delete({ chatId: chat.id })}
+            onCancelEdit={() => localUpdates.draftMessages.endEditing({ chatId: chat.id })}
             {onSetTextContent}
             onStartTyping={startTyping}
             onStopTyping={stopTyping}

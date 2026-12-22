@@ -1,11 +1,15 @@
 use candid::Principal;
 use canister_state_macros::canister_state;
-use fire_and_forget_handler::FireAndForgetHandler;
+use canister_timer_jobs::TimerJobs;
+use model::user_index_event_batch::UserIndexEventBatch;
 use model::{pending_payments_queue::PendingPaymentsQueue, translations::Translations};
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use types::{BuildVersion, CanisterId, Cycles, TimestampMillis, Timestamped};
+use timer_job_queues::BatchedTimerJobQueue;
+use timer_job_types::TimerJob;
+use types::{BuildVersion, CanisterId, Cycles, IdempotentEnvelope, TimestampMillis, Timestamped};
 use utils::env::Environment;
 
 mod guards;
@@ -14,6 +18,7 @@ mod lifecycle;
 mod memory;
 mod model;
 mod queries;
+mod timer_job_types;
 mod updates;
 
 thread_local! {
@@ -32,6 +37,19 @@ impl RuntimeState {
         RuntimeState { env, data }
     }
 
+    pub fn push_event_to_user_index(&mut self, event: user_index_canister::TranslationsEvent) {
+        let user_index_canister_id = self.data.user_index_canister_id;
+        let event = IdempotentEnvelope {
+            created_at: self.env.now(),
+            idempotency_id: self.env.rng().next_u64(),
+            value: event,
+        };
+        self.data
+            .user_index_event_sync_queue
+            .get_or_insert_with(|| BatchedTimerJobQueue::new(user_index_canister_id, false))
+            .push(event);
+    }
+
     pub fn is_caller_deployment_operator(&self) -> bool {
         let caller = self.env.caller();
         self.data.deployment_operators.contains(&caller)
@@ -47,6 +65,14 @@ impl RuntimeState {
             wasm_version: WASM_VERSION.with_borrow(|v| **v),
             git_commit_id: git_commit_id::git_commit_id().to_string(),
             stable_memory_sizes: memory::memory_sizes(),
+            payments_awaiting_retry: self
+                .data
+                .timer_jobs
+                .iter()
+                // A job which has already run leaves an empty entry behind
+                .filter(|(_, wrapper)| matches!(wrapper.borrow().as_ref(), Some(TimerJob::RetryPayment(_))))
+                .count() as u32,
+            parked_payments: self.data.pending_payments_queue.parked_len() as u32,
             canister_ids: CanisterIds {
                 user_index: self.data.user_index_canister_id,
                 cycles_dispenser: self.data.cycles_dispenser_canister_id,
@@ -63,7 +89,11 @@ struct Data {
     pub rng_seed: [u8; 32],
     pub translations: Translations,
     pub pending_payments_queue: PendingPaymentsQueue,
-    pub fire_and_forget_handler: FireAndForgetHandler,
+    #[serde(default)]
+    pub timer_jobs: TimerJobs<TimerJob>,
+    // Created on its first event
+    #[serde(default)]
+    pub user_index_event_sync_queue: Option<BatchedTimerJobQueue<UserIndexEventBatch>>,
     pub user_notifications_last_sent: TimestampMillis,
     pub test_mode: bool,
 }
@@ -82,7 +112,8 @@ impl Data {
             rng_seed: [0; 32],
             translations: Translations::default(),
             pending_payments_queue: PendingPaymentsQueue::default(),
-            fire_and_forget_handler: FireAndForgetHandler::default(),
+            timer_jobs: TimerJobs::default(),
+            user_index_event_sync_queue: None,
             user_notifications_last_sent: 0,
             test_mode,
         }
@@ -99,6 +130,8 @@ pub struct Metrics {
     pub wasm_version: BuildVersion,
     pub git_commit_id: String,
     pub stable_memory_sizes: BTreeMap<u8, u64>,
+    pub payments_awaiting_retry: u32,
+    pub parked_payments: u32,
     pub canister_ids: CanisterIds,
 }
 

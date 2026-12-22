@@ -73,12 +73,6 @@
       "wasm": "wasms/proposals_bot.wasm.gz",
       "build": "./scripts/generate-wasm.sh proposals_bot"
     },
-    "user": {
-      "type": "custom",
-      "candid": "backend/canisters/user/api/can.did",
-      "wasm": "wasms/user.wasm.gz",
-      "build": "./scripts/generate-wasm.sh user"
-    },
     "group": {
       "type": "custom",
       "candid": "backend/canisters/group/api/can.did",
@@ -102,12 +96,6 @@
       "candid": "backend/canisters/registry/api/can.did",
       "wasm": "wasms/registry.wasm.gz",
       "build": "./scripts/generate-wasm.sh registry"
-    },
-    "market_maker": {
-      "type": "custom",
-      "candid": "backend/canisters/market_maker/api/can.did",
-      "wasm": "wasms/market_maker.wasm.gz",
-      "build": "./scripts/generate-wasm.sh market_maker"
     },
     "daily_puzzle": {
       "type": "custom",

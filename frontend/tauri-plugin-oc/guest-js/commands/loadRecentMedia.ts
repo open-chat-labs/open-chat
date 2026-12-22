@@ -16,6 +16,8 @@ export type RecentMedia = {
     filePath: string;
     size: number;
     thumbnail?: string;
+    /** A video's length in seconds, where the platform lists it (iOS). */
+    duration?: number;
 };
 
 export type RecentMediaResponse = {

@@ -39,7 +39,8 @@
             "issuerOrigin": "发行人来源",
             "issuerOriginPlaceholder": "输入发行人来源",
             "label": "已验证凭证",
-            "requiredCredential": "所需凭证"
+            "requiredCredential": "所需凭证",
+            "unavailable": "目前无法验证“{credential}”凭证，因此无法满足此要求。"
         },
         "diamondGateInfo": "只有拥有钻石会员资格的用户才能加入",
         "diamondGateInfo2": "为了加入这个{level}，您需要拥有钻石会员资格。",
@@ -50,8 +51,15 @@
         "evaluationIntervalSummary": "此通道门将每 {interval} 次重新评估一次",
         "gate": "门禁",
         "gateCheckFailed": "未满足访问门禁",
+        "refusedRequirement": "你尝试加入时未满足此要求",
         "gateInvalid": "访问门无效",
+        "chitInvalid": "最低 CHIT 必须是大于 0 的整数",
+        "priceInvalid": "请输入大于 0 的价格",
+        "minBalanceInvalid": "请输入大于 0 的最低余额",
+        "neuronInvalid": "神经元门槛的解散延迟和质押必须是大于 0 的数字，或留空",
+        "tooManyGates": "最多可以添加 {n} 个访问门槛",
         "join": "加入",
+        "joined": "你已加入 {name}",
         "lapsed": {
             "label": "会员资格已失效",
             "rejoin": "重新加入{level}",
@@ -70,6 +78,7 @@
         "minimumBalanceInfo2": "用户只有钱包中至少有 {n} {token} 代币才能加入",
         "minimumBalanceN": "{n} 代币的最低余额",
         "minimumChitEarned": "获得的最低 CHIT",
+        "minimumPrice": "价格必须至少为 {n} {token}",
         "minimumTokenBalance": "最低 {token} 余额",
         "minStake": "最小股份（代币）",
         "minStakeN": "最小质押 {n} 个代币",
@@ -86,9 +95,25 @@
         "paymentApprovalMessage": "为了加入此 {level}，您需要支付 **{amount}** {token} 代币。",
         "paymentDistributionMessage": "其中，98% 归 {level} 所有者所有，2% 归 OpenChat SNS 金库。",
         "paymentFailed": "支付失败",
+        "paymentLeavesBalanceShort": "付款将从您的余额中扣除，扣除后余额将低于所需的最低余额。请充值后重试。",
+        "paymentsExceedBalance": "您的钱包余额不足以同时支付所有这些款项。请充值后重试。",
+        "recurringPayment": {
+            "minute": "{count, plural, other {定期付款：每 # 分钟需再次付款才能保留成员身份。}}",
+            "hour": "{count, plural, other {定期付款：每 # 小时需再次付款才能保留成员身份。}}",
+            "day": "{count, plural, other {定期付款：每 # 天需再次付款才能保留成员身份。}}",
+            "week": "{count, plural, other {定期付款：每 # 周需再次付款才能保留成员身份。}}"
+        },
         "predefinedCredentialIssuer": "预定义凭证颁发者",
+        "previewGatedHint": "加入需要满足 {count} 项条件；在扣款之前你会看到它们。",
+        "previewHint": "加入后即可发送消息。",
         "private": "私密",
+        "privateChannel": "私密频道",
+        "privateCommunity": "私密社区",
+        "privateGroup": "私密群聊",
         "public": "公开",
+        "publicChannel": "公开频道",
+        "publicCommunity": "公开社区",
+        "publicGroup": "公开群聊",
         "readonlyTitle": "通道门",
         "referredByMember": "会员推荐",
         "referredByMemberInfo": "只有获得社区成员推荐的用户才允许加入",
@@ -104,6 +129,7 @@
         "uniquePersonInfo1": "如果我尚未验证怎么办？",
         "uniquePersonInfo2": "如果您还没有这样做，只需前往<a target='_blank' href='https://id.decideai.xyz'>DecideAI</a> ，使用您用于访问 OpenChat 的相同互联网身份登录，然后按照说明证明您的独特身份。",
         "uniquePersonInfo3": "操作简单，只需几分钟，而且只需做一次。完成此过程后，返回此处并点击“验证”。",
+        "unknownTokenPayment": "OpenChat 无法识别此代币，因此无法在此检查或支付。",
         "verify": "核实",
         "visibility": "能见度"
     },
@@ -149,18 +175,46 @@
         "title": "活动动态"
     },
     "addedBy": "{changedBy} 将 {changed} 添加到 {level}",
+    "addressBook": {
+        "add": "添加地址",
+        "address": "地址",
+        "addressPlaceholder": "输入地址",
+        "alreadySaved": "此地址已保存为“{name}”",
+        "confirmDelete": "要从地址簿中删除“{name}”吗？",
+        "delete": "删除",
+        "deleteFailed": "抱歉，我们无法删除此地址",
+        "empty": "您还没有保存任何地址。从钱包发送代币时，可以选择您保存的地址。",
+        "invalidAddress": "这不是 ICRC-1、ICP、Bitcoin、Ethereum 或 Solana 地址",
+        "name": "名称",
+        "namePlaceholder": "输入此地址的名称",
+        "nameTaken": "您已有一个以此名称保存的地址",
+        "noneForToken": "您保存的地址都无法接收 {token}",
+        "network": {
+            "btc": "Bitcoin 地址",
+            "eth": "Ethereum 地址",
+            "icp": "ICP 账户标识符",
+            "icrc": "ICRC-1 账户",
+            "sol": "Solana 地址"
+        },
+        "rename": "重命名",
+        "saveFailed": "抱歉，我们无法保存此地址",
+        "title": "地址簿"
+    },
     "admin": "管理员",
+    "adminConsole": "管理后台",
     "advanced": "高级",
     "airdropWarning": "为了获得下一次空投的资格，您必须是 **{channelName}** 社区中 **{communityName}** 频道的成员。[单击此处加入。]({url})",
-    "alsoCanisterId": "即用户罐子ID",
     "andNMore": ", 和 {n} 更多",
     "appearance": "外观",
     "apply": "申请",
+    "chooseImage": "选择图片",
+    "cropImage": "裁剪图片",
     "appStore": {
         "chatNotAvailable": "您所在的某个群组在此版本的应用中不可用",
         "communityNotAvailable": "您所在的某个社区在此版本的应用中不可用",
         "messageNotAvailable": "此消息在此版本的应用中不可用",
         "notAvailable": "此内容在此版本的应用中不可用。您仍可通过网页应用 [oc.app](https://oc.app) 访问。",
+        "notAvailableOnWeb": "此内容在此版本的应用中不可用。您仍可通过网页应用 oc.app 访问。",
         "notAvailableTitle": "内容不可用"
     },
     "autoTranslate": {
@@ -175,6 +229,59 @@
         "translateFrom": "从{language}翻译",
         "translatedFrom": "已在设备上从{language}翻译"
     },
+    "bridgedAccounts": {
+        "comingSoon": "即将推出",
+        "info": "关联你在其他平台上的账号后，这些账号通过我们的桥接发送到 OpenChat 的消息将显示为你发送的。",
+        "link": "关联 {platform}",
+        "linkFailed": "无法开始关联你的 {platform} 账号",
+        "section": "已关联账号",
+        "unlink": "取消关联",
+        "unlinkFailed": "无法取消关联该账号"
+    },
+    "builders": {
+        "noTokens": {
+            "title": "你还没有任何代币",
+            "body": "请先向钱包里接收一些代币，然后就可以发送、设立奖品或发起兑换。"
+        },
+        "paymentRefused": "无法附加。请检查金额和余额，然后重试。",
+        "replace": {
+            "confirm": "替换",
+            "title": {
+                "prize": "替换奖品？",
+                "transfer": "替换转账？",
+                "swap": "替换兑换报价？"
+            },
+            "with": {
+                "photo": "这张照片将取而代之，你为它设置的内容将会丢失。",
+                "video": "这个视频将取而代之，你为它设置的内容将会丢失。",
+                "file": "这个文件将取而代之，你为它设置的内容将会丢失。",
+                "gif": "这个 GIF 将取而代之，你为它设置的内容将会丢失。",
+                "prize": "设置好新奖品后，它将取而代之，你为当前奖品设置的内容将会丢失。",
+                "transfer": "设置好转账后，它将取而代之，你为当前内容设置的内容将会丢失。",
+                "swap": "设置好新的兑换报价后，它将取而代之，你为当前报价设置的内容将会丢失。",
+                "result": "这个每日谜题结果将取而代之，你为它设置的内容将会丢失。"
+            }
+        }
+    },
+    "cashtag": {
+        "chartLabel": "{symbol} 过去 7 天的价格",
+        "change7d": "7 天内 {change}",
+        "noHistory": "过去 7 天没有交易",
+        "noPrice": "暂无价格",
+        "priceDataBy": "价格数据来自 {source}"
+    },
+    "bridgedUserUnknown": "{platform} 用户",
+    "bridgedUserWithPlatform": "{name}（{platform}）",
+    "layoutSwitch": {
+        "dismiss": "关闭",
+        "reload": "重新加载",
+        "toDesktop": "此窗口现在已足够宽，可使用桌面布局。重新加载以切换。",
+        "toPhone": "此窗口现在为手机尺寸。重新加载以切换到手机布局。",
+        "toDesktopSite": "切换到桌面版网站",
+        "toDesktopSiteHelp": "在此设备上以适合大屏幕的布局重新加载 OpenChat。",
+        "toMobileSite": "切换到移动版网站",
+        "toMobileSiteHelp": "在此设备上以适合手机的布局重新加载 OpenChat。"
+    },
     "nativeUpdate": {
         "downloadingTitle": "稍等！正在更新 ...",
         "downloadingMessage": "我们正在下载一个快速更新，稍后即可继续 ...",
@@ -188,7 +295,15 @@
         "reinstallTitle": "请重新安装 OpenChat",
         "reinstallMessage": "此 OpenChat 副本已无法更新，并将在某个时候停止工作。请下载当前版本以继续接收更新。",
         "reinstallUninstallOld": "安装新版本后，请卸载此版本。同时保留两个版本会导致每条通知重复出现。",
-        "reinstallDownload": "下载当前版本"
+        "reinstallDownload": "下载当前版本",
+        "failedTitle": "更新失败",
+        "failedMessage": "无法下载更新。OpenChat 会照常运行，并将在一分钟后重试。"
+    },
+    "fullScreenCalls": {
+        "title": "全屏来电",
+        "message": "Android 需要你的许可，OpenChat 才能在手机锁定时全屏显示来电。在你允许之前，来电只会以普通通知的形式出现。",
+        "openSettings": "打开设置",
+        "notNow": "以后再说"
     },
     "appWallet": {
         "header": {
@@ -202,6 +317,7 @@
     "archiveChatFailed": "无法存档聊天",
     "areYouSure": "确定吗？",
     "attachFile": "附加图像/视频/文件",
+    "attachFileFailed": "抱歉，无法附加该文件",
     "avatarTooBig": "头像文件太大",
     "avatarUpdated": "头像编辑成功",
     "avatarUpdateFailed": "头像编辑失败",
@@ -235,6 +351,7 @@
             "title": "将机器人添加到社区",
             "titleDirect": "选择与此机器人互动的权限"
         },
+        "badge": "机器人",
         "builder": {
             "addAnother": "添加另一个",
             "addChoice": "添加选择",
@@ -266,6 +383,7 @@
             "errors": {
                 "alphaOnly": "只能包含字母数字和下划线",
                 "botNameInvalid": "此机器人名称无效",
+                "condition": "\"{param}\" 的条件必须指向前面一个带选项的参数，并且只能给出这些选项中的值",
                 "duplicateCommands": "机器人包含重复的命令",
                 "duplicateName": "该机器人名称已被占用",
                 "duplicateParams": "命令包含重复参数",
@@ -348,7 +466,9 @@
         "direct": {
             "placeholder": "输入“/”选择命令...",
             "warning": "您只能向机器人发送斜线命令。\n\n请输入“/”查看可用的命令。",
-            "warningTitle": "直接与机器人聊天"
+            "warningTitle": "直接与机器人聊天",
+            "installBot": "安装机器人",
+            "thisChat": "此聊天"
         },
         "edit": {
             "failure": "抱歉，我们无法更新机器人权限",
@@ -422,11 +542,42 @@
             "people": "人们",
             "webhooks": "Webhook"
         },
+        "miniApp": {
+            "closed": "你已不再参与这局游戏，且这局游戏不能观看。",
+            "exitFullScreen": "退出全屏",
+            "finished": "游戏结束",
+            "fullScreen": "全屏",
+            "join": "加入",
+            "leave": "离开",
+            "playing": "{count} 人在玩",
+            "playingOf": "{count}/{max} 人在玩",
+            "refusals": {
+                "botUnavailable": "游戏没有响应，请重试。",
+                "finished": "这场游戏已经结束。",
+                "full": "这局游戏已满员。",
+                "invalidToken": "无法确认你能否在这里玩，请重试。",
+                "noSpectators": "这局游戏不能观看。",
+                "notAPlayer": "你没有参与这局游戏。",
+                "notMember": "只有此聊天的成员才能加入。",
+                "notOpen": "这局游戏已经开始了。",
+                "refusedByBot": "游戏回复：{message}",
+                "refusedByBotNoReason": "游戏没有让你加入。",
+                "unavailable": "出了点问题，请重试。",
+                "unknownGame": "这局游戏已不再进行。",
+                "unreachable": "无法连接到游戏，请重试。"
+            },
+            "waitingFor": "等待 {names}",
+            "watching": "{count} 人在观看",
+            "yourTurn": "轮到你了"
+        },
         "poll": {
             "desc": "在当前聊天中创建投票"
         },
         "register_bot": {
             "desc": "使用 OpenChat 注册一个新的机器人"
+        },
+        "register_webhook": {
+            "desc": "在此聊天中注册一个 webhook"
         },
         "search": {
             "desc": "在当前聊天中发起搜索",
@@ -448,6 +599,7 @@
             "select": "选择要更新的机器人",
             "title": "更新 {name}"
         },
+        "usedCommand": "{user} 使用了 /{command}",
         "view": {
             "close": "关闭",
             "title": "机器人详细信息"
@@ -472,6 +624,7 @@
     "channelAlreadyExists": "同名的频道已存在",
     "chatDetails": "聊天详细信息",
     "chatFrozen": "此聊天已被冻结",
+    "chatUnfrozen": "聊天已解冻",
     "chatFrozenBy": "聊天被 {frozenBy} 冻结",
     "chatMenu": "聊天菜单",
     "chatNotFound": "抱歉 - 找不到该群",
@@ -482,7 +635,6 @@
     },
     "chatUnfrozenBy": "{unfrozenBy} 解冻聊天",
     "chatWith": "与{username}聊天",
-    "checkBackLater": "请稍后再试",
     "chitBalance": "CHIT 余额",
     "chitReferralRewardReason": {
         "diamond": "您推荐的用户已升级至钻石级",
@@ -526,11 +678,14 @@
         "descriptionPlaceholder": "告诉我们您的社区是关于什么的",
         "details": "细节",
         "directAndGroupChats": "聊天",
+        "dmsAndGroupChats": "私信和群聊",
         "directChats": "直接聊天",
         "edit": "编辑社区",
         "embed": "添加内嵌频道",
         "enterUserGroupName": "输入用户组名称",
         "errors": {
+            "cantCreatePrivateChannel": "你无法在此社区中创建私密频道",
+            "cantCreatePublicChannel": "你无法在此社区中创建公开频道",
             "convertFailed": "抱歉，我们无法将您的群组转换为社区",
             "createGroupFailed": "抱歉，我们无法创建用户组",
             "deleteFailed": "抱歉，我们无法删除此社区",
@@ -541,10 +696,15 @@
             "inviteUsers": "抱歉，我们无法邀请这些用户",
             "joinFailed": "抱歉，我们无法让您加入此社区",
             "leaveFailed": "抱歉，我们无法将您从该社区中删除",
+            "maxCreated": "你创建的社区数量已达上限",
             "name_taken": "抱歉 - 已有一个同名的公共社区或群组",
+            "notDiamond": "只有 Diamond 会员才能创建社区",
             "saveFailed": "抱歉，我们无法保存您的更新",
             "updateGroupFailed": "抱歉，我们无法更新用户组",
-            "userGroupNameTaken": "抱歉，用户组名已被占用"
+            "userGroupNameLength": "用户组名称长度必须为 {min} 到 {max} 个字符",
+            "userGroupNameReserved": "“{name}”是保留名称，请换一个名称",
+            "userGroupNameTaken": "抱歉，用户组名已被占用",
+            "userGroupTooManyMembers": "一个用户组最多可以有 {max} 名成员"
         },
         "explore": "探索社区",
         "exploreMobile": "探索",
@@ -638,6 +798,9 @@
         "comingSoon": "（快来了）",
         "configureWallet": "配置您的钱包",
         "configureWalletFailure": "抱歉，我们无法保存您的钱包配置",
+        "invalidMinimum": "钱包设置未保存：最低余额必须是数字",
+        "cameraUnavailable": "无法使用摄像头。请允许访问摄像头后重试。",
+        "scanHint": "将摄像头对准地址的二维码",
         "failedToFetchDepositFee": "提取存款费用失败",
         "failedToGenerateAddress": "生成地址失败",
         "fetchingDepositFee": "正在获取存款费用...",
@@ -648,6 +811,7 @@
         "manual": "手动的",
         "manualInfo": "通过选择您想要查看的代币来手动组织您的钱包",
         "minDollarPlaceholder": "最低美元余额",
+        "minimumDeposit": "最低存款：{amount} {token}",
         "network": "网络：",
         "networkFee": "网络费用：{amount} {token}",
         "receive": "接收",
@@ -660,9 +824,11 @@
         "sendSucceeded": "您的 {symbol} 已成功发送！",
         "sendTarget": "输入要发送到的地址",
         "sendToken": "发送 {symbol}",
+        "sendToUserId": "这个地址是 OpenChat 用户的 ID，而不是其钱包，发送到这里的任何内容都会丢失。要给对方发送代币，请在与其的聊天中发送，或向对方索要钱包地址。",
         "shortBalanceLabel": "余额",
         "shortRemainingBalanceLabel": "保持余额",
         "showZeroBalance": "展示更多",
+        "solDepositFee": "存款费用：首次存款 {first} {token}，之后每次 {subsequent} {token}",
         "swap": "兑换",
         "token": "代币",
         "tokens": "代币",
@@ -700,6 +866,8 @@
         "startFee": "支付 {fee} CHIT 开始",
         "hintsUsed": "{count} 次提示",
         "hintCost": "提示（{price} CHIT）",
+        "useHint": "使用提示",
+        "hintPrice": "{price} CHIT",
         "hintsLeft": "剩余 {count} 次",
         "noHintsLeft": "今日谜题的提示已用完",
         "streakDays": "连续 {streak} 天",
@@ -718,6 +886,11 @@
         "wrong": "不对。请检查红色格子。",
         "mistake": "红色格子中有错误。先改正，再重新请求提示。",
         "fixMistakeFirst": "请先改正红色格子",
+        "howToPlay": "玩法说明",
+        "howGameWorks": "{game} 怎么玩",
+        "demoStep": "第 {step} 步，共 {count} 步",
+        "backToPuzzle": "返回谜题",
+        "resume": "继续",
         "noFreeChecks": "今日谜题的免费检查已用完",
         "checksLeft": "剩余 {count} 次检查",
         "reset": "重置",
@@ -748,6 +921,14 @@
                     "4": "任何岛屿的桥数都不能超过它的数字。这个岛需要三座桥，现在却有四座。",
                     "5": "这一侧改为一座桥而不是两座，它就正好有三座了。",
                     "6": "每个数字都已满足，每个岛屿都与其他岛屿相连。这样就完成了。"
+                },
+                "demoTitle": {
+                    "1": "连接岛屿",
+                    "2": "笔直，不交叉",
+                    "3": "双桥",
+                    "4": "不超过数字",
+                    "5": "侧边一座",
+                    "6": "全部连通"
                 },
                 "hint": {
                     "allSpaces": {
@@ -784,6 +965,14 @@
                     "4": "这个角落还是暗的，其他地方的灯泡都照不到它，所以它自己需要一个灯泡。",
                     "5": "灯泡之间不能互相照到。这两个在同一列，中间没有任何阻挡。",
                     "6": "每个白色格子都已点亮，4 旁边有四个灯泡，灯泡之间也互不照到。"
+                },
+                "demoTitle": {
+                    "1": "点亮每个格子",
+                    "2": "行与列",
+                    "3": "数灯泡",
+                    "4": "一个暗角",
+                    "5": "灯泡互不照射",
+                    "6": "全部点亮"
                 },
                 "hint": {
                     "onlyWay": {
@@ -824,6 +1013,14 @@
                     "4": "半路停下的线不是回路。每个点要么有两条线，要么一条也没有。",
                     "5": "回路也不能分叉。一个点有三条线就太多了。",
                     "6": "一条闭合的回路，每个数字都已满足。沿着它走一圈，就会回到起点。"
+                },
+                "demoTitle": {
+                    "1": "画一条回路",
+                    "2": "从 0 开始",
+                    "3": "点到点",
+                    "4": "没有断头",
+                    "5": "没有分叉",
+                    "6": "回路闭合"
                 }
             },
             "slant": {
@@ -844,6 +1041,14 @@
                     "4": "这个角点需要四条，所以它周围四个格子都必须指向它。只有一种画法。",
                     "5": "这四条斜线连成了一个闭合的环。环是不允许的，所以其中一条必须朝另一边。",
                     "6": "每个格子都已填满，每个数字都已满足，没有任何环。"
+                },
+                "demoTitle": {
+                    "1": "每格一条斜线",
+                    "2": "数角",
+                    "3": "空白角不受限",
+                    "4": "四线交汇的角",
+                    "5": "不能成环",
+                    "6": "全部填满"
                 },
                 "hint": {
                     "satisfied": {
@@ -891,6 +1096,14 @@
                     "5": "这棵树旁边只剩一个空格子，所以它的帐篷放在那里。",
                     "6": "每棵树旁边都有帐篷，帐篷之间互不相邻，数字也全部吻合。"
                 },
+                "demoTitle": {
+                    "1": "一树一帐篷",
+                    "2": "紧挨着树",
+                    "3": "数一数",
+                    "4": "帐篷互不相碰",
+                    "5": "最后的空格",
+                    "6": "每棵树都有"
+                },
                 "hint": {
                     "noFreeTree": {
                         "none": "? 格的正上方、正下方和左右两侧都没有树，所以放在那里的帐篷没有可以归属的树。",
@@ -926,6 +1139,7 @@
                 }
             },
             "unruly": {
+                "changeColours": "更换颜色",
                 "name": "Unruly",
                 "rules": "用两种颜色之一填满每个格子。任何行或列中不能有连续三个同色，且每行每列最终两种颜色各占一半。",
                 "technique": {
@@ -936,11 +1150,18 @@
                     "5": "这一行或列的一种颜色正好还差一个，如果把它放在这三个格子之外，这里就会出现连续三个另一种颜色，所以这一行或列中其他位置的空格子都填另一种颜色。"
                 },
                 "demo": {
-                    "1": "把每个格子填成橙色或紫色。带圈的是给定的，不能更改。",
-                    "2": "横向或纵向都不能连续三个同色。这里多了一个橙色。",
-                    "3": "每行每列最终两种颜色各三个。这一行有四个紫色。",
-                    "4": "两个橙色中间隔一格。中间填橙色就会连成三个，所以必须是紫色。",
+                    "1": "把每个格子填成浅色或深色。有些格子一开始就已填好，不能更改。",
+                    "2": "横向或纵向都不能连续三个同色。这里多了一个浅色。",
+                    "3": "每行每列最终两种颜色各三个。这一行有四个深色。",
+                    "4": "两个浅色中间隔一格。中间填浅色就会连成三个，所以必须是深色。",
                     "5": "每个格子都已填满，没有连续三个同色，每行每列两种颜色各三个。"
+                },
+                "demoTitle": {
+                    "1": "浅色或深色",
+                    "2": "不能三个相连",
+                    "3": "每种三个",
+                    "4": "填补空隙",
+                    "5": "全部平衡"
                 },
                 "hint": {
                     "pairEnd": {
@@ -965,8 +1186,8 @@
                     }
                 },
                 "colour": {
-                    "1": "橙色",
-                    "2": "紫色"
+                    "1": "浅色",
+                    "2": "深色"
                 }
             },
             "chat_rooms": {
@@ -985,6 +1206,13 @@
                     "3": "每个房间有一个 CHAT。上面的房间有两个。",
                     "4": "这个房间只有一个格子，所以它的 CHAT 就在那里。它排除的格子会自动为你划掉。",
                     "5": "每一行、每一列和每个房间各有一个 CHAT，且互不相邻。"
+                },
+                "demoTitle": {
+                    "1": "放置 CHAT",
+                    "2": "互不相碰",
+                    "3": "每房一个",
+                    "4": "单格房间",
+                    "5": "全部就位"
                 },
                 "hint": {
                     "shadow": "第 {row} 行第 {column} 列的 CHAT 排除了它所在行、所在列和{room}里的其他所有格子，以及所有与它相邻的格子，所以 ? 格都不能放 CHAT。",
@@ -1036,6 +1264,7 @@
         "failedToClaim": "抱歉，我们无法领取您的每日 CHIT",
         "hideWhenClaimed": "每天领取后隐藏领取 CHIT 图标⚡️",
         "info": "您维持连续记录的时间越长，您每天可领取的 CHIT 就越多！",
+        "memeContestWin": "表情包大赛获胜",
         "settings": "CHIT 设置",
         "title": "保持连胜",
         "utcInfo": "CHIT 连续性和领取窗口使用 UTC 表示，因此您可能会发现以 UTC 而不是当地时区查看日历更清楚。",
@@ -1098,11 +1327,14 @@
     "enterCaption": "请输入标题",
     "enterInviteCode": "输入邀请码",
     "enterMessage": "输入消息...",
+    "emoticonsToEmoji": "将表情符号转换为 emoji",
+    "emoticonsToEmojiHint": "输入 <3 或 :) 会变成 ❤️ 或 🙂。紧接着按退格键可保留你输入的内容。",
     "enterToSend": "回车键发送",
     "errorBlurb": "抱歉, 我们遇到了些问题。请稍后重新打开OpenChat。",
     "errorEditingMessage": "未知错误，编辑消息失败",
     "errorLoadingChats": "无法加载您的聊天",
     "errorSearchingForUser": "未知错误，搜索用户失败",
+    "paymentUnconfirmed": "无法确认付款是否成功。请先查看余额，再重试",
     "errorSendingMessage": "未知错误，发送消息失败",
     "excessiveLinksNote": "对于超过 5 个链接的邮件，链接预览会隐藏。",
     "expand": "展示",
@@ -1181,6 +1413,16 @@
     "fontSize": "字体大小",
     "forward": "转发",
     "freezeCommunity": "冻结社区",
+    "freezeConfirm": {
+        "groupTitle": "冻结群聊？",
+        "groupBody": "在解冻之前，成员将无法发送消息或进行更改。",
+        "communityTitle": "冻结社区？",
+        "communityBody": "{name} 中的每个频道都将被冻结。在解冻之前，成员将无法发送消息或进行更改。",
+        "groupReasonHint": "成员会在聊天记录中看到",
+        "communityReasonHint": "仅作记录，不向成员显示",
+        "reasonLabel": "原因（可选）",
+        "confirm": "冻结"
+    },
     "freezeGroup": "冻结群聊",
     "generating": "正在生成...",
     "giphyMessage": "Gif 消息",
@@ -1218,10 +1460,13 @@
         "next": "下一个",
         "privateGroup": "私人{level}",
         "privateGroupInfo": "用户不能自由加入这个 {level}。他们必须由授权成员添加或邀请。",
+        "membersOnly": "仅限成员",
+        "membersOnlyInfo": "只有成员才能查看这里的消息。",
         "publicGroup": "公开{level}",
         "searchForCommunityMember": "搜索社区成员",
         "searchForUser": "搜索用户",
         "shareTab": "分享",
+        "shareToChat": "分享到聊天",
         "tooManyInvites": "您只能有 100 个未完成的邀请",
         "update": "更新 {level}",
         "updateInfo": "更新 {level} 信息",
@@ -1258,6 +1503,7 @@
         "menu": "热门推荐人",
         "start": "开始",
         "thisMonth": "这个月",
+        "tryAgain": "再试一次",
         "username": "用户名",
         "users": "用户",
         "value": "价值"
@@ -1271,7 +1517,6 @@
     "historyVisible": "可见的聊天记录",
     "home": "主页",
     "homepage": "首页",
-    "hotGroups": "热门群聊",
     "hours": "小时",
     "human": {
         "already": "恭喜！您已验证您是一个真实而独特的人！",
@@ -1289,12 +1534,14 @@
             "alreadyLinked": "抱歉，但 Internet Identity 似乎已链接到 OpenChat 帐户",
             "identityNotFound": "我们找不到链接的提供商，因此无法继续取消链接过程。",
             "link": "抱歉，我们无法将您的互联网身份链接到您的 OpenChat 帐户",
+            "limitReached": "已达到登录提供商数量上限。请在 配置文件设置 → 登录提供商 中取消关联一个，然后重试。",
             "login_approver": "抱歉，我们无法登录您当前的 OpenChat 身份验证提供商",
             "login_initiator": "抱歉，我们无法登录新的身份验证提供商",
             "loginApprover": "抱歉，我们无法登录您当前的 OpenChat 身份验证提供商",
             "loginInitiator": "抱歉，我们无法登录您选择的互联网身份",
             "pollingError": "等待电子邮件登录时出现意外错误",
             "principalMismatch": "似乎您没有使用当前登录的同一提供商重新进行身份验证",
+            "signInNotLinked": "此登录方式未与您的帐户关联。请使用您已关联的身份、钱包或电子邮件地址重试。",
             "unexpectedError": "无法处理您的请求。请稍后重试。",
             "unlinkActivePrincipal": "您无法取消当前登录的提供商的链接。",
             "userNotFound": "您当前登录的提供商似乎不可用，并且无法用于取消链接。"
@@ -1303,6 +1550,7 @@
         "link": "关联",
         "linkedAccounts": {
             "currentAccount": "当前以该主体身份登录",
+            "lastUsed": "上次使用：{date}",
             "linkAdvice": "要添加新的登录提供商，请先使用您要添加的新提供商登录，然后使用您当前的提供商登录，最后将两者链接在一起。",
             "linkAnother": "添加另一个",
             "section": "登录提供商",
@@ -1316,6 +1564,24 @@
         "linkIdentity": "链接标识",
         "linkTwoIdentities": "我们现在准备将这两种身份联系在一起。",
         "mismatch": "这与您当前登录的主体不匹配。您确定使用了相同的身份验证提供程序吗？",
+        "recoveryEmail": {
+            "add": "添加恢复邮箱",
+            "another": "其他邮箱地址",
+            "confirm": "确认你的恢复邮箱",
+            "confirmWithPasskey": "使用通行密钥确认",
+            "explain": "如果你失去了登录方式，恢复邮箱可以帮你找回帐户。在你打开我们发送到该邮箱的链接之前，它不会生效。",
+            "followed": "链接已打开。现在请用你登录时的方式确认是你本人。",
+            "later": "稍后",
+            "linked": "你的恢复邮箱已确认，可以用它找回帐户。",
+            "linking": "正在确认您的恢复邮箱…",
+            "notSaved": "您的邮箱尚未保存，确认之前无法用于恢复账户。您可以随时在个人资料中添加恢复邮箱。",
+            "oneMethod": "你只有一种登录方式。一旦失去它，帐户也就没了。",
+            "sendAgain": "重新发送",
+            "sent": "我们已向 {email} 发送了一个链接。在任意设备上打开它，以确认这个地址是你的。",
+            "taken": "该邮箱已用于登录某个 OpenChat 账户，无法在此添加。您可以现在换一个邮箱，也可以稍后在个人资料中添加。",
+            "takenTitle": "该邮箱已被使用",
+            "tryAnother": "换一个"
+        },
         "proceed": "继续",
         "signIn_approver": "使用您当前正在使用的身份提供商登录",
         "signIn_initiator": "使用您想要链接到 OpenChat 帐户的身份提供商登录",
@@ -1323,6 +1589,10 @@
         "signInNext": "创建或使用您想要链接到 OpenChat 帐户的互联网身份登录",
         "tryAgain": "再试一次",
         "unlinkIdentity": "解除身份关联"
+    },
+    "identityLoadFailed": {
+        "body": "OpenChat 无法加载。请检查网络连接，然后重试。",
+        "title": "无法连接到 OpenChat"
     },
     "identityMigrationMessage": "请等待您的帐户升级到我们的新系统。这将使我们能够支持更多登录选项，包括可选的电子邮件恢复，以防您无法访问您的设备。",
     "inheritSystem": "跟随系统主题",
@@ -1427,6 +1697,7 @@
         "upgraded_to_diamond": "升级为钻石会员",
         "voted_on_poll": "投票"
     },
+    "leftPanelResize": "调整列表宽度",
     "leave": "退出",
     "leaveGroup": "离开{level}",
     "leftGroup": "您已退出该群聊",
@@ -1434,6 +1705,258 @@
         "channel": "频道",
         "community": "社区",
         "group": "群聊"
+    },
+    "levelText": {
+        "joinGroup": {
+            "group": "加入群聊",
+            "channel": "加入频道",
+            "community": "加入社区"
+        },
+        "access": {
+            "lockedGateInfo": {
+                "group": "此群聊已锁定，无法加入",
+                "channel": "此频道已锁定，无法加入",
+                "community": "此社区已锁定，无法加入"
+            },
+            "lapsed": {
+                "rejoin": {
+                    "group": "重新加入群聊",
+                    "channel": "重新加入频道",
+                    "community": "重新加入社区"
+                }
+            },
+            "paymentDistributionMessage": {
+                "group": "其中 98% 归群聊所有者，2% 归 OpenChat SNS 金库。",
+                "channel": "其中 98% 归频道所有者，2% 归 OpenChat SNS 金库。",
+                "community": "其中 98% 归社区所有者，2% 归 OpenChat SNS 金库。"
+            }
+        },
+        "group": {
+            "membersOnlyInfo": {
+                "group": "只有成员才能查看此群聊中的消息。",
+                "channel": "只有成员才能查看此频道中的消息。",
+                "community": "只有成员才能查看此社区中的消息。"
+            },
+            "privateGroup": {
+                "group": "私密群聊",
+                "channel": "私密频道",
+                "community": "私密社区"
+            },
+            "privateGroupInfo": {
+                "group": "用户不能自由加入此群聊。他们必须由授权成员添加或邀请。",
+                "channel": "用户不能自由加入此频道。他们必须由授权成员添加或邀请。",
+                "community": "用户不能自由加入此社区。他们必须由授权成员添加或邀请。"
+            },
+            "inviteUsers": {
+                "group": "邀请成员加入群聊",
+                "channel": "邀请成员加入频道",
+                "community": "邀请成员加入社区"
+            }
+        },
+        "native": {
+            "invite": {
+                "notAllowed": {
+                    "owner": {
+                        "group": "只有所有者可以邀请他人加入此群聊",
+                        "channel": "只有所有者可以邀请他人加入此频道",
+                        "community": "只有所有者可以邀请他人加入此社区"
+                    },
+                    "admin": {
+                        "group": "只有管理员可以邀请他人加入此群聊",
+                        "channel": "只有管理员可以邀请他人加入此频道",
+                        "community": "只有管理员可以邀请他人加入此社区"
+                    },
+                    "moderator": {
+                        "group": "只有版主可以邀请他人加入此群聊",
+                        "channel": "只有版主可以邀请他人加入此频道",
+                        "community": "只有版主可以邀请他人加入此社区"
+                    },
+                    "member": {
+                        "group": "只有成员可以邀请他人加入此群聊",
+                        "channel": "只有成员可以邀请他人加入此频道",
+                        "community": "只有成员可以邀请他人加入此社区"
+                    }
+                },
+                "alwaysOnHelp": {
+                    "group": "此群聊是公开的：任何人都可以找到并加入，因此它的链接始终开启。",
+                    "channel": "此频道是公开的：任何人都可以找到并加入，因此它的链接始终开启。",
+                    "community": "此社区是公开的：任何人都可以找到并加入，因此它的链接始终开启。"
+                },
+                "shareViaLinkHelp": {
+                    "group": "任何拥有链接的人都可以加入此群聊。",
+                    "channel": "任何拥有链接的人都可以加入此频道。",
+                    "community": "任何拥有链接的人都可以加入此社区。"
+                }
+            },
+            "details": {
+                "members": {
+                    "lapsedNote": {
+                        "group": "不再满足此群聊访问门槛的成员。门槛会按照“访问门槛”中设置的时间表重新检查。",
+                        "channel": "不再满足此频道访问门槛的成员。门槛会按照“访问门槛”中设置的时间表重新检查。",
+                        "community": "不再满足此社区访问门槛的成员。门槛会按照“访问门槛”中设置的时间表重新检查。"
+                    },
+                    "blockedNote": {
+                        "group": "被此群聊屏蔽的人。解除屏蔽后，对方可以重新加入。",
+                        "channel": "被此频道屏蔽的人。解除屏蔽后，对方可以重新加入。",
+                        "community": "被此社区屏蔽的人。解除屏蔽后，对方可以重新加入。"
+                    },
+                    "removeFrom": {
+                        "group": "从群聊中移除",
+                        "channel": "从频道中移除",
+                        "community": "从社区中移除"
+                    }
+                }
+            }
+        },
+        "verified": {
+            "nameChangeWarning": {
+                "group": "如果您更改此群聊的名称，您将失去已验证状态！",
+                "channel": "如果您更改此频道的名称，您将失去已验证状态！",
+                "community": "如果您更改此社区的名称，您将失去已验证状态！"
+            }
+        },
+        "confirmMakeGroupPublic": {
+            "group": "您确定要将此群聊设为公开吗？\n\n现有消息将保持私密，所有新消息都将公开。",
+            "channel": "您确定要将此频道设为公开吗？\n\n现有消息将保持私密，所有新消息都将公开。",
+            "community": "您确定要将此社区设为公开吗？\n\n现有消息将保持私密，所有新消息都将公开。"
+        },
+        "confirmMakeGroupPrivate": {
+            "group": "您确定要将此群聊设为私密吗？",
+            "channel": "您确定要将此频道设为私密吗？",
+            "community": "您确定要将此社区设为私密吗？"
+        },
+        "invite": {
+            "confirmReset": {
+                "group": "您确定要重置群聊链接吗？之后将无法再通过当前链接加入群聊。",
+                "channel": "您确定要重置频道链接吗？之后将无法再通过当前链接加入频道。",
+                "community": "您确定要重置社区链接吗？之后将无法再通过当前链接加入社区。"
+            }
+        },
+        "leaveGroup": {
+            "group": "离开群聊",
+            "channel": "离开频道",
+            "community": "离开社区"
+        },
+        "joinGroupFailed": {
+            "group": "无法加入群聊",
+            "channel": "无法加入频道",
+            "community": "无法加入社区"
+        },
+        "deleteGroupSuccess": {
+            "group": "群聊已成功删除",
+            "channel": "频道已成功删除",
+            "community": "社区已成功删除"
+        },
+        "ownerCantLeave": {
+            "group": "您必须先添加另一位所有者，才能离开群聊",
+            "channel": "您必须先添加另一位所有者，才能离开频道",
+            "community": "您必须先添加另一位所有者，才能离开社区"
+        },
+        "failedToLeaveGroup": {
+            "group": "尝试将您移出群聊时出错",
+            "channel": "尝试将您移出频道时出错",
+            "community": "尝试将您移出社区时出错"
+        },
+        "deleteGroupFailure": {
+            "group": "无法删除群聊",
+            "channel": "无法删除频道",
+            "community": "无法删除社区"
+        },
+        "publicGroupWithN": {
+            "group": "公开群聊，{number} 位成员",
+            "channel": "公开频道，{number} 位成员",
+            "community": "公开社区，{number} 位成员"
+        },
+        "privateGroupWithN": {
+            "group": "私密群聊，{number} 位成员",
+            "channel": "私密频道，{number} 位成员",
+            "community": "私密社区，{number} 位成员"
+        },
+        "groupDescTooLong": {
+            "group": "群聊描述太长",
+            "channel": "频道描述太长",
+            "community": "社区描述太长"
+        },
+        "groupNameReserved": {
+            "group": "该群聊名称已被保留",
+            "channel": "该频道名称已被保留",
+            "community": "该社区名称已被保留"
+        },
+        "groupNameTooLong": {
+            "group": "群聊名称太长",
+            "channel": "频道名称太长",
+            "community": "社区名称太长"
+        },
+        "groupNameTooShort": {
+            "group": "群聊名称太短",
+            "channel": "频道名称太短",
+            "community": "社区名称太短"
+        },
+        "groupAlreadyExists": {
+            "group": "已存在同名的公开群聊",
+            "channel": "已存在同名的公开频道",
+            "community": "已存在同名的公开社区"
+        },
+        "maxGroupsCreated": {
+            "group": "您创建的群聊数量已达上限",
+            "channel": "您创建的频道数量已达上限",
+            "community": "您创建的社区数量已达上限"
+        },
+        "groupCreatedBy": {
+            "group": "{username} 创建了群聊",
+            "channel": "{username} 创建了频道",
+            "community": "{username} 创建了社区"
+        },
+        "addedBy": {
+            "group": "{changedBy} 将 {changed} 添加到群聊",
+            "channel": "{changedBy} 将 {changed} 添加到频道",
+            "community": "{changedBy} 将 {changed} 添加到社区"
+        },
+        "invitedBy": {
+            "group": "{changedBy} 邀请 {changed} 加入群聊",
+            "channel": "{changedBy} 邀请 {changed} 加入频道",
+            "community": "{changedBy} 邀请 {changed} 加入社区"
+        },
+        "removedBy": {
+            "group": "{changedBy} 将 {changed} 移出群聊",
+            "channel": "{changedBy} 将 {changed} 移出频道",
+            "community": "{changedBy} 将 {changed} 移出社区"
+        },
+        "groupNameChangedBy": {
+            "group": "{changedBy} 更改了群聊名称",
+            "channel": "{changedBy} 更改了频道名称",
+            "community": "{changedBy} 更改了社区名称"
+        },
+        "groupDescChangedBy": {
+            "group": "{changedBy} 更改了群聊描述",
+            "channel": "{changedBy} 更改了频道描述",
+            "community": "{changedBy} 更改了社区描述"
+        },
+        "groupAvatarChangedBy": {
+            "group": "{changedBy} 更改了群聊头像",
+            "channel": "{changedBy} 更改了频道头像",
+            "community": "{changedBy} 更改了社区头像"
+        },
+        "groupVisibilityChangedBy": {
+            "group": "{changedBy} 更改了群聊的可见性",
+            "channel": "{changedBy} 更改了频道的可见性",
+            "community": "{changedBy} 更改了社区的可见性"
+        },
+        "permissionsChangedBy": {
+            "group": "{changedBy} 更改了群聊权限",
+            "channel": "{changedBy} 更改了频道权限",
+            "community": "{changedBy} 更改了社区权限"
+        },
+        "nUsersJoined": {
+            "group": "{number} 位用户加入了群聊",
+            "channel": "{number} 位用户加入了频道",
+            "community": "{number} 位用户加入了社区"
+        },
+        "userJoined": {
+            "group": "{username} 加入了群聊",
+            "channel": "{username} 加入了频道",
+            "community": "{username} 加入了社区"
+        }
     },
     "light": "浅色模式",
     "linkCopiedToClipboard": "链接已复制到剪贴板",
@@ -1474,8 +1997,8 @@
         "enterCode": "输入验证码",
         "link_expired": "该链接有效期仅为 5 分钟，现已过期",
         "link_invalid": "链接无效",
-        "success": "成功！您现在已登录",
-        "title": "使用电子邮件链接登录"
+        "success": "链接已确认",
+        "title": "确认您的邮件链接"
     },
     "makeGroupPrivate": "将群聊设为私有",
     "makeGroupPrivateFailed": "无法将 {level} 设为私有",
@@ -1487,18 +2010,34 @@
     "maxImageSize": "图片大小超过1MB限制",
     "maxStorage": "您可以升级到最大 1GB 的存储空间",
     "maxVideoSize": "视频大小超过1MB限制",
+    "twitch": {
+        "play": "播放 {title}",
+        "watchOnTwitch": "在 Twitch 上观看"
+    },
     "videoProcessing": "正在优化视频…",
+    "videoProcessingPercent": "正在优化视频… {percent}%",
     "member": "成员",
-    "memberCount": "{count} 个成员",
+    "memberCount": "{count, plural, other {# 个成员}}",
     "memberIsTyping": "{username} 正在输入",
     "members": "成员",
     "membersAreTyping": "{number} 成员正在输入",
     "membersHeader": "{level} 成员",
     "messageBlocked": "消息已隐藏",
+    "messageUnsupported": "此消息需要更新版本的 OpenChat",
+    "deletedMessage": {
+        "by": "由{name}删除",
+        "byModerator": "由审核员删除",
+        "byYou": "由你删除",
+        "label": "已删除",
+        "mine": "你删除了这条消息",
+        "theirs": "此消息已被删除",
+        "when": "{day} {time}"
+    },
     "messageDeleted": "消息被{username}在{timestamp}删除",
     "messageDeletedByOpenChatBot": "此消息首先由 OpenChat 用户报告，然后发送到 [Modclub]({modclub})，在那里，该消息被判定违反了 [平台规则]({rules})，最后被 {username} 在 {timestamp} 上删除}",
     "messages": "消息",
     "messageUrlCopiedToClipboard": "消息网址已复制到剪贴板！",
+    "maximumAmount": "最大值：{amount} {symbol}",
     "minimumAmount": "最小值：{amount} {symbol}",
     "minutes": "分钟",
     "moderationReport": {
@@ -1520,6 +2059,7 @@
         "linkUnavailable": "CSAM 举报不提供消息链接",
         "mediaFetchFailed": "获取媒体失败，请检查网络连接并使用“审阅媒体”重试",
         "mediaUnavailable": "无法获取该媒体（可能在隔离前已被删除），请根据其余证据作出裁决",
+        "mediaUnplayable": "部分媒体无法在你的浏览器中播放 - 请根据你能看到的内容作出决定，或在其他浏览器中重新审核",
         "ncaDue": "需向主管机关报告：向 NCA (CSEA-IRP) 提交，然后记录参考编号",
         "ncaDueUrgent": "紧急：存在紧迫威胁，请先致电 NCA/999，然后通过门户提交",
         "ncaFiled": "已向主管机关报告",
@@ -1577,6 +2117,16 @@
         "viewMessage": "查看消息"
     },
     "moderator": "版主",
+    "moderationToast": {
+        "frozen": "{name} 已被冻结",
+        "freezeFailed": "无法冻结 {name}，请重试。",
+        "unfreezing": "正在解冻 {name}…",
+        "unfrozen": "{name} 已解冻",
+        "unfreezeFailed": "无法解冻 {name}",
+        "unsuspending": "正在解除 {username} 的封禁…",
+        "unsuspended": "已解除 {username} 的封禁",
+        "unsuspendFailed": "无法解除 {username} 的封禁"
+    },
     "months": "月份",
     "mustBeFutureDateError": "您必须选择一个未来日期",
     "muteAtEveryone": "将@所有人静音",
@@ -1584,6 +2134,65 @@
     "muteNotifications": "关闭通知",
     "myAccount": "我的帐户",
     "native": {
+        "wallet": {
+            "title": "钱包",
+            "totalBalance": "总余额",
+            "switchCurrency": "总余额，点按切换货币",
+            "hideBalances": "隐藏余额",
+            "showBalances": "显示余额",
+            "today": "今日 {change}",
+            "tokenCount": "{count} 种代币",
+            "send": "发送",
+            "receive": "接收",
+            "swap": "兑换",
+            "addFundsFirst": "请先充值",
+            "welcomeTitle": "你的钱包已就绪",
+            "welcomeBody": "在聊天中打赏、资助奖品和兑换，尽在这里。充值即可开始。",
+            "getPaid": "用 @{username} 收款",
+            "copy": "复制",
+            "usernameCopied": "已复制 @{username}",
+            "tokens": "代币",
+            "supportedTokens": "支持的代币",
+            "viewAll": "查看全部 · {count}",
+            "canReceive": "可接收 {count} 种",
+            "smallBalances": "{count} 笔小额余额",
+            "smallSub": "每笔低于 {floor}",
+            "tokenOptions": "代币选项",
+            "hideToken": "隐藏",
+            "showToken": "显示",
+            "tokenHidden": "已隐藏 {symbol}",
+            "tokenShown": "已显示 {symbol}",
+            "refreshBalances": "刷新余额",
+            "refreshBalance": "刷新余额",
+            "sendSymbol": "发送 {symbol}",
+            "receiveSymbol": "接收 {symbol}",
+            "swapSymbol": "兑换 {symbol}",
+            "copyLedgerId": "复制账本 ID",
+            "ledgerCopied": "已复制 {symbol} 账本 ID",
+            "shareOfWallet": "占钱包 {share}",
+            "filterAll": "全部",
+            "filterSent": "已发送",
+            "filterReceived": "已接收",
+            "filterSwaps": "兑换",
+            "receivedFrom": "收到来自 {name}",
+            "sentTo": "已发送给 {name}",
+            "betweenWallets": "在你的钱包之间",
+            "todayDay": "今天",
+            "yesterday": "昨天",
+            "noActivity": "暂无 {symbol} 活动",
+            "noSent": "尚未发送 {symbol}",
+            "noReceived": "尚未收到 {symbol}",
+            "noSwaps": "尚无 {symbol} 兑换",
+            "historyFailed": "无法加载 {symbol} 记录",
+            "tryAgain": "重试",
+            "noHistory": "此处无法列出 {symbol} 交易",
+            "loadOlder": "加载更早的",
+            "searchTokens": "搜索代币",
+            "yourTokens": "你的代币",
+            "allTokens": "所有代币",
+            "noMatch": "没有匹配的代币",
+            "notFound": "此钱包没有该代币"
+        },
         "auth": {
             "createAccount": "创建新帐户",
             "errors": {
@@ -1602,6 +2211,1542 @@
                 "note": "您可以在当前登录的设备上，在个人资料/高级下找到一次性密码。",
                 "title": "与现有帐户关联"
             }
+        },
+        "chats": {
+            "chit": "CHIT",
+            "chitClaimable": "CHIT：今天的奖励可以领取了",
+            "options": "聊天选项",
+            "empty": "你的聊天会显示在这里。",
+            "noneMatch": "没有匹配的聊天",
+            "showAllChats": "显示所有聊天",
+            "markRead": "标记为已读",
+            "rowOptions": "{name} 选项",
+            "search": {
+                "placeholder": "搜索聊天、用户和群聊",
+                "clear": "清除",
+                "searchFor": "搜索",
+                "chats": "聊天",
+                "people": "用户",
+                "chatsCount": "聊天 · {count}",
+                "peopleCount": "用户 · {count}",
+                "publicGroupsCount": "公开群聊 · {count}",
+                "showAll": "显示全部",
+                "showLess": "收起",
+                "noResults": "没有找到“{query}”的结果",
+                "noResultsHint": "试试名字或 @用户名。"
+            },
+            "toast": {
+                "allRead": "所有聊天已标记为已读",
+                "caughtUp": "你已全部看完",
+                "pinned": "已置顶",
+                "unpinned": "已取消置顶",
+                "muted": "已静音",
+                "unmuted": "已取消静音",
+                "archived": "聊天已归档",
+                "left": "你已退出 {name}",
+                "deleted": "聊天已删除",
+                "favourited": "已添加到收藏",
+                "unfavourited": "已从收藏中移除",
+                "favouriteFailed": "无法更改你的收藏"
+            },
+            "newChat": {
+                "placeholder": "搜索名字或 @用户名",
+                "frequent": "常用联系人",
+                "results": "结果",
+                "noOne": "没有匹配的人。试试对方的 @用户名。",
+                "noContacts": "还没有联系人",
+                "noContactsBody": "你最常聊天的人会显示在这里。按名字或 @用户名搜索即可开始对话。"
+            },
+            "gettingStarted": {
+                "label": "入门",
+                "welcome": "欢迎，@{username}",
+                "progress": "已完成 {done}/{total}。先做这几件事吧。",
+                "allSet": "一切就绪",
+                "allSetSub": "就这些了。你的聊天会显示在下方。",
+                "done": "已完成",
+                "photo": "添加头像",
+                "photoSub": "让朋友认出你",
+                "firstChat": "开始你的第一个聊天",
+                "firstChatSub": "按名字或 @用户名 查找",
+                "chit": "领取你的第一个 CHIT",
+                "chitSub": "每天来都有积分",
+                "recovery": "添加恢复邮箱",
+                "recoverySub": "这样丢失通行密钥后也能找回帐户"
+            }
+        },
+        "composer": {
+            "attach": {
+                "label": "附件",
+                "camera": "相机",
+                "allPhotos": "所有照片",
+                "file": "文件",
+                "poll": "投票",
+                "prize": "奖品",
+                "sendCrypto": "发送加密货币",
+                "swap": "兑换",
+                "memeFighter": "Meme fighter",
+                "photosAndVideos": "照片和视频",
+                "photo": "照片",
+                "video": "视频",
+                "videoLength": "视频 {duration}",
+                "selected": "{name}，已选第 {n} 个",
+                "clear": "清除",
+                "max": "最多 10 张照片或视频",
+                "recents": "最近项目",
+                "ofMax": "{count}/{max}",
+                "upTo": "最多 {max} 个",
+                "collapse": "收起",
+                "drag": "向上拖动查看所有照片，向下拖动关闭",
+                "dragBack": "向下拖动返回",
+                "dragToClose": "向下拖动关闭",
+                "notAllSent": "部分照片或视频未发送，它们仍在附件中。",
+                "notAllKept": "部分照片或视频未发送，其中 {count} 个无法保留在附件中（最多 10 个）。",
+                "done": "完成",
+                "caption": "添加说明…"
+            },
+            "emoji": {
+                "recent": "最近",
+                "smileys": "笑脸与情感",
+                "people": "人物与身体",
+                "animals": "动物与自然",
+                "food": "食物与饮料",
+                "travel": "旅行与地点",
+                "activities": "活动",
+                "objects": "物品",
+                "symbols": "符号",
+                "flags": "旗帜",
+                "categories": "表情类别",
+                "backspace": "删除",
+                "unavailable": "无法加载表情。请检查网络连接。",
+                "results": "结果",
+                "noMatch": "没有与“{query}”匹配的表情",
+                "clearSearch": "清除搜索",
+                "expand": "向上拖动展开",
+                "shrink": "向下拖动收起",
+                "searchHandle": "向上拖动展开，向下拖动关闭搜索"
+            },
+            "gif": {
+                "none": "未找到 GIF",
+                "unavailable": "无法加载 GIF。请检查网络连接。",
+                "searchHandle": "向下拖动隐藏键盘",
+                "searchKlipy": "搜索 KLIPY",
+                "noMatch": "没有与“{query}”相关的 GIF"
+            }
+        },
+        "conversation": {
+            "options": "聊天选项",
+            "members": "{visibility} · {count} 位成员",
+            "videoCall": "视频通话",
+            "voiceCall": "语音通话",
+            "menu": {
+                "search": "在聊天中搜索",
+                "contactDetails": "联系人详情",
+                "groupDetails": "群组详情",
+                "channelDetails": "频道详情",
+                "mute": "静音",
+                "unmute": "取消静音",
+                "favourite": "添加到收藏",
+                "unfavourite": "从收藏中移除",
+                "leaveGroup": "退出群组",
+                "leaveChannel": "退出频道",
+                "block": "屏蔽 {name}",
+                "unblock": "取消屏蔽",
+                "delete": "删除聊天"
+            },
+            "toast": {
+                "blocked": "已屏蔽 {name}",
+                "unblocked": "已取消屏蔽 {name}",
+                "blocking": "正在屏蔽 {name}…",
+                "unblocking": "正在取消屏蔽 {name}…"
+            },
+            "search": {
+                "placeholder": "在此聊天中搜索",
+                "close": "关闭搜索",
+                "older": "更早的结果",
+                "newer": "更新的结果",
+                "count": "第 {current} 个，共 {total} 个",
+                "none": "无结果"
+            },
+            "live": {
+                "video": "视频通话进行中",
+                "voice": "语音通话进行中",
+                "sub": "{elapsed} · {count} 人"
+            },
+            "message": {
+                "info": "信息",
+                "options": "消息选项",
+                "react": "添加回应",
+                "copied": "已复制",
+                "copyFailed": "无法复制消息",
+                "privateReplyFailed": "无法打开与对方的聊天",
+                "pinned": "消息已置顶",
+                "unpinned": "已取消置顶",
+                "deleting": "正在删除消息…",
+                "deleted": "消息已删除",
+                "deleteFailed": "无法删除消息",
+                "restoring": "正在恢复消息…",
+                "restored": "消息已恢复",
+                "translateTitle": "翻译消息",
+                "translateDiamond": "翻译消息是 Diamond 会员的功能。",
+                "getDiamond": "获取 Diamond",
+                "copyLink": "复制链接"
+            },
+            "forward": {
+                "title": "转发",
+                "search": "搜索聊天",
+                "noChats": "没有可转发的聊天",
+                "noMatches": "没有与“{query}”匹配的聊天",
+                "note": "添加备注（可选）",
+                "pick": "选择要转发到的聊天",
+                "send": "转发到 {count} 个聊天",
+                "forwarding": "正在转发到 {count} 个聊天…",
+                "forwarded": "已转发到 {count} 个聊天",
+                "failed": "无法转发到所有聊天",
+                "throttled": "这超出了一分钟内可发送的消息数量：请转发到更少的聊天，或稍等片刻"
+            },
+            "report": {
+                "reporting": "正在举报消息…",
+                "reported": "已举报消息"
+            },
+            "info": {
+                "title": "消息信息",
+                "sentAt": "发送时间",
+                "status": "状态",
+                "forwarded": "已转发",
+                "edited": "已编辑",
+                "reactions": "回应",
+                "sending": "发送中",
+                "sent": "已发送",
+                "read": "已读",
+                "failed": "未发送",
+                "you": "你"
+            },
+            "pinned": {
+                "strip": "置顶消息",
+                "stripOf": "置顶消息 · 第 {current} 条，共 {total} 条",
+                "all": "所有置顶消息",
+                "title": "{count} 条置顶消息",
+                "options": "置顶消息选项",
+                "unpinAll": "取消置顶全部 {count} 条消息",
+                "unpinAllTitle": "取消置顶全部 {count} 条消息？",
+                "unpinAllBody": "消息仍保留在聊天中。只会为所有人移除置顶。",
+                "unpinAllConfirm": "全部取消置顶",
+                "unpinnedAll": "已取消置顶 {count} 条消息",
+                "unpin": "取消置顶消息",
+                "goTo": "转到消息",
+                "unpinning": "正在取消置顶…",
+                "emptyTitle": "没有置顶消息",
+                "emptyBody": "在聊天中长按一条消息并选择“固定”，即可将其保持在顶部。",
+                "loadFailed": "无法加载置顶消息",
+                "by": "由 {name} 置顶",
+                "byYou": "由您置顶"
+            },
+            "latestCall": "转到最新消息。通话进行中",
+            "save": {
+                "saved": "已保存",
+                "failed": "无法保存"
+            }
+        },
+        "start": {
+            "welcome": {
+                "controls": "外观和语言",
+                "language": "语言：{language}",
+                "featured": "功能齐全。",
+                "yours": "完全属于你。",
+                "proofLabel": "一次社区投票、一个可加入的社区，以及一个为刚上线的新功能欢呼的聊天",
+                "voteKicker": "社区投票",
+                "voteQuestion": "为社区添加语音房间",
+                "voteYes": "{percent}% 赞成",
+                "voteLeft": "还剩 2 天",
+                "communityName": "周末攀岩者",
+                "communityMembers": "3.2k 成员",
+                "join": "加入",
+                "message": "语音房间上线啦 🎉",
+                "createAccount": "创建账户",
+                "haveAccount": "我已经有账户",
+                "terms": "继续即表示你同意{terms}和{privacy}",
+                "termsLink": "条款",
+                "privacyLink": "隐私政策"
+            },
+            "appearance": {
+                "title": "外观",
+                "theme": "主题",
+                "light": "浅色",
+                "dark": "深色",
+                "system": "跟随系统",
+                "accent": "强调色",
+                "accents": {
+                    "pink": "粉色",
+                    "orange": "橙色",
+                    "blue": "蓝色",
+                    "green": "绿色"
+                }
+            },
+            "language": {
+                "title": "语言",
+                "search": "搜索语言",
+                "none": "没有匹配的语言。"
+            },
+            "welcomeBack": {
+                "title": "欢迎回来",
+                "sub": "你想如何登录？",
+                "passkey": "使用通行密钥登录",
+                "passkeySub": "使用保存在此手机或密码管理器中的通行密钥。",
+                "fastest": "最快",
+                "link": "关联现有账户",
+                "linkSub": "已在 oc.app 登录？在个人资料中获取代码并在此输入。",
+                "newHere": "第一次使用 OpenChat？",
+                "create": "创建账户"
+            },
+            "link": {
+                "title": "关联到你的账户",
+                "sub": "使用你在网页上登录的账户。",
+                "computer": "在你的电脑上",
+                "openApp": "在浏览器中打开 oc.app",
+                "signInThere": "如果尚未登录，请先登录",
+                "goToProfile": "前往 个人资料 → 关联设备",
+                "codeChanges": "代码每隔几分钟会变化",
+                "phone": "在这部手机上",
+                "codeLabel": "关联代码",
+                "hint": "6 位字母和数字，不区分大小写。",
+                "paste": "粘贴",
+                "pasteFailed": "无法读取剪贴板，请手动输入代码。",
+                "more": "还差 {count} 位",
+                "linkPhone": "关联这部手机",
+                "linking": "正在关联…"
+            },
+            "signUp": {
+                "title": "我们该怎么称呼你？",
+                "sub": "别人通过你的用户名找到并提及你。",
+                "username": "用户名",
+                "usernamePlaceholder": "用户名",
+                "rules": "5–20 个字母、数字或下划线。",
+                "checking": "正在检查…",
+                "available": "@{username} 可用",
+                "taken": "@{username} 已被占用",
+                "checkFailed": "无法检查该用户名，请重试。",
+                "email": "恢复邮箱",
+                "emailLabel": "恢复邮箱，可选",
+                "emailNote": "（可选）如果你丢失了这部手机，我们可以帮你找回账户。我们绝不会向任何人展示它。",
+                "emailUsed": "仅用于帮你找回账户。",
+                "emailInvalid": "这看起来不像邮箱地址",
+                "addPhoto": "添加照片",
+                "changePhoto": "更换你的照片",
+                "photoTitle": "你的照片",
+                "photoHint": "拖动以移动，双指缩放",
+                "choosePhoto": "选择其他照片",
+                "removePhoto": "移除照片",
+                "photoFailed": "无法使用该图片，请换一张试试。",
+                "askReferrer": "有人推荐你吗？",
+                "optional": "可选",
+                "invitedBy": "{name} 邀请了你",
+                "referredBy": "推荐人：{name}",
+                "firstChat": "你将从与 {name} 的聊天开始",
+                "removeReferrer": "移除推荐人",
+                "continue": "继续",
+                "creating": "正在创建账户…"
+            },
+            "referrer": {
+                "title": "谁推荐了你？",
+                "heading": "是谁告诉你 OpenChat 的？",
+                "sub": "对方将因带你来这里获得奖励，你也会从与对方的聊天开始。",
+                "search": "搜索姓名或 @用户名",
+                "scan": "扫描对方的二维码",
+                "scanSub": "从对方的个人资料，当面扫描",
+                "paste": "粘贴对方的邀请链接",
+                "pasteSub": "oc.app/…?ref=…",
+                "select": "选择",
+                "none": "没有匹配的人。试试对方的 @用户名。",
+                "searchFailed": "暂时无法搜索，请重试。",
+                "scanHint": "将相机对准对方个人资料上的二维码。",
+                "cameraUnavailable": "无法使用相机，请改为粘贴对方的邀请链接。",
+                "cancelScan": "改为搜索",
+                "clipboardEmpty": "剪贴板中没有邀请链接。请将其粘贴到搜索框中。",
+                "noReferrer": "该链接没有说明是谁发送的。",
+                "unknown": "找不到发送该链接的人。",
+                "viaLink": "来自对方的邀请链接",
+                "viaQr": "来自对方的二维码",
+                "confirmLine": "{name} 将因带你来这里获得奖励，你也会从与对方的聊天开始。",
+                "that": "就是这个人",
+                "other": "选择其他人"
+            }
+        },
+        "tabs": {
+            "activity": "动态",
+            "chats": "聊天",
+            "communities": "社区",
+            "wallet": "钱包",
+            "you": "我"
+        },
+        "you": {
+            "about": "关于",
+            "userId": "用户 ID",
+            "copyUserId": "复制用户 ID",
+            "memberSince": "加入时间",
+            "shareProfile": "分享个人资料",
+            "settings": "设置",
+            "off": "关闭",
+            "editProfile": {
+                "title": "编辑个人资料",
+                "cover": "封面",
+                "changeCover": "更换封面",
+                "changePhoto": "更换照片",
+                "displayName": "显示名称",
+                "nameHint": "代替你的用户名显示。",
+                "nameRules": "3 到 25 个字符。",
+                "username": "用户名",
+                "usernameHint": "别人可以通过它找到你。",
+                "bio": "简介",
+                "save": "保存更改",
+                "noChanges": "没有更改",
+                "saving": "正在保存…",
+                "saved": "个人资料已更新"
+            },
+            "diamond": {
+                "row": "Diamond 会员",
+                "explore": "探索 Diamond",
+                "lifetime": "终身",
+                "active": "有效",
+                "lifetimeTitle": "终身 Diamond",
+                "activeTitle": "Diamond",
+                "inactiveTitle": "Diamond 会员",
+                "neverExpires": "永不过期",
+                "until": "有效期至 {date}",
+                "inactiveSub": "分享的空间更大，能创建的也更多。",
+                "perks": "会员权益",
+                "badgeSub": "在所有地方显示在你的名字旁",
+                "communitiesSub": "创建你自己的社区",
+                "gatedSub": "选择谁可以加入你的群组",
+                "inviteLink": "你的邀请链接",
+                "inviteNote": "通过你的链接加入的人成为 Diamond 会员时，你会获得 CHIT。",
+                "shareLink": "分享邀请链接",
+                "none": "未开通",
+                "buySoon": "在这里支付 Diamond 将随钱包的 PIN 一同推出，即将上线。在此之前，你可以在电脑上登录此账户，前往 oc.app 开通。"
+            },
+            "chit": {
+                "title": "CHIT",
+                "streak": "{count, plural, other {# 天}}",
+                "dailyClaim": "每日领取",
+                "pays": "+{amount} CHIT",
+                "next": "{time} 后可再次领取",
+                "claim": "领取",
+                "claimed": "已领取",
+                "enableHelp": "通过每日领取、连续签到和成就赚取 CHIT。",
+                "notify": "成就提醒",
+                "notifyHelp": "每完成一项成就，都会有个小小的庆祝。",
+                "hideButton": "领取后隐藏 CHIT 按钮",
+                "hideButtonHelp": "领取今天的 CHIT 后，让聊天页顶部保持整洁。下次可以领取时，按钮会重新出现。",
+                "off": "CHIT 已关闭。你将不会在 OpenChat 的任何地方赚取 CHIT、看到连续签到或收到成就提醒。你的 {amount} CHIT 会一直保留，等你重新开启。"
+            },
+            "chats": {
+                "title": "聊天",
+                "messages": "消息",
+                "lowBandwidthHelp": "网络较差时使用更少的数据。媒体在你打开时才加载。",
+                "hideBlocked": "隐藏已屏蔽用户的消息",
+                "hideBlockedHelp": "也会从群组和社区中移除他们的消息。你可能会错过部分对话内容。",
+                "askBeforeDeleting": "删除前询问",
+                "askBeforeDeletingHelp": "删除消息前先确认。",
+                "calls": "通话",
+                "cameraOnHelp": "加入通话时摄像头立即开启。",
+                "micOnHelp": "加入通话时不静音。",
+                "speakerViewHelp": "通话开始时放大显示正在说话的人，而不是网格视图。",
+                "ringtone": "铃声",
+                "ringtoneHelp": "用于来电。选择后会播放试听。",
+                "ringtones": {
+                    "boring": "无聊",
+                    "pleasant": "悦耳",
+                    "boomboom": "咚咚",
+                    "garage": "两步舞曲",
+                    "siren": "警笛"
+                },
+                "restricted": "受限内容",
+                "offensiveHelp": "显示被标记为冒犯性内容的社区和群组。",
+                "adultHelp": "显示被标记为成人内容的社区和群组。",
+                "underReviewHelp": "显示正在审核中的社区和群组。"
+            },
+            "communities": {
+                "title": "社区",
+                "intro": "你可以在每个社区使用不同的名字。其他成员会看到这个名字，而不是你的显示名称。",
+                "names": "你在各社区的名字",
+                "none": "你还没有加入任何社区。",
+                "nameLabel": "你在此社区的名字",
+                "nameHelp": "留空则使用你的显示名称。",
+                "useDisplayName": "使用我的显示名称",
+                "saved": "名字已保存",
+                "reset": "正在使用你的显示名称",
+                "failed": "无法保存名字，请重试。",
+                "noneBody": "加入社区后，你就可以设置在那里使用的名字。"
+            },
+            "appearance": {
+                "title": "外观",
+                "mode": "模式",
+                "text": "文字",
+                "textSize": "文字大小",
+                "textNote": "在手机自身文字大小的基础上，调整整个应用的文字大小。“跟随系统”模式会依照手机的浅色和深色设置。",
+                "sizes": {
+                    "small": "小",
+                    "default": "默认",
+                    "large": "大",
+                    "larger": "更大"
+                }
+            },
+            "notifications": {
+                "title": "通知",
+                "help": "OpenChat 未打开时，也能收到新消息通知。",
+                "blocked": "你的浏览器阻止了 OpenChat 的通知。请在浏览器的网站设置中允许通知，然后在此开启。",
+                "phone": "在手机设置中开启或关闭 OpenChat 的通知。"
+            },
+            "storage": {
+                "title": "存储",
+                "remote": "远程存储",
+                "used": "已使用",
+                "ofLimit": "{used} / {limit}",
+                "remoteHelp": "你发送的图片、视频和文件。删除你发送的消息可以释放它们占用的空间。",
+                "noAllowance": "Diamond 会员可获得 1 GB。",
+                "onThisPhone": "本机",
+                "cache": "缓存",
+                "cacheNote": "清除缓存不会删除消息：消息会从网络重新加载。OpenChat 需要重启才能完成清除。",
+                "clearing": "正在清除缓存数据。OpenChat 将重新启动。"
+            },
+            "bots": {
+                "title": "机器人",
+                "intro": "机器人开发者连接 OpenChat 所需的信息。",
+                "connection": "连接",
+                "icHost": "IC 主机 URL",
+                "storageIndex": "OpenStorage 索引 canister",
+                "publicKey": "OpenChat 公钥",
+                "copied": "{label} 已复制"
+            },
+            "account": {
+                "title": "帐户",
+                "signedInWith": "登录方式",
+                "thisSession": "当前会话",
+                "passkey": "通行密钥",
+                "ii": "Internet Identity",
+                "email": "邮箱",
+                "eth": "以太坊钱包",
+                "sol": "Solana 钱包",
+                "nfid": "通过 NFID 使用 Google",
+                "reportIssue": "报告问题",
+                "signInAgain": "重新登录以确认是你本人。确认后帐户会立即删除。",
+                "emailPlaceholder": "你的邮箱地址",
+                "sendLink": "给我发送登录链接",
+                "checkEmail": "打开我们发送到 {email} 的链接。请确认邮件中的代码与下方一致：",
+                "noSignIn": "你的登录方式在这部手机上都无法使用。请改在网站上删除你的帐户。",
+                "deleting": "正在删除你的帐户…",
+                "recoveryCode": "在打开的页面上输入此代码：",
+                "sendAgain": "重新发送",
+                "sendRecoveryLink": "给我发送链接",
+                "done": "完成"
+            },
+            "signOut": {
+                "title": "要登出吗？",
+                "message": "要在这部手机上使用 OpenChat，你需要重新登录。"
+            },
+            "deleteAccount": {
+                "stepOf": "第 {step} 步，共 {total} 步",
+                "step1Title": "你要对所有人已读不回吗？",
+                "step1Body": "你所有的聊天、照片和联系人都会{gone}。没有备份，无法反悔——要不继续聊下去？",
+                "step1Gone": "永久消失",
+                "step1Stay": "好吧，我留下",
+                "step1Next": "仍然继续",
+                "step2Title": "你的钱包也会一起删除",
+                "step2Body": "你的加密钱包也在这里。删除账户会把它一起删除，所以请{moveOut}——或者干脆别和我们分手。",
+                "step2MoveOut": "先把资金转出",
+                "step2Stay": "为了钱包，我留下",
+                "step2Next": "还是要继续",
+                "step3Title": "想想你的 CHIT！",
+                "step3Body": "你将失去 {balance} 和你的{streak}。这么多天就这样扔掉太可惜了。",
+                "chitAmount": "{amount} CHIT",
+                "streak": "{count} 天连续记录",
+                "step3Stay": "好吧，我要留着 CHIT",
+                "step3Next": "继续",
+                "step3NoChitTitle": "你还没发现 CHIT 的乐趣",
+                "step3NoChitBody": "你还没赚到任何 CHIT，几乎还没体验到 OpenChat 的回馈：每日领取、连续奖励、成就，以及可以用它兑换的各种好东西。再留几天，看看你会错过什么？",
+                "step3NoChitStay": "好吧，我试试 CHIT",
+                "dayStreak": "连续天数",
+                "chitBalance": "CHIT 余额",
+                "nextMilestone": "距离 {milestone} 天里程碑还有 {days} 天",
+                "allMilestones": "所有里程碑均已达成",
+                "earnedTotal": "累计获得 {amount}",
+                "step4Title": "就是现在。无法反悔。",
+                "step4Body": "你的账户、聊天、钱包和 CHIT 都将{gone}。你需要重新登录以确认是你本人。",
+                "step4Gone": "永久消失",
+                "typeToConfirm": "输入 {username} 以确认",
+                "reauthenticate": "重新登录并删除",
+                "step4Stay": "开玩笑的，我留下"
+            }
+        },
+        "invite": {
+            "title": "邀请成员",
+            "tabs": {
+                "people": "用户",
+                "link": "邀请链接"
+            },
+            "search": "搜索名称或 @用户名",
+            "noneSelected": "尚未选择任何人",
+            "noneLeft": "没有可邀请的人了：他们已加入或已被邀请",
+            "pending": "待接受 · {count}",
+            "pendingSub": "已邀请 · 尚未接受",
+            "cancel": "取消",
+            "cancelled": "已取消对 {name} 的邀请",
+            "suggested": "推荐",
+            "searchHint": "搜索要邀请的人",
+            "results": "结果",
+            "member": "成员",
+            "invited": "已邀请",
+            "noMatch": "没有匹配的人",
+            "send": "{count, plural, =0 {发送邀请} other {发送 # 个邀请}}",
+            "add": "{count, plural, other {添加 # 人}}",
+            "sent": "{count, plural, other {已发送 # 个邀请}}",
+            "sentOne": "已向 {name} 发送邀请",
+            "added": "{count, plural, other {已添加 # 人}}",
+            "addedOne": "已添加 {name}",
+            "sentBoth": "已添加 {added} 人 · 已邀请 {invited} 人",
+            "shareViaLink": "通过链接分享",
+            "shareViaLinkHelp": "任何拥有链接的人都可以加入此{level}。",
+            "alwaysOnHelp": "这是公开的：任何人都能找到并加入，因此链接始终开启。",
+            "linkOff": "链接分享已关闭。只有你邀请的人可以加入。",
+            "copyLink": "复制链接",
+            "share": "分享",
+            "resetLink": "重置链接",
+            "resetHelp": "当前链接将失效。已加入的人不受影响。",
+            "linkReset": "链接已重置",
+            "linkFailed": "无法加载邀请链接。",
+            "retry": "重试",
+            "notAllowed": {
+                "owner": "只有所有者可以邀请加入此{level}",
+                "admin": "只有管理员可以邀请加入此{level}",
+                "moderator": "只有版主可以邀请加入此{level}",
+                "member": "只有成员可以邀请加入此{level}"
+            }
+        },
+        "details": {
+            "back": "返回",
+            "chitEarned": "已赚取 CHIT",
+            "thisChat": "此聊天",
+            "disappearing": "限时消息",
+            "disappearAfter": {
+                "minute": "{count, plural, other {# 分钟后}}",
+                "hour": "{count, plural, other {# 小时后}}",
+                "day": "{count, plural, other {# 天后}}",
+                "week": "{count, plural, other {# 周后}}"
+            },
+            "duration": {
+                "minute": "{count, plural, other {# 分钟}}",
+                "hour": "{count, plural, other {# 小时}}",
+                "day": "{count, plural, other {# 天}}",
+                "week": "{count, plural, other {# 周}}"
+            },
+            "saveFailed": "无法保存，请重试。",
+            "unblock": "解除屏蔽 {name}",
+            "tiles": {
+                "call": "通话",
+                "search": "搜索",
+                "mute": "静音",
+                "unmute": "取消静音",
+                "invite": "邀请"
+            },
+            "createdBy": "创建者",
+            "created": "创建于",
+            "history": "历史记录",
+            "historyVisible": "新成员可见",
+            "historyHidden": "新成员不可见",
+            "viewAll": "查看全部 · {count}",
+            "muteEveryone": "静音 @everyone",
+            "muteEveryoneHelp": "提及 @everyone 的消息不会通知你。",
+            "rules": "规则",
+            "manage": {
+                "title": "管理",
+                "gates": "加入条件",
+                "rules": "规则",
+                "permissions": "权限",
+                "bots": "机器人和 Webhook",
+                "stats": "统计",
+                "convert": "转换为社区",
+                "import": "导入到社区"
+            },
+            "convert": {
+                "title": "将 {name} 转换为社区？",
+                "message": "它会变成同名社区，一个公开频道保留其成员和历史记录。随后该群组会被删除。此操作无法撤销。",
+                "confirm": "转换",
+                "done": "{name} 现在是一个社区"
+            },
+            "import": {
+                "title": "导入到社区",
+                "pick": "你拥有的社区",
+                "confirmTitle": "将 {group} 导入到 {community}？",
+                "message": "它会在那里成为一个保留成员和历史记录的频道，群组将被删除。此操作无法撤销。",
+                "confirm": "导入",
+                "done": "{group} 现在是 {community} 中的一个频道"
+            },
+            "deleteGroup": "删除群组",
+            "deleteChannel": "删除频道",
+            "deleted": "已删除 {name}",
+            "deleteMessage": "它将对所有人消失，连同所有消息。此操作无法撤销。",
+            "typeName": "输入名称以确认",
+            "menu": {
+                "editGroup": "编辑群组",
+                "editChannel": "编辑频道"
+            },
+            "members": {
+                "you": "你",
+                "search": "搜索成员",
+                "owners": "{count, plural, =1 {所有者} other {所有者 · #}}",
+                "admins": "{count, plural, =1 {管理员} other {管理员 · #}}",
+                "moderators": "{count, plural, =1 {版主} other {版主 · #}}",
+                "members": "{count, plural, =1 {成员} other {成员 · #}}",
+                "options": "成员选项",
+                "make": {
+                    "owner": "设为所有者",
+                    "admin": "设为管理员",
+                    "moderator": "设为版主",
+                    "member": "设为成员"
+                },
+                "stepDown": {
+                    "admin": "降为管理员",
+                    "moderator": "降为版主",
+                    "member": "降为成员",
+                    "title": "确定降级？",
+                    "message": "你将失去在这里的角色。只有角色更高的人才能恢复它。",
+                    "confirm": "降级"
+                },
+                "remove": "移除",
+                "block": "屏蔽",
+                "unblock": "解除屏蔽",
+                "removed": "已移除 {name}",
+                "unblockedRejoin": "已解除屏蔽 {name}，对方可以重新加入",
+                "now": {
+                    "owner": "{name} 现在是所有者",
+                    "admin": "{name} 现在是管理员",
+                    "moderator": "{name} 现在是版主",
+                    "member": "{name} 现在是成员"
+                },
+                "notAllowed": "你的角色无权在这里更改角色或移除成员。",
+                "noMatch": "没有匹配的成员",
+                "message": "发消息",
+                "tabs": {
+                    "members": "成员",
+                    "lapsed": "已失效",
+                    "blocked": "已屏蔽"
+                },
+                "searchLapsed": "搜索已失效成员",
+                "searchBlocked": "搜索已屏蔽的人",
+                "lapsedNote": "不再满足此{level}访问门槛的成员。门槛会按“访问门槛”中设定的时间重新检查。",
+                "blockedNote": "被此{level}屏蔽的人。解除屏蔽后，对方可以重新加入。",
+                "lapsedEmpty": "没有失效成员。每个人都满足门槛。",
+                "blockedEmpty": "没有人被屏蔽。",
+                "noOneMatches": "没有匹配的人",
+                "removeFrom": "从{level}中移除",
+                "lapsedNotAllowed": "你的角色无权在这里移除成员。",
+                "blockedNotAllowed": "你的角色无权在这里解除屏蔽。"
+            },
+            "membersCount": "{count, plural, other {# 位成员}}"
+        },
+        "call": {
+            "askToSpeak": "申请发言",
+            "askedToSpeak": "已申请",
+            "backToCall": "返回通话",
+            "bluetooth": "蓝牙",
+            "calling": "正在呼叫…",
+            "cameraOff": "关闭摄像头",
+            "cameraOn": "打开摄像头",
+            "flipCamera": "翻转摄像头",
+            "headphones": "耳机",
+            "inCall": "通话中 {count} 人",
+            "join": "加入",
+            "joinVideo": "加入视频通话",
+            "joinVoice": "加入语音通话",
+            "joining": "正在加入…",
+            "leave": "离开",
+            "minimise": "最小化通话",
+            "mute": "静音",
+            "output": "音频输出",
+            "phone": "手机",
+            "returnTo": "返回与 {name} 的通话",
+            "speaker": "扬声器",
+            "startBroadcast": "开始直播",
+            "unmute": "取消静音",
+            "you": "你",
+            "yourCamera": "你的摄像头。拖动可移动",
+            "speakRequests": "发言请求：{count}"
+        },
+        "join": {
+            "previewingChannel": "你正在预览 {community} 中的 #{channel}。加入后即可发送消息。",
+            "notInChannel": "你还没有加入 #{channel}。加入频道后即可发送消息。",
+            "previewingGroup": "你正在预览 {group}。加入后即可发送消息。",
+            "review": "查看并加入",
+            "signIn": "登录以加入",
+            "decline": "拒绝",
+            "sheet": {
+                "title": "加入 {name}",
+                "introAll": "满足以下所有要求即可加入。",
+                "introAny": "满足以下任一要求即可加入。",
+                "introPick": "满足以下任一要求即可加入。请选择你要使用的一项。",
+                "pay": "支付 {amount} {symbol}",
+                "hold": "持有 {amount} {symbol}",
+                "charged": "加入时扣款",
+                "notEnough": "你的钱包中 {symbol} 不足",
+                "youHold": "你持有 {amount} {symbol}",
+                "diamondYes": "你是钻石会员",
+                "diamondNo": "你还不是钻石会员",
+                "lifetimeYes": "你是终身钻石会员",
+                "getDiamond": "获取钻石会员",
+                "payAndJoin": "支付 {amount} {symbol} 并加入",
+                "leaveAnyTime": "你可以随时退出。",
+                "storePayment": "本应用无法完成的付款"
+            }
+        },
+        "community": {
+            "preview": {
+                "requirements": "加入条件",
+                "channels": "频道",
+                "channelsNote": "仅显示公开频道。加入前可以打开一个先看看。",
+                "channelsNoteMembersOnly": "仅显示公开频道。",
+                "met": "已满足",
+                "onJoin": "加入时",
+                "notMet": "未满足",
+                "toDo": "待完成",
+                "all": "你需要满足以下全部条件。",
+                "any": "满足其中任意一项即可。",
+                "channelMembers": "{count} 位成员",
+                "recheck": {
+                    "minute": "{count, plural, other {成员每 # 分钟重新检查一次。}}",
+                    "hour": "{count, plural, other {成员每 # 小时重新检查一次。}}",
+                    "day": "{count, plural, other {成员每 # 天重新检查一次。}}",
+                    "week": "{count, plural, other {成员每 # 周重新检查一次。}}"
+                }
+            },
+            "details": "社区详情",
+            "options": "社区选项",
+            "threads": "话题",
+            "notJoined": "未加入 · 点按阅读",
+            "menu": {
+                "moveToTop": "移到顶部",
+                "invite": "邀请他人",
+                "unmuteAll": "取消所有频道的静音",
+                "muteEveryone": "在所有频道中静音 @everyone",
+                "unmuteEveryone": "在所有频道中取消 @everyone 的静音",
+                "manage": "管理"
+            },
+            "toast": {
+                "mutedAll": "已将所有频道设为静音",
+                "muteFailed": "无法将频道设为静音",
+                "mutedEveryone": "已在所有频道中静音 @everyone",
+                "muteEveryoneFailed": "无法静音 @everyone",
+                "unmutedEveryone": "已在所有频道中取消 @everyone 的静音",
+                "unmuteEveryoneFailed": "无法取消 @everyone 的静音",
+                "left": "你已离开 {name}"
+            },
+            "switcher": {
+                "label": "社区",
+                "expand": "展开社区",
+                "collapse": "收起社区",
+                "explore": "探索社区",
+                "exploreButton": "探索",
+                "create": "创建",
+                "search": "搜索你的社区",
+                "yours": "你的社区",
+                "reorder": "你的社区，拖动以重新排序",
+                "moveUp": "将 {name} 上移"
+            },
+            "language": "语言",
+            "manage": {
+                "channels": "频道",
+                "userGroups": "用户组",
+                "invite": "邀请和分享"
+            }
+        },
+        "communityDetails": {
+            "muteHelpOff": "通知遵循每个频道的设置。",
+            "muteHelpOn": "你不会收到任何频道的通知。",
+            "none": "无",
+            "rulesCount": "{count, plural, other {# 条规则}}",
+            "gatesCount": "{count, plural, other {# 个门槛}}",
+            "channelsCount": "{count, plural, other {# 个频道}}",
+            "linkOn": "链接已开启",
+            "botsCount": "{count, plural, other {# 个机器人}}",
+            "unmutedAll": "已取消所有频道的静音",
+            "unmuteFailed": "无法取消频道静音",
+            "language": "语言",
+            "you": "你在这个社区",
+            "muteAll": "静音所有频道",
+            "leave": "离开社区",
+            "delete": "删除社区",
+            "leaveTitle": "离开 {name}？",
+            "leaveMessage": "你将离开其中所有频道。如果允许，你可以再次加入。",
+            "leaveConfirm": "离开",
+            "deleteTitle": "删除 {name}？",
+            "deleteMessage": "它将对所有人删除，包括所有频道和消息。此操作无法撤销。",
+            "deleteConfirm": "删除",
+            "deleted": "已删除 {name}",
+            "noRules": "这个社区没有规则。",
+            "noGates": "任何人都可以加入：这个社区没有访问门槛。"
+        },
+        "communitySearch": {
+            "joined": "你的频道",
+            "others": "其他频道",
+            "placeholder": "搜索 {name}",
+            "noResultsHint": "试试其他频道名称。"
+        },
+        "botsSettings": {
+            "bots": "机器人",
+            "addBot": "添加机器人",
+            "addWebhook": "添加 Webhook",
+            "permissions": "权限",
+            "removed": "已移除 {name}",
+            "botOptions": "{name} 的选项",
+            "copyUrl": "复制 {name} 的 URL",
+            "urlCopied": "已复制 Webhook URL",
+            "webhooksHelpGroup": "任何能发送 HTTP 请求的东西都可以通过 Webhook 在此群组中发帖。请妥善保管该 URL。",
+            "webhooksHelpChannel": "任何能发送 HTTP 请求的东西都可以通过 Webhook 在此频道中发帖。请妥善保管该 URL。",
+            "noBots": "还没有机器人。",
+            "noWebhooks": "还没有 Webhook。",
+            "openChat": "打开聊天以管理其机器人和 Webhook。",
+            "openCommunity": "打开社区以管理其机器人。",
+            "loadFailed": "无法加载机器人",
+            "noneToAdd": "这里没有可添加的机器人。",
+            "installed": "已安装 {name}",
+            "updated": "已保存 {name} 的权限",
+            "keepPrivate": "该 URL 包含密钥：任何拥有它的人都能在这里发帖。请妥善保管。"
+        },
+        "communitySettings": {
+            "edit": "编辑社区",
+            "photo": "社区照片",
+            "banner": "横幅",
+            "changeBanner": "更换横幅",
+            "namePlaceholder": "社区名称",
+            "public": "公开社区",
+            "publicHelp": "任何人都可以找到并加入公开社区。私人社区仅限受邀者加入。",
+            "permissions": {
+                "channels": "频道和用户组",
+                "perm": {
+                    "changeRoles": "更改成员角色",
+                    "updateDetails": "编辑社区信息",
+                    "inviteUsers": "邀请他人",
+                    "removeMembers": "移除或屏蔽成员",
+                    "createPublicChannel": "创建公共频道",
+                    "createPrivateChannel": "创建私人频道",
+                    "manageUserGroups": "管理用户组"
+                }
+            },
+            "channels": {
+                "note": "点按频道即可编辑。",
+                "public": "公开",
+                "private": "私密",
+                "add": "添加频道",
+                "none": "你还没有加入它的任何频道。"
+            },
+            "rules": {
+                "notSelected": "打开该社区即可查看其规则。"
+            },
+            "userGroups": {
+                "intro": "成员可以一次提及整个组，例如 @builders。",
+                "notSelected": "打开该社区即可查看其群组中的成员或进行更改。",
+                "none": "还没有用户组。",
+                "new": "新建用户组",
+                "edit": "编辑用户组",
+                "members": "{count, plural, other {# 位成员}}",
+                "namePlaceholder": "名称",
+                "nameHint": "成员通过名称提及该组。",
+                "mention": "提及方式：{mention}",
+                "nameReserved": "{mention} 在提及中已有特定含义，请换一个名称。",
+                "nameTaken": "已有其他用户组使用此名称。",
+                "noMembers": "还没有成员",
+                "search": "搜索社区成员",
+                "create": "创建用户组",
+                "delete": "删除用户组",
+                "deleteTitle": "删除此用户组？",
+                "deleteMessage": "{name} 将被删除，之后无法再提及。",
+                "deleted": "已删除 {name}",
+                "confirmDelete": "删除",
+                "people": "社区成员"
+            },
+            "create": {
+                "title": "新建社区",
+                "channelsTitle": "频道",
+                "settingsTitle": "设置",
+                "inviteTitle": "邀请他人",
+                "step": "第 {step} 步，共 {count} 步",
+                "nameNeeded": "为社区命名",
+                "checkChannels": "检查频道名称",
+                "create": "创建社区",
+                "createAndInvite": "创建并邀请 {count} 人",
+                "channelsIntro": "每个社区至少需要一个频道，之后可以再添加。",
+                "channelName": "频道名称",
+                "removeChannel": "移除 #{name}",
+                "channelLength": "频道名称为 {min} 到 {max} 个字符。",
+                "channelDuplicate": "两个频道不能同名。",
+                "settingsNote": "均为可选，之后可在“管理”中更改。",
+                "noneInvited": "尚未邀请任何人。创建后也可以分享链接。",
+                "discardTitle": "放弃这个社区？",
+                "created": "已创建 {name}",
+                "upsellTitle": "创建社区需要钻石会员",
+                "upsellBody": "钻石会员可以创建带有频道、门槛和用户组的社区。你仍然可以免费创建群组。",
+                "getDiamond": "获取钻石会员",
+                "languageHelp": "大家会在“探索”中按语言筛选。"
+            }
+        },
+        "explore": {
+            "title": "探索",
+            "search": "搜索社区",
+            "languages": "语言",
+            "filterByLanguage": "按语言筛选",
+            "languagesPicked": "语言：{languages}",
+            "removeLanguage": "移除 {language}",
+            "clear": "清除",
+            "featured": "精选",
+            "viewAll": "查看全部",
+            "results": "结果",
+            "communitiesIn": "{languages} 社区",
+            "inLanguages": "语言：{languages}。",
+            "none": "没有匹配的社区。换个搜索词或语言试试。",
+            "members": "{count} 位成员",
+            "joined": "已加入",
+            "failed": "无法加载社区。请检查网络连接后重试。",
+            "showLanguages": "{count, plural, =0 {显示所有语言} other {显示 # 种语言}}",
+            "shelf": {
+                "popular": "热门"
+            },
+            "shelfSub": {
+                "popular": "成员最多。"
+            }
+        },
+        "groupSettings": {
+            "photo": "群组照片",
+            "changePhoto": "更换照片",
+            "photoFailed": "无法使用这张图片，请换一张。",
+            "name": "名称",
+            "namePlaceholder": "群组名称",
+            "channelNamePlaceholder": "频道名称",
+            "nameRules": "{min} 到 {max} 个字符。",
+            "description": "描述",
+            "descriptionPlaceholder": "关于什么？（可选）",
+            "settings": "设置",
+            "public": "公开群组",
+            "publicChannel": "公开频道",
+            "publicHelp": "任何人都能找到并加入公开群组。私密群组仅限受邀的人。",
+            "publicChannelHelp": "社区中的任何人都能找到并加入公开频道。私密频道仅限被添加的人。",
+            "history": "消息记录",
+            "historyHelp": "新成员可以看到加入前发送的消息。",
+            "on": "开",
+            "save": "保存更改",
+            "saving": "正在保存…",
+            "noChanges": "没有更改",
+            "saved": "更改已保存",
+            "discardTitle": "放弃更改？",
+            "discardMessage": "此页面上的更改尚未保存。",
+            "discard": "放弃",
+            "keepEditing": "继续编辑",
+            "gates": {
+                "intro": "{level, select, channel {选择谁可以加入这个频道。} community {选择谁可以加入这个社区。} other {选择谁可以加入这个群组。}}你邀请的人无需满足条件。",
+                "diamondOnly": "访问条件是 Diamond 功能。",
+                "getDiamond": "获取 Diamond",
+                "card": "条件",
+                "payEntry": "支付 {amount} {symbol}",
+                "balanceEntry": "持有 {amount} {symbol} 或更多",
+                "delayEntry": "{count, plural, other {解散延迟 # 天}}",
+                "stakeEntry": "质押 {amount} {symbol}",
+                "chitEntry": "已赚取 {amount} CHIT",
+                "remove": "移除 {gate}",
+                "removed": "已移除：{gate}",
+                "settings": "条件设置",
+                "mustMeet": "成员必须满足",
+                "all": "全部条件",
+                "any": "任意一个",
+                "recheck": "重新检查成员",
+                "recheckHelp": "多久重新检查一次成员的条件",
+                "never": "从不",
+                "weekly": "每周",
+                "monthly": "每月",
+                "quarterly": "每季度",
+                "everyDays": "{count, plural, other {每 # 天}}",
+                "noMatches": "没有匹配项",
+                "change": "更改",
+                "minBalance": "最低余额",
+                "minDelay": "最低解散延迟",
+                "minStake": "最低质押",
+                "minChit": "最低已赚取 CHIT",
+                "optional": "可选",
+                "help": {
+                    "diamond": "仅 Diamond 会员可加入。",
+                    "lifetime": "仅终身 Diamond 会员可加入。",
+                    "locked": "目前无法有新成员加入。",
+                    "credential": "成员须持有经验证的凭证。",
+                    "payment": "成员支付一次即可加入。",
+                    "balance": "成员须至少持有这么多某种代币。",
+                    "neuron": "成员须在某个神经系统中持有神经元。",
+                    "chit": "成员须至少已赚取这么多 CHIT。"
+                },
+                "amountOf": "{amount} {symbol}",
+                "more": "{list} +{count}",
+                "payValue": "{amount} 即可加入",
+                "balanceValue": "至少 {amount}",
+                "anyNeuron": "任意神经元",
+                "delayAny": "不限",
+                "delayMonth": "1 个月",
+                "delaySixMonths": "6 个月",
+                "delayYear": "1 年",
+                "delayDays": "{count, plural, other {# 天}}",
+                "on": "开",
+                "off": "关",
+                "mustMeetLater": "开启 2 个或以上条件时适用",
+                "mustMeetAll": "须满足所有条件才能加入",
+                "mustMeetAny": "满足一个条件即可加入",
+                "recheckLater": "开启条件后适用",
+                "save": "保存",
+                "removeGate": "移除条件",
+                "addToken": "添加代币",
+                "addNervousSystem": "添加神经系统",
+                "searchTokens": "搜索代币",
+                "searchNervousSystems": "搜索神经系统",
+                "neuronsOf": "{symbol} 神经元",
+                "price": "价格",
+                "worth": "≈ {value}",
+                "tokens": "代币",
+                "nervousSystems": "神经系统",
+                "noTokens": "还没有代币。添加一个即可开启此条件。",
+                "noNervousSystems": "还没有神经系统。添加一个即可开启此条件。",
+                "chooseToken": "选择代币",
+                "chooseNervousSystem": "选择神经系统",
+                "addTokenCta": "添加代币",
+                "addNervousSystemCta": "添加神经系统",
+                "entryAdded": "已添加 {name}"
+            },
+            "rules": {
+                "enable": "启用规则",
+                "enableHelp": "新成员在发送消息前需同意规则。",
+                "templates": "从模板开始",
+                "text": "规则",
+                "clear": "清除",
+                "placeholder": "成员需要知道什么？",
+                "markdown": "此处支持 Markdown。",
+                "needed": "请写下规则，或将其关闭。",
+                "tooLong": "规则太长了。",
+                "newVersion": "要求成员重新接受",
+                "newVersionHelp": "用于新规则或实质性修改。仅修正错字时保持关闭。"
+            },
+            "templates": {
+                "standard": {
+                    "label": "社区标准",
+                    "desc": "尊重、不冒充、切题",
+                    "rule1": "不要以欺骗或误导的方式冒充他人",
+                    "rule2": "不要故意传播虚假或误导性信息",
+                    "rule3": "消息内容与群组相关"
+                },
+                "trading": {
+                    "label": "交易群组",
+                    "desc": "不提供理财建议，不拉盘",
+                    "rule1": "不提供理财建议：请自行研究",
+                    "rule2": "不进行有组织的拉盘或喊单",
+                    "rule3": "发帖涉及的代币如有持仓请说明"
+                },
+                "support": {
+                    "label": "互助群组",
+                    "desc": "隐私，不自我推销",
+                    "rule1": "不要分享其他成员的隐私信息",
+                    "rule2": "不做推广或招揽",
+                    "rule3": "以善意相待：有分歧不辱骂"
+                },
+                "civil": {
+                    "label": "保持文明",
+                    "desc": "反骚扰与侮辱",
+                    "rule1": "不骚扰、不辱骂、不发表仇恨言论",
+                    "rule2": "不发布色情内容",
+                    "rule3": "激烈争论请私聊"
+                },
+                "project": {
+                    "label": "项目团队",
+                    "desc": "专注任务，决定留书面记录",
+                    "rule1": "讨论围绕手头的工作",
+                    "rule2": "把决定写下来，免得大家翻找",
+                    "rule3": "旁支话题用话题串"
+                },
+                "announce": {
+                    "label": "公告",
+                    "desc": "少数人发帖，回复在话题串中",
+                    "rule1": "只有所有者和管理员在主聊天中发帖",
+                    "rule2": "在话题串中回复，而不是在聊天中",
+                    "rule3": "不推广其他群组或产品"
+                }
+            },
+            "permissions": {
+                "members": "成员",
+                "moderation": "管理",
+                "messages": "消息",
+                "threads": "话题串",
+                "perm": {
+                    "changeRoles": "更改成员角色",
+                    "updateGroup": "编辑群组信息",
+                    "inviteUsers": "邀请他人",
+                    "addMembers": "添加成员",
+                    "removeMembers": "移除或屏蔽成员",
+                    "deleteMessages": "删除消息",
+                    "pinMessages": "置顶消息",
+                    "reactToMessages": "回应消息",
+                    "tipMessages": "打赏消息",
+                    "mentionAllMembers": "提及 @everyone",
+                    "startVideoCall": "发起通话"
+                },
+                "send": "发送消息",
+                "sendInThreads": "在话题串中发送消息",
+                "customise": "按消息类型自定义",
+                "customiseHelp": "为消息类型设置各自的角色。",
+                "separateThreads": "单独的话题串权限",
+                "separateThreadsHelp": "话题串使用自己的权限，而不是沿用消息的权限。",
+                "reset": "恢复默认",
+                "sameAsDefault": "与默认相同",
+                "role": {
+                    "owner": "仅所有者",
+                    "admin": "管理员及以上",
+                    "moderator": "版主及以上",
+                    "member": "所有人",
+                    "none": "无人"
+                },
+                "type": {
+                    "text": "文本",
+                    "image": "图片",
+                    "video": "视频",
+                    "audio": "音频",
+                    "file": "文件",
+                    "poll": "投票",
+                    "crypto": "加密转账",
+                    "giphy": "GIF",
+                    "prize": "奖品",
+                    "memeFighter": "Meme Fighter",
+                    "p2pSwap": "交换报价"
+                },
+                "default": "默认",
+                "changedCount": "{count, plural, other {已更改 # 项}}"
+            },
+            "publicDiamond": "公开群组是 Diamond 功能。",
+            "gatesCount": "{count, plural, other {# 个条件}}",
+            "create": {
+                "membersStep": "添加成员",
+                "detailsStep": "详情",
+                "noneInvited": "还没有邀请任何人",
+                "noMatches": "没有匹配的人",
+                "next": "下一步",
+                "create": "创建群组",
+                "creating": "正在创建…",
+                "done": "完成",
+                "discardTitle": "放弃这个群组？",
+                "discardMessage": "你输入的内容不会保留。",
+                "createChannel": "创建频道",
+                "discardChannelTitle": "放弃这个频道？"
+            }
+        },
+        "activity": {
+            "empty": {
+                "all": "这里还没有内容。",
+                "mentions": "还没有提及。有人 @提及你时，会显示在这里。",
+                "payments": "还没有付款。"
+            },
+            "privateChat": "私聊"
+        },
+        "chit": {
+            "settings": "CHIT 设置",
+            "lifetime": "累计 {amount}",
+            "lastSevenDays": "最近七天",
+            "claimAmount": "领取 {amount} CHIT",
+            "claimedNext": "已领取 · {time} 后可再领",
+            "insurance": "连续保险",
+            "insuranceHintOn": "{streak, plural, =0 {错过一天会用掉一天保护，连续记录继续。} other {错过一天会用掉一天保护，你的 # 天连续记录继续。}}",
+            "insuranceHintOff": "{streak, plural, =0 {错过一天时，保护会让连续记录继续。} other {明天错过，你的 # 天连续记录就没了。}}保护最低 {price} CHAT。",
+            "insuredFor": "{count, plural, other {已投保 # 天}}",
+            "noInsurance": "未投保",
+            "streakCovered": "连续记录受保护",
+            "streakAtRisk": "连续记录有中断风险",
+            "dailyPuzzle": "每日谜题",
+            "milestones": "连续里程碑",
+            "milestoneDay": "连续 {days} 天",
+            "milestoneRate": "{amount}/天",
+            "achievements": "成就",
+            "achievementsOf": "成就 · {done}/{total}",
+            "unlocked": "{group} · 已解锁",
+            "viewAll": "查看全部",
+            "noAchievements": "还没有。每完成一项成就都能获得 CHIT。",
+            "achievementsDone": "已完成 {done}/{total}",
+            "achievementDone": "已完成",
+            "claimHistory": "领取记录",
+            "insuranceUsed": "已使用 {count} 天",
+            "insuranceAdd": "添加保护",
+            "insuranceUpTo": "最多再加 {count} 天",
+            "insuranceFewer": "减少天数",
+            "insuranceMore": "增加天数",
+            "insuranceLadderNote": "每一天的保障价格是前一天的两倍。",
+            "insuranceDay": "第 {n} 天",
+            "insuranceBuy": "购买 {count} 天 · {amount} CHAT",
+            "insuranceBalance": "余额",
+            "insuranceFull": "已全部保障",
+            "insuranceNoStreak": "请先开始连续签到",
+            "insuranceBought": "已增加 {count} 天保障",
+            "challengeSolved": "挑战完成",
+            "solvedIn": "用时 {time} 解出",
+            "nextPuzzle": "下一个谜题：{time} 后",
+            "shareToChat": "分享到聊天",
+            "done": "完成",
+            "strip": {
+                "claimed": "已领取",
+                "insured": "由保险保障",
+                "missed": "错过",
+                "open": "尚未领取",
+                "none": "加入之前"
+            }
+        },
+        "walletFlows": {
+            "receive": "收款",
+            "send": "发送",
+            "chooseToken": "选择代币",
+            "chooseTokenFirst": "请先选择代币",
+            "chooseNetwork": "网络：{network}。选择其他网络",
+            "network": "网络",
+            "addressLoading": "正在获取你的地址…",
+            "addressFailed": "无法加载你的地址。",
+            "receiveWarning": "只能通过 {network} 网络向此地址发送 {token}。其他代币或网络可能会丢失。",
+            "payByName": "OpenChat 用户可以在任何聊天中向你付款，无需地址。",
+            "copyUsername": "复制用户名",
+            "copyAddress": "复制地址",
+            "copied": "已复制",
+            "addressCopied": "地址已复制",
+            "share": "分享",
+            "token": "代币",
+            "to": "收款人",
+            "amount": "金额",
+            "balance": "余额 {amount}",
+            "chooseRecipient": "选择收款人",
+            "anAddress": "一个地址",
+            "max": "最大",
+            "overBalance": "超过你的余额",
+            "atLeast": "至少 {amount}",
+            "atMost": "最多 {amount}",
+            "messageOptional": "留言 · 可选",
+            "messagePlaceholder": "为聊天添加备注",
+            "message": "留言",
+            "networkFee": "网络费",
+            "total": "合计",
+            "enterAmount": "输入金额",
+            "notEnough": "{symbol} 不足",
+            "gettingFee": "正在获取网络费…",
+            "sendToName": "向 {name} 发送 {amount}",
+            "sendToAnAddress": "向此地址发送 {amount}",
+            "stepOf": "第 {step} 步，共 {steps} 步",
+            "sending": "正在发送…",
+            "sendingSub": "这需要几秒钟。",
+            "sent": "已发送 {amount}",
+            "sentToPerson": "{name} 已收到，记录在你们的聊天中",
+            "sentToAddress": "已送达该地址",
+            "onItsWayToAddress": "正在发往该地址",
+            "viewInChat": "在聊天中查看",
+            "saveAddress": "保存地址",
+            "addressSaved": "地址已保存",
+            "done": "完成",
+            "sendFailed": "无法发送代币",
+            "sendTo": "发送给",
+            "searchRecipient": "搜索用户或粘贴地址",
+            "pasteAddress": "粘贴地址",
+            "pasteAddressSub": "发送到 OpenChat 以外的钱包",
+            "sendToAddress": "发送到此地址",
+            "saved": "已保存",
+            "recent": "最近",
+            "noRecipients": "没有匹配的人。",
+            "notAnAddress": "无法向该地址发送 {symbol}",
+            "youPay": "你支付",
+            "youGet": "你获得",
+            "amountToPay": "支付金额",
+            "choose": "选择",
+            "choosePay": "选择你用来支付的代币",
+            "chooseGet": "选择你想要的代币",
+            "quoteToSee": "获取报价以查看金额",
+            "comparing": "正在比较各交易所的汇率…",
+            "maxSlippage": "最大滑点",
+            "rate": "汇率",
+            "bestRate": "最佳汇率",
+            "bestOf": "{dex} · 共比较 {count} 家",
+            "minimumReceived": "最少收到",
+            "understand": "我已了解，仍要兑换",
+            "quoteHint": "更改金额或代币会使报价失效。",
+            "chooseTokens": "选择代币",
+            "getQuote": "获取报价",
+            "gettingQuote": "正在获取报价…",
+            "swapFor": "用 {amount} 兑换 {out}",
+            "moreThan": "需要多于 {amount}",
+            "swapUnavailable": "此处无法兑换",
+            "swapping": "正在兑换…",
+            "swapComplete": "兑换完成",
+            "stepDeposit": "向 {dex} 存入 {amount}",
+            "stepSwap": "用 {from} 兑换 {to}",
+            "stepWithdraw": "将 {amount} 提取到你的钱包",
+            "swapDoneNote": "新余额会显示在钱包中。",
+            "swapFailed": "兑换未成功",
+            "enterPin": "输入你的 PIN",
+            "pin": "PIN",
+            "deleteDigit": "删除",
+            "pinSend": "向 {name} 发送 {amount}",
+            "pinSendAddress": "向一个地址发送 {amount}",
+            "pinSwap": "用 {amount} 兑换 {symbol}"
+        },
+        "builders": {
+            "poll": {
+                "title": "新投票",
+                "question": "问题",
+                "questionLabel": "投票问题",
+                "questionPlaceholder": "问点什么",
+                "answers": "选项",
+                "answer": "选项",
+                "endsAfter": "结束时间",
+                "durationLabel": "投票时长",
+                "durations": {
+                    "hour1": "1 小时",
+                    "hours6": "6 小时",
+                    "day1": "1 天",
+                    "days3": "3 天",
+                    "week1": "1 周",
+                    "month1": "1 个月"
+                },
+                "settings": "设置",
+                "done": "完成",
+                "summary": {
+                    "publicVotes": "公开投票",
+                    "anonymous": "匿名",
+                    "multiple": "多选",
+                    "single": "单选",
+                    "canChange": "可更改投票",
+                    "locked": "投票已锁定",
+                    "resultsHidden": "结束前隐藏结果",
+                    "resultsVisible": "结果可见"
+                },
+                "publicVotes": "公开投票",
+                "publicVotesHelp": "所有人都能看到谁投了什么。关闭：投票匿名。",
+                "multiple": "允许多选",
+                "multipleHelp": "可以选择多个选项。",
+                "lockVotes": "锁定投票",
+                "lockVotesHelp": "投票后不能更改。",
+                "hideResults": "结束前隐藏结果",
+                "hideResultsHelp": "投票结束前，任何人都看不到结果。",
+                "publish": "发布投票",
+                "addQuestion": "添加问题",
+                "addTwoAnswers": "至少添加两个选项",
+                "answersDifferent": "选项不能重复",
+                "answerTooLong": "有选项太长",
+                "failed": "无法发布投票，请重试。"
+            },
+            "crypto": {
+                "title": "发送加密货币",
+                "to": "发给",
+                "chooseMember": "选择成员",
+                "enterAmount": "输入金额",
+                "notEnough": "{symbol} 不足",
+                "atLeast": "至少 {amount}",
+                "attach": "附上给 {name} 的 {amount}",
+                "confirmTitle": "附上给 {name} 的 {amount}？",
+                "thisChat": "此聊天",
+                "memberOf": "{name} 的成员",
+                "members": "成员",
+                "searchMembers": "搜索成员"
+            },
+            "noTokens": "没有可发送的代币",
+            "noTokensSub": "请先将代币收入你的钱包，再在这里发送。",
+            "receive": "接收",
+            "prize": {
+                "title": "奖品",
+                "totalPrize": "奖品总额",
+                "winners": "中奖者",
+                "winnersLabel": "中奖人数",
+                "fewer": "减少中奖者",
+                "more": "增加中奖者",
+                "randomSplit": "随机分配 {amount}",
+                "eachWins": "每人获得 {amount}",
+                "randomShare": "每位中奖者获得随机份额",
+                "equalShare": "每位中奖者获得相同份额",
+                "endsAfter": "结束于",
+                "durationLabel": "奖品持续时间",
+                "durations": {
+                    "oneHour": "1 小时",
+                    "sixHours": "6 小时",
+                    "oneDay": "1 天",
+                    "sevenDays": "7 天",
+                    "thirtyDays": "30 天",
+                    "ninetyDays": "90 天"
+                },
+                "whoCanClaim": "谁可以领取",
+                "gates": {
+                    "diamond": "Diamond",
+                    "lifetime": "终身 Diamond",
+                    "chit": "CHIT",
+                    "chitMin": "{amount}+ CHIT",
+                    "streak": "连续天数",
+                    "streakMin": "连续 {count} 天",
+                    "age": "账户时长",
+                    "ageMin": "账户 {count}+ 天"
+                },
+                "gateHintAll": "只有满足所有这些条件的人才能领取。",
+                "gateHintAnyone": "聊天中的任何人都可以领取。",
+                "pick": {
+                    "chit": "最低赚取 CHIT",
+                    "streak": "最低连续天数",
+                    "age": "最低账户时长",
+                    "none": "无最低要求"
+                },
+                "moreOptions": "更多选项",
+                "split": "平均分配",
+                "splitHelp": "每位中奖者获得相同份额。关闭时为随机份额。",
+                "summaryRandom": "随机分配",
+                "summaryEqual": "平均分配",
+                "summaryNobody": "未排除任何人",
+                "summaryExcluded": "已排除 {count} 人",
+                "excluded": "不能领取",
+                "excludeSearch": "排除某人",
+                "excludeFull": "最多可排除 {max} 人。",
+                "remove": "移除 {name}",
+                "done": "完成",
+                "fees": "费用",
+                "total": "总计",
+                "chooseWinners": "选择 1 到 {max} 位中奖者",
+                "enterAmount": "输入奖品金额",
+                "atLeast": "至少 {amount}",
+                "notEnough": "{symbol} 不足",
+                "attach": "附上 {amount} 奖品",
+                "pinFund": "为 {amount} 奖品付款"
+            },
+            "swap": {
+                "title": "兑换报价",
+                "youOffer": "你提供",
+                "youWant": "你想要",
+                "offerToken": "提供的代币",
+                "wantToken": "想要的代币",
+                "flip": "互换提供与想要",
+                "whatYouPutIn": "你投入的",
+                "whatYouWant": "你想换回的",
+                "price": "价格",
+                "market": "市价",
+                "expires": "报价有效期",
+                "hours": "{count} 小时",
+                "days": "{count} 天",
+                "yourRate": "你的汇率",
+                "vsMarket": "与市价相比",
+                "atMarket": "等于市价",
+                "aboveMarket": "高于 {pct}%",
+                "belowMarket": "低于 {pct}%",
+                "fees": "费用",
+                "escrow": "你的代币将托管，直到有人接受或报价到期。",
+                "enterOffer": "输入你提供的数量",
+                "atLeast": "至少 {amount}",
+                "notEnough": "{symbol} 不足",
+                "enterWant": "输入你想要的数量",
+                "sameToken": "请选择另一种代币",
+                "attach": "附上报价",
+                "confirmTitle": "附上此报价？",
+                "pinOffer": "用 {amount} 换 {symbol}"
+            },
+            "meme": {
+                "title": "Meme Fighter",
+                "maker": "Meme Fighter 制作器",
+                "yourMeme": "你的表情包",
+                "startAgain": "重新开始",
+                "send": "发送表情包",
+                "failed": "表情包发送失败，请重试。"
+            }
         }
     },
     "new": "新的",
@@ -1615,21 +3760,23 @@
     "no": "不",
     "noAccess": "无法访问",
     "noAccessText": "抱歉，您无权访问您尝试访问的社区、群组或频道。",
+    "pageNotFound": "页面未找到",
     "noAudio": "您的浏览器不支持音频",
     "noChangeToStorage": "使用上面的滑块选择新的存储限制，以便我们为您计算升级价格。",
     "noChannelSelected": "当前未选择频道",
     "noChatsAvailable": "没有可用的聊天！",
     "noChatSelected": "没有聊天被选中",
-    "noGroupsFound": "没有找到群组😭",
     "noMatchingTokens": "没有匹配的令牌",
     "noThanks": "不用了",
     "notificationsDisabled": "推送通知已关闭",
     "notificationsEnabled": "推送开启",
     "notInterested": "不感兴趣",
+    "notWalletAddressesWarning": "这些不是钱包地址。请勿向其发送代币。您可以在[钱包]中查看您的充值地址。",
     "noUserSelected": "当前没有选择用户",
     "noVideo": "您的浏览器不支持视频",
     "nUsersJoined": "{number} 用户加入了 {level}",
     "offline": "离线",
+    "offlineBanner": "你已离线。显示的内容可能不是最新的。",
     "offlineError": "抱歉 - 您目前似乎处于离线状态",
     "offlineMessage": "离线",
     "oneDay": "1 天",
@@ -1643,6 +3790,9 @@
     "owner": "群主",
     "ownerCantLeave": "您必须先添加另一个所有者，然后才能离开 {level}",
     "p2pSwap": {
+        "cancelOffer": "取消报价",
+        "cancelOfferQuestion": "取消此兑换报价？",
+        "keepOffer": "保留报价",
         "accept": "接受",
         "accepted": "公认",
         "acceptedBy": "此要约已被 {user} 接受并等待完成。",
@@ -1651,16 +3801,17 @@
         "cancel": "取消",
         "cancelled": "取消",
         "completed": "此报价已被 {user} 接受。",
-        "confirmAccept": "当您接受此优惠时，{amount} {token}（包括 2 笔交易费用）将从您的钱包转移到 OpenChat 托管罐。作为交换，您将收到 {amountOther} {tokenOther}。你想继续吗？",
+        "confirmAccept": "当您接受此优惠时，{amount} {token}（包括 {fees} 笔交易费用）将从您的钱包转移到 OpenChat 托管罐。作为交换，您将收到 {amountOther} {tokenOther}。你想继续吗？",
         "confirmCancel": "当您取消此优惠时，{amount} {token} 将从 OpenChat 托管罐转回到您的钱包。你想继续吗？",
-        "confirmSend": "当您创建此优惠时，{amount} {token}（包括 2 笔交易费用）将从您的钱包转移到 OpenChat 托管罐。它将一直保留在那里，直到要约过期、您取消要约或要约被接受。你想继续吗？",
+        "confirmSend": "当您创建此优惠时，{amount} {token}（包括 {fees} 笔交易费用）将从您的钱包转移到 OpenChat 托管罐。它将一直保留在那里，直到要约过期、您取消要约或要约被接受。你想继续吗？",
         "creatingYourMessage": "正在创建掉期报价，请稍候",
         "expired": "已到期",
         "expiryTime": "到期时间",
+        "maxExpiry": "最长 {days} 天",
         "failedToCreateMessage": "无法创建掉期报价",
         "insufficient_funds": "您的剩余资金不足以接受此掉期优惠",
         "insufficientBalance": "余额不足",
-        "insufficientBalanceMessage": "您至少需要{amount} {token}（包括2笔交易费用）才能接受此交换。",
+        "insufficientBalanceMessage": "您至少需要{amount} {token}（包括{fees}笔交易费用）才能接受此交换。",
         "notAvailable": "无法使用",
         "progress": {
             "accepted": "[将 {amount1} {token1}]({token1TxnIn}) 从 {user1} 转移到托管",
@@ -1719,11 +3870,13 @@
             "giphy": "发送 gif 消息",
             "image": "发送图像消息",
             "memeFighter": "发送 Meme Fighter 消息",
+            "miniApp": "发布小程序，例如游戏",
             "p2pSwap": "发送P2P交换消息",
             "poll": "创建民意调查消息",
             "prize": "发送有奖短信",
             "text": "发送短信",
-            "video": "发送视频消息"
+            "video": "发送视频消息",
+            "videoCall": "发起视频通话"
         },
         "nobody": "没有人可以",
         "notPermitted": "您无权{permission}",
@@ -1758,6 +3911,7 @@
             "text": "在线程中发送短信",
             "video": "在线程中发送视频消息"
         },
+        "tipMessages": "打赏消息",
         "updateDetails": "编辑基本信息",
         "updateGroup": "编辑群聊信息",
         "whoCan": "谁可以"
@@ -1875,6 +4029,8 @@
         "customProfileBackground": "自定义个人资料背景",
         "insufficientChit": "此功能使用 {price} CHIT，而您目前只有 {balance} 个。继续收集！",
         "paymentFailure": "抱歉，我们无法接受付款。",
+        "paid": "已支付：归你了。",
+        "pay": "支付",
         "popularEmojis": "热门表情包",
         "priceMessage": "您是否想使用当前 CHIT 余额 {price} 中的 {balance} 来实现此功能？",
         "priceTooltip": "{price} CHIT",
@@ -1889,9 +4045,6 @@
     "prizes": {
         "allClaimed": "已被领完",
         "anyone": "任何用户",
-        "authRequiredLabel": "需要身份验证",
-        "authRequiredMessage": "要领取此奖品，您必须先重新验证身份。",
-        "authRequiredTitle": "登录领取",
         "claim": "领取",
         "claimed": "已领取！",
         "claimFailed": "抱歉，您未领取成功！祝你下次好运。",
@@ -1903,22 +4056,27 @@
         "distribution": "奖品应该如何分配？",
         "duration": "奖品有效期多久？",
         "equalDistribution": "均等分配",
+        "excludeUsers": "排除用户",
+        "excludeUsersInfo": "被排除的用户无法领取此奖品，他们只会被告知不符合条件。其他人无法看到你排除了谁。最多 {n} 个用户。",
+        "excludeUsersSearch": "输入成员名称以排除",
         "finished": "完成的",
         "lifetimeDiamond": "寿命",
         "lifetimeDiamondMembership": "终身钻石会员",
         "live": "奖品留言直播！其他人可以点击领取🎁",
         "maxPrize": "最高奖金是多少？",
+        "minAccountAge": "最短账户年龄",
+        "minAccountAgeValue": "账户至少已注册 {n} 天",
         "minChitEarned": "获得的最低 CHIT",
         "minChitEarnedValue": "至少获得 {n} CHIT",
         "minPrize": "最低奖金是多少？",
         "numberOfWinners": "获奖人数",
         "onlyChit": "仅限拥有 CHIT 的用户",
         "onlyDiamond": "仅限钻石用户",
+        "onlyOlderAccounts": "仅限注册时间超过以下时长的账户",
         "onlyStreak": "仅限有连胜记录的用户",
         "onlyUniquePerson": "只有独一无二的人类",
         "prizeFinished": "您的奖品留言现已完成",
         "randomDistribution": "随机分布",
-        "requiresCaptcha": "需要验证码",
         "restrictedMessage": "此奖项有以下限制",
         "restrictions": "申索限制",
         "standardDiamond": "标准",
@@ -1932,7 +4090,28 @@
         "winner": "**{recipient}** 领取了 **{amount}** {token}"
     },
     "profile": {
+        "backgroundUpdateFailed": "个人资料背景更新失败",
         "block": "屏蔽",
+        "card": {
+            "edit": "编辑个人资料",
+            "role": {
+                "channel": {
+                    "admin": "频道管理员",
+                    "moderator": "频道版主",
+                    "owner": "频道所有者"
+                },
+                "community": {
+                    "admin": "社区管理员",
+                    "moderator": "社区版主",
+                    "owner": "社区所有者"
+                },
+                "group": {
+                    "admin": "群组管理员",
+                    "moderator": "群组版主",
+                    "owner": "群组所有者"
+                }
+            }
+        },
         "chat": "聊天",
         "communities": "社区",
         "earnMore": "得到更多",
@@ -1950,6 +4129,7 @@
     },
     "promoteFailed": "无法提升到 {role}",
     "promoteTo": "晋升为{role}",
+    "qrCodeLoadFailed": "无法加载二维码",
     "proposal": {
         "action": "行动",
         "additionalContent": "附加内容",
@@ -2000,6 +4180,8 @@
             "recipientSubaccount": "收款人子账户",
             "recipientSubaccountRules": "必须是十六进制字符串",
             "selectType": "选择提案类型",
+            "submitAgain": "我已查看，再次提交",
+            "submitAgainWarning": "如果第一次提交已成功，再次提交会创建第二个提案，并从您的钱包中再扣除 {cost} {token}",
             "summary": "概括",
             "summaryRules": "支持降价",
             "title": "标题",
@@ -2008,14 +4190,22 @@
             "transactionUrlFormat": "交易url格式",
             "treasury": "从金库转账的代币",
             "type": "提案类型",
+            "unconfirmed": "无法确认您的提案是否已创建。请先在提案群组中查找，再重新提交。提案可能需要几分钟才会显示",
             "unexpectedError": "提交提案时出现意外错误",
             "url": "网址",
             "urlRules": "补充详细信息的链接"
         },
         "neuronControllerAction": "神经元控制器动作",
+        "neuronDissolveDelayTooShort": "其解散延迟（{delay} 天）少于投票所需的 {minimum} 天",
+        "neuronNotEligible": "提交提案时它没有投票资格",
+        "neuronVoteCallFailed": "无法连接治理系统 - 请重试",
+        "neuronVoteRejected": "投票被拒绝：{message}",
+        "neuronVotesFailed": "您的神经元无法投票",
+        "neuronVotesFailedIntro": "您的神经元都无法对此提案投票：",
         "noEligibleNeurons": "未找到符合条件的神经元",
-        "noEligibleNeuronsMessage": "未找到合格或链接的神经元。为了在 OpenChat 内对提案进行投票，您必须首先将您的 OpenChat 用户 ID 作为热键添加到您想要投票的任何神经元。<br/><br/>您的 OpenChat 用户 ID 是：{userId}。<br/><br/>有关投票和治理的更多信息，请阅读<a target=\"_blank\" href=\"https://oc.app/blog/governance\">这篇博文</a>。",
-        "noEligibleNeuronsPrincipalMessage": "未找到合格或链接的神经元。为了在 OpenChat 内对提案进行投票，您必须首先将您的 OpenChat principal 作为热键添加到您想要投票的任何神经元。<br/><br/>您的 OpenChat principal 是：{principal}。<br/><br/>有关投票和治理的更多信息，请阅读<a target=\"_blank\" href=\"https://oc.app/blog/governance\">这篇博文</a>。",
+        "noEligibleNeuronsMoreInfo": "有关投票和治理的更多信息，请阅读<a target=\"_blank\" href=\"https://oc.app/blog/governance\">这篇博文</a>。",
+        "noEligibleNeuronsPrincipalIntro": "未找到合格或链接的神经元。为了在 OpenChat 内对提案进行投票，您必须首先将您的 OpenChat principal 作为热键添加到您想要投票的任何神经元。",
+        "noEligibleNeuronsPrincipalLabel": "您的 OpenChat principal 是：",
         "notificationsAction": "通知索引操作",
         "openchatInstallerAction": "OpenChat 安装程序操作",
         "passing": {
@@ -2039,7 +4229,7 @@
                 "regular": "提案要获得通过，必须满足以下两个条件："
             }
         },
-        "proposalNotAceptingVotes": "此提案不接受投票 - 尝试重新加载页面",
+        "proposalNotAcceptingVotes": "此提案的投票已结束",
         "proposalsBotAction": "提案机器人操作",
         "proposedBy": "提议者",
         "readless": "少读",
@@ -2075,9 +4265,11 @@
     "readOnlyThread": "此线程是只读的",
     "reason": "原因",
     "reasonForSuspension": "暂停原因",
+    "recipientSuspended": "该用户的账户已被暂停。您无法向其发送消息。",
     "recordAudioMessage": "录制音频消息",
     "referralHeader": "邀请朋友/家人",
     "refresh": "刷新",
+    "regionLoadFailed": "OpenChat 的这一部分无法加载。请检查网络连接，然后重试。",
     "register": {
         "agree": "同意",
         "bioTooLong": "您的简介太长了",
@@ -2145,11 +4337,15 @@
         "oneHour": "1小时内",
         "optional": "可选的",
         "remindAt": "我会在 {datetime} 提醒您这条消息",
+        "setOn": "我会在 {date} {time} 提醒您",
+        "setToday": "我会在今天 {time} 提醒您",
+        "setTomorrow": "我会在明天 {time} 提醒您",
         "success": "您的提醒已设置成功",
         "threeHours": "3小时内",
         "title": "设置提醒",
         "tomorrow": "明天",
         "twentyMinutes": "20分钟后",
+        "view": "查看",
         "youAsked": "你要我提醒你这条消息。"
     },
     "remove": "删除",
@@ -2157,6 +4353,7 @@
     "removedBy": "{changedBy} 从 {changed} 中删除了 {level}",
     "removeMemberFailed": "无法删除成员",
     "removePreviewQuestion": "删除预览？",
+    "errorRemovingLinkPreview": "无法移除预览",
     "renderPreviews": "自动渲染链接预览",
     "reply": "回复",
     "replyPrivately": "在私聊中回复",
@@ -2171,6 +4368,7 @@
         "nonConsensual": "消息包含未经同意的色情内容",
         "note": "添加备注",
         "notePlaceholder": "告诉我们您举报此内容的原因",
+        "notes": "备注",
         "optional": "选修的",
         "other": "其他原因",
         "pleaseSelect": "请选择原因",
@@ -2194,6 +4392,7 @@
     "restrictedContent": "受限内容",
     "restrictedContentInfo": "选择您是否希望查看已应用以下审核标志的群组和社区。",
     "retryMessage": "重试消息",
+    "hideRevealedMessage": "隐藏",
     "revealDeletedMessage": "显示消息",
     "roadmap": "路线图",
     "role": {
@@ -2213,10 +4412,13 @@
     "rules": {
         "accept": "接受",
         "acceptTitle": "聊天规则",
+        "agreeAndJoin": "同意并加入",
         "channelRulesExplanation": "这些将作为任何社区规则的前缀",
         "communityRulesExplanation": "任何频道规则都将作为这些规则的前缀",
         "enable": "启用群规",
         "instructions": "如果启用，新成员必须同意规则才能发送消息。",
+        "joinIntro": "请阅读 {name} 的规则，同意后即可加入。",
+        "joinTitle": "{name} 的规则",
         "levelRules": "{level} 规则",
         "placeholder": "{level}规则是什么？",
         "promptExistingUsers": "提示现有会员",
@@ -2236,7 +4438,6 @@
     "selectAChannel": "从列表中选择一个频道或搜索该社区中的更多频道。",
     "selectAChat": "搜索好友，创建群聊或选择一个聊天",
     "selectAFavourite": "您可以将直接聊天、群聊或社区频道添加到您的收藏夹中，您将在此处看到它们。",
-    "selectAGroup": "选择群聊",
     "selectAGroupChat": "从列表中选择一个组或搜索要加入的全局组。",
     "selectAUser": "从列表中选择用户或搜索要与之聊天的用户。",
     "selectCommunityTheme": "选择社区主题",
@@ -2254,6 +4455,7 @@
     "showPreview": "显示预览",
     "showTweet": "显示推文",
     "showVideo": "显示视频",
+    "signUpInterrupted": "你的注册在账户创建之前被中断，因此你已被退出登录。请重新创建账户。",
     "skip": "跳过",
     "startNewChat": "新建聊天",
     "stats": {
@@ -2280,6 +4482,10 @@
     "stopRecording": "停止录音",
     "storage": "存储",
     "storagePercentRemaining": "/ {percent}% 剩余",
+    "storageUnavailable": {
+        "body": "此浏览器阻止了 OpenChat 保持登录所需的存储。请在其他浏览器（如 Safari 或 Chrome）中打开 OpenChat。",
+        "title": "OpenChat 无法在此浏览器中运行"
+    },
     "storageUsed": "{used}GB 已用 {limit}GB",
     "streakInsurance": {
         "addDay": "添加日期",
@@ -2309,6 +4515,7 @@
         "requested": "已请求复核。版主将复核该决定，如果暂停有误，您的账户将被恢复。"
     },
     "suspendedNotice": {
+        "seeWhy": "查看原因",
         "appealDeleted": "您可以通过发送邮件至 {email} 对此暂停提出申诉，否则您的账户将于 {date} 被删除。",
         "appealUnsuspended": "您可以通过发送邮件至 {email} 对此暂停提出申诉。您的账户将于 {date} 解除暂停。",
         "intro": "您的账户已被暂停。",
@@ -2316,6 +4523,7 @@
     },
     "suspendedUser": "暂停用户",
     "suspendUser": "暂停用户",
+    "suspendUserFailed": "无法暂停 {username}。请重试。",
     "tapForReferralLink": "点击复制您的个人推荐链接",
     "tellMeMore": "更多信息",
     "termsUpdated": {
@@ -2355,6 +4563,7 @@
     "tip": {
         "advice": "点击任意多次即可添加打赏",
         "failure": "抱歉，我们无法添加您的打赏",
+        "insufficient": "{token} 不足以支付此打赏及其手续费",
         "menu": "打赏",
         "noExchangeRate": "我们没有为 {token} 配置汇率",
         "plusFee": "+ {fee} {token} 费用",
@@ -2375,25 +4584,30 @@
         "noQuotes": "没有 DEX 提供兑换 {tokenIn} 的报价",
         "proceedWithSwap": "只有当收到的 {tokenOut} 金额至少达到报价金额的 98% 时，交换才会进行。您想继续尝试交换吗？",
         "progress": {
-            "deposit": "将 {amountIn} {tokenIn} 转移到 {dex}",
+            "approve": "授权 {dex} 从你的钱包转出 {tokenIn}",
             "done": "兑换完成",
             "error": "兑换错误 - 没有资金损失",
             "failed": "兑换失败 - 汇率已更改",
-            "get": "获取存款账户",
+            "init": "正在初始化兑换",
             "insufficientFunds": "兑换失败-资金不足",
-            "notify": "通知{dex}存款",
-            "refund": "从 {dex} 撤回 {amountIn}  {tokenIn} ",
             "swap": "指示 {dex} 执行交换",
+            "unknown": "无法确认兑换是否完成 - 请先检查余额再重试",
             "withdraw": "从 {dex} 提取 {amountOut} {tokenOut} "
         },
         "quote": "报价",
         "quoteError": "获取兑换 {tokenIn} 的报价时出错",
+        "quotes": {
+            "best": "最佳汇率",
+            "declined": "无法兑换此金额",
+            "failed": "无法获取报价",
+            "unsupported": "不支持此兑换"
+        },
         "quoteTooLow": "所报的最佳费率是 {rate}  {tokenOut} / {tokenIn} @{dex}。这将从 {amountIn} {tokenIn} 兑换 {amountOut} {tokenOut} 。仅当报价金额超过 {minAmountOut} 时，您才可以进行交换。",
         "requote": "重新报价",
         "swap": "兑换",
         "swapNotAvailable": "目前无法将 {tokenIn} 交换为任何其他代币",
         "swapToken": "交换{tokenIn}",
-        "swapTokenTo": "将 {tokenIn} 交换为 {tokenOut}",
+        "swapTokenTo": "将 {amountIn} {tokenIn} 交换为 {tokenOut}",
         "warningValueDropped": "由于流动性低，您将收到的{tokenOut}的价值<您将交换的{tokenIn}价值的90％（基于这些代币的报价美元价值）。",
         "warningValueUnknown": "目前这些代币的美元价格尚不可用，因此无法确定这种交换是否具有良好的价值。",
         "youWillReceive": "您将收到 **{amountOut}** {tokenOut} (${usdOut})，金额为 **{amountIn}** {tokenIn} (${usdIn})。"
@@ -2551,6 +4765,11 @@
     "useAtOwnRisk": "使用风险自负",
     "userId": "用户身份",
     "userIdCopiedToClipboard": "用户 ID 已复制到剪贴板",
+    "userIdCopyWarning": {
+        "title": "这不是钱包地址",
+        "message": "请勿向您的用户 ID 发送代币，否则代币将会丢失。您可以在钱包中查看您的充值地址。",
+        "confirm": "我已了解，复制"
+    },
     "userInfoHeader": "公开",
     "userIsBlocked": "将该用户移出黑名单以便发送消息",
     "userJoined": "{username} 加入了 {level}",
@@ -2560,6 +4779,7 @@
     "users": "用户",
     "usersAndBots": "用户和机器人",
     "userSearchFailed": "搜索用户失败",
+    "userSuspended": "{username} 已被暂停",
     "vaultLog": {
         "button": "访问日志",
         "empty": "暂无记录",
@@ -2572,9 +4792,13 @@
         "cancel": "取消",
         "close": "关闭",
         "error": "获取媒体失败，请检查网络连接后重试",
+        "unplayable": "此浏览器无法播放该文件（{mimeType}，{size}）。请尝试其他浏览器，或根据你能看到的内容作出决定。",
         "interstitial": "您即将查看存放在证据保管库中的隔离材料。此操作将连同您的身份和时间一并记录在防篡改的访问日志中。请仅为判定此举报应维持还是驳回而继续。",
         "interstitialLive": "您即将查看被举报消息所附的媒体。请仅为判定该举报应维持还是驳回而查看。",
         "loading": "正在从保管库获取...",
+        "progress": "第 {file} 个文件，共 {files} 个：{received} / {total}",
+        "progressUnsized": "第 {file} 个文件，共 {files} 个",
+        "closeCancels": "现在关闭将取消审核。在所有文件加载完成之前，裁决将保持锁定。",
         "loadingLive": "正在获取被举报的媒体...",
         "notAuthorized": "您不是指定的保管库审阅人",
         "notFound": "该媒体已不存在，在被保全之前即已被删除",
@@ -2643,13 +4867,17 @@
         "speakerOn": "扬声器已开启",
         "speakerOff": "扬声器已关闭",
         "toggleShare": "切换桌面共享",
-        "viewers": "观看者 ({count})"
+        "viewers": "观看者 ({count})",
+        "unsupported": "此浏览器不支持通话。"
     },
     "viewer": "观众",
+    "votingHotkey": "用于对提案投票的热键",
+    "votingHotkeyCopiedToClipboard": "热键已复制到剪贴板",
     "wallet": "钱包",
     "walletSettings": "钱包设置",
     "webhook": {
         "avatarLabel": "阿凡达",
+        "deleted": "已删除的 Webhook",
         "nameLabel": "姓名",
         "namePlaceholder": "输入 webhook 名称",
         "nameRules": "在此聊天中必须是唯一的，并且仅包含字母数字字符和下划线",
@@ -2663,7 +4891,10 @@
         "updateTitle": "更新 {name}",
         "urlLabel": "Webhook URL",
         "username": "网络钩子",
-        "viewEditAction": "查看/编辑 webhook 详细信息"
+        "viewEditAction": "查看/编辑 webhook 详细信息",
+        "registerFailed": "抱歉，我们无法注册该 Webhook",
+        "updateFailed": "抱歉，我们无法更新该 Webhook",
+        "regenerateFailed": "抱歉，我们无法重新生成该 Webhook 的 URL"
     },
     "websiteVersion": "网站的",
     "weeks": "周数",
@@ -2676,5 +4907,6 @@
     "yourAccountIsSuspended": "您的账户暂时无法使用",
     "yourChats": "您的聊天",
     "youreBlocked": "抱歉 - 您已被该群聊加入黑名单",
-    "yourRoleChanged": "{changedBy} 将您的角色更改为 {newRole}"
+    "yourRoleChanged": "{changedBy} 将您的角色更改为 {newRole}",
+    "failedToShare": "分享失败"
 }

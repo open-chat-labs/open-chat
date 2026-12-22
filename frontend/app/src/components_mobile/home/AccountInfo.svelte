@@ -1,24 +1,13 @@
 <script lang="ts">
     import { BodySmall, ColourVars, Container, Row, type Padding } from "component-lib";
-    import {
-        BTC_SYMBOL,
-        CKBTC_SYMBOL,
-        cryptoLookup,
-        currentUserIdStore,
-        currentUserStore,
-        encodeIcrcAccount,
-        ICP_SYMBOL,
-        Lazy,
-        OpenChat,
-        type OneSecTransferFees,
-        userWalletAccount,
-    } from "@client";
+    import { cryptoLookup, currentUserIdStore, currentUserStore, OpenChat } from "@client";
+    import { ReceiveAccount } from "@src/logic/wallet/receiveAccount.svelte";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import { i18nKey } from "../../i18n/i18n";
     import { rtlStore } from "../../stores/rtl";
     import QRCode from "../QRCode.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import NetworkSelector from "./NetworkSelector.svelte";
     import TruncatedAccount from "./TruncatedAccount.svelte";
     import AlertCircleOutline from "svelte-material-icons/AlertCircleOutline.svelte";
@@ -36,111 +25,30 @@
     const client = getContext<OpenChat>("client");
 
     let tokenDetails = $derived($cryptoLookup.get(ledger)!);
-    let selectedNetwork = $state<string>();
-    let isBtc = $derived(tokenDetails.symbol === BTC_SYMBOL);
-    let isBtcNetwork = $derived(selectedNetwork === BTC_SYMBOL);
-    let oneSecEnabled = $derived(
-        tokenDetails.oneSecEnabled && tokenDetails.evmContractAddresses.length > 0,
+    // the networks, the address on the chosen one and what depositing there costs (ReceiveAccount,
+    // shared with the desktop tree and the web wallet)
+    const receive = new ReceiveAccount(
+        client,
+        () => tokenDetails,
+        () => ({
+            cryptoAccount: $currentUserStore.cryptoAccount,
+            userId: $currentUserIdStore,
+            principal: () => client.OcIdentityPrincipal,
+        }),
     );
-    let isOneSecNetwork = $derived(oneSecEnabled && selectedNetwork !== ICP_SYMBOL);
-    let networks = $derived.by(() => {
-        if (isBtc) {
-            return [BTC_SYMBOL, CKBTC_SYMBOL];
-        } else if (oneSecEnabled) {
-            return client.oneSecGetNetworks(tokenDetails.symbol);
-        } else {
-            return [];
-        }
-    });
-    let btcAddress = $state<string>();
-    let oneSecAddress = $state<string>();
-
-    // Whenever the networks list changes, autoselect the first one
-    $effect(() => {
-        selectedNetwork = networks[0];
-    });
-
-    let account = $derived.by(() => {
-        if (tokenDetails.symbol === ICP_SYMBOL) {
-            return $currentUserStore.cryptoAccount;
-        } else if (isBtcNetwork) {
-            return btcAddress;
-        } else if (isOneSecNetwork) {
-            return oneSecAddress;
-        } else {
-            // The user's wallet, which is their principal's account if they are in a MultiUser
-            // canister. For a user alone in their canister this is just their user id.
-            return encodeIcrcAccount(
-                userWalletAccount($currentUserIdStore, () => client.OcIdentityPrincipal),
-            );
-        }
-    });
-
-    let error = $state();
-    $effect(() => {
-        if (account === undefined) {
-            if (isBtcNetwork) {
-                client
-                    .getBtcAddress()
-                    .then((addr) => (btcAddress = addr))
-                    .catch((e) => (error = e));
-            } else if (isOneSecNetwork) {
-                client
-                    .getOneSecAddress()
-                    .then((addr) => (oneSecAddress = addr))
-                    .catch((e) => (error = e));
-            }
-        }
-    });
+    let networks = $derived(receive.networks);
+    let selectedNetwork = $derived(receive.selectedNetwork);
+    let account = $derived(receive.address);
+    let note = $derived(receive.depositNote);
 
     let tokenName = $derived.by(() => {
-        if (isBtc) return selectedNetwork;
-        if (selectedNetwork !== undefined) {
-            return $rtlStore
-                ? `(${selectedNetwork}) ${tokenDetails.symbol}`
-                : `${tokenDetails.symbol} (${selectedNetwork})`;
-        }
-        return tokenDetails.symbol;
-    });
-
-    const btcDepositFeePromise = new Lazy(() =>
-        client
-            .getCkbtcMinterDepositInfo()
-            .then((depositInfo) => `~${client.formatTokens(depositInfo.depositFee, 8)}`),
-    );
-
-    const oneSecFeesPromise = new Lazy(() =>
-        client
-            .oneSecGetTransferFees()
-            // Filter to where source token equals destination token since we're dealing with cross-chain deposits
-            .then(
-                (fees) => (oneSecFees = fees.filter((f) => f.sourceToken === f.destinationToken)),
-            ),
-    );
-
-    let oneSecFees = $state<OneSecTransferFees[]>();
-    let oneSecFeesForToken = $derived.by(() => {
-        if (!isOneSecNetwork || oneSecFees === undefined) return undefined;
-        return oneSecFees.filter((f) => f.sourceToken === tokenDetails.symbol);
-    });
-    let oneSecProtocolFee = $derived.by(() => {
-        if (oneSecFeesForToken === undefined) return undefined;
-        return oneSecFeesForToken.find(
-            (f) => f.sourceChain === selectedNetwork && f.destinationChain === ICP_SYMBOL,
-        )?.protocolFeePercent;
-    });
-    let oneSecTransferFee = $derived.by(() => {
-        if (oneSecFeesForToken === undefined) return undefined;
-        return oneSecFeesForToken.find(
-            (f) => f.sourceChain === ICP_SYMBOL && f.destinationChain === selectedNetwork,
-        )?.latestTransferFee;
-    });
-    let oneSecTotalFee = $derived.by(() => {
-        if (oneSecProtocolFee === undefined || oneSecTransferFee === undefined) return undefined;
-        return `${oneSecProtocolFee}% + ~${client.formatTokens(
-            oneSecTransferFee,
-            tokenDetails.decimals,
-        )}`;
+        if (selectedNetwork === undefined) return tokenDetails.symbol;
+        // BTC / ckBTC and SOL / ckSOL are named after the network
+        const arriving = receive.arrivingToken(selectedNetwork);
+        if (arriving !== undefined) return arriving;
+        return $rtlStore
+            ? `(${selectedNetwork}) ${tokenDetails.symbol}`
+            : `${tokenDetails.symbol} (${selectedNetwork})`;
     });
 </script>
 
@@ -174,7 +82,7 @@
         {padding}>
         {#if account === undefined}
             <div class="generating">
-                {#if error !== undefined}
+                {#if receive.failed}
                     <div class="error-icon"></div>
                 {:else}
                     <div class="spinner"></div>
@@ -191,32 +99,46 @@
     </Container>
 
     {#if networks.length > 0 && selectedNetwork !== undefined}
-        <NetworkSelector {background} {networks} flatSelect={true} bind:selectedNetwork />
+        <NetworkSelector
+            {background}
+            {networks}
+            flatSelect={true}
+            bind:selectedNetwork={() => selectedNetwork, (v) => (receive.selectedNetwork = v)} />
     {/if}
 
-    {#if isBtcNetwork}
+    {#if note.kind === "loading"}
         <Row {background} padding={["lg", "xl"]} crossAxisAlignment="center">
-            {#await btcDepositFeePromise.get()}
-                {@render fetchingDepositFee()}
-            {:then amount}
-                {@render displayFee({ amount, token: tokenDetails.symbol })}
-            {:catch}
-                {@render fetchingFeeError()}
-            {/await}
+            {@render fetchingDepositFee()}
         </Row>
-    {:else if isOneSecNetwork}
+    {:else if note.kind === "failed"}
         <Row {background} padding={["lg", "xl"]} crossAxisAlignment="center">
-            {#await oneSecFeesPromise.get()}
-                {@render fetchingDepositFee()}
-            {:then}
-                {#if oneSecTotalFee !== undefined}
-                    {@render displayFee({ amount: oneSecTotalFee, token: tokenDetails.symbol })}
-                {:else}
-                    {@render fetchingFeeError()}
-                {/if}
-            {:catch}
-                {@render fetchingFeeError()}
-            {/await}
+            {@render fetchingFeeError()}
+        </Row>
+    {:else if note.kind === "btc" || note.kind === "one_sec"}
+        <Row {background} padding={["lg", "xl"]} crossAxisAlignment="center">
+            {@render displayFee({ amount: note.fee, token: tokenDetails.symbol })}
+        </Row>
+    {:else if note.kind === "sol"}
+        {#if note.minimum !== undefined}
+            <Row {background} padding={["lg", "xl"]} crossAxisAlignment="center">
+                <Subtitle colour={"textSecondary"}>
+                    {$_("cryptoAccount.minimumDeposit", {
+                        values: { amount: note.minimum, token: tokenDetails.symbol },
+                    })}
+                </Subtitle>
+            </Row>
+        {/if}
+        <Row {background} padding={["lg", "xl"]} crossAxisAlignment="center">
+            <Subtitle colour={"validationWarning"}>
+                {$_("cryptoAccount.solDepositFee", {
+                    values: {
+                        first: note.firstFee,
+                        subsequent: note.laterFee,
+                        token: tokenDetails.symbol,
+                    },
+                })}
+            </Subtitle>
+            <AlertCircleOutline color={ColourVars.validationWarning} size="1.25rem" />
         </Row>
     {/if}
 
@@ -227,9 +149,9 @@
         crossAxisAlignment="center"
         borderRadius={["zero", "zero", "lg", "lg"]}>
         {#if account === undefined}
-            {#if error !== undefined}
+            {#if receive.failed}
                 <Subtitle colour={"validationError"}>
-                    {$_("cryptoAccount.failedToGenera4teAddress")}
+                    {$_("cryptoAccount.failedToGenerateAddress")}
                 </Subtitle>
                 <RobotConfusedOutline color={ColourVars.validationError} size="1.25rem" />
             {:else}

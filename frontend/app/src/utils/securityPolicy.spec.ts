@@ -43,6 +43,7 @@ function directive(csp: string, name: string): string {
 
 describe("Permissions-Policy header", () => {
     const policy = permissionsPolicy();
+    const twitch = '"https://player.twitch.tv" "https://clips.twitch.tv"';
 
     // Invariant: no Permissions-Policy feature is granted to every origin.
     test("no feature uses a wildcard allowlist", () => {
@@ -59,7 +60,7 @@ describe("Permissions-Policy header", () => {
         expect(policy.get("microphone")).toBe(`(self ${daily})`);
         // self is needed as well: a document can only delegate a feature it holds itself
         expect(policy.get("display-capture")).toBe(`(self ${daily})`);
-        expect(policy.get("autoplay")).toBe(`(self ${daily})`);
+        expect(policy.get("autoplay")).toBe(`(self ${daily} ${twitch})`);
     });
 
     // Invariant: features the app calls on its own document stay enabled for self.
@@ -73,8 +74,18 @@ describe("Permissions-Policy header", () => {
     // app keeps them for its own <video> controls.
     test("YouTube embed keeps fullscreen and picture-in-picture", () => {
         const youtube = '"https://www.youtube.com"';
-        expect(policy.get("fullscreen")).toBe(`(self ${youtube})`);
+        expect(policy.get("fullscreen")).toBe(`(self ${youtube} ${twitch})`);
         expect(policy.get("picture-in-picture")).toBe(`(self ${youtube})`);
+    });
+
+    // Invariant: a Twitch link's player (TwitchPlayer) can start playing when its poster is
+    // clicked, and go fullscreen, and gets nothing else.
+    test("Twitch players keep autoplay and fullscreen, and nothing else", () => {
+        for (const [feature, allowlist] of policy) {
+            expect(allowlist.includes("twitch.tv"), feature).toBe(
+                feature === "autoplay" || feature === "fullscreen",
+            );
+        }
     });
 
     // Invariant: features with no consumer are off.
@@ -115,13 +126,19 @@ describe("Asset headers", () => {
 });
 
 describe("CSP frame-src", () => {
-    // Invariant: frames are limited to https in every build flavour, so javascript:, data:,
-    // blob: and http frames are refused.
-    test.each([
-        ["production", false],
-        ["development", true],
-    ])("is https-only in %s builds", (_, development) => {
-        const csp = generateCspForScripts(["window.x = 1;"], development);
-        expect(directive(csp, "frame-src")).toBe("https:");
+    // Invariant: frames are limited to https and the site's own origin, so javascript:, data:,
+    // blob: and other http frames are refused. The own origin is for the Architecture page's frame
+    // of the canister map (CanisterMapFrame.svelte), which has to work on local http builds too.
+    test("is the site itself and https only in production builds", () => {
+        const csp = generateCspForScripts(["window.x = 1;"], false);
+        expect(directive(csp, "frame-src")).toBe("'self' https:");
+    });
+
+    // A bot's mini app run on this machine is served over http
+    test("also allows http frames from this machine in development builds", () => {
+        const csp = generateCspForScripts(["window.x = 1;"], true);
+        expect(directive(csp, "frame-src")).toBe(
+            "'self' https: http://localhost:* http://127.0.0.1:* http://*.localhost:*",
+        );
     });
 });

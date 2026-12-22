@@ -12,8 +12,8 @@
     } from "component-lib";
     import {
         type CommunitySummary,
-        ErrorCode,
         i18nKey,
+        memberDisplayNameResult,
         OpenChat,
         ROLE_NONE,
         sortedCommunitiesStore,
@@ -21,7 +21,7 @@
     import { getContext } from "svelte";
     import Plus from "svelte-material-icons/Plus.svelte";
     import DisplayNameInput from "../../DisplayNameInput.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import SlidingPageContent from "../SlidingPageContent.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -61,16 +61,11 @@
         client
             .setMemberDisplayName(community.id, displayName)
             .then((resp) => {
-                if (resp.kind === "error") {
-                    if (resp.code === ErrorCode.DisplayNameTooShort) {
-                        displayNameError = "register.displayNameTooShort";
-                    } else if (resp.code === ErrorCode.DisplayNameTooLong) {
-                        displayNameError = "register.displayNameTooLong";
-                    } else if (resp.code === ErrorCode.InvalidDisplayName) {
-                        displayNameError = "register.displayNameInvalid";
-                    } else {
-                        displayNameError = "unexpectedError";
-                    }
+                const result = memberDisplayNameResult(resp);
+                if (result.kind === "rejected") {
+                    displayNameError = result.message;
+                } else if (result.kind === "failed") {
+                    toastStore.showFailureToast(i18nKey("unableToSaveUserProfile"));
                 }
             })
             .catch(() => {
@@ -166,7 +161,6 @@
 
                 <DisplayNameInput
                     disabled={saving}
-                    {client}
                     errorMsg={displayNameError}
                     {originalDisplayName}
                     bind:displayName

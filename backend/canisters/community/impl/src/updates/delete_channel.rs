@@ -1,4 +1,5 @@
 use crate::guards::caller_is_local_user_index;
+use crate::jobs::import_groups::is_importing_into_channel;
 use crate::{
     RuntimeState, activity_notifications::handle_activity_notification, execute_update, model::events::CommunityEventInternal,
 };
@@ -28,6 +29,7 @@ fn c2c_bot_delete_channel_impl(args: c2c_bot_delete_channel::Args, state: &mut R
     let bot_caller = BotCaller {
         bot: args.bot_id,
         initiator: args.initiator.clone(),
+        bridged_from: None,
     };
 
     delete_channel_impl(args.channel_id, Some(Caller::BotV2(bot_caller)), state)
@@ -61,6 +63,10 @@ fn delete_channel_impl(channel_id: ChannelId, ext_caller: Option<Caller>, state:
             .is_some_and(|member| member.role().can_delete_group())
     {
         return Err(OCErrorCode::InitiatorNotAuthorized.into());
+    }
+
+    if is_importing_into_channel(channel_id, &state.data) {
+        return Err(OCErrorCode::GroupAlreadyBeingImported.into());
     }
 
     let now = state.env.now();

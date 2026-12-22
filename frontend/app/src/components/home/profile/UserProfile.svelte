@@ -1,10 +1,11 @@
 <script lang="ts">
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import { menuCloser } from "component-lib";
     import {
         type BotClientConfigData,
         type ModerationFlag,
         ModerationFlags,
+        MAX_BIO_LENGTH,
         type OpenChat,
         ROLE_NONE,
         type UserSummary,
@@ -12,6 +13,8 @@
         anonUserStore,
         canExtendDiamondStore,
         communitiesStore,
+        currentUserIdStore,
+        currentUserProfileStore,
         hideMessagesFromDirectBlocked,
         iconSize,
         isDiamondStore,
@@ -26,9 +29,12 @@
         suspendedUserStore,
         underReviewEnabledStore,
         userMetricsStore,
+        userWalletAccount,
     } from "@client";
-    import { ErrorCode, type PublicProfile } from "@shared";
-    import { getContext, onMount } from "svelte";
+    import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
+    import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
+    import { clearCacheAndRestart } from "@src/utils/clearCache";
+    import { getContext, onDestroy, onMount } from "svelte";
     import { _, locale } from "svelte-i18n";
     import Close from "svelte-material-icons/Close.svelte";
     import CopyIcon from "svelte-material-icons/ContentCopy.svelte";
@@ -37,11 +43,14 @@
         hasEditableTranslations,
         i18nKey,
         interpolate,
+        languageCode,
+        menuLocale,
         setLocale,
         supportedLanguages,
     } from "../../../i18n/i18n";
     import {
         accountsSectionOpen,
+        bridgedAccountsSectionOpen,
         advancedSectionOpen,
         appearanceSectionOpen,
         chatsSectionOpen,
@@ -59,9 +68,12 @@
         videoSectionOpen,
     } from "../../../stores/settings";
     import { toastStore } from "../../../stores/toast";
+    import { translatable } from "../../../actions/translatable";
     import { uniquePersonGate } from "../../../utils/access";
     import { isTouchDevice } from "../../../utils/devices";
     import { clearCrashLog, formatCrashLog } from "../../../utils/errorPostmortem";
+    import AlertBox from "../../AlertBox.svelte";
+    import AreYouSure from "../../AreYouSure.svelte";
     import Button from "../../Button.svelte";
     import ButtonGroup from "../../ButtonGroup.svelte";
     import CollapsibleCard from "../../CollapsibleCard.svelte";
@@ -70,15 +82,16 @@
     import HoverIcon from "../../HoverIcon.svelte";
     import Verified from "../../icons/Verified.svelte";
     import Legend from "../../Legend.svelte";
+    import Link from "../../Link.svelte";
     import SectionHeader from "../../SectionHeader.svelte";
     import Select from "../../Select.svelte";
     import StorageUsage from "../../StorageUsage.svelte";
     import TextArea from "../../TextArea.svelte";
     import Toggle from "../../Toggle.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import UsernameInput from "../../UsernameInput.svelte";
     import Stats from "../Stats.svelte";
-    import Expiry from "../upgrade/Expiry.svelte";
+    import Expiry from "@shared_components/home/upgrade/Expiry.svelte";
     import AccountLinkingCode from "./AccountLinkingCode.svelte";
     import BotConfigData from "./BotConfigData.svelte";
     import ChitEvents from "./ChitEvents.svelte";
@@ -86,6 +99,8 @@
     import ConfirmDeleteAccount from "./ConfirmDeleteAccount.svelte";
     import FontSize from "./FontSize.svelte";
     import LinkedAuthAccounts from "./LinkedAuthAccounts.svelte";
+    import BridgedAccounts from "./BridgedAccounts.svelte";
+    import { linkablePlatforms } from "../../../utils/bridgedAccounts";
     import ReferredUsersList from "./ReferredUsersList.svelte";
     import ReferUsers from "./ReferUsers.svelte";
     import ThemeSelector from "./ThemeSelector.svelte";
@@ -93,7 +108,6 @@
     import VideoCallSettings from "./VideoCallSettings.svelte";
 
     const client = getContext<OpenChat>("client");
-    const MAX_BIO_LENGTH = 2000;
 
     interface Props {
         user: UserSummary;
@@ -103,36 +117,49 @@
 
     let { user, onCloseProfile, onUnsubscribeNotifications }: Props = $props();
 
-    let userbio = $state("");
-    let selectedLocale = $state(($locale as string).substring(0, 2));
-    let usernameError: string | undefined = $state(undefined);
-    let displayNameError: string | undefined = $state(undefined);
-    let bioError: string | undefined = $state(undefined);
-    let saving = $state(false);
-    let username = $state("");
-    let usernameValid = $state(true);
-    let displayName: string | undefined = $state(undefined);
-    let displayNameValid = $state(true);
-    let checkingUsername: boolean = $state(false);
     let view: "global" | "communities" | "chit" = $state("global");
     let selectedCommunityId = $state("");
     let deleting = $state(false);
     let confirmDelete = $state(false);
+    let confirmCopyUserId = $state(false);
     let botConfigData: BotClientConfigData | undefined = $state(undefined);
 
-    let originalUsername = $derived(user?.username ?? "");
-    let originalDisplayName = $derived(user?.displayName ?? undefined);
     let selectedCommunity = $derived(
         $communitiesStore.get({
             kind: "community",
             communityId: selectedCommunityId,
         }),
     );
-    let readonly = $derived($suspendedUserStore || $anonUserStore);
+    let readonly = $derived(!ownAccountAccess($anonUserStore, $suspendedUserStore).editProfile);
+    // username, display name and bio (app/src/logic/profile), saved as the client keeps them
+    const form = new ProfileForm(
+        client,
+        () => $currentUserProfileStore,
+        () => readonly,
+    );
+    onDestroy(() => form.destroy());
+    // as it may have changed on another device since sign-in
+    onMount(() => client.refreshCurrentUserProfile());
     let verified = $derived(user.isUniquePerson);
+    // The principal to add as a hotkey to the neurons the user votes with from OpenChat, which is the
+    // owner of their wallet: their OpenChat principal (not the auth principal). Read from the store
+    // rather than `user`, which is a placeholder whose id isn't a principal until the user's summary
+    // has loaded.
+    let votingHotkey = $derived(
+        userWalletAccount($currentUserIdStore, () => client.OcIdentityPrincipal).owner.toText(),
+    );
+    // The warning not to send tokens to the addresses below, split around its bracketed link to
+    // the wallet, so each translation can put the link wherever its grammar needs it
+    let addressesWarning = $derived.by(() => {
+        const text = $_("notWalletAddressesWarning");
+        const match = text.match(/^(.*)\[(.+)\](.*)$/s);
+        return match === null
+            ? { before: text, link: "", after: "" }
+            : { before: match[1], link: match[2], after: match[3] };
+    });
 
-    //@ts-ignore
-    let version = window.OC_WEBSITE_VERSION;
+    // @ts-expect-error OC_WEBSITE_VERSION is injected at build time and not declared on Window
+    const version = window.OC_WEBSITE_VERSION;
 
     // Hidden diagnostics: tapping the version number 5 times reveals the crash
     // log recorded by errorPostmortem, so mobile users can copy & share it
@@ -160,140 +187,17 @@
         crashLogText = formatCrashLog();
     }
 
-    $effect(() => {
-        setLocale(selectedLocale);
-    });
-
-    let originalProfile = $state<PublicProfile>({
-        username: "",
-        displayName: undefined,
-        bio: "",
-        isPremium: false,
-        phoneIsVerified: false,
-        created: 0n,
-    });
-    let candidateProfile: PublicProfile = $derived.by(() => {
-        return {
-            ...originalProfile,
-            username: username,
-            displayName: displayName,
-            bio: userbio,
-        };
-    });
-    let bioDirty = $derived(userbio !== originalProfile.bio);
-    let usernameDirty = $derived(username !== originalUsername);
-    let displayNameDirty = $derived(displayName !== originalDisplayName);
-    let buttonEnabled = $derived(
-        usernameValid &&
-            displayNameValid &&
-            bioError === undefined &&
-            (bioDirty || usernameDirty || displayNameDirty) &&
-            !saving &&
-            !readonly,
-    );
     let canEditTranslations = $derived(hasEditableTranslations($locale));
     let referredUserIds = $derived(new Set($referralsStore.map((r) => r.userId)));
-
-    onMount(() => {
-        if (!$anonUserStore) {
-            client.getPublicProfile(user.userId).subscribe({
-                onResult: (profile) => {
-                    if (profile) {
-                        originalProfile = profile;
-                        userbio = profile.bio;
-                    }
-                },
-            });
-        }
-    });
-
-    function onBackgroundImageUpdated(blobId: bigint) {
-        originalProfile.backgroundId = blobId;
-    }
 
     function toggleModerationFlag(flag: ModerationFlag) {
         client.setModerationFlags($moderationFlagsEnabledStore ^ flag);
     }
 
-    function saveUser(e: Event) {
+    async function saveUser(e: Event) {
         e.preventDefault();
-
-        if ($anonUserStore) return;
-
-        saving = true;
-        usernameError = undefined;
-        bioError = undefined;
-        const promises = [];
-
-        if (bioDirty) {
-            promises.push(
-                client
-                    .setBio(userbio)
-                    .then((resp) => {
-                        if (resp.kind === "error" && resp.code === ErrorCode.TextTooLong) {
-                            bioError = "register.bioTooLong";
-                        } else {
-                            originalProfile.bio = userbio;
-                        }
-                    })
-                    .catch((err) => {
-                        toastStore.showFailureToast(i18nKey("unableToSaveUserProfile"));
-                        client.logError("Unable to save user bio: ", err);
-                    }),
-            );
-        }
-
-        if (usernameDirty) {
-            promises.push(
-                client
-                    .setUsername(user.userId, username)
-                    .then((resp) => {
-                        if (resp !== "success") {
-                            if (resp === "username_taken") {
-                                usernameError = "register.usernameTaken";
-                            } else if (resp === "user_not_found") {
-                                usernameError = "register.userNotFound";
-                            } else if (resp === "username_too_short") {
-                                usernameError = "register.usernameTooShort";
-                            } else if (resp === "username_too_long") {
-                                usernameError = "register.usernameTooLong";
-                            } else if (resp === "username_invalid") {
-                                usernameError = "register.usernameInvalid";
-                            }
-                        }
-                    })
-                    .catch((err) => {
-                        toastStore.showFailureToast(i18nKey("unableToSaveUserProfile"));
-                        client.logError("Unable to save username: ", err);
-                    }),
-            );
-        }
-
-        if (displayNameDirty) {
-            promises.push(
-                client
-                    .setDisplayName(user.userId, displayName)
-                    .then((resp) => {
-                        if (resp !== "success") {
-                            if (resp === "user_not_found") {
-                                displayNameError = "register.userNotFound";
-                            } else if (resp === "display_name_too_short") {
-                                displayNameError = "register.displayNameTooShort";
-                            } else if (resp === "display_name_too_long") {
-                                displayNameError = "register.displayNameTooLong";
-                            } else if (resp === "display_name_invalid") {
-                                displayNameError = "register.displayNameInvalid";
-                            }
-                        }
-                    })
-                    .catch((err) => {
-                        toastStore.showFailureToast(i18nKey("unableToSaveUserProfile"));
-                        client.logError("Unable to save display name: ", err);
-                    }),
-            );
-        }
-
-        Promise.all(promises).finally(() => (saving = false));
+        const outcome = await form.save();
+        if (outcome.kind === "failed") toastStore.showFailureToast(outcome.reason);
     }
 
     function toggleNotifications() {
@@ -304,10 +208,17 @@
         }
     }
 
-    function onCopy() {
-        navigator.clipboard.writeText(user.userId).then(() => {
-            toastStore.showSuccessToast(i18nKey("userIdCopiedToClipboard"));
+    function copyToClipboard(text: string, successKey: string) {
+        navigator.clipboard.writeText(text).then(() => {
+            toastStore.showSuccessToast(i18nKey(successKey));
         });
+    }
+
+    // Tokens sent to a user id are lost, so warn before copying it. The hotkey doesn't need this:
+    // it's the owner of the user's wallet.
+    async function onConfirmCopyUserId(yes: boolean) {
+        confirmCopyUserId = false;
+        if (yes) copyToClipboard(user.userId, "userIdCopiedToClipboard");
     }
 
     function getBotConfig() {
@@ -322,6 +233,16 @@
 
 {#if confirmDelete}
     <ConfirmDeleteAccount bind:deleting onClose={() => (confirmDelete = false)} />
+{/if}
+
+{#if confirmCopyUserId}
+    <AreYouSure
+        title={i18nKey("userIdCopyWarning.title")}
+        message={i18nKey("userIdCopyWarning.message")}
+        yesLabel={i18nKey("userIdCopyWarning.confirm")}
+        noLabel={i18nKey("cancel")}
+        action={onConfirmCopyUserId}
+        dismiss={() => (confirmCopyUserId = false)} />
 {/if}
 
 <SectionHeader border={false} flush shadow>
@@ -374,11 +295,8 @@
                 open={$userInfoOpen}
                 headerText={i18nKey("userInfoHeader")}>
                 <div class="profile-card">
-                    <UserProfileCard
-                        {onBackgroundImageUpdated}
-                        profile={candidateProfile}
-                        {user}
-                        userProfileMode></UserProfileCard>
+                    <UserProfileCard profile={form.candidate} {user} userProfileMode
+                    ></UserProfileCard>
                 </div>
                 {#if $anonUserStore}
                     <div class="guest">
@@ -388,50 +306,44 @@
                     </div>
                 {:else}
                     <Legend label={i18nKey("username")} rules={i18nKey("usernameRules")} />
-                    <UsernameInput
-                        {client}
-                        {originalUsername}
-                        disabled={readonly}
-                        bind:username
-                        bind:usernameValid
-                        bind:checking={checkingUsername}
-                        bind:error={usernameError}>
-                        {#if usernameError !== undefined}
+                    <UsernameInput check={form.username} disabled={readonly}>
+                        {#if form.usernameError !== undefined}
                             <ErrorMessage
                                 ><Translatable
-                                    resourceKey={i18nKey(usernameError)} /></ErrorMessage>
+                                    resourceKey={i18nKey(form.usernameError)} /></ErrorMessage>
                         {/if}
                     </UsernameInput>
                     <Legend label={i18nKey("displayName")} rules={i18nKey("displayNameRules")} />
                     <DisplayNameInput
-                        {client}
-                        {originalDisplayName}
+                        originalDisplayName={$currentUserProfileStore.displayName}
                         disabled={readonly}
-                        bind:displayName
-                        bind:displayNameValid>
-                        {#if displayNameError !== undefined}
+                        bind:displayName={
+                            () => form.displayName, (name) => (form.displayName = name)
+                        }>
+                        {#if form.errors.displayName !== undefined}
                             <ErrorMessage
                                 ><Translatable
-                                    resourceKey={i18nKey(displayNameError)} /></ErrorMessage>
+                                    resourceKey={i18nKey(form.errors.displayName)} /></ErrorMessage>
                         {/if}
                     </DisplayNameInput>
                     <Legend label={i18nKey("bio")} rules={i18nKey("supportsMarkdown")} />
                     <TextArea
                         rows={3}
-                        bind:value={userbio}
+                        bind:value={() => form.bio, (bio) => (form.bio = bio)}
                         invalid={false}
                         disabled={readonly}
                         maxlength={MAX_BIO_LENGTH}
                         placeholder={i18nKey("enterBio")}>
-                        {#if bioError !== undefined}
+                        {#if form.errors.bio !== undefined}
                             <ErrorMessage
-                                ><Translatable resourceKey={i18nKey(bioError)} /></ErrorMessage>
+                                ><Translatable
+                                    resourceKey={i18nKey(form.errors.bio)} /></ErrorMessage>
                         {/if}
                     </TextArea>
                     <div class="full-width-btn">
                         <Button
-                            loading={saving || checkingUsername}
-                            disabled={!buttonEnabled}
+                            loading={form.saving || form.username.checking}
+                            disabled={!form.canSave}
                             fill
                             small><Translatable resourceKey={i18nKey("update")} /></Button>
                     </div>
@@ -476,6 +388,16 @@
                     <LinkedAuthAccounts />
                 </CollapsibleCard>
             </div>
+            {#if linkablePlatforms.length > 0}
+                <div class="bridged-accounts">
+                    <CollapsibleCard
+                        onToggle={bridgedAccountsSectionOpen.toggle}
+                        open={$bridgedAccountsSectionOpen}
+                        headerText={i18nKey("bridgedAccounts.section")}>
+                        <BridgedAccounts />
+                    </CollapsibleCard>
+                </div>
+            {/if}
         {/if}
         <div class="appearance">
             <CollapsibleCard
@@ -483,7 +405,10 @@
                 open={$appearanceSectionOpen}
                 headerText={i18nKey("appearance")}>
                 <Legend label={i18nKey("preferredLanguage")} />
-                <Select bind:value={selectedLocale}>
+                <Select
+                    bind:value={
+                        () => languageCode($menuLocale), (code) => void setLocale(code as string)
+                    }>
                     {#each supportedLanguages as lang}
                         <option value={lang.code}>{lang.name}</option>
                     {/each}
@@ -645,13 +570,39 @@
                 open={$advancedSectionOpen}
                 headerText={i18nKey("advanced")}>
                 {#if !$anonUserStore}
+                    <AlertBox>
+                        <span use:translatable={{ key: i18nKey("notWalletAddressesWarning") }}
+                            >{addressesWarning.before}{#if addressesWarning.link}<Link
+                                    underline={"always"}
+                                    onClick={() => publish("wallet")}
+                                    >{addressesWarning.link}</Link
+                                >{/if}{addressesWarning.after}</span>
+                    </AlertBox>
                     <div class="userid">
-                        <Legend label={i18nKey("userId")} rules={i18nKey("alsoCanisterId")} />
+                        <Legend label={i18nKey("userId")} />
                         <div class="userid-txt">
                             <div>{user.userId}</div>
-                            <div role="button" tabindex="0" onclick={onCopy} class="copy">
+                            <button
+                                type="button"
+                                aria-label={$_("copyToClipboard")}
+                                onclick={() => (confirmCopyUserId = true)}
+                                class="copy">
                                 <CopyIcon size={$iconSize} color={"var(--icon-txt)"} />
-                            </div>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="userid">
+                        <Legend label={i18nKey("votingHotkey")} />
+                        <div class="userid-txt">
+                            <div>{votingHotkey}</div>
+                            <button
+                                type="button"
+                                aria-label={$_("copyToClipboard")}
+                                onclick={() =>
+                                    copyToClipboard(votingHotkey, "votingHotkeyCopiedToClipboard")}
+                                class="copy">
+                                <CopyIcon size={$iconSize} color={"var(--icon-txt)"} />
+                            </button>
                         </div>
                     </div>
                 {/if}
@@ -672,9 +623,7 @@
                     <p class="para smallprint">
                         <Translatable resourceKey={i18nKey("clearDataCacheInfo")} />
                     </p>
-                    <Button
-                        onClick={() =>
-                            client.clearCachedData().then(() => window.location.reload())}>
+                    <Button onClick={() => clearCacheAndRestart(client)}>
                         <Translatable resourceKey={i18nKey("clearDataCache")} />
                     </Button>
                 </div>
@@ -754,6 +703,10 @@
             align-items: center;
 
             .copy {
+                display: flex;
+                padding: 0;
+                border: none;
+                background: none;
                 cursor: pointer;
             }
         }

@@ -1,6 +1,6 @@
 use crate::activity_notifications::handle_activity_notification;
 use crate::guards::caller_is_local_user_index;
-use crate::{RuntimeState, execute_update};
+use crate::{RuntimeState, execute_c2c_update};
 use canister_api_macros::update;
 use canister_time::now_millis;
 use canister_tracing_macros::trace;
@@ -8,14 +8,13 @@ use chat_events::ChatEventInternal;
 use constants::OPENCHAT_BOT_USER_ID;
 use group_canister::LocalIndexEvent;
 use group_canister::c2c_local_index::*;
-use msgpack::serialize_then_unwrap;
 use std::cell::LazyCell;
 use types::{EventIndex, GroupNameChanged, ModerationCategories, TimestampMillis, Timestamped};
 
 #[update(guard = "caller_is_local_user_index", msgpack = true)]
 #[trace]
 fn c2c_local_index(args: Args) -> Response {
-    execute_update(|state| c2c_local_index_impl(args, state))
+    execute_c2c_update(|state| c2c_local_index_impl(args, state))
 }
 
 fn c2c_local_index_impl(args: Args, state: &mut RuntimeState) -> Response {
@@ -93,10 +92,11 @@ fn process_event<F: FnOnce() -> TimestampMillis>(
                     )
                 {
                     if is_csam {
-                        // Notify the user_index (via the group_index) which applies the CSAM
-                        // auto-sanction: delete the message, suspend the sender, and post an
-                        // alert to the internal moderation channel
-                        let args = group_index_canister::c2c_csam_detected::Args {
+                        // Notify the user_index (via the local_user_index) which applies the CSAM
+                        // auto-sanction: delete the message, quarantine its media, and post an
+                        // alert to the internal moderation channel. A text flag does not suspend
+                        // the sender; that waits for a moderator's verdict
+                        let args = local_user_index_canister::CsamDetected {
                             channel_id: None,
                             thread_root_message_index: ev.thread_root_message_index,
                             message_index: message.message_index,
@@ -107,16 +107,14 @@ fn process_event<F: FnOnce() -> TimestampMillis>(
                             blob_references: message.content.blob_references(),
                             media_matches: Vec::new(),
                         };
-                        state.data.fire_and_forget_handler.send(
-                            state.data.group_index_canister_id,
-                            "c2c_csam_detected_msgpack".to_string(),
-                            serialize_then_unwrap(&args),
-                        );
+                        state.push_event_to_local_user_index(local_user_index_canister::GroupEvent::CsamDetected(Box::new(
+                            args,
+                        )));
                     } else {
                         // Refer for human review as a suspected ToS violation: the user_index
                         // creates a resolvable report and a moderator decides; no automatic
                         // action is taken against the message or the sender
-                        let args = group_index_canister::c2c_moderation_referral::Args {
+                        let args = local_user_index_canister::ModerationReferral {
                             channel_id: None,
                             thread_root_message_index: ev.thread_root_message_index,
                             message_index: message.message_index,
@@ -126,19 +124,17 @@ fn process_event<F: FnOnce() -> TimestampMillis>(
                             content_excerpt: message.content.moderation_input().text,
                             blob_references: message.content.blob_references(),
                         };
-                        state.data.fire_and_forget_handler.send(
-                            state.data.group_index_canister_id,
-                            "c2c_moderation_referral_msgpack".to_string(),
-                            serialize_then_unwrap(&args),
-                        );
+                        state.push_event_to_local_user_index(local_user_index_canister::GroupEvent::ModerationReferral(
+                            Box::new(args),
+                        ));
                     }
                 }
             }
         }
         LocalIndexEvent::MediaScanMatched(ev) => {
             // The same escalation as classifier-detected CSAM: flag the message (which locks
-            // the content behind the read/undelete gate) and notify the user_index via the
-            // group_index, which quarantines the blobs, deletes the message, suspends the
+            // the content behind the read/undelete gate) and notify the user_index (via the
+            // local_user_index), which quarantines the blobs, deletes the message, suspends the
             // sender and posts an alert to the internal moderation channel.
             // The escalation stands even if an edit inside the scan window replaced the
             // matched media: the content was posted publicly and hash-matched a known-CSAM
@@ -179,7 +175,7 @@ fn process_event<F: FnOnce() -> TimestampMillis>(
                         blob_references.push(matched.clone());
                     }
                 }
-                let args = group_index_canister::c2c_csam_detected::Args {
+                let args = local_user_index_canister::CsamDetected {
                     channel_id: None,
                     thread_root_message_index: ev.thread_root_message_index,
                     message_index,
@@ -190,28 +186,20 @@ fn process_event<F: FnOnce() -> TimestampMillis>(
                     blob_references,
                     media_matches: ev.matches,
                 };
-                state.data.fire_and_forget_handler.send(
-                    state.data.group_index_canister_id,
-                    "c2c_csam_detected_msgpack".to_string(),
-                    serialize_then_unwrap(&args),
-                );
+                state.push_event_to_local_user_index(local_user_index_canister::GroupEvent::CsamDetected(Box::new(args)));
             }
         }
         LocalIndexEvent::ModerationFlagsChanged(ev) => {
             state.data.moderation_flags = Timestamped::new(ev.flags, **now);
         }
         LocalIndexEvent::UserDeleted(user_id) => {
-            state.data.chat.members.remove(user_id, **now);
-            state.data.remove_user(user_id, None, true);
+            state.data.remove_deleted_user(user_id, **now);
         }
         LocalIndexEvent::BotRemoved(bot_id) => {
             state.data.uninstall_bot(OPENCHAT_BOT_USER_ID, bot_id, **now);
         }
         LocalIndexEvent::BotUpdated(ev) => {
             state.data.handle_bot_definition_updated(ev, **now);
-        }
-        LocalIndexEvent::UserIdMigrated(ev) => {
-            state.data.migrate_user_ids(&[ev.old_user_id], ev.new_user_id, None, **now);
         }
     }
 

@@ -1,6 +1,6 @@
 use candid::CandidType;
 use serde::{Deserialize, Serialize};
-use types::{Chat, Message, MessageIndex, UserId};
+use types::{Chat, Message, MessageIndex, ReportReason, UserId};
 
 #[derive(CandidType, Serialize, Deserialize, Debug)]
 pub struct Args {
@@ -12,6 +12,8 @@ pub struct Args {
     pub is_public: bool,
     #[serde(default)]
     pub csam: bool,
+    #[serde(default)]
+    pub reason: Option<ReportReason>,
 }
 
 #[derive(CandidType, Serialize, Deserialize, Debug)]

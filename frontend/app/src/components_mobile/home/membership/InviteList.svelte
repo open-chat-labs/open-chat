@@ -6,19 +6,23 @@
         currentUserIdStore,
         OpenChat,
         publish,
-        selectedCommunitySummaryStore,
+        usersFromIds,
         type UserSummary,
     } from "@client";
     import { getContext } from "svelte";
     import Account from "svelte-material-icons/AccountGroupOutline.svelte";
     import AccountPlus from "svelte-material-icons/AccountPlusOutline.svelte";
     import ShareIcon from "svelte-material-icons/ShareOutline.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import NothingToSee from "../NothingToSee.svelte";
     import SelectUsers from "../SelectUsers.svelte";
     import InvitedUser from "./InvitedUser.svelte";
     import InviteUser from "./InviteUser.svelte";
-    import type { MemberManagement } from "./membersState.svelte";
+    import {
+        searchToInvite,
+        type MemberManagement,
+    } from "@src/logic/members/memberManagement.svelte";
+    import { toastStore } from "@src/stores/toast";
 
     const client = getContext<OpenChat>("client");
 
@@ -28,7 +32,7 @@
     let { membersState }: Props = $props();
 
     let invited = $derived<UserSummary[]>(
-        membersState.getUsersFromSet($allUsersStore, membersState.invited),
+        usersFromIds($allUsersStore, membersState.invited),
     );
 
     function dmFilter(user: UserSummary) {
@@ -36,10 +40,7 @@
     }
 
     function searchUsers(term: string): Promise<[UserSummary[], UserSummary[]]> {
-        const canInvite =
-            $selectedCommunitySummaryStore !== undefined &&
-            client.canInviteUsers($selectedCommunitySummaryStore.id);
-        return client.searchUsersForInvite(term, 20, membersState.level, false, canInvite);
+        return searchToInvite(client, membersState.level, term);
     }
 </script>
 
@@ -51,7 +52,7 @@
                 {me}
                 {user}
                 onCancelInvite={invited && membersState.canUninvite()
-                    ? (userId) => membersState.cancelInvites([userId])
+                    ? async (userId) => toastStore.showOutcome(await membersState.cancelInvite(userId))
                     : undefined} />
         {:else}
             <InviteUser
@@ -123,7 +124,7 @@
 <FloatingButton
     loading={membersState.inviting}
     disabled={membersState.usersToAddOrInvite.length === 0}
-    onClick={() => membersState.inviteUsers()}
+    onClick={async () => toastStore.showOutcome(await membersState.inviteUsers())}
     pos={{ bottom: "lg", right: "lg" }}>
     {#snippet icon(color)}
         <ShareIcon {color} />

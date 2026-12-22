@@ -15,7 +15,7 @@
 // post_client_item token and the endpoint rejects it. Read from the environment, falling back
 // to frontend/.env, which the build loads via dotenv but the deploy shell scripts never export.
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { openAsBlob, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,13 +40,23 @@ if (!version) {
     process.exit(1);
 }
 
+// The deploy scripts run this between the build and the dfx deploy, and the build is still there
+// when it fails, so a rerun needn't build the whole site again
+function exitWithRerunHint() {
+    console.error(
+        `  Once fixed, to finish without building again, rerun "node scripts/upload-source-maps.mjs ${version}",\n` +
+            "  then the deploy script's dfx deploy command.",
+    );
+    process.exit(1);
+}
+
 // Fatal. This once warned and exited 0, and the warning scrolled past unread on the first real
 // deploy, leaving 2.0.2054 minified. The deploy scripts stop on a non-zero exit here.
 if (!token) {
     console.error(
         "upload-source-maps: OC_ROLLBAR_SERVER_TOKEN is not set in the environment or in frontend/.env",
     );
-    process.exit(1);
+    exitWithRerunHint();
 }
 
 function findMaps(dir) {
@@ -70,9 +80,11 @@ if (maps.length === 0) {
 
 console.log(`upload-source-maps: uploading ${maps.length} maps for ${version}`);
 
-// A lazy chunk per route means well over a hundred uploads, so run a few at a time. Small enough
-// not to look like abuse, large enough that the whole set finishes in seconds rather than minutes.
-const CONCURRENCY = 8;
+// A lazy chunk per route means well over a hundred uploads, so run a few at a time. The maps add up
+// to ~40MB, the largest ~5MB. With 8 at once on a slow uplink (a few hundred KB/s), new
+// connections queued behind the uploads already running and timed out after 10s, so every retry
+// failed too. With 3, a fast link still uploads the lot in well under a minute.
+const CONCURRENCY = 3;
 
 // A bad token fails all of them identically. Stop on the first one rather than printing the same
 // 403 a hundred and seventy times.
@@ -84,28 +96,39 @@ function redact(text) {
     return text.split(token).join("<OC_ROLLBAR_SERVER_TOKEN>");
 }
 
-async function upload(mapPath) {
-    // "build/main-D_Idsc5v.js.map" -> "http://dynamichost/main-D_Idsc5v.js"
-    const relative = path.relative(buildDir, mapPath).split(path.sep).join("/");
-    const minifiedUrl = `${DYNAMIC_HOST}/${relative.replace(/\.map$/, "")}`;
+// Rollbar's API now and then times out (a 504 from its nginx) or drops the connection. Uploading
+// a map again just replaces it, so those failures are retried after a growing delay rather than
+// stopping the deploy, which would mean building the whole site again to rerun it. A connection
+// which stalls is given up on by fetch itself after 5 minutes, and retried the same way. The last
+// delays give a link slowed by something else, or a struggling Rollbar, a couple of minutes to
+// recover.
+const RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
 
+// Returns undefined once the map is uploaded, or else why not and whether that's worth retrying
+async function attemptUpload(mapPath, minifiedUrl) {
     const form = new FormData();
     form.append("access_token", token);
     form.append("version", version);
     form.append("minified_url", minifiedUrl);
-    form.append("source_map", new Blob([readFileSync(mapPath)]), path.basename(mapPath));
+    // A file-backed Blob is sent in 64KB chunks, each of which resets fetch's 5 minute headers
+    // timeout. An in-memory one goes in a single write, so on a slow link a 5MB map that was
+    // still moving timed out once it took over 5 minutes to send.
+    form.append("source_map", await openAsBlob(mapPath), path.basename(mapPath));
 
     let response;
     try {
         response = await fetch(ENDPOINT, { method: "POST", body: form });
     } catch (err) {
-        console.error(`  FAIL  ${minifiedUrl} - ${redact(String(err))}`);
-        return false;
+        // A network failure is just "fetch failed", with what went wrong (eg. ECONNRESET) in its cause
+        const cause = err.cause ? ` (${err.cause.code ?? err.cause.message})` : "";
+        return { reason: redact(`${err}${cause}`), retryable: true };
     }
 
-    if (response.ok) return true;
+    if (response.ok) return undefined;
 
-    const body = redact((await response.text()).replace(/\s+/g, " ").trim());
+    // The connection can drop after the headers, while the body is still coming
+    const text = await response.text().catch((err) => `(body not received: ${err})`);
+    const body = redact(text.replace(/\s+/g, " ").trim());
     if (response.status === 401 || response.status === 403) {
         throw new FatalUploadError(
             `Rollbar rejected the token (${response.status}): ${body}\n` +
@@ -113,8 +136,28 @@ async function upload(mapPath) {
                 "  Settings -> Project Access Tokens, not the post_client_item one the app uses.",
         );
     }
-    console.error(`  FAIL  ${minifiedUrl} - ${response.status} ${body}`);
-    return false;
+    const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+    return { reason: `${response.status} ${body}`, retryable };
+}
+
+async function upload(mapPath) {
+    // "build/main-D_Idsc5v.js.map" -> "http://dynamichost/main-D_Idsc5v.js"
+    const relative = path.relative(buildDir, mapPath).split(path.sep).join("/");
+    const minifiedUrl = `${DYNAMIC_HOST}/${relative.replace(/\.map$/, "")}`;
+
+    for (let attempt = 0; ; attempt++) {
+        const failure = await attemptUpload(mapPath, minifiedUrl);
+        if (failure === undefined) return true;
+
+        const delay = failure.retryable ? RETRY_DELAYS_MS[attempt] : undefined;
+        if (delay === undefined) {
+            console.error(`  FAIL  ${minifiedUrl} - ${failure.reason}`);
+            return false;
+        }
+        // Only the start of the reason, as a gateway error's body is a page of HTML
+        console.error(`  RETRY ${minifiedUrl} in ${delay / 1000}s - ${failure.reason.slice(0, 80)}`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+    }
 }
 
 let failed = 0;
@@ -122,19 +165,22 @@ const queue = [...maps];
 try {
     await Promise.all(
         Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
-            for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
-                if (!(await upload(next))) failed++;
+            // Once a map has failed even after its retries, the deploy will stop and a rerun
+            // uploads every map again, so there's no point waiting for the rest
+            while (failed === 0 && queue.length > 0) {
+                if (!(await upload(queue.pop()))) failed++;
             }
         }),
     );
 } catch (err) {
     if (!(err instanceof FatalUploadError)) throw err;
     console.error(`upload-source-maps: ${err.message}`);
-    process.exit(1);
+    exitWithRerunHint();
 }
 
 if (failed > 0) {
-    console.error(`upload-source-maps: ${failed} of ${maps.length} uploads failed`);
-    process.exit(1);
+    const skipped = queue.length > 0 ? `, and ${queue.length} were not tried` : "";
+    console.error(`upload-source-maps: ${failed} of ${maps.length} uploads failed${skipped}`);
+    exitWithRerunHint();
 }
 console.log(`upload-source-maps: all ${maps.length} maps uploaded for ${version}`);

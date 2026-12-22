@@ -53,6 +53,13 @@ export function userIdsFromEvents(events: EventWrapper<ChatEvent>[]): Partitione
                 if (e.event.senderContext?.kind === "webhook") {
                     webhooks.add(e.event.sender);
                 }
+                // a bot's reply names who ran its command ("@alice used /poll")
+                if (
+                    e.event.senderContext?.kind === "bot" &&
+                    e.event.senderContext.command !== undefined
+                ) {
+                    userIds.add(e.event.senderContext.command.initiator);
+                }
                 if (
                     e.event.repliesTo !== undefined &&
                     e.event.repliesTo.kind === "rehydrated_reply_context"
@@ -79,7 +86,8 @@ export function userIdsFromEvents(events: EventWrapper<ChatEvent>[]): Partitione
                     userIds.add(e.event.content.transaction.recipient);
                 } else if (
                     e.event.content.kind === "p2p_swap_content" &&
-                    e.event.content.status.kind === "p2p_swap_accepted"
+                    (e.event.content.status.kind === "p2p_swap_accepted" ||
+                        e.event.content.status.kind === "p2p_swap_completed")
                 ) {
                     userIds.add(e.event.content.status.acceptedBy);
                 } else if (
@@ -232,6 +240,12 @@ export function getContentAsFormattedText(
         text = "Moderation report";
     } else if (content.kind === "restricted_content") {
         text = "Restricted message";
+    } else if (content.kind === "price_chart_content") {
+        text = content.title;
+    } else if (content.kind === "mini_app_content") {
+        text = content.text;
+    } else if (content.kind === "unsupported_content") {
+        text = "Unsupported message";
     } else {
         throw new UnsupportedValueError("Unrecognised content type", content);
     }

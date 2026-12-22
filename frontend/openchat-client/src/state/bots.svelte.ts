@@ -1,13 +1,13 @@
 import {
-    argIsValid,
     chatIdentifiersEqual,
     createArgsFromSchema,
     installationLocationsEqual,
+    shownArgs,
+    shownArgsAreValid,
     type BotCommandInstance,
     type BotInstallationLocation,
     type ChatSummary,
     type CommandArg,
-    type CommandParam,
     type CommunitySummary,
     type DirectChatSummary,
     type EnhancedExternalBot,
@@ -88,6 +88,9 @@ function commandsMatch(a: FlattenedCommand | undefined, b: FlattenedCommand | un
 }
 
 export class BotState {
+    // the BotState whose bots and formatter this one goes by, keeping its own typing and pick (a
+    // composer's, as a chat's and a thread's composers each type their own)
+    readonly #source: BotState | undefined;
     #messageFormatter = $state<MessageFormatter>((s) => s);
     #error = $state<string | undefined>();
     #prefix = $state<string>("");
@@ -102,7 +105,8 @@ export class BotState {
     #commands = $derived.by(() => {
         const prefixParts = this.#prefixParts;
         const parsedPrefix = this.#parsedPrefix;
-        const bots = [builtinBot, ...this.#externalBots.values()];
+        const bots = [builtinBot, ...this.externalBots.values()];
+        const formatter = this.#formatter;
         return bots
             .flatMap((b) => {
                 switch (b.kind) {
@@ -121,7 +125,7 @@ export class BotState {
                             })
                             .filter((c) =>
                                 filterCommand(
-                                    this.#messageFormatter,
+                                    formatter,
                                     c,
                                     this.#selectedCommand,
                                     parsedPrefix,
@@ -140,7 +144,7 @@ export class BotState {
                             })
                             .filter((c) =>
                                 filterCommand(
-                                    this.#messageFormatter,
+                                    formatter,
                                     c,
                                     this.#selectedCommand,
                                     parsedPrefix,
@@ -156,8 +160,20 @@ export class BotState {
         return this.instanceIsValid(this.#selectedCommand, this.#selectedCommandArgs);
     });
 
+    /**
+     * `source`: another BotState whose bots and message formatter this one goes by, keeping its own
+     * prefix, selected command and arguments.
+     */
+    constructor(source?: BotState) {
+        this.#source = source;
+    }
+
     public set messageFormatter(v: MessageFormatter) {
         this.#messageFormatter = v;
+    }
+
+    get #formatter(): MessageFormatter {
+        return this.#source === undefined ? this.#messageFormatter : this.#source.#formatter;
     }
 
     public get focusedCommandIndex() {
@@ -257,7 +273,7 @@ export class BotState {
                     endpoint: command.botEndpoint,
                     command: {
                         name: command.name,
-                        arguments: this.#selectedCommandArgs,
+                        arguments: shownArgs(command.params, this.#selectedCommandArgs),
                         placeholder: command.placeholder,
                     },
                 };
@@ -266,7 +282,7 @@ export class BotState {
                     kind: "internal_bot",
                     command: {
                         name: command.name,
-                        arguments: this.#selectedCommandArgs,
+                        arguments: shownArgs(command.params, this.#selectedCommandArgs),
                     },
                 };
         }
@@ -276,12 +292,11 @@ export class BotState {
         if (params.length !== command.params.length) {
             return false;
         }
-        const pairs: [CommandParam, CommandArg][] = command.params.map((p, i) => [p, params[i]]);
-        return pairs.every(([p, i]) => argIsValid(p, i));
+        return shownArgsAreValid(command.params, params);
     }
 
-    public get externalBots() {
-        return this.#externalBots;
+    public get externalBots(): Map<string, ExternalBot> {
+        return this.#source?.externalBots ?? this.#externalBots;
     }
 
     setExternalBots(bots: ExternalBot[]) {

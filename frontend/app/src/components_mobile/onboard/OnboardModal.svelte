@@ -15,16 +15,15 @@
         Subtitle,
         Title,
     } from "component-lib";
-    import { OpenChat, type CreatedUser } from "@client";
-    import { ErrorCode } from "@shared";
+    import { identityStateStore, OpenChat } from "@client";
     import { navigate } from "@utils/navigation";
     import { getContext, onMount } from "svelte";
     import { _ } from "svelte-i18n";
     import ChevronLeft from "svelte-material-icons/ChevronLeft.svelte";
     import ErrorMessage from "../ErrorMessage.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import Progress from "../Progress.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import SignUp from "./SignUp.svelte";
 
     const ALC_LENGTH = 6;
@@ -32,14 +31,17 @@
     const client = getContext<OpenChat>("client");
 
     type Step = "choose-auth" | "new-user" | "one-time-password";
-    let step: Step = $state("choose-auth");
+    // signed in already with an identity that has no account: sign-up is what's left
+    let step: Step = $state(
+        identityStateStore.value.kind === "registering" ? "new-user" : "choose-auth",
+    );
     let accountLinkingCode = $state("");
     let alcInput: HTMLInputElement | undefined = $state(undefined);
     let alcValid = $derived(accountLinkingCode.length === 6);
     let linkingInProgress = $state(false);
     let error: string | undefined = $state(undefined);
     let signUpError: string | undefined = $state(undefined);
-    let checker = new VersionChecker();
+    const checker = new VersionChecker();
 
     let outdated = $derived(checker.versionState.kind !== "up_to_date");
 
@@ -51,59 +53,38 @@
         };
     });
 
-    function signIn() {
-        (client.isNativeApp()
-            ? client.signInWithAndroidWebAuthn()
-            : client.signInWithWebAuthn()
-        ).catch(async (e) => {
-            if ("AUTH_FAILED" === e) {
-                error = "native.auth.error";
-                console.error("Auth error: ", e);
-            } else {
-                // Passkey either not found, or user cancelled auth request
-                step = "one-time-password";
-            }
-        });
+    async function signIn() {
+        const outcome = await client.signIn({ kind: "passkey" });
+        if (outcome.kind === "failed") {
+            error = outcome.reason.key;
+        } else if (outcome.kind === "needs_account") {
+            // a passkey OpenChat knows, but no account for it yet
+            step = "new-user";
+        } else if (outcome.kind === "cancelled") {
+            // Passkey either not found, or user cancelled auth request
+            step = "one-time-password";
+        }
     }
 
     function signUp() {
         step = "new-user";
     }
 
-    function errorCodeToi18nKey(code: number | string): string {
-        switch (code) {
-            case ErrorCode.AlreadyRegistered:
-                return "alreadyRegistered";
-            case ErrorCode.LinkingCodeNotFound:
-                return "linkingCodeNotFound";
-            case ErrorCode.MaxLinkedIdentitiesLimitReached:
-                return "maxLinkedIdentitiesLimitReached";
-            default:
-                // TODO add error strings for the codes returned by the android code
-                return "string" === typeof code ? code : "default";
-        }
-    }
-
-    function linkAccount() {
+    async function linkAccount() {
         if (!linkingInProgress && accountLinkingCode.length === ALC_LENGTH) {
             linkingInProgress = true;
             error = undefined;
-            client.linkAccountsWithAndroidWebAuthn(accountLinkingCode).catch((err) => {
-                console.error(err);
-                linkingInProgress = false;
-                if (err && "object" === typeof err && "code" in err) {
-                    error = errorCodeToi18nKey(err.code);
-                } else {
-                    error = "default";
-                }
-            });
+            // the client's sign-in with a linking code: why it failed comes back translated
+            // (linkingCodeFailure), and a dismissed passkey prompt is no error
+            const outcome = await client.signIn({ kind: "linking_code", code: accountLinkingCode });
+            if (outcome.kind === "failed") error = outcome.reason.key;
+            if (outcome.kind !== "logged_in") linkingInProgress = false;
         } else {
-            error = "codeInvalid";
+            error = "native.auth.errors.codeInvalid";
         }
     }
 
-    function onCreatedUser(user: CreatedUser) {
-        client.onRegisteredUser(user);
+    function onSignedUp() {
         navigate("/welcome");
     }
 
@@ -219,7 +200,7 @@
     </Container>
 
     <Container padding={["zero", "lg"]} direction={"vertical"}>
-        <SignUp {onCreatedUser} bind:error={signUpError} />
+        <SignUp {onSignedUp} bind:error={signUpError} />
     </Container>
 {/snippet}
 

@@ -25,16 +25,17 @@ fn accept_if_valid(state: &RuntimeState) {
         | "move_funds_from_old_canister"
         | "pay_for_premium_item"
         | "uninstall_bot" => state.is_caller_openchat_user(),
-        "reinstate_missed_daily_claims"
-        | "set_call_push_enabled"
-        | "set_daily_puzzle_canister_id"
-        | "withdraw_from_icpswap" => state.is_caller_platform_operator(),
+        "reinstate_missed_daily_claims" | "set_call_push_enabled" | "set_daily_puzzle_canister_id" => {
+            state.is_caller_platform_operator()
+        }
         "register_user" => true,
+        "send_mini_app_message" | "update_mini_app" => state.is_caller_mini_app_service(),
         "video_call_declined" => state.is_caller_video_call_operator(),
         // Canister callers bypass inspect_message; these only matter for tests that impersonate the canisters
-        "c2c_daily_puzzle_push" => state.is_caller_daily_puzzle_canister(),
-        "c2c_notify_user_index_events" => state.is_caller_user_index(),
-        "c2c_reclaim_old_local_group_index" => state.is_caller_group_index(),
+        "c2c_community" => state.is_caller_local_community_canister(),
+        "c2c_daily_puzzle" => state.is_caller_daily_puzzle_canister(),
+        "c2c_group" => state.is_caller_local_group_canister(),
+        "c2c_user_index" => state.is_caller_user_index(),
         "remove_notifications" => state.is_caller_notification_pusher(),
         "submit_media_scan_verdicts" => state.is_caller_media_scanner(),
         _ => false,

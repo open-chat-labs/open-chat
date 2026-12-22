@@ -1,16 +1,16 @@
 <script lang="ts">
     import CollapsibleCard from "@src/components/CollapsibleCard.svelte";
     import { menuCloser } from "component-lib";
-    import { chitStateStore, OpenChat, type ChitEvent } from "@client";
+    import { chitStateStore, currentStreak, OpenChat, type ChitEvent } from "@client";
     import { getContext } from "svelte";
     import { i18nKey } from "../../../i18n/i18n";
     import { chitPopup, disableChit, hideChitIcon, utcMode } from "../../../stores/settings";
     import { now500 } from "../../../stores/time";
     import Calendar from "../../calendar/Calendar.svelte";
-    import { calendarState, type DateRange } from "../../calendar/calendarState.svelte";
-    import { isSameDay } from "../../calendar/utils";
+    import { calendarState, type DateRange } from "@src/logic/calendar/calendarState.svelte";
+    import { isSameDay } from "@shared_components/calendar/utils";
     import Toggle from "../../Toggle.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import StreakInsuranceSummary from "../insurance/StreakInsuranceSummary.svelte";
     import ChitBalance from "./ChitBalance.svelte";
     import ChitEventsForDay from "./ChitEventsForDay.svelte";
@@ -18,7 +18,7 @@
     const client = getContext<OpenChat>("client");
     let events = $state<ChitEvent[]>([]);
 
-    let streak = $derived($chitStateStore.streakEnds < $now500 ? 0 : $chitStateStore.streak);
+    let streak = $derived(currentStreak($chitStateStore, $now500));
     let totalEarned = $derived(
         events.reduce((total, ev) => {
             const eventDate = new Date(Number(ev.timestamp));

@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { chatListFilterFrom, passesChatListFilter } from "@src/logic/chats/chatListFilter";
     import { chatListFilterStore } from "@src/stores/settings";
     import { Container, FloatingButton } from "component-lib";
     import {
         allUsersStore,
+        anythingUnread,
         chatIdentifiersEqual,
         chatIdentifierToString,
         chatRestricted,
@@ -12,13 +14,12 @@
         chatsInitialisedStore,
         chatSummariesListStore,
         type ChatSummary as ChatSummaryType,
-        type CombinedUnreadCounts,
         currentUserIdStore,
-        emptyCombinedUnreadCounts,
         numberOfThreadsStore,
         OpenChat,
         publish,
         routeForChatIdentifier,
+        scopeUnreadCounts,
         selectedChatIdStore,
         selectedCommunitySummaryStore,
         unreadCommunityChannelCountsStore,
@@ -56,16 +57,6 @@
         }
     });
 
-    function anythingUnread(unread: CombinedUnreadCounts): boolean {
-        return (
-            unread.chats.muted +
-                unread.chats.unmuted +
-                unread.threads.muted +
-                unread.threads.unmuted >
-            0
-        );
-    }
-
     function chatSelected({ id }: ChatSummaryType): void {
         const url = routeForChatIdentifier($chatListScopeStore.kind, id);
         navigate(url);
@@ -77,37 +68,27 @@
     }
 
     let user = $derived($allUsersStore.get($currentUserIdStore));
-    let unreadCounts = $derived.by(() => {
-        switch ($chatListScopeStore.kind) {
-            case "chats": {
-                return $unreadDirectAndGroupCountsStore;
-            }
-            case "favourite": {
-                return $unreadFavouriteCountsStore;
-            }
-            case "community": {
-                return (
-                    $unreadCommunityChannelCountsStore.get($chatListScopeStore.id) ??
-                    emptyCombinedUnreadCounts()
-                );
-            }
-            default:
-                return emptyCombinedUnreadCounts();
-        }
-    });
+    let unreadCounts = $derived(
+        scopeUnreadCounts($chatListScopeStore, {
+            directAndGroup: $unreadDirectAndGroupCountsStore,
+            favourite: $unreadFavouriteCountsStore,
+            communityChannels: $unreadCommunityChannelCountsStore,
+        }),
+    );
     let canMarkAllRead = $derived(anythingUnread(unreadCounts));
     let allChats = $derived($chatSummariesListStore);
     let filteredChats = $derived.by(() => {
         if ($chatListScopeStore.kind !== "chats") return allChats;
-        return allChats.filter((c) => {
-            return (
-                $chatListFilterStore === "all" ||
-                ($chatListFilterStore === "unread" &&
-                    client.unreadMessageCount(c.id, c.latestMessage?.event.messageIndex) > 0) ||
-                ($chatListFilterStore === "direct" && c.kind === "direct_chat") ||
-                ($chatListFilterStore === "groups" && c.kind === "group_chat")
-            );
-        });
+        const filter = chatListFilterFrom($chatListFilterStore);
+        return allChats.filter((c) =>
+            passesChatListFilter(
+                c,
+                filter,
+                filter === "unread"
+                    ? client.unreadMessageCount(c.id, c.latestMessage?.event.messageIndex)
+                    : 0,
+            ),
+        );
     });
 
     let chats = $derived(filteredChats.slice(0, chatsToShow));

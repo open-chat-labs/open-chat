@@ -1,4 +1,5 @@
-import type { AccessControlled, AccessGateConfig, VersionedRules } from "../access";
+import type { ResourceKey } from "../../utils/i18n";
+import type { AccessControlled, AccessGateConfig, UpdatedRules, VersionedRules } from "../access";
 import type { GrantedBotPermissions, InstalledBotDetails } from "../bots";
 import type {
     CanisterNotFound,
@@ -7,6 +8,7 @@ import type {
     EventWrapper,
     GateCheckFailed,
     GateCheckFailedReason,
+    GroupChangeConfirmation,
     GroupMembershipUpdates,
     GroupSubtype,
     Member,
@@ -60,6 +62,8 @@ export type CommunitySummary = AccessControlled &
         // whether the details already held are still up to date. Undefined if the canister
         // predates it.
         detailsLastUpdated?: bigint;
+        // When the community was created. Undefined if the canister predates sending it.
+        dateCreated?: bigint;
         description: string;
         memberCount: number;
         avatar: DataContent;
@@ -140,11 +144,43 @@ export type UpdateCommunityResponse =
     | OCError
     | Offline;
 
+// A community and its rules, as the user is creating or editing them
+export type CommunityAndRules = {
+    community: CommunitySummary;
+    rules: UpdatedRules;
+};
+
+// What the user has changed about a community they are editing, holding only the fields that differ
+export type CommunityChanges = {
+    name?: string;
+    description?: string;
+    rules?: UpdatedRules;
+    permissions?: CommunityPermissions;
+    /** A new image's bytes, or "set_to_none" to remove it. */
+    avatar?: OptionUpdate<Uint8Array>;
+    banner?: OptionUpdate<Uint8Array>;
+    gateConfig?: AccessGateConfig;
+    isPublic?: boolean;
+    primaryLanguage?: string;
+};
+
+export type UpdateCommunityOutcome =
+    | { kind: "success" }
+    | { kind: "unchanged" }
+    | { kind: "needs_confirmation"; confirmation: GroupChangeConfirmation }
+    | { kind: "failed"; message: ResourceKey };
+
+/** `created_without_invites` means the community was created but inviting the chosen users failed */
+export type CreateCommunityOutcome =
+    | { kind: "created"; id: CommunityIdentifier }
+    | { kind: "created_without_invites"; id: CommunityIdentifier; message: ResourceKey }
+    | { kind: "failed"; message: ResourceKey };
+
 export type CreateCommunityResponse =
     | Offline
     | Failure
     | OCError
-    | (Success & { id: string; channels: [ChannelIdentifier, string][] });
+    | (Success & { id: string; channels: [ChannelIdentifier, string][]; localUserIndex: string });
 
 export type JoinCommunityResponse =
     | Failure

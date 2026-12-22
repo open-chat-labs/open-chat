@@ -17,6 +17,7 @@
         type MultiUserChat,
     } from "@client";
     import { tick } from "svelte";
+    import { uninstalledDirectBot } from "@src/logic/bots/directBotInstall";
     import { fade } from "svelte/transition";
     import { activeVideoCall, type ActiveVideoCall } from "../../stores/video";
     import { currentTheme } from "../../theme/themes";
@@ -25,7 +26,6 @@
     import ExploreCommunities from "./communities/explore/Explore.svelte";
     import CurrentChat from "./CurrentChat.svelte";
     import NoChatSelected from "./NoChatSelected.svelte";
-    import RecommendedGroups from "./RecommendedGroups.svelte";
 
     interface Props {
         joining: MultiUserChat | undefined;
@@ -41,11 +41,10 @@
         return botState.externalBots.get($selectedChatSummaryStore.them.userId)?.id;
     });
 
-    let uninstalledBotId = $derived.by(() => {
-        return botId !== undefined && $directChatBotsStore.get(botId) === undefined
-            ? botId
-            : undefined;
-    });
+    let uninstalledBotId = $derived(
+        uninstalledDirectBot($selectedChatSummaryStore, botState.externalBots, $directChatBotsStore)
+            ?.id,
+    );
 
     let installingBot = $state(false);
     trackedEffect("installing-bot", () => {
@@ -109,9 +108,7 @@
     class:visible={$showMiddle}
     class:offset={$showNav && !$showLeft}
     class:halloween={$currentTheme.name === "halloween"}>
-    {#if $routeStore.kind === "explore_groups_route"}
-        <RecommendedGroups {joining} />
-    {:else if $routeStore.kind === "communities_route"}
+    {#if $routeStore.kind === "communities_route"}
         <ExploreCommunities />
     {:else if $routeStore.kind === "admin_route"}
         {#await import("./admin/Admin.svelte")}

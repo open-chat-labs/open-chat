@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { parseDailyPuzzleChitKey, type ChitEvent } from "@client";
+    import { type ChitEvent } from "@client";
     import Tooltip from "../../../components/tooltip/Tooltip.svelte";
-    import { i18nKey } from "../../../i18n/i18n";
-    import Translatable from "../../Translatable.svelte";
+    import { chitEventText } from "@src/logic/chit/chitEvents";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     interface Props {
         events: ChitEvent[];
@@ -33,49 +33,11 @@
                         {@const timeStr = utcMode
                             ? time.toLocaleTimeString("en-GB", { timeZone: "UTC" })
                             : time.toLocaleTimeString()}
-                        {#if event.reason.kind === "daily_claim" || event.reason.kind === "daily_claim_reinstated" || event.reason.kind === "streak_insurance_claim"}
-                            <p>
-                                {`🚀 Daily claim: ${event.amount.toLocaleString()}`}
-                                {@render eventtime(timeStr)}
-                            </p>
-                        {:else if event.reason.kind === "achievement_unlocked"}
-                            <p>
-                                🥳 <Translatable
-                                    resourceKey={i18nKey(`learnToEarn.${event.reason.type}`)} />: {event.amount.toLocaleString()}
-                                {@render eventtime(timeStr)}
-                            </p>
-                        {:else if event.reason.kind === "purchased_premium_item"}
-                            <p>
-                                🤑 <Translatable resourceKey={i18nKey("premiumItem.purchased")} />: {event.amount.toLocaleString()}
-                                {@render eventtime(timeStr)}
-                            </p>
-                        {:else if event.reason.kind === "referral"}
-                            <p>
-                                🤝 <Translatable
-                                    resourceKey={i18nKey(
-                                        `chitReferralRewardReason.${event.reason.type}`,
-                                    )} />: {event.amount.toLocaleString()}
-                                {@render eventtime(timeStr)}
-                            </p>
-                        {:else if event.reason.kind === "meme_contest_winner"}
-                            <p>
-                                {`🏆️ Meme contest win: ${event.amount.toLocaleString()}`}
-                                {@render eventtime(timeStr)}
-                            </p>
-                        {:else if event.reason.kind === "game"}
-                            <p>
-                                🧩 <Translatable
-                                    resourceKey={i18nKey(
-                                        `dailyPuzzle.chitEvent.${parseDailyPuzzleChitKey(event.reason.key)?.kind ?? "entry"}`,
-                                    )} />: {event.amount.toLocaleString()}
-                                {@render eventtime(timeStr)}
-                            </p>
-                        {:else if event.reason.kind === "external_achievement_unlocked"}
-                            <p>
-                                🔓 <Translatable resourceKey={i18nKey(event.reason.name)} />: {event.amount.toLocaleString()}
-                                {@render eventtime(timeStr)}
-                            </p>
-                        {/if}
+                        {@const { emoji, label } = chitEventText(event)}
+                        <p>
+                            {emoji} <Translatable resourceKey={label} />: {event.amount.toLocaleString()}
+                            {@render eventtime(timeStr)}
+                        </p>
                     {/each}
                 </div>
             {/snippet}

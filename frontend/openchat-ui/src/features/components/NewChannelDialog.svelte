@@ -1,0 +1,459 @@
+<!-- Create a channel in a community, or (embedded) add a channel that shows a web app in place of messages.
+     Name is slugged as you type; create arms once the name has 2+ characters (and, embedded, the URL looks valid).
+     checkName (optional) reports whether the name is free in the community; a taken name blocks create.
+     Create awaits onCreate ("Creating…"): the dialog closes once it resolves and keeps the form with an error if it
+     rejects. Esc, the veil, the × and Cancel close with the exit animation, except while creating.
+     Success contract (same in every confirm/create dialog): once the host's promise resolves the dialog animates out and
+     then calls onCancel, so the host unmounts it; it stays hidden (no reappearing, no invisible layer catching clicks). -->
+<script lang="ts" module>
+  export interface NewChannel {
+    name: string;
+    about: string;
+    isPublic: boolean;
+    embedded: boolean;
+    url: string;
+  }
+
+  export type NameCheck = 'ok' | 'taken' | 'invalid';
+</script>
+
+<script lang="ts">
+  import { useT } from '../../lib/i18n';
+  import { onDestroy, untrack } from 'svelte';
+  import Toggle from '../../lib/components/Toggle.svelte';
+  import { modal } from '../../lib/behaviours/modal';
+  import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
+
+  interface Props {
+    communityName: string;
+    embedded?: boolean;
+    /** Whether a new channel starts public. */
+    defaultPublic?: boolean;
+    /** Is this channel name free in the community? Checked as the user types (debounced). */
+    checkName?: (name: string) => Promise<NameCheck>;
+    onCancel?: () => void;
+    /** Create it. The dialog closes when this resolves; a rejection keeps it open with an error. */
+    onCreate?: (c: NewChannel) => Promise<unknown> | void;
+  }
+
+  let { communityName, embedded = false, defaultPublic = false, checkName, onCancel, onCreate }: Props = $props();
+  const t = useT();
+
+  const slug = (v: string) =>
+    v
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9\-_]/g, '');
+
+  let name = $state('');
+  let about = $state('');
+  let url = $state('');
+  let isPublic = $state(untrack(() => defaultPublic));
+
+  // name availability: the latest answer for the current name ('pending' while a check runs)
+  let nameState = $state<{ name: string; result: NameCheck | 'pending' } | null>(null);
+  let checkTimer: ReturnType<typeof setTimeout> | undefined;
+  function typedName(value: string) {
+    name = slug(value);
+    clearTimeout(checkTimer);
+    nameState = null;
+    if (!checkName || name.length < 2) return;
+    const asked = name;
+    nameState = { name: asked, result: 'pending' };
+    checkTimer = setTimeout(async () => {
+      let result: NameCheck | null;
+      try {
+        result = await checkName(asked);
+      } catch {
+        result = null; // can't tell; the host still validates on create
+      }
+      if (name === asked) nameState = result ? { name: asked, result } : null;
+    }, 400);
+  }
+  const nameResult = $derived(nameState?.name === name ? nameState.result : null);
+
+  const ok = $derived(name.length > 1 && (!embedded || /^https?:\/\/\S+\.\S+/.test(url.trim())) && (nameResult === null || nameResult === 'ok'));
+
+  // busy / leaving / the exit: the shared dialog contract (lib/behaviours/dialog.svelte.ts)
+  const flow = new DialogFlow();
+  onDestroy(() => {
+    flow.destroy();
+    clearTimeout(checkTimer);
+  });
+  const dismiss = () => flow.dismiss(onCancel);
+
+  async function create() {
+    if (!ok) return;
+    const channel = { name, about, isPublic, embedded, url: url.trim() };
+    const result = await flow.run(() => onCreate?.(channel));
+    if (result.ok) flow.leave(onCancel);
+  }
+</script>
+
+<div class="layer oc-dialog-layer" class:closing={flow.closing} role="dialog" aria-modal="true" use:modal={flow.escape(onCancel)}>
+  <div class="oc-veil" onclick={dismiss} aria-hidden="true"></div>
+  <div class="card">
+    <div class="head">
+      <span class="badge"><span class="head-icon" class:embedded></span></span>
+      <div class="titles">
+        <span class="title">{t(embedded ? 'ui.newChannelDialog.titleEmbedded' : 'ui.newChannelDialog.title')}</span>
+        <span class="subtitle">{t('ui.newChannelDialog.subtitle', { community: communityName })}</span>
+      </div>
+      <span class="close" onclick={dismiss} role="button" tabindex="0" aria-label={t('ui.common.close')}><span class="close-icon"></span></span>
+    </div>
+
+    <div class="body">
+      <label class="field">
+        <span class="label">{t('ui.newChannelDialog.nameLabel')}</span>
+        <div class="name-box" class:filled={!!name}>
+          <span class="hash">#</span>
+          <input value={name} oninput={(e) => typedName(e.currentTarget.value)} placeholder={t('ui.newChannelDialog.namePlaceholder')} maxlength="40" />
+        </div>
+        <span class="hint" class:bad={nameResult === 'taken' || nameResult === 'invalid'} role={nameResult === 'taken' || nameResult === 'invalid' ? 'alert' : undefined}
+          >{t(
+            nameResult === 'taken'
+              ? 'ui.newChannelDialog.nameTaken'
+              : nameResult === 'invalid'
+                ? 'ui.newChannelDialog.nameInvalid'
+                : nameResult === 'pending'
+                  ? 'ui.newChannelDialog.nameChecking'
+                  : 'ui.newChannelDialog.nameHint',
+          )}</span
+        >
+      </label>
+
+      {#if embedded}
+        <label class="field">
+          <span class="label">{t('ui.newChannelDialog.urlLabel')}</span>
+          <input class="box url" bind:value={url} placeholder="https://" />
+          <span class="hint wrap">{t('ui.newChannelDialog.urlHint')}</span>
+        </label>
+      {/if}
+
+      <label class="field">
+        <span class="label">{t('ui.newChannelDialog.descriptionLabel')} <span class="optional">{t('ui.newChannelDialog.optional')}</span></span>
+        <textarea class="box" bind:value={about} rows="3" placeholder={t('ui.newChannelDialog.descriptionPlaceholder')}></textarea>
+      </label>
+
+      <div class="visibility">
+        <div class="vis-text">
+          <span class="vis-title">{t('ui.newChannelDialog.publicTitle')}</span>
+          <span class="vis-hint">{t(isPublic ? 'ui.newChannelDialog.publicHint' : 'ui.newChannelDialog.privateHint')}</span>
+        </div>
+        <div class="vis-toggle"><Toggle on={isPublic} ariaLabel="ui.newChannelDialog.publicTitle" onChange={(v) => (isPublic = v)} /></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span class="cancel" onclick={dismiss} role="button" tabindex="0" aria-disabled={flow.locked}>{t('ui.common.cancel')}</span>
+      <span class="grow"></span>
+      {#if flow.failed}
+        <span class="error" role="alert">{t('ui.newChannelDialog.createFailed')}</span>
+      {/if}
+      <div class="cta" class:ok={ok && !flow.busy} onclick={create} role="button" tabindex="0" aria-disabled={!ok || flow.locked}>
+        <span class="cta-icon" class:embedded></span>
+        <span>{t(flow.busy ? 'ui.newChannelDialog.creating' : embedded ? 'ui.newChannelDialog.addCta' : 'ui.newChannelDialog.createCta')}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style lang="scss">
+  .error {
+    font: var(--weight-medium) var(--text-sm) / 1.4 var(--font-sans);
+    color: var(--status-danger);
+  }
+
+  .hint.bad {
+    color: var(--status-danger);
+  }
+
+  .layer {
+    z-index: 70;
+  }
+
+  .card {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    max-height: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-xl);
+    background: var(--surface-1);
+    box-shadow:
+      inset 0 0 0 1px var(--line-2),
+      var(--shadow-modal);
+    overflow: hidden;
+    animation: oc-dlg-in var(--duration-slow) var(--ease-out) both;
+  }
+
+  .closing .card {
+    animation: oc-dlg-out 170ms var(--ease-standard) both;
+  }
+
+  .head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-16) var(--space-18);
+    border-block-end: 1px solid var(--line-1);
+  }
+
+  .badge {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    background: var(--overlay-1);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+
+  .head-icon,
+  .cta-icon {
+    mask: var(--icon-hash) center/contain no-repeat;
+  }
+
+  .head-icon.embedded,
+  .cta-icon.embedded {
+    mask: var(--icon-embed) center/contain no-repeat;
+  }
+
+  .head-icon {
+    width: 19px;
+    height: 19px;
+    background: var(--ink-2);
+  }
+
+  .titles {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .title {
+    font: var(--weight-bold) var(--text-lg) / 1.25 var(--font-sans);
+    color: var(--ink);
+  }
+
+  .subtitle {
+    font: var(--weight-regular) var(--text-sm) / 1.3 var(--font-sans);
+    color: var(--ink-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .close {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .close:hover {
+    background: var(--overlay-2);
+  }
+
+  .close-icon {
+    width: 15px;
+    height: 15px;
+    background: var(--ink-3);
+    mask: var(--icon-close) center/contain no-repeat;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-24) var(--space-18);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-18);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .label {
+    padding-inline-start: var(--space-4);
+    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  .optional {
+    font-weight: var(--weight-regular);
+    color: var(--ink-4);
+  }
+
+  .name-box {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: 44px;
+    padding: 0 var(--space-14);
+    box-sizing: border-box;
+    border-radius: var(--radius-md);
+    background: var(--overlay-1);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+
+  .name-box.filled {
+    box-shadow: inset 0 0 0 1px var(--line-3);
+  }
+
+  .hash {
+    flex: none;
+    font: var(--weight-bold) var(--text-base) / 1 var(--font-sans);
+    color: var(--ink-3);
+  }
+
+  .name-box input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: var(--weight-medium) var(--text-base) / 1 var(--font-sans);
+    color: var(--ink);
+  }
+
+  .box {
+    box-sizing: border-box;
+    border: none;
+    outline: none;
+    border-radius: var(--radius-md);
+    background: var(--overlay-1);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    color: var(--ink);
+  }
+
+  .box.url {
+    height: 44px;
+    padding: 0 var(--space-14);
+    font: var(--weight-medium) var(--text-md) / 1 var(--font-mono);
+  }
+
+  textarea.box {
+    resize: none;
+    padding: var(--space-12) var(--space-14);
+    font: var(--weight-regular) var(--text-md) / 1.5 var(--font-sans);
+  }
+
+  .hint {
+    padding-inline-start: var(--space-4);
+    font: var(--weight-regular) var(--text-sm) / 1.4 var(--font-sans);
+    color: var(--ink-4);
+  }
+
+  .hint.wrap {
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .visibility {
+    display: flex;
+    align-items: center;
+    gap: var(--space-14);
+    padding: var(--space-14) var(--space-16);
+    border-radius: var(--radius-md);
+    background: var(--overlay-1);
+  }
+
+  .vis-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .vis-title {
+    font: var(--weight-semibold) var(--text-base) / 1.2 var(--font-sans);
+    color: var(--ink);
+  }
+
+  .vis-hint {
+    font: var(--weight-regular) var(--text-sm) / 1.45 var(--font-sans);
+    color: var(--ink-3);
+    text-wrap: pretty;
+  }
+
+  .vis-toggle {
+    flex: none;
+    display: flex;
+  }
+
+  .foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-16) var(--space-18);
+    border-block-start: 1px solid var(--line-1);
+  }
+
+  .cancel {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 var(--space-14);
+    border-radius: var(--radius-md);
+    font: var(--weight-semibold) var(--text-base) / 1 var(--font-sans);
+    color: var(--accent);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .cancel:hover {
+    background: var(--accent-soft);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .cta {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: 0 var(--space-18);
+    height: 44px;
+    box-sizing: border-box;
+    border-radius: var(--radius-md);
+    background: var(--overlay-2);
+    font: var(--weight-semibold) var(--text-base) / 1 var(--font-sans);
+    color: var(--ink-4);
+    cursor: default;
+    user-select: none;
+  }
+
+  .cta.ok {
+    background: var(--accent);
+    color: var(--on-accent);
+    cursor: pointer;
+  }
+
+  .cta-icon {
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+  }
+</style>

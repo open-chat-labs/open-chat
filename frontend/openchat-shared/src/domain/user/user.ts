@@ -1,5 +1,9 @@
+import type { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import { type ReadonlyMap } from "../../utils";
+import type { ResourceKey } from "../../utils/i18n";
+import type { AuthProvider } from "../auth";
 import type { MultiUserChat, PinNumberFailures } from "../chat";
+import type { CommunitySummary } from "../community";
 import type { DataContent } from "../data/data";
 import type { OCError } from "../error";
 import type {
@@ -144,7 +148,8 @@ export type PostLoginOperation =
     | RegisterBot
     | CreateGroup
     | JoinCommunity
-    | JoinGroup;
+    | JoinGroup
+    | ContinueTo;
 
 export type CreateCommunity = {
     kind: "create_community";
@@ -160,12 +165,19 @@ export type CreateGroup = {
 
 export type JoinCommunity = {
     kind: "join_community";
+    community: CommunitySummary;
 };
 
 export type JoinGroup = {
     kind: "join_group";
     group: MultiUserChat;
-    select: boolean;
+};
+
+/** A page a guest was going to that needs an account: the app goes on to it once they've signed in. */
+export type ContinueTo = {
+    kind: "continue_to";
+    /** The page's path, with its query. */
+    path: string;
 };
 
 export type IdentityState =
@@ -174,6 +186,103 @@ export type IdentityState =
     | { kind: "logged_in"; postLogin?: PostLoginOperation }
     | { kind: "registering"; postLogin?: PostLoginOperation }
     | { kind: "logging_in"; postLogin?: PostLoginOperation };
+
+/** How the user is signing in: the client picks the browser's or the native app's passkeys. */
+export type SignInMethod =
+    | { kind: "passkey" }
+    // Internet Identity or NFID, in the auth client's window
+    | { kind: "auth_client"; provider: "ii" | "nfid" }
+    // once the wallet has signed the message the backend prepared (siwePrepareLogin / siwsPrepareLogin)
+    | { kind: "wallet"; token: "eth" | "sol"; address: string; signature: string }
+    // the six-character code a signed-in device shows (Profile → Link a device): a new passkey on
+    // this device (the native app's or the browser's) is linked to that account and signs in
+    | { kind: "linking_code"; code: string };
+
+/**
+ * How a sign-in went, once the identity has loaded. `needs_account`: signed in with an identity
+ * that has no OpenChat account yet, so sign-up comes next. `cancelled`: the passkey prompt or the
+ * window was dismissed (or the passkey isn't one OpenChat knows), or the caller gave it up.
+ * A browser passkey sign-in that stopped with an error says whether that was its prompt being
+ * dismissed (`dismissed`): false for anything else (an unknown passkey, a SecurityError …), which
+ * the new web UI shows as a failure; the old trees take every `cancelled` alike.
+ */
+export type SignInOutcome =
+    | { kind: "logged_in" }
+    | { kind: "needs_account" }
+    | { kind: "cancelled"; dismissed?: boolean }
+    | { kind: "failed"; reason: ResourceKey };
+
+/**
+ * How a sign-up went. `referral_refused`: the referral code was turned down, so no account was
+ * made; the code won't be sent again, so signing up again goes ahead without it. `cancelled`: the
+ * passkey prompt was dismissed, or the caller gave the sign-up up before the account was asked
+ * for.
+ */
+export type SignUpOutcome =
+    | { kind: "success" }
+    | { kind: "referral_refused"; reason: ResourceKey }
+    | { kind: "cancelled" }
+    | { kind: "failed"; reason: ResourceKey };
+
+/**
+ * A photo for the account a sign-up makes (the picked image, cropped to the avatar's size): its
+ * bytes to upload, and a URL to show it by until the upload is through.
+ */
+export type SignUpAvatar = { data: Uint8Array; url: string };
+
+/**
+ * Asking for an emailed sign-in link. Sent: the code the email shows (so the person can tell it's
+ * this request's link), and `signedIn`, which settles once the link is followed and this browser
+ * has the identity, or `cancelled` when the request is given up. Given up while it was being sent,
+ * it's `cancelled` and no link is waited for.
+ */
+export type EmailSignInRequest =
+    | { kind: "sent"; code: string; signedIn: Promise<SignInOutcome> }
+    | { kind: "failed"; reason: ResourceKey }
+    | { kind: "cancelled" };
+
+/**
+ * How the signed-in user signs in again to prove it's them (resetting a forgotten PIN, claiming a
+ * prize, deleting the account): a way to sign in, an identity signed in some other way (the old
+ * UIs' wallet buttons sign with the wallet themselves), or the passkey this session signed in with
+ * where no other will do (`session_passkey`: confirming a link; `passkey` is any the user picks).
+ * A linking code makes a new sign-in for the account, so it proves nothing.
+ */
+export type ReAuthMethod =
+    | Exclude<SignInMethod, { kind: "linking_code" }>
+    | { kind: "session_passkey" }
+    | {
+          kind: "identity";
+          provider: AuthProvider;
+          key: ECDSAKeyIdentity;
+          delegation: DelegationChain;
+      };
+
+/**
+ * How signing in again went. `success`: the identity is one of the user's own (the one they're
+ * signed in with, or one linked to it), with the backend's proof of the sign-in, if it gave one.
+ * `failed`: another account (`identity.failure.signInNotLinked`), or the sign-in failed, a dismissed passkey prompt
+ * or Internet Identity window included (`identity.failure.loginApprover`, as the old UIs said).
+ * `cancelled`: the caller gave it up. A failure from the browser's passkey prompt being dismissed
+ * says so (`dismissed`), so the new web UI can take it as the user giving it up; the old trees
+ * show it as `loginApprover` as before.
+ */
+export type ReAuthOutcome =
+    | {
+          kind: "success";
+          provider: AuthProvider;
+          key: ECDSAKeyIdentity;
+          delegation: DelegationChain;
+          signInProofJwt: string | undefined;
+      }
+    | { kind: "failed"; reason: ResourceKey; dismissed?: boolean }
+    | { kind: "cancelled" };
+
+/** Asking for an emailed link to sign in again with: as EmailSignInRequest, for ReAuthOutcome. */
+export type EmailReAuthRequest =
+    | { kind: "sent"; code: string; reAuthenticated: Promise<ReAuthOutcome> }
+    | { kind: "failed"; reason: ResourceKey }
+    | { kind: "cancelled" };
 
 export type UserLookup = ReadonlyMap<string, UserSummary>;
 
@@ -279,8 +388,8 @@ export const ANON_DISPLAY_NAME = "Guest user";
 export const ANON_AVATAR_URL = "/assets/anon.svg";
 
 type CurrentUserCommon = DataContent & {
-    // The ids the user had before being migrated to a MultiUser canister, which events from before
-    // then still refer to them by
+    // The ids the user had before being migrated to a MultiUser canister, whose wallets may still
+    // hold funds, and are in their transaction history
     previousUserIds?: string[];
     username: string;
     isPlatformOperator: boolean;
@@ -414,6 +523,17 @@ export type InvalidCurrency = { kind: "invalid_currency" };
 
 export type SetBioResponse = Success | OCError | Offline;
 
+/** i18n keys of the reasons the backend rejected profile fields, shown under each field */
+export type ProfileFieldErrors = { username?: string; displayName?: string; bio?: string };
+
+export type SaveProfileOutcome = {
+    // the original profile with every field the backend accepted applied
+    profile: PublicProfile;
+    errors: ProfileFieldErrors;
+    // set when a change could not be saved for a reason the user can't fix in the form
+    failure?: ResourceKey;
+};
+
 export type RegisterUserResponse =
     | {
           kind: "success";
@@ -471,34 +591,10 @@ export type PayForDiamondMembershipResponse =
     | OCError
     | Offline;
 
-export type SetUserUpgradeConcurrencyResponse = "success" | "offline";
-
 export type CreateMultiUserCanisterResponse =
     | { kind: "success"; canisterId: string }
     | { kind: "local_user_index_not_found" }
     | InternalError;
-
-export type UsersToMigrate =
-    | { kind: "longest_offline"; count: number }
-    | { kind: "specific"; userIds: string[] };
-
-// Users who can't be migrated, or who are already queued or being migrated, are left out of `queued`
-export type MigrateUsersResponse = { kind: "success"; queued: string[] } | OCError;
-
-export type UserMigrationStatus =
-    | { kind: "queued" }
-    | { kind: "requested"; multiUserCanisterId: string; timestamp: bigint }
-    | {
-          kind: "started";
-          multiUserCanisterId: string;
-          timestamp: bigint;
-          userBytes: bigint;
-          wasmVersion: string;
-      }
-    | { kind: "imported"; multiUserCanisterId: string; timestamp: bigint; newUserId: string }
-    | { kind: "failed"; multiUserCanisterId: string; timestamp: bigint; error: OCError };
-
-export type UserMigrationResponse = UserMigrationStatus | { kind: "not_found" } | OCError;
 
 // A balance left behind in the wallet of a canister the user had before being migrated to a
 // MultiUser canister. Only that canister can move it, so it isn't in the user's wallet until the
@@ -512,7 +608,8 @@ export type FundsInPreviousWallet = {
 export type MoveFundsResult =
     // `amount` arrived in the user's wallet, the ledger having charged `fee` on top
     | { kind: "moved"; amount: bigint; fee: bigint; blockIndex: bigint }
-    // The balance didn't exceed the fee, so there was nothing to move
+    // The balance, less the fee and any fee the ledger burns, didn't exceed the fee, so there was
+    // nothing to move
     | { kind: "nothing_to_move" }
     // A transfer which timed out may still have been made, in which case the balance is gone from
     // the previous wallet
@@ -565,6 +662,15 @@ export type InsufficientPayment = {
     kind: "insufficient_payment";
 };
 
+// A step of a swap the user makes straight from their wallet, reported as the step starts, ahead of
+// how the swap ended. The withdrawal is the DEX paying the output, `amountOut`, to the wallet.
+export type SwapFromWalletStep =
+    | { step: "approve" }
+    | { step: "swap" }
+    | { step: "withdraw"; amountOut: bigint };
+
+export type SwapTokensStep = { kind: "swap_step" } & SwapFromWalletStep;
+
 export type SwapTokensResponse =
     | {
           kind: "success";
@@ -575,31 +681,6 @@ export type SwapTokensResponse =
       }
     | PinNumberFailures
     | InternalError
-    | OCError;
-
-export type Result<T> =
-    | {
-          kind: "ok";
-          value: T;
-      }
-    | {
-          kind: "error";
-          error: string;
-      };
-
-export type TokenSwapStatusResponse =
-    | {
-          kind: "success";
-          started: bigint;
-          depositAccount?: Result<null>;
-          transfer?: Result<bigint>;
-          notifyDex?: Result<null>;
-          amountSwapped?: Result<Result<bigint>>;
-          withdrawnFromDex?: Result<bigint>;
-      }
-    | {
-          kind: "not_found";
-      }
     | OCError;
 
 export type ApproveTransferResponse = Success | OCError | InternalError;

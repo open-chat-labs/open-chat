@@ -1,10 +1,10 @@
 use candid::{CandidType, Principal};
-use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
 use types::{
-    BotInstallationLocation, BotPermissions, BuildVersion, CanisterId, ChannelLatestMessageIndex, ChatId, CommunityId, Hash,
-    MessageContentInitial, MessageId, MessageIndex, Milliseconds, NotifyChit, PremiumItemPurchase, StreakInsuranceClaim,
-    StreakInsurancePayment, TimestampMillis, UniquePersonProof, User, UserId,
+    BlobReference, BotInstallationLocation, BotPermissions, BridgedUser, BridgedUserId, CanisterId, ChannelLatestMessageIndex,
+    Chat, ChatId, CommunityId, FileId, Hash, MediaScanMatch, MessageContentInitial, MessageId, MessageIndex, Milliseconds,
+    NotifyChit, PremiumItemPurchase, StreakInsuranceClaim, StreakInsurancePayment, TimestampMillis, UniquePersonProof, User,
+    UserId, icrc1,
 };
 
 mod lifecycle;
@@ -22,6 +22,7 @@ pub enum LocalUserIndexEvent {
     UserJoinedCommunityOrChannel(Box<UserJoinedCommunityOrChannel>),
     OpenChatBotMessageV2(Box<OpenChatBotMessageV2>),
     UserSetProfileBackground(Box<(UserId, Option<u128>)>),
+    UserSetAvatar(Box<(UserId, Option<u128>)>),
     NotifyUniquePersonProof(Box<(UserId, UniquePersonProof)>),
     NotifyChit(Box<(UserId, NotifyChit)>),
     NotifyPremiumItemPurchased(Box<(UserId, PremiumItemPurchase)>),
@@ -36,67 +37,124 @@ pub enum LocalUserIndexEvent {
     MediaScanStalled(Box<MediaScanStalled>),
     MediaScanRecovered,
     MultiUserCanisterCreated(CanisterId),
-    UserMigrationStarted(Box<UserMigrationStarted>),
-    UserMigrationFailedToStart(Box<UserMigrationFailedToStart>),
-    UserImported(Box<UserImported>),
-    UserImportFailed(Box<UserImportFailed>),
-    EventForMigratedUser(Box<EventForMigratedUser>),
+    CsamDetected(Box<CsamDetected>),
+    ModerationReferral(Box<ModerationReferral>),
+    // The profile a bridge bot relayed a message with, for the registry of bridged accounts
+    BridgedUserUpdated(Box<BridgedUser>),
+    BridgedUserDeposit(Box<BridgedUserDeposit>),
+    // No longer sent, now the daily prize claim limit has gone. Kept so that any still queued or in
+    // flight when the canisters are upgraded can be read. Remove once released.
+    PrizeClaimed(UserId),
 }
 
-// An event which a LocalUserIndex had queued for a user's old canister, for a user who has since been
-// migrated to a MultiUser canister held by another LocalUserIndex. The UserIndex passes it on to that
-// LocalUserIndex, naming the user by their latest id.
+// Funds sent to an account on another platform which no one had linked, eg. a tip on a message
+// relayed from it, paid into the account's subaccount of the UserIndex (see
+// `BridgedUserId::subaccount`), which holds them for whoever links the account, or else refunds them
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct EventForMigratedUser {
-    pub user_id: UserId,
-    // A msgpack serialized `user_canister::LocalUserIndexEvent`, which the UserIndex passes on as it
-    // is, so that it needn't be upgraded to pass on events of a new type
-    pub event: serde_bytes::ByteBuf,
+pub struct BridgedUserDeposit {
+    pub chat: Chat,
+    pub thread_root_message_index: Option<MessageIndex>,
+    pub message_id: MessageId,
+    pub account: BridgedUserId,
+    // Who sent the funds
+    pub sender: UserId,
+    // The account the funds came from, where they're refunded to if no one claims them
+    pub refund_to: icrc1::Account,
+    pub ledger: CanisterId,
+    pub token_symbol: String,
+    // What arrived in the account's subaccount. The sender paid the fee on top.
+    pub amount: u128,
+    // The ledger's fee when the funds were sent, which a payout of them is less
+    pub fee: u128,
+    // The token's, so a payout's amount can be shown
+    pub decimals: u8,
 }
 
-// The MultiUser canister the user is being migrated to has imported them, giving them a new id
+// A message a chat's classifier or media scan found to be CSAM: the auto-sanction is applied
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct UserImported {
-    pub old_user_id: UserId,
-    pub new_user_id: UserId,
-    // The groups and communities the user is in, each of which is told of the user's new id
-    pub canisters_to_notify: Vec<CanisterId>,
-    // The users the user has, or had, a direct chat with, each of whom is told of the user's new id
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub users_to_notify: Vec<UserId>,
+pub struct CsamDetected {
+    pub chat_id: Chat,
+    pub thread_root_message_index: Option<MessageIndex>,
+    pub message_index: MessageIndex,
+    pub message_id: MessageId,
+    pub sender: UserId,
+    pub flags: u32,
+    pub content_excerpt: Option<String>,
+    // The message's media attachments, so the evidence vault can quarantine them
+    #[serde(default)]
+    pub blob_references: Vec<BlobReference>,
+    // Present when the detection was a media hash match rather than the text classifier
+    #[serde(default)]
+    pub media_matches: Vec<MediaScanMatch>,
 }
 
-// The MultiUser canister the user is being migrated to couldn't import them
+// A message whose classifier score for a category exceeded the referral threshold: a report is
+// created for a human to decide
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct UserImportFailed {
-    pub user_id: UserId,
-    pub multi_user_canister_id: CanisterId,
-    // The hash identifying the migration whose import failed
-    pub user_hash: Hash,
-    pub error: OCError,
+pub struct ModerationReferral {
+    pub chat_id: Chat,
+    pub thread_root_message_index: Option<MessageIndex>,
+    pub message_index: MessageIndex,
+    pub message_id: MessageId,
+    pub sender: UserId,
+    // The categories which scored above the referral threshold
+    pub flags: u32,
+    pub content_excerpt: Option<String>,
+    // The message's media attachments, retained on the report in case the human verdict is
+    // UpheldAsCsam (which quarantines them)
+    pub blob_references: Vec<BlobReference>,
 }
 
-// The user's canister has started migrating them to the MultiUser canister, and is now frozen
-// until the MultiUser canister has pulled them
+// The StorageIndex's events
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct UserMigrationStarted {
-    pub user_id: UserId,
-    pub multi_user_canister_id: CanisterId,
-    // The size of the user serialized with msgpack, which the MultiUser canister pulls
-    pub user_bytes: u64,
-    // The version of the User canister the user was serialized by
-    pub wasm_version: BuildVersion,
-    // The hash of the user serialized, which identifies the migration
-    pub user_hash: Hash,
+pub enum StorageIndexEvent {
+    // A bucket refused an upload or forward of content whose hash matches content upheld as CSAM
+    CsamUploadDetected(CsamUploadMatch),
 }
 
-// The user couldn't be migrated to the MultiUser canister, either because their canister couldn't
-// be upgraded to the latest wasm or because it wasn't ready to be migrated
+#[derive(CandidType, Serialize, Deserialize, Clone, Debug)]
+pub struct CsamUploadMatch {
+    pub uploader: Principal,
+    pub bucket: CanisterId,
+    pub file_id: FileId,
+    pub hash: Hash,
+    // The report whose UpheldAsCsam verdict denylisted the hash
+    pub csam_report_index: u64,
+    #[serde(default)]
+    pub kind: CsamMatchKind,
+}
+
+#[derive(CandidType, Serialize, Deserialize, Clone, Copy, Debug, Default)]
+pub enum CsamMatchKind {
+    // A refused attempt to upload or forward the content AFTER the verdict: a knowing act
+    // warranting the same sanction as the original sender
+    UploadAttempt,
+    ForwardAttempt,
+    // Inert default kept for decode compatibility with events sent before the kind field
+    // existed. Verdicts are never applied retrospectively to existing copies - every
+    // reported copy gets its own human verdict - so this kind triggers no action.
+    #[default]
+    ExistingCopy,
+    // A refused attempt to re-post content while it sits vault-pinned awaiting a verdict.
+    // The same hash-match signal which provisionally sanctioned the original sender, so the
+    // attempt receives the same provisional treatment, tied to the pending report.
+    // APPENDED after ExistingCopy: rmp-serde encodes unit variants by index, so inserting
+    // mid-enum re-numbers later variants on the wire - new variants go at the END, always,
+    // so an old receiver fails to decode (and the fire-and-forget drops) rather than
+    // silently misreading a real variant as a different one.
+    PendingQuarantineAttempt,
+}
+
+// The Translations canister's events
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct UserMigrationFailedToStart {
-    pub user_id: UserId,
-    pub multi_user_canister_id: CanisterId,
-    pub error: OCError,
+pub enum TranslationsEvent {
+    SendOpenChatBotMessage(OpenChatBotMessage),
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct OpenChatBotMessage {
+    pub recipient: UserId,
+    pub text: String,
 }
 
 // Raised by a local index when media scan jobs are queued but no verdicts are arriving: the
@@ -172,6 +230,8 @@ pub struct ExternalAchievementInitial {
 #[derive(CandidType, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ChildCanisterType {
     LocalUserIndex,
+    // No longer used, but kept until the User canister wasm has been dropped from the stored wasms
+    #[deprecated]
     User,
     MultiUser,
 }

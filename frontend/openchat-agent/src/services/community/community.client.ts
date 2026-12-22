@@ -48,8 +48,10 @@ import type {
     PinMessageResponse,
     RegisterPollVoteResponse,
     RegisterProposalVoteResponse,
+    ReportReason,
     RemoveMemberResponse,
     ResetInviteCodeResponse,
+    RulesBeforeJoiningResponse,
     SearchGroupChatResponse,
     SendMessageResponse,
     SetMemberDisplayNameResponse,
@@ -72,7 +74,8 @@ import type {
 } from "@shared";
 import {
     CanisterMethodNotFoundError,
-    DestinationInvalidError,
+    getContentAsText,
+    isCanisterGoneError,
     MAX_EVENTS,
     MAX_MESSAGES,
     MEMBERS_PAGE_SIZE,
@@ -106,7 +109,7 @@ import {
     CommunityDeleteWebhookArgs,
     CommunityDeletedMessageArgs,
     CommunityDeletedMessageResponse,
-    CommunityEditMessageArgs,
+    CommunityEditMessageTextArgs,
     CommunityEnableInviteCodeResponse,
     CommunityEventsArgs,
     CommunityEventsByIndexArgs,
@@ -129,7 +132,6 @@ import {
     CommunityRegenerateWebhookResponse,
     CommunityRegisterPollVoteArgs,
     CommunityRegisterPollVoteResponse,
-    CommunityRegisterProposalVoteArgs,
     CommunityRegisterProposalVoteV2Args,
     CommunityRegisterWebhookArgs,
     CommunityRegisterWebhookResponse,
@@ -190,6 +192,7 @@ import {
     loadGroupDetails,
 } from "../../utils/details";
 import {
+    apiImage,
     apiOptionUpdateV2,
     identity,
     mapOptional,
@@ -211,7 +214,7 @@ import {
     apiUser as apiUserV2,
     apiVideoCallPresence,
     changeRoleResult,
-    createGroupSuccess,
+    createChannelSuccess,
     deletedMessageSuccess,
     enableOrResetInviteCodeSuccess,
     getEventsSuccess,
@@ -235,6 +238,7 @@ import {
     updateGroupSuccess,
     videoCallParticipantsSuccess,
     webhookDetails,
+    apiReportReason,
 } from "../common/chatMappersV2";
 import { DataClient } from "../data/data.client";
 import { apiOptionalGroupPermissions, apiUpdatedRules } from "../group/mappersV2";
@@ -403,7 +407,7 @@ export class CommunityClient
                 gate_config: apiMaybeAccessGateConfig(channel.gateConfig),
                 messages_visible_to_non_members: channel.messagesVisibleToNonMembers,
             },
-            (resp) => mapResult(resp, (value) => createGroupSuccess(value, channel.id)),
+            (resp) => mapResult(resp, (value) => createChannelSuccess(value, communityId)),
             CommunityCreateChannelArgs,
             CommunityCreateChannelResponse,
         );
@@ -488,26 +492,22 @@ export class CommunityClient
         blockLevelMarkdown: boolean | undefined,
         newAchievement: boolean,
     ): Promise<EditMessageResponse> {
-        return new DataClient(this.identity, this.agent, this.config)
-            .uploadData(message.content, [chatId.communityId])
-            .then((content) => {
-                return this.update(
-                    chatId.communityId,
-                    "edit_message",
-                    {
-                        channel_id: toBigInt32(chatId.channelId),
-                        thread_root_message_index: threadRootMessageIndex,
-                        content: apiMessageContent(content ?? message.content),
-                        message_id: message.messageId,
-                        block_level_markdown: blockLevelMarkdown,
-                        new_achievement: newAchievement,
-                        og_previews: message.ogPreviews.map(apiOgPreview),
-                    },
-                    unitResult,
-                    CommunityEditMessageArgs,
-                    UnitResult,
-                );
-            });
+        return this.update(
+            chatId.communityId,
+            "edit_message_text",
+            {
+                channel_id: toBigInt32(chatId.channelId),
+                thread_root_message_index: threadRootMessageIndex,
+                message_id: message.messageId,
+                text: getContentAsText(message.content),
+                block_level_markdown: blockLevelMarkdown,
+                new_achievement: newAchievement,
+                og_previews: message.ogPreviews.map(apiOgPreview),
+            },
+            unitResult,
+            CommunityEditMessageTextArgs,
+            UnitResult,
+        );
     }
 
     enableInviteCode(communityId: string): Promise<EnableInviteCodeResponse> {
@@ -785,11 +785,13 @@ export class CommunityClient
     }
 
     // A caller which already holds the details passes the time up to which they are known to be up
-    // to date as `detailsSyncedUpTo`, and is told only that they still are, unless they have changed
+    // to date as `detailsSyncedUpTo`, and is told only that they still are, unless they have changed.
+    // `fromCanister`: see `loadCommunityDetails`
     getCommunityDetails(
         communityId: string,
         detailsLastUpdated: bigint,
         detailsSyncedUpTo?: bigint,
+        fromCanister = false,
     ): Promise<CommunityDetailsResponse> {
         return loadCommunityDetails(
             this.chatsDb,
@@ -823,15 +825,47 @@ export class CommunityClient
                     CommunitySelectedUpdatesArgs,
                     CommunitySelectedUpdatesResponse,
                 ),
+            fromCanister,
+        );
+    }
+
+    // The community's rules for someone who may not be a member yet: `selected_initial` answers
+    // anyone who can see the community. Not cached, and without its members
+    getRulesBeforeJoining(communityId: string): Promise<RulesBeforeJoiningResponse> {
+        return this.query(
+            communityId,
+            "selected_initial",
+            { invite_code: this.inviteCode(communityId), max_members: 0 },
+            (resp) => mapResult(resp, (value) => rulesBeforeJoining(value.chat_rules)),
+            CommunitySelectedInitialArgs,
+            CommunitySelectedInitialResponse,
+        );
+    }
+
+    // As for the community's: `selected_channel_initial` answers anyone who can see the channel,
+    // which in a private community takes the community's invite code
+    getChannelRulesBeforeJoining(chatId: ChannelIdentifier): Promise<RulesBeforeJoiningResponse> {
+        return this.query(
+            chatId.communityId,
+            "selected_channel_initial",
+            {
+                channel_id: toBigInt32(chatId.channelId),
+                max_members: 0,
+                invite_code: this.inviteCode(chatId.communityId),
+            },
+            (resp) => mapResult(resp, (value) => rulesBeforeJoining(value.chat_rules)),
+            CommunitySelectedChannelInitialArgs,
+            CommunitySelectedChannelInitialResponse,
         );
     }
 
     // As for `getCommunityDetails`, a caller which already holds the details passes
-    // `detailsSyncedUpTo`
+    // `detailsSyncedUpTo`. `fromCanister`: see `loadGroupDetails`
     getChannelDetails(
         chatId: ChannelIdentifier,
         detailsLastUpdated: bigint,
         detailsSyncedUpTo?: bigint,
+        fromCanister = false,
     ): Promise<GroupChatDetailsResponse> {
         return loadGroupDetails(
             this.chatsDb,
@@ -879,6 +913,7 @@ export class CommunityClient
                     CommunitySelectedChannelUpdatesArgs,
                     CommunitySelectedChannelUpdatesResponse,
                 ),
+            fromCanister,
         );
     }
 
@@ -984,6 +1019,7 @@ export class CommunityClient
         chatId: ChannelIdentifier,
         senderName: string,
         senderDisplayName: string | undefined,
+        senderAvatarId: bigint | undefined,
         mentioned: User[],
         event: EventWrapper<Message>,
         threadRootMessageIndex: number | undefined,
@@ -995,8 +1031,9 @@ export class CommunityClient
         // The account the community pulls the message's transfer from, if it holds one
         fromAccount?: string,
     ): Promise<[SendMessageResponse, Message]> {
-        // pre-emtively remove the failed message from indexeddb - it will get re-added if anything goes wrong
-        this.chatsDb.removeFailedMessage(chatId, event.event.messageId, threadRootMessageIndex);
+        // A failed (or queued) message sent again stays on the device until it has gone
+        // (setCachedMessageFromSendResponse): removed before the send, as it was, a reload or the
+        // app closing while it was on its way lost it (#10591)
 
         const dataClient = new DataClient(this.identity, this.agent, this.config);
         const uploadContentPromise = event.event.forwarded
@@ -1016,6 +1053,7 @@ export class CommunityClient
                 message_id: newEvent.event.messageId,
                 sender_name: senderName,
                 sender_display_name: senderDisplayName,
+                sender_avatar_id: senderAvatarId,
                 community_rules_accepted: communityRulesAccepted,
                 channel_rules_accepted: channelRulesAccepted,
                 replies_to: mapOptional(newEvent.event.repliesTo, (replyContext) => ({
@@ -1098,7 +1136,7 @@ export class CommunityClient
             CommunityChannelSummaryArgs,
             CommunityChannelSummaryResponse,
         ).catch((err) => {
-            if (err instanceof DestinationInvalidError) {
+            if (isCanisterGoneError(err)) {
                 return { kind: "canister_not_found" };
             } else {
                 throw err;
@@ -1130,9 +1168,9 @@ export class CommunityClient
             CommunitySummaryArgs,
             TCommunitySummaryResponse,
         ).catch((err) => {
-            // The community canister has been deleted: a stale link or cached reference,
-            // not a defect. channelSummary maps the same rejection the same way.
-            if (err instanceof DestinationInvalidError) {
+            // The community has been deleted: a stale link or cached reference, not a defect.
+            // channelSummary maps the same rejection the same way.
+            if (isCanisterGoneError(err)) {
                 return { kind: "failure" } as CommunitySummaryResponse;
             }
             throw err;
@@ -1247,25 +1285,6 @@ export class CommunityClient
         );
     }
 
-    registerProposalVote(
-        chatId: ChannelIdentifier,
-        messageIdx: number,
-        adopt: boolean,
-    ): Promise<RegisterProposalVoteResponse> {
-        return this.update(
-            chatId.communityId,
-            "register_proposal_vote",
-            {
-                channel_id: toBigInt32(chatId.channelId),
-                adopt,
-                message_index: messageIdx,
-            },
-            unitResult,
-            CommunityRegisterProposalVoteArgs,
-            UnitResult,
-        );
-    }
-
     registerProposalVoteV2(
         chatId: ChannelIdentifier,
         messageIdx: number,
@@ -1291,7 +1310,7 @@ export class CommunityClient
         description?: string,
         rules?: UpdatedRules,
         permissions?: OptionalChatPermissions,
-        avatar?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
         eventsTimeToLiveMs?: OptionUpdate<bigint>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,
@@ -1318,16 +1337,7 @@ export class CommunityClient
                           : {
                                 SetToSome: apiAccessGateConfig(gateConfig),
                             },
-                avatar:
-                    avatar === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: avatar,
-                              },
-                          },
+                avatar: apiOptionUpdateV2(apiImage, avatar),
                 messages_visible_to_non_members: messagesVisibleToNonMembers,
             },
             (resp) => mapResult(resp, updateGroupSuccess),
@@ -1342,8 +1352,8 @@ export class CommunityClient
         description?: string,
         rules?: UpdatedRules,
         permissions?: Partial<CommunityPermissions>,
-        avatar?: Uint8Array,
-        banner?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
+        banner?: OptionUpdate<Uint8Array>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,
         primaryLanguage?: string,
@@ -1366,26 +1376,8 @@ export class CommunityClient
                           : {
                                 SetToSome: apiAccessGateConfig(gateConfig),
                             },
-                avatar:
-                    avatar === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: avatar,
-                              },
-                          },
-                banner:
-                    banner === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: banner,
-                              },
-                          },
+                avatar: apiOptionUpdateV2(apiImage, avatar),
+                banner: apiOptionUpdateV2(apiImage, banner),
             },
             (resp) => mapResult(resp, updateCommunitySuccess),
             CommunityUpdateCommunityArgs,
@@ -1494,6 +1486,7 @@ export class CommunityClient
         messageId: bigint,
         deleteMessage: boolean,
         csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         return this.update(
             chatId.communityId,
@@ -1504,6 +1497,7 @@ export class CommunityClient
                 message_id: messageId,
                 delete: deleteMessage,
                 csam,
+                reason: apiReportReason(reason),
             },
             (resp) => resp === "Success",
             CommunityReportMessageArgs,
@@ -1512,7 +1506,8 @@ export class CommunityClient
     }
 
     // Tips a message with a transfer the community pulls from the account `transfer` names, which
-    // must have approved the community to, into the wallet of the message's sender
+    // must have approved the community to, into the wallet of the message's sender, or for a
+    // relayed message, of whoever linked the account it came from
     tipMessage(
         chatId: ChannelIdentifier,
         threadRootMessageIndex: number | undefined,
@@ -1811,6 +1806,13 @@ export class CommunityClient
 }
 
 // The key under which the details of a channel are cached
+function rulesBeforeJoining(rules: { text: string; enabled: boolean } | undefined): {
+    kind: "success";
+    text: string | undefined;
+} {
+    return { kind: "success", text: rules?.enabled ? rules.text : undefined };
+}
+
 function channelDetailsCacheKey(chatId: ChannelIdentifier): string {
     return `${chatId.communityId}_${chatId.channelId}`;
 }

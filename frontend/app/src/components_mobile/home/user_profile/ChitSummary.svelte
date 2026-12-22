@@ -1,17 +1,18 @@
 <script lang="ts">
     import {
         chitStateStore,
+        dailyChitClaimable,
+        dailyPuzzleRows,
+        dailyPuzzleStatusKey,
         dailyPuzzleStore,
         i18nKey,
         OpenChat,
         publish,
-        stateFor,
-        type DailyPuzzleUserState,
     } from "@client";
     import SparkleBoxOutline from "@src/components_mobile/SparkleBoxOutline.svelte";
     import { now500 } from "@src/stores/time";
     import { toastStore } from "@src/stores/toast";
-    import { gameNameKey } from "@src/utils/dailyPuzzle.svelte";
+    import { gameNameKey } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
     import {
         Body,
         BodySmall,
@@ -30,7 +31,7 @@
     import Rocket from "svelte-material-icons/RocketLaunchOutline.svelte";
     import ShieldStarOutline from "svelte-material-icons/ShieldStarOutline.svelte";
     import Progress from "../../Progress.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import LearnToEarn from "../profile/LearnToEarn.svelte";
     import Streak from "./Streak.svelte";
 
@@ -78,25 +79,15 @@
     let badgesVisible = $derived(calculateBadgesVisible(streak));
     let maxBadgeVisible = $derived(badgesVisible[badgesVisible.length - 1]);
     let percent = $derived(calculatePercentage(streak, maxBadgeVisible));
-    let claimChitAvailable = $derived($chitStateStore.nextDailyChitClaim < $now500);
+    let claimChitAvailable = $derived(
+        dailyChitClaimable($chitStateStore.nextDailyChitClaim, $now500),
+    );
     let remaining = $derived(
         client.formatTimeRemaining($now500, Number($chitStateStore.nextDailyChitClaim), true),
     );
     let busy = $state(false);
     // one row per puzzle on today's rota (one with the weekday rotation)
-    let puzzles = $derived(
-        $dailyPuzzleStore.puzzles
-            .filter((p) => p.enabled)
-            .map((p) => ({ puzzle: p, state: stateFor($dailyPuzzleStore, p.gameId) })),
-    );
-
-    function puzzleStatusKey(state: DailyPuzzleUserState | undefined): string {
-        return state?.solved !== undefined
-            ? "dailyPuzzle.solved"
-            : state?.startedAt !== undefined
-              ? "dailyPuzzle.continue"
-              : "dailyPuzzle.play";
-    }
+    let puzzles = $derived(dailyPuzzleRows($dailyPuzzleStore));
 
     function claim(e?: MouseEvent) {
         e?.stopPropagation();
@@ -204,7 +195,7 @@
                     <Translatable resourceKey={i18nKey("Earn more")}></Translatable>
                 </CommonButton2>
             {/if}
-            {#each puzzles as { puzzle, state } (puzzle.gameId)}
+            {#each puzzles as { puzzle, state, status } (puzzle.gameId)}
                 <Button
                     onClick={(e) => {
                         e.preventDefault();
@@ -225,7 +216,7 @@
                         </Row>
                         <Row width="hug" gap="sm">
                             <Body width="hug">
-                                <Translatable resourceKey={i18nKey(puzzleStatusKey(state))}
+                                <Translatable resourceKey={i18nKey(dailyPuzzleStatusKey(status))}
                                 ></Translatable>
                                 {#if (state?.streak ?? 0) > 0}
                                     {" . "}

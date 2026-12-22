@@ -3,10 +3,10 @@ use crate::{RuntimeState, execute_update_async, mutate_state, read_state};
 use canister_api_macros::update;
 use canister_tracing_macros::trace;
 use group_index_canister::c2c_create_group;
+use multi_user_canister::create_group::{Response::*, *};
 use oc_error_codes::OCErrorCode;
 use tracing::error;
 use types::{CanisterId, ChatId, OCResult};
-use user_canister::create_group::{Response::*, *};
 
 #[update(guard = "caller_is_hosted_user", msgpack = true)]
 #[trace]
@@ -28,7 +28,10 @@ async fn create_group_impl(args: Args) -> Response {
         Ok(response) => match response {
             c2c_create_group::Response::Success(r) => {
                 mutate_state(|state| commit(my_index, r.chat_id, r.local_user_index_canister_id, state));
-                Success(SuccessResult { chat_id: r.chat_id })
+                Success(SuccessResult {
+                    chat_id: r.chat_id,
+                    local_user_index_canister_id: r.local_user_index_canister_id,
+                })
             }
             c2c_create_group::Response::NameTaken => Error(OCErrorCode::NameTaken.into()),
             c2c_create_group::Response::Error(error) => Error(error),

@@ -24,8 +24,11 @@ fn main() {
     generate_ts_method!(local_user_index, bot_create_channel);
     generate_ts_method!(local_user_index, bot_delete_channel);
     generate_ts_method!(local_user_index, bot_delete_messages);
+    generate_ts_method!(local_user_index, bot_edit_message);
     generate_ts_method!(local_user_index, bot_invite_users);
     generate_ts_method!(local_user_index, bot_members);
+    generate_ts_method!(local_user_index, bot_mini_app_post_token);
+    generate_ts_method!(local_user_index, bot_mini_app_token);
     generate_ts_method!(local_user_index, bot_send_message);
     generate_ts_method!(local_user_index, claim_prize);
     generate_ts_method!(local_user_index, daily_puzzle_fetch);
@@ -45,7 +48,6 @@ fn main() {
     generate_ts_method!(local_user_index, reinstate_missed_daily_claims);
     generate_ts_method!(local_user_index, register_user);
     generate_ts_method!(local_user_index, uninstall_bot);
-    generate_ts_method!(local_user_index, withdraw_from_icpswap);
 
     <BotEventWrapper as ::ts_rs::TS>::export_all_to("tsBindings").unwrap();
 }

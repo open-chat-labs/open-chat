@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { communityMenuPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
     import type { CommunitySummary, OpenChat } from "@client";
     import {
         chatSummariesListStore,
@@ -7,7 +8,6 @@
         notificationsSupported,
         platformModeratorStore,
         publish,
-        ROLE_NONE,
         setRightPanelHistory,
     } from "@client";
     import { getContext } from "svelte";
@@ -31,7 +31,8 @@
     import Menu from "../../Menu.svelte";
     import MenuIcon from "../../MenuIcon.svelte";
     import MenuItem from "../../MenuItem.svelte";
-    import Translatable from "../../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import { setFrozen } from "@src/logic/moderation/freeze";
 
     const client = getContext<OpenChat>("client");
 
@@ -42,13 +43,9 @@
 
     let { community, canMarkAllRead }: Props = $props();
 
-    let member = $derived(community.membership.role !== ROLE_NONE);
-    let frozen = $derived(client.isCommunityFrozen(community.id));
-    let canLeave = $derived(member);
-    let canDelete = $derived(member && !frozen && client.canDeleteCommunity(community.id));
-    let canEdit = $derived(member && !frozen && client.canEditCommunity(community.id));
-    let canInvite = $derived(member && !frozen && client.canInviteUsers(community.id));
-    let canCreateChannel = $derived(member && !frozen && client.canCreateChannel(community.id));
+    let { canLeave, canDelete, canEdit, canInvite, canCreateChannel } = $derived(
+        communityMenuPermissions(client, community),
+    );
     let isCommunityMuted = $derived(
         $chatSummariesListStore.every((c) => c.membership.notificationsMuted),
     );
@@ -83,11 +80,15 @@
     }
 
     function newChannel() {
-        canCreateChannel && publish("newChannel", false);
+        if (canCreateChannel) {
+            publish("newChannel", false);
+        }
     }
 
     function embedContent() {
-        canCreateChannel && publish("newChannel", true);
+        if (canCreateChannel) {
+            publish("newChannel", true);
+        }
     }
 
     function copyUrl() {
@@ -105,31 +106,18 @@
     }
 
     function editCommunity() {
-        canEdit && publish("editCommunity", community);
+        if (canEdit) {
+            publish("editCommunity", community);
+        }
     }
 
     function muteAllChannels(muteAtEveryone: boolean) {
         client.muteAllChannels(community.id, muteAtEveryone);
     }
 
-    function freezeCommunity() {
-        client.freezeCommunity(community.id, undefined).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("failedToFreezeCommunity"));
-            } else {
-                toastStore.showSuccessToast(i18nKey("communityFrozen"));
-            }
-        });
-    }
-
-    function unfreezeCommunity() {
-        client.unfreezeCommunity(community.id).then((success) => {
-            if (!success) {
-                toastStore.showFailureToast(i18nKey("failedToUnfreezeCommunity"));
-            } else {
-                toastStore.showSuccessToast(i18nKey("communityUnfrozen"));
-            }
-        });
+    async function setCommunityFrozen(frozen: boolean) {
+        const target = { kind: "community" as const, id: community.id };
+        toastStore.showOutcome(await setFrozen(client, target, frozen));
     }
 </script>
 
@@ -249,7 +237,7 @@
                     </MenuItem>
                 {/if}
             {/if}
-            {#if member}
+            {#if canLeave}
                 <MenuItem separator />
                 {#if canDelete}
                     <MenuItem warning onclick={deleteCommunity}>
@@ -278,7 +266,7 @@
             {/if}
             {#if $platformModeratorStore}
                 {#if client.isCommunityFrozen(community.id)}
-                    <MenuItem warning onclick={unfreezeCommunity}>
+                    <MenuItem warning onclick={() => setCommunityFrozen(false)}>
                         {#snippet icon()}
                             <TickIcon size={$iconSize} color={"var(--menu-warn"} />
                         {/snippet}
@@ -289,7 +277,7 @@
                         {/snippet}
                     </MenuItem>
                 {:else}
-                    <MenuItem warning onclick={freezeCommunity}>
+                    <MenuItem warning onclick={() => setCommunityFrozen(true)}>
                         {#snippet icon()}
                             <CancelIcon size={$iconSize} color={"var(--menu-warn"} />
                         {/snippet}

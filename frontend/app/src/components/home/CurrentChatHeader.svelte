@@ -5,6 +5,7 @@
         anonUserStore,
         AvatarSize,
         chatListScopeStore,
+        getTypingString,
         iconSize,
         mobileWidth,
         publish,
@@ -29,7 +30,7 @@
     import HoverIcon from "../HoverIcon.svelte";
     import WithVerifiedBadge from "../icons/WithVerifiedBadge.svelte";
     import SectionHeader from "../SectionHeader.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import Typing from "@shared_components/Typing.svelte";
     import type { ProfileLinkClickedEvent } from "@webcomponents/profileLink";
     import ChatSubtext from "./ChatSubtext.svelte";
@@ -90,7 +91,7 @@
 
     function normaliseChatSummary(_now: number, chatSummary: ChatSummary, typing: TypersByKey) {
         switch (chatSummary.kind) {
-            case "direct_chat":
+            case "direct_chat": {
                 const them = $allUsersStore.get(chatSummary.them.userId);
                 return {
                     name: client.displayName(them),
@@ -99,16 +100,12 @@
                     chitEarned: them?.totalChitEarned,
                     avatarUrl: client.userAvatarUrl(them),
                     userId: chatSummary.them.userId,
-                    typing: client.getTypingString(
-                        $_,
-                        $allUsersStore,
-                        { chatId: chatSummary.id },
-                        typing,
-                    ),
+                    typing: getTypingString($_, $allUsersStore, { chatId: chatSummary.id }, typing),
                     username: them ? "@" + them.username : undefined,
                     eventsTTL: chatSummary.eventsTTL,
                     uniquePerson: them?.isUniquePerson ?? false,
                 };
+            }
             default:
                 return {
                     name: chatSummary.name,
@@ -118,12 +115,7 @@
                     avatarUrl: client.groupAvatarUrl(chatSummary, $selectedCommunitySummaryStore),
                     userId: undefined,
                     username: undefined,
-                    typing: client.getTypingString(
-                        $_,
-                        $allUsersStore,
-                        { chatId: chatSummary.id },
-                        typing,
-                    ),
+                    typing: getTypingString($_, $allUsersStore, { chatId: chatSummary.id }, typing),
                     eventsTTL: chatSummary.eventsTTL,
                     uniquePerson: false,
                 };

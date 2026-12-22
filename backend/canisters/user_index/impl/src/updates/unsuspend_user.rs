@@ -1,5 +1,4 @@
 use crate::guards::caller_is_platform_moderator;
-use crate::timer_job_types::{SetUserSuspendedInCommunity, SetUserSuspendedInGroup, TimerJob};
 use crate::{RuntimeState, mutate_state, read_state};
 use canister_api_macros::update;
 use canister_tracing_macros::trace;
@@ -33,12 +32,12 @@ fn caller_is(user_id: &UserId, state: &RuntimeState) -> bool {
 }
 
 pub(crate) async fn unsuspend_user_impl(user_id: UserId) -> Response {
-    let c2c_args = user_canister::c2c_set_user_suspended::Args {
+    let c2c_args = multi_user_canister::c2c_set_user_suspended::Args {
         user_id,
         suspended: false,
     };
-    match user_canister_c2c_client::c2c_set_user_suspended(user_id.canister_id(), &c2c_args).await {
-        Ok(user_canister::c2c_set_user_suspended::Response::Success(result)) => {
+    match multi_user_canister_c2c_client::c2c_set_user_suspended(user_id.canister_id(), &c2c_args).await {
+        Ok(multi_user_canister::c2c_set_user_suspended::Response::Success(result)) => {
             mutate_state(|state| commit(user_id, result.groups, result.communities, state));
             Success
         }
@@ -49,28 +48,22 @@ pub(crate) async fn unsuspend_user_impl(user_id: UserId) -> Response {
 fn commit(user_id: UserId, groups: Vec<ChatId>, communities: Vec<CommunityId>, state: &mut RuntimeState) {
     let now = state.env.now();
     for group in groups {
-        state.data.timer_jobs.enqueue_job(
-            TimerJob::SetUserSuspendedInGroup(SetUserSuspendedInGroup {
+        state.push_event_to_group(
+            group,
+            group_canister::UserIndexEvent::SetUserSuspended(group_canister::SetUserSuspended {
                 user_id,
-                group,
                 suspended: false,
-                attempt: 0,
             }),
-            now,
-            now,
         );
     }
 
     for community in communities {
-        state.data.timer_jobs.enqueue_job(
-            TimerJob::SetUserSuspendedInCommunity(SetUserSuspendedInCommunity {
+        state.push_event_to_community(
+            community,
+            community_canister::UserIndexEvent::SetUserSuspended(community_canister::SetUserSuspended {
                 user_id,
-                community,
                 suspended: false,
-                attempt: 0,
             }),
-            now,
-            now,
         );
     }
 

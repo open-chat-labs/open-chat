@@ -16,6 +16,14 @@ pub mod nns;
 mod user_accounts;
 mod user_transfers;
 
+// What must be transferred for `amount` to arrive after the ledger takes its `fee`. Amounts and fees
+// are supplied by callers, so their sum is checked rather than left to wrap.
+pub fn amount_with_fee(amount: u128, fee: u128) -> Result<u128, OCError> {
+    amount
+        .checked_add(fee)
+        .ok_or_else(|| OCErrorCode::InvalidRequest.with_message("Amount is too large"))
+}
+
 pub fn create_pending_transaction(
     token_symbol: String,
     ledger: CanisterId,
@@ -89,8 +97,8 @@ pub(crate) fn resolve_sender(sender: Option<UserIdAndPrincipal>) -> UserIdAndPri
 }
 
 // The account a transfer is made from, which is always this canister's own, since the ledger takes
-// the owner from the caller. So the sender must be this canister or its user, whose wallet it is -
-// a user in a MultiUser canister holds their own funds, which the canister can't transfer.
+// the owner from the caller. So the sender must be this canister - a user holds their own funds,
+// which the canister can't transfer.
 pub(crate) fn sender_account(sender: UserIdAndPrincipal) -> types::icrc1::Account {
     let account = types::icrc1::Account::from(sender);
     let canister_id = ic_cdk::api::canister_self();
@@ -130,7 +138,10 @@ pub fn format_crypto_amount_with_symbol(units: u128, decimals: u8, symbol: &str)
 }
 
 pub fn format_crypto_amount(units: u128, decimals: u8) -> String {
-    let subdividable_by = 10u128.pow(decimals as u32);
+    // Decimals given by a client may be more than any token has, which would overflow
+    let Some(subdividable_by) = 10u128.checked_pow(decimals as u32) else {
+        return units.to_string();
+    };
     let whole_units = units / subdividable_by;
     let fractional = units % subdividable_by;
 
@@ -160,6 +171,7 @@ mod tests {
     #[test_case(321000000, 8, "3.21")]
     #[test_case(9876543210, 6, "9876.54321")]
     #[test_case(123456789, 8, "1.23456789")]
+    #[test_case(5, 255, "5")]
     fn format(units: u128, decimals: u8, expected: &str) {
         let formatted = super::format_crypto_amount(units, decimals);
         assert_eq!(formatted, expected);

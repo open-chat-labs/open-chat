@@ -1,9 +1,11 @@
-import DRange from "drange";
 import {
     ChatMap,
     CommunityMap,
     emptyChatMetrics,
     emptyRules,
+    LEDGER_CANISTER_CKBTC,
+    LEDGER_CANISTER_CKETH,
+    LEDGER_CANISTER_ICP,
     nullMembership,
     ROLE_ADMIN,
     ROLE_MEMBER,
@@ -15,16 +17,21 @@ import {
     type CommunityIdentifier,
     type CommunityPermissions,
     type CommunitySummary,
+    type CryptocurrencyDetails,
+    type DirectChatIdentifier,
+    type DirectChatSummary,
     type EventWrapper,
     type GroupChatIdentifier,
     type GroupChatSummary,
     type Member,
     type Message,
     type RouteParams,
+    type UserSummary,
 } from "@shared";
 import { get } from "svelte/store";
 import { vi } from "vitest";
 import { OpenChat } from "../../openchat";
+import { unconfirmedReadByThem } from "../../stores/unconfirmed";
 import { chatDetailsLocalUpdates } from "../chat/detailsUpdates";
 import { ChatDetailsState } from "../chat/serverDetails";
 import { communityLocalUpdates } from "../community/detailUpdates";
@@ -38,11 +45,24 @@ import {
     routeStore,
     selectedCommunityIdStore,
 } from "../path/stores";
-import { suspendedUsersStore } from "../users/stores";
+import { FilteredProposals } from "../filteredProposals.svelte";
+import {
+    currentChatVisit,
+    expandDeletedMessages,
+    filteredProposalsStore,
+    selectedChatExpandedDeletedMessageStore,
+    selectedChatFor,
+    selectedServerChatStore,
+    serverEventsStore,
+    startChatVisit,
+} from "../selectedChat";
+import { userStore } from "../users/state";
+import { allUsersStore, suspendedUsersStore } from "../users/stores";
 import { addToWritableMap } from "../utils";
 import {
     allChatsStore,
     cryptoBalanceStore,
+    cryptoLookup,
     allServerChatsStore,
     chatListScopeStore,
     chatSummariesListStore,
@@ -51,23 +71,24 @@ import {
     directChatBotsStore,
     eventsStore,
     globalUnreadCountStore,
-    expiredServerEventRanges,
+    getConvertedBalances,
     messageFiltersStore,
+    currentUserStore,
+    messagePermissionsForSelectedChatStore,
     pinnedChatsStore,
-    selectedChatExpandedDeletedMessageStore,
     selectedChatIdStore,
     selectedChatBlockedOrSuspendedUsersStore,
     selectedChatMembersStore,
-    selectedChatUserIdsStore,
+    selectedChatRulesStore,
     selectedCommunityBlockedUsersStore,
     selectedCommunityMembersStore,
-    selectedServerChatStore,
     selectedServerCommunityStore,
     serverCommunitiesStore,
-    serverEventsStore,
     serverGroupChatsStore,
     serverPinnedChatsStore,
+    threadPermissionsForSelectedChatStore,
     translationsStore,
+    walletTokenBySymbol,
 } from "./stores";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -86,11 +107,9 @@ const mockContext: PageJS.Context = {
     params: {},
 };
 
+// A new visit to the selected chat, which starts with no events
 function setSelectedChat() {
-    serverEventsStore.set([]);
-    expiredServerEventRanges.set(new DRange());
-    selectedChatUserIdsStore.set(new Set());
-    selectedChatExpandedDeletedMessageStore.set(new Set());
+    startChatVisit(selectedChatIdStore.value);
 }
 
 function setRouteParams(ctx: PageJS.Context, p: RouteParams) {
@@ -151,7 +170,7 @@ describe("app state", () => {
         test("chat list scope is set", () => {
             expect(chatListScopeStore.value).toMatchObject({ kind: "community", id: communityId });
             setRouteParams(mockContext, {
-                kind: "explore_groups_route",
+                kind: "chat_list_route",
                 scope: { kind: "chats" },
             });
             expect(get(chatListScopeStore)).toMatchObject({ kind: "chats" });
@@ -165,7 +184,7 @@ describe("app state", () => {
 
         function setChatDetails(chatId: ChatIdentifier) {
             setSelectedChat();
-            selectedServerChatStore.set(
+            currentChatVisit()?.setDetails(
                 new ChatDetailsState(
                     chatId,
                     BigInt(0),
@@ -183,15 +202,16 @@ describe("app state", () => {
                     new Set(),
                     new Set(["a", "b", "c"]),
                     new Set(),
-                    new Set(),
+                    new Map(),
                     new Map(),
                     new Map(),
                     emptyRules(),
                 ),
             );
-            serverEventsStore.update(() => {
-                return [chatMessage()];
-            });
+            const selected = selectedChatIdStore.value;
+            if (selected !== undefined) {
+                selectedChatFor(selected)?.updateEvents(() => [chatMessage()]);
+            }
         }
 
         describe("setting chat details", () => {
@@ -207,10 +227,41 @@ describe("app state", () => {
             });
 
             test("make sure that all state is overwritten if the chatId *does* change", () => {
-                selectedChatExpandedDeletedMessageStore.set(new Set([1, 2, 3]));
+                expandDeletedMessages(new Set([1, 2, 3]));
+                currentChatVisit()?.setFilteredProposals(new FilteredProposals("aaaaa-aa"));
                 expect(selectedChatExpandedDeletedMessageStore.value.has(3)).toBe(true);
+                expect(filteredProposalsStore.value).toBeDefined();
                 setChatDetails({ ...chatId, channelId: 654321 }); // reset the server state for a different chatId
                 expect(selectedChatExpandedDeletedMessageStore.value.has(3)).toBe(false);
+                expect(filteredProposalsStore.value).toBeUndefined();
+            });
+
+            test("the details are cleared when a different chat is selected", () => {
+                expect(selectedChatRulesStore.value).toBeDefined();
+                setRouteParams(mockContext, {
+                    kind: "selected_channel_route",
+                    chatId: { ...chatId, channelId: 654321 },
+                    communityId,
+                    messageIndex: 0,
+                    open: false,
+                    scope: { kind: "community", id: communityId },
+                });
+                expect(selectedServerChatStore.value).toBeUndefined();
+                expect(selectedChatRulesStore.value).toBeUndefined();
+                expect(selectedChatMembersStore.value.size).toBe(0);
+            });
+
+            test("the details are kept when the route changes within the chat", () => {
+                setRouteParams(mockContext, {
+                    kind: "selected_channel_route",
+                    chatId,
+                    communityId,
+                    messageIndex: 5,
+                    open: false,
+                    scope: { kind: "community", id: communityId },
+                });
+                expect(selectedServerChatStore.value?.chatId).toEqual(chatId);
+                expect(selectedChatMembersStore.value.has("user_one")).toBe(true);
             });
         });
 
@@ -360,18 +411,70 @@ describe("app state", () => {
                     expect(client?.membership === server?.membership).toBe(false);
                 });
 
+                describe("a chat's mute and its @everyone mute, both pending", () => {
+                    const mutes = () => {
+                        const membership = get(allChatsStore).get(groupId)?.membership;
+                        return [membership?.notificationsMuted, membership?.atEveryoneMuted];
+                    };
+
+                    // #11266 invariant 1
+                    test("the second one made leaves the first in place", () => {
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true);
+                        expect(mutes()).toEqual([true, true]);
+
+                        localUpdates.clearAll();
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true);
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        expect(mutes()).toEqual([true, true]);
+                    });
+
+                    // #11266 invariant 2
+                    test("undoing one clears it and leaves the other in place", () => {
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true)();
+                        expect(mutes()).toEqual([true, false]);
+
+                        localUpdates.clearAll();
+                        const undoMute = localUpdates.updateNotificationsMuted(
+                            groupId,
+                            true,
+                            undefined,
+                        );
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true);
+                        undoMute();
+                        expect(mutes()).toEqual([false, true]);
+                    });
+
+                    // #11266 invariant 3
+                    test("a late undo of an earlier call leaves a later call's value for the same field", () => {
+                        const undoUnmute = localUpdates.updateNotificationsMuted(
+                            groupId,
+                            false,
+                            undefined,
+                        );
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        undoUnmute();
+                        expect(mutes()).toEqual([true, false]);
+                    });
+                });
+
                 test("local updates to permissions and gate do not mutate the server chat", () => {
                     const server = get(allServerChatsStore).get(groupId);
                     localUpdates.updateChatProperties(
                         groupId,
                         undefined,
                         undefined,
-                        { changeRoles: ROLE_OWNER },
+                        {
+                            changeRoles: ROLE_OWNER,
+                            messagePermissions: undefined,
+                            threadPermissions: undefined,
+                        },
                         { gate: { kind: "diamond_gate" }, expiry: undefined },
                     );
                     const client = get(allChatsStore).get(groupId);
                     if (client?.kind !== "group_chat" || server?.kind !== "group_chat") {
-                        fail("expected group chats");
+                        throw new Error("expected group chats");
                     }
                     expect(client.permissions.changeRoles).toEqual(ROLE_OWNER);
                     expect(server.permissions.changeRoles).toEqual(ROLE_ADMIN);
@@ -628,6 +731,16 @@ describe("app state", () => {
             expect(get(communitiesStore).get(id)?.membership.index).toEqual(3);
         });
 
+        test("a community frozen here shows straight away, before the sync brings it", () => {
+            const id: CommunityIdentifier = { kind: "community", communityId: "123456" };
+            expect(get(communitiesStore).get(id)?.frozen).toBe(false);
+            const undo = localUpdates.updateCommunityFrozen(id, true);
+            expect(get(communitiesStore).get(id)?.frozen).toBe(true);
+            expect(get(serverCommunitiesStore).get(id)?.frozen).toBe(false);
+            undo();
+            expect(get(communitiesStore).get(id)?.frozen).toBe(false);
+        });
+
         test("should get the server object if there are no updates", () => {
             const server = get(serverCommunitiesStore).get({
                 kind: "community",
@@ -830,6 +943,7 @@ function groupChat(groupId: string, lastMessage?: EventWrapper<Message>): GroupC
             addMembers: ROLE_ADMIN,
             mentionAllMembers: ROLE_MEMBER,
             reactToMessages: ROLE_MEMBER,
+            tipMessages: ROLE_MEMBER,
             startVideoCall: ROLE_MEMBER,
             messagePermissions: {
                 default: ROLE_MEMBER,
@@ -870,7 +984,7 @@ function groupChatExpectation(id: GroupChatIdentifier, fn: (g: GroupChatSummary)
     if (g && g.kind === "group_chat") {
         fn(g);
     } else {
-        fail("Could not find expected group chat");
+        throw new Error("Could not find expected group chat");
     }
 }
 
@@ -922,6 +1036,123 @@ describe("cryptoBalanceStore", () => {
         expect(cryptoBalanceStore.value.get("ledger1")).toBe(200n);
         expect(cryptoBalanceStore.valueIfUpdatedRecently("ledger1")).toBe(200n);
         unsub();
+    });
+});
+
+describe("getConvertedBalances", () => {
+    // Two tokens in the registry with the symbol TENDY
+    const TENDY_LEDGER = "kylwo-viaaa-aaaaq-aae7a-cai";
+    const OTHER_TENDY_LEDGER = "iozql-7iaaa-aaaah-advvq-cai";
+    const xr = new Map([
+        [LEDGER_CANISTER_ICP, { toUSD: 4 }],
+        [LEDGER_CANISTER_CKBTC, { toUSD: 80_000 }],
+        [LEDGER_CANISTER_CKETH, { toUSD: 2_000 }],
+        [TENDY_LEDGER, { toUSD: 0.08 }],
+        [OTHER_TENDY_LEDGER, { toUSD: 0.3 }],
+    ]);
+    // 40,000 tokens with 8 decimals
+    const balance = 4_000_000_000_000n;
+
+    test("values a balance at its own ledger's rate, not that of a token with the same symbol", () => {
+        expect(getConvertedBalances(xr, balance, 8, TENDY_LEDGER).dollarBalance).toBeCloseTo(3_200);
+        expect(getConvertedBalances(xr, balance, 8, OTHER_TENDY_LEDGER).dollarBalance).toBeCloseTo(
+            12_000,
+        );
+    });
+
+    test("converts to ICP, BTC and ETH at the rates of the ICP, ckBTC and ckETH ledgers", () => {
+        const converted = getConvertedBalances(xr, balance, 8, TENDY_LEDGER);
+
+        expect(converted.icpBalance).toBeCloseTo(800);
+        expect(converted.btcBalance).toBeCloseTo(0.04);
+        expect(converted.ethBalance).toBeCloseTo(1.6);
+    });
+
+    test("has no value in a currency without a rate", () => {
+        const withoutCkETH = new Map(xr);
+        withoutCkETH.delete(LEDGER_CANISTER_CKETH);
+        const converted = getConvertedBalances(withoutCkETH, balance, 8, TENDY_LEDGER);
+
+        expect(converted.ethBalance).toBeUndefined();
+        expect(converted.btcBalance).toBeCloseTo(0.04);
+    });
+
+    test("has no values for a ledger without a rate", () => {
+        expect(getConvertedBalances(xr, balance, 8, "2ouva-viaaa-aaaaq-aaamq-cai")).toEqual({
+            dollarBalance: undefined,
+            icpBalance: undefined,
+            btcBalance: undefined,
+            ethBalance: undefined,
+        });
+    });
+});
+
+describe("walletTokenBySymbol", () => {
+    // Two tokens in the registry with the symbol TENDY
+    const TENDY_LEDGER = "kylwo-viaaa-aaaaq-aae7a-cai";
+    const OTHER_TENDY_LEDGER = "iozql-7iaaa-aaaah-advvq-cai";
+
+    function token(ledger: string, enabled: boolean): CryptocurrencyDetails {
+        return {
+            name: "Tendy",
+            symbol: "TENDY",
+            ledger,
+            index: undefined,
+            decimals: 8,
+            transferFee: 10_000n,
+            logo: "",
+            infoUrl: "",
+            transactionUrlFormat: "",
+            supportedStandards: [],
+            added: 0n,
+            enabled,
+            oneSecEnabled: false,
+            evmContractAddresses: [],
+            lastUpdated: 0n,
+        };
+    }
+
+    function registry(...tokens: CryptocurrencyDetails[]) {
+        cryptoLookup.set(new Map(tokens.map((t) => [t.ledger, t])));
+    }
+
+    afterEach(() => {
+        cryptoLookup.set(new Map());
+        cryptoBalanceStore.setBalance(TENDY_LEDGER, 0n);
+        cryptoBalanceStore.setBalance(OTHER_TENDY_LEDGER, 0n);
+    });
+
+    test("prefers the one the user holds", () => {
+        registry(token(TENDY_LEDGER, true), token(OTHER_TENDY_LEDGER, true));
+        cryptoBalanceStore.setBalance(OTHER_TENDY_LEDGER, 100n);
+
+        expect(walletTokenBySymbol("TENDY")?.ledger).toBe(OTHER_TENDY_LEDGER);
+    });
+
+    test("prefers an enabled one over a disabled one the user holds", () => {
+        registry(token(TENDY_LEDGER, true), token(OTHER_TENDY_LEDGER, false));
+        cryptoBalanceStore.setBalance(OTHER_TENDY_LEDGER, 100n);
+
+        expect(walletTokenBySymbol("TENDY")?.ledger).toBe(TENDY_LEDGER);
+    });
+
+    test("takes a disabled one the user holds when none is enabled", () => {
+        registry(token(TENDY_LEDGER, false), token(OTHER_TENDY_LEDGER, false));
+        cryptoBalanceStore.setBalance(OTHER_TENDY_LEDGER, 100n);
+
+        expect(walletTokenBySymbol("TENDY")?.ledger).toBe(OTHER_TENDY_LEDGER);
+    });
+
+    test("skips a disabled one the user holds none of", () => {
+        registry(token(TENDY_LEDGER, false));
+
+        expect(walletTokenBySymbol("TENDY")).toBeUndefined();
+    });
+
+    test("matches the symbol regardless of case", () => {
+        registry(token(TENDY_LEDGER, true));
+
+        expect(walletTokenBySymbol("tendy")?.ledger).toBe(TENDY_LEDGER);
     });
 });
 
@@ -996,5 +1227,192 @@ describe("unread count stores", () => {
         unsub();
         // initial subscription + 50 marks + the final mark
         expect(publishes).toEqual(52);
+    });
+});
+
+describe("a DM's read receipts", () => {
+    const them: DirectChatIdentifier = { kind: "direct_chat", userId: "them" };
+
+    function dm(readByThemUpTo: number | undefined): DirectChatSummary {
+        return {
+            kind: "direct_chat",
+            id: them,
+            them,
+            readByThemUpTo,
+            dateCreated: 0n,
+            lastUpdated: 0n,
+            latestMessage: undefined,
+            latestEventIndex: 0,
+            latestMessageIndex: 0,
+            metrics: emptyChatMetrics(),
+            membership: { ...nullMembership(), role: ROLE_OWNER },
+            eventsTTL: undefined,
+            eventsTtlLastUpdated: 0n,
+        };
+    }
+
+    function applyDirectChat(chat: DirectChatSummary) {
+        OpenChat.setGlobalStateStores(
+            [chat],
+            [],
+            [],
+            [],
+            [],
+            [],
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+        );
+    }
+
+    beforeEach(() => {
+        setRouteParams(mockContext, {
+            kind: "global_chat_selected_route",
+            chatId: them,
+            chatType: "direct_chat",
+            open: false,
+            scope: { kind: "chats" },
+        });
+        setSelectedChat();
+        selectedChatFor(them)?.updateEvents(() => [chatMessage()]);
+        unconfirmedReadByThem.clear();
+    });
+
+    test("invariant 2: once readByThemUpTo covers a message, its id leaves unconfirmedReadByThem", () => {
+        const { messageId, messageIndex } = chatMessage().event;
+        unconfirmedReadByThem.add(messageId, { chatId: them, messageIndex });
+
+        applyDirectChat(dm(undefined));
+        expect(unconfirmedReadByThem.value.has(messageId)).toBe(true);
+
+        applyDirectChat(dm(messageIndex));
+        expect(unconfirmedReadByThem.value.has(messageId)).toBe(false);
+    });
+
+    test("invariant 2: a DM that isn't selected drops its confirmed receipts too", () => {
+        const other: DirectChatIdentifier = { kind: "direct_chat", userId: "other" };
+        unconfirmedReadByThem.add(999n, { chatId: other, messageIndex: 7 });
+
+        applyDirectChat({ ...dm(7), id: other, them: other });
+        expect(unconfirmedReadByThem.value.has(999n)).toBe(false);
+    });
+});
+
+describe("a DM's composer follows the other user's suspension", () => {
+    const them: DirectChatIdentifier = { kind: "direct_chat", userId: "suspendee" };
+
+    function recipient(userId: string): UserSummary {
+        return {
+            kind: "user",
+            userId,
+            username: userId,
+            displayName: undefined,
+            updated: 0n,
+            suspended: false,
+            diamondStatus: "inactive",
+            chitBalance: 0,
+            totalChitEarned: 0,
+            streak: 0,
+            maxStreak: 0,
+            isUniquePerson: false,
+            hideOnlineStatus: false,
+        };
+    }
+
+    beforeEach(() => {
+        allUsersStore.set(new Map());
+        suspendedUsersStore.set(new Set());
+        userStore.addMany([recipient("suspendee"), recipient("someone_else")]);
+        OpenChat.setGlobalStateStores(
+            [
+                {
+                    kind: "direct_chat",
+                    id: them,
+                    them,
+                    readByThemUpTo: undefined,
+                    dateCreated: 0n,
+                    lastUpdated: 0n,
+                    latestMessage: undefined,
+                    latestEventIndex: 0,
+                    latestMessageIndex: 0,
+                    metrics: emptyChatMetrics(),
+                    membership: { ...nullMembership(), role: ROLE_OWNER },
+                    eventsTTL: undefined,
+                    eventsTtlLastUpdated: 0n,
+                },
+            ],
+            [],
+            [],
+            [],
+            [],
+            [],
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+        );
+        setRouteParams(mockContext, {
+            kind: "global_chat_selected_route",
+            chatId: them,
+            chatType: "direct_chat",
+            open: false,
+            scope: { kind: "chats" },
+        });
+        setSelectedChat();
+    });
+
+    test("suspending them stops the selected chat's sending, and un-suspending brings it back", () => {
+        // held open, as the composer holds it, so it doesn't just recompute on each read
+        let canSend = false;
+        const unsub = messagePermissionsForSelectedChatStore.subscribe(
+            (permitted) => (canSend = permitted.has("text")),
+        );
+        expect(canSend).toBe(true);
+
+        userStore.userSuspended("suspendee", true);
+        expect(canSend).toBe(false);
+
+        userStore.userSuspended("suspendee", false);
+        expect(canSend).toBe(true);
+        unsub();
+    });
+
+    test("a change to some other user doesn't republish the selected chat's permissions", () => {
+        let publishes = 0;
+        const unsub = messagePermissionsForSelectedChatStore.subscribe(() => publishes++);
+        userStore.userSuspended("someone_else", true);
+        userStore.addUser({ ...recipient("newcomer"), displayName: "New" });
+        expect(publishes).toBe(1);
+        unsub();
+    });
+
+    test("setting the current user again doesn't republish the selected chat's permissions", () => {
+        let publishes = 0;
+        const unsub = messagePermissionsForSelectedChatStore.subscribe(() => publishes++);
+        const unsubThread = threadPermissionsForSelectedChatStore.subscribe(() => publishes++);
+        currentUserStore.set({ ...currentUserStore.value });
+        expect(publishes).toBe(2);
+        // what may be sent changing still publishes
+        userStore.userSuspended("suspendee", true);
+        expect(publishes).toBe(3);
+        unsub();
+        unsubThread();
     });
 });

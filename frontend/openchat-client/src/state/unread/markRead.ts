@@ -1,4 +1,3 @@
- 
 import {
     ChatMap,
     MessageContextMap,
@@ -6,6 +5,7 @@ import {
     chatIdentifierToString,
     emptyUnreadCounts,
     latestMessageExpired,
+    latestUnreadableReply,
     mergeUnreadCounts,
     type ChatIdentifier,
     type ChatSummary,
@@ -25,10 +25,15 @@ import { localUpdates } from "../localUpdates";
 import { notEq } from "../utils";
 
 const MARK_READ_INTERVAL = 10 * 1000;
+// How soon `sendSoon` sends, so that several replies sent in quick succession go together
+const SEND_SOON_DELAY = 1000;
 
 export interface MarkMessagesRead {
     markMessagesRead: (request: MarkReadRequest) => Promise<MarkReadResponse>;
 }
+
+// What the tracker needs of the client: sending what has been read to the server
+type MarkReadSender = Pick<OpenChat, "sendMarkReadRequest">;
 
 export class MessagesRead {
     readUpTo?: number;
@@ -99,6 +104,13 @@ type UnreadContribution = {
 export class MessageReadTracker {
     #timeout: number | undefined;
     #stopped: boolean = false;
+    #api: MarkReadSender | undefined;
+    // What the timer is for: the loop's next turn, or a send soon (`sendSoon`)
+    #timerKind: "loop" | "soon" | undefined;
+    // The send to the server on its way, if any, after which the loop carries on by itself
+    #inFlight: Promise<void> | undefined;
+    // `sendSoon` was asked for while a send was on its way
+    #sendSoonPending: boolean = false;
     // Bumped whenever the read state of a chat changes, keyed by chat id string
     #versions = new Map<string, number>();
     #contributions = new Map<string, UnreadContribution>();
@@ -125,32 +137,55 @@ export class MessageReadTracker {
         return this.#store.subscribe(sub, invalidate);
     }
 
-    #triggerLoop(api: OpenChat): void {
+    // The one timer that sends to the server: scheduling replaces it, so there is only ever one
+    // loop, even when the tracker is started again while a send is on its way
+    #schedule(api: MarkReadSender, kind: "loop" | "soon"): void {
+        window.clearTimeout(this.#timeout);
+        this.#timerKind = kind;
+        this.#timeout = window.setTimeout(
+            () => {
+                this.#timerKind = undefined;
+                void this.#sendToServer(api);
+            },
+            kind === "soon" ? SEND_SOON_DELAY : MARK_READ_INTERVAL,
+        );
+    }
+
+    #triggerLoop(api: MarkReadSender): void {
         if (!this.#stopped) {
-            this.#timeout = window.setTimeout(() => this.#sendToServer(api), MARK_READ_INTERVAL);
+            this.#schedule(api, "loop");
         }
     }
 
-    start(api: OpenChat): void {
+    // `runLoop`: off in the test env, where the app-wide tracker is never stopped; a spec turns it
+    // on for its own tracker
+    start(api: MarkReadSender, runLoop: boolean = import.meta.env.OC_NODE_ENV !== "test"): void {
         console.log("starting the mark read poller");
         this.#stopped = false;
-        if (import.meta.env.OC_NODE_ENV !== "test") {
+        this.#api = api;
+        if (runLoop) {
             this.#triggerLoop(api);
         }
         if (import.meta.env.OC_NODE_ENV !== "test") {
-            window.onbeforeunload = () => this.#sendToServer(api);
+            // Returns nothing: a value returned from `onbeforeunload` asks the user to stay
+            window.onbeforeunload = () => {
+                void this.#sendToServer(api);
+            };
         }
     }
 
     stop(): void {
         console.log("stopping the mark read poller");
         this.#stopped = true;
+        this.#sendSoonPending = false;
+        this.#timerKind = undefined;
         if (this.#timeout !== undefined) {
             window.clearTimeout(this.#timeout);
         }
     }
 
-    #sendToServer(api: OpenChat): void {
+    // Settles once the send is back, whether it succeeded or not
+    #sendToServer(api: MarkReadSender): Promise<void> {
         const req = this.value.state.reduce<MarkReadRequest>((req, [chatId, data]) => {
             if (!data.empty) {
                 req.push({
@@ -163,16 +198,72 @@ export class MessageReadTracker {
             return req;
         }, [] as MarkReadRequest);
 
-        if (req.length > 0) {
-            console.log("Sending messages read to the server: ", JSON.stringify(req));
-            api.sendMarkReadRequest(req)
-                .catch((err) => {
-                    console.log("Error calling markMessagesRead", err);
-                })
-                .finally(() => this.#triggerLoop(api));
-        } else {
+        if (req.length === 0) {
             this.#triggerLoop(api);
+            return Promise.resolve();
         }
+        const sent = this.#send(api, req);
+        this.#inFlight = sent;
+        return sent;
+    }
+
+    async #send(api: MarkReadSender, req: MarkReadRequest): Promise<void> {
+        console.log("Sending messages read to the server: ", JSON.stringify(req));
+        try {
+            await api.sendMarkReadRequest(req);
+        } catch (err) {
+            console.log("Error calling markMessagesRead", err);
+        } finally {
+            this.#inFlight = undefined;
+            // A reply confirmed while this was on its way goes a second from now
+            const soon = this.#sendSoonPending;
+            this.#sendSoonPending = false;
+            if (soon && !this.#stopped) {
+                this.#schedule(api, "soon");
+            } else {
+                this.#triggerLoop(api);
+            }
+        }
+    }
+
+    /**
+     * Sends what has been read now, rather than at the loop's next turn (up to 10s away), and
+     * settles once the server has it or the send failed. For an operation whose request must
+     * reach the server after the read: archiving a chat, which another device would otherwise
+     * unarchive for its unread messages (see `archiveChat`). Nothing is sent while the tracker is
+     * stopped (offline or signed out). A send already on its way is waited for first: two sends
+     * at once would each reschedule as if it were the only one, and the later could replace a
+     * `sendSoon` timer with the loop's.
+     */
+    async sendNow(): Promise<void> {
+        while (this.#inFlight !== undefined) {
+            await this.#inFlight;
+        }
+        const api = this.#api;
+        if (api === undefined || this.#stopped) return;
+        window.clearTimeout(this.#timeout);
+        this.#timerKind = undefined;
+        await this.#sendToServer(api);
+    }
+
+    /**
+     * Sends what has been read in a moment, rather than at the loop's next turn (up to 10s away).
+     * For the user's own thread replies: unlike a chat's latest message, which the client marks
+     * read on any device once it sees it is the user's own (`#markReadIfLatestMessageOwn`), a
+     * thread's summary doesn't say who sent its latest reply. So until the read reaches the server
+     * the reply is only read on this page, and counts as new after a reload (#10761).
+     */
+    sendSoon(): void {
+        const api = this.#api;
+        if (api === undefined || this.#stopped) return;
+        if (this.#inFlight !== undefined) {
+            // The send on its way may not have this read: the next goes a second after it's back
+            this.#sendSoonPending = true;
+            return;
+        }
+        // One already due within the second takes this read too, so the wait is never longer
+        if (this.#timerKind === "soon") return;
+        this.#schedule(api, "soon");
     }
 
     #touch(chatId: ChatIdentifier): void {
@@ -231,13 +322,23 @@ export class MessageReadTracker {
         this.#store.update((s) => ({ ...s, state }));
     }
 
-    confirmMessage(context: MessageContext, messageIndex: number, messageId: bigint): boolean {
+    // `own`: the message is the user's own (others' messages relayed over WebRTC are unconfirmed
+    // too until the server's copy arrives)
+    confirmMessage(
+        context: MessageContext,
+        messageIndex: number,
+        messageId: bigint,
+        own: boolean,
+    ): boolean {
         // this is called when a message is confirmed so that we can move it from
         // the unconfirmed read to the confirmed read. This means that it will get
         // marked as read on the back end
         return withPausedStores(() => {
             if (this.removeUnconfirmedMessage(context, messageId)) {
                 this.markMessageRead(context, messageIndex, messageId);
+                if (own && context.threadRootMessageIndex !== undefined) {
+                    this.sendSoon();
+                }
                 return true;
             }
             return false;
@@ -258,7 +359,7 @@ export class MessageReadTracker {
         return threads
             .map<number>((thread) => {
                 return this.threadReadUpTo(chatId, thread.threadRootMessageIndex) <
-                    thread.latestMessageIndex
+                    latestUnreadableReply(thread)
                     ? 1
                     : 0;
             })
@@ -289,6 +390,13 @@ export class MessageReadTracker {
             latestMessageIndex - this.threadReadUpTo(chatId, threadRootMessageIndex),
             0,
         );
+    }
+
+    /** A chat's unread messages: none once its latest message has disappeared. */
+    unreadMessagesInChat(chat: ChatSummary): number {
+        return latestMessageExpired(chat)
+            ? 0
+            : this.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex);
     }
 
     unreadMessageCount(chatId: ChatIdentifier, latestMessageIndex: number | undefined): number {
@@ -494,9 +602,7 @@ export class MessageReadTracker {
             contribution.chat !== chat ||
             contribution.version !== version
         ) {
-            const unreadMessages = latestMessageExpired(chat)
-                ? 0
-                : this.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex);
+            const unreadMessages = this.unreadMessagesInChat(chat);
             contribution = {
                 chat,
                 version,

@@ -1,18 +1,17 @@
 use crate::User;
 use chat_events::{
-    EditMessageArgs, EditMessageSuccess, EventPusher, MessageContentInternal, PushMessageArgs, TextContentInternal,
-    ValidateNewMessageContentResult,
+    EditMessageSuccess, EventPusher, MessageContentInternal, PushMessageArgs, TextContentInternal,
+    UpdateUnfinalisedBotMessageArgs, ValidateNewMessageContentResult,
 };
 use constants::OPENCHAT_BOT_USER_ID;
+use multi_user_canister::c2c_bot_send_message::Args;
+use multi_user_canister::send_message_v2::{self, SuccessResult};
 use oc_error_codes::OCErrorCode;
 use types::{
     BlobReference, BotCaller, BotMessageContext, BotPermissions, DirectChatUserNotificationPayload, DirectMessageNotification,
     EventIndex, EventWrapper, Message, MessageContent, MessageId, MessageIndex, OCResult, OgPreview, SenderContext,
     TimestampMillis, UserId, UserType,
 };
-use user_canister::c2c_bot_send_message::Args;
-use user_canister::send_message_v2::{self, SuccessResult};
-use utils::migrated_user_ids::MigratedUserIds;
 
 // A message from a bot to the user, checked and validated
 pub struct BotMessage {
@@ -34,13 +33,16 @@ pub fn prepare(user: &User, args: Args, now: TimestampMillis) -> OCResult<BotMes
     let bot_caller = BotCaller {
         bot: args.bot_id,
         initiator: args.initiator.clone(),
+        bridged_from: None,
     };
     let bot_name = args.bot_name.clone();
     let user_message_id = args.user_message_id;
     let finalised = args.finalised;
+    let my_user_id = args.user_id;
     let args: send_message_v2::Args = args.into();
 
     if !user.is_bot_permitted(
+        my_user_id,
         &bot_caller.bot,
         &bot_caller.initiator,
         BotPermissions::from_message_permission((&args.content).into()),
@@ -116,7 +118,7 @@ pub fn send<P: EventPusher>(
     let bot_id = message.bot_caller.bot;
     let chat_id = bot_id.into();
 
-    if let Some(chat) = user.direct_chats.get_mut(&chat_id)
+    if let Some(mut chat) = user.direct_chats.get_mut(&chat_id)
         && let Some((existing, _)) = chat.message_internal(message.thread_root_message_index, message.message_id.into())
     {
         let bot_caller = &message.bot_caller;
@@ -134,20 +136,18 @@ pub fn send<P: EventPusher>(
         let EditMessageSuccess {
             message_index, event, ..
         } = chat
-            // Bots are never migrated to a MultiUser canister, so have no earlier ids
-            .edit_message::<P>(
-                EditMessageArgs {
-                    sender: bot_id,
+            .update_unfinalised_bot_message::<P>(
+                UpdateUnfinalisedBotMessageArgs {
+                    bot: bot_id,
                     min_visible_event_index: EventIndex::default(),
                     thread_root_message_index: message.thread_root_message_index,
                     message_id: message.message_id,
                     content: message.content,
-                    block_level_markdown: Some(message.block_level_markdown),
+                    block_level_markdown: message.block_level_markdown,
                     og_previews: message.og_previews,
-                    finalise_bot_message: message.finalised,
+                    finalise: message.finalised,
                     now,
                 },
-                &MigratedUserIds::default(),
                 None,
             )
             // Shouldn't happen
@@ -177,7 +177,7 @@ pub fn send<P: EventPusher>(
         });
     }
 
-    let chat = user
+    let mut chat = user
         .direct_chats
         .get_or_create(my_user_id, bot_id, UserType::BotV2, anonymized_chat_id, now);
 

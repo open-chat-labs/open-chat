@@ -9,7 +9,6 @@ import type {
     ClaimDailyChitResponse,
     CommunitiesInitial,
     CommunitiesUpdates,
-    CompletedCryptocurrencyWithdrawal,
     CreateCommunityResponse,
     DirectChatIdentifier,
     DirectChatsInitial,
@@ -34,13 +33,11 @@ import type {
     PublicProfile,
     Referral,
     ReferralStatus,
-    Result,
     SearchDirectChatResponse,
     SendMessageResponse,
     StreakInsurance,
-    SwapTokensResponse,
     TipMessageResponse,
-    TokenSwapStatusResponse,
+    RecordedTokenSwap,
     UpdatedEvent,
     UpdatesResponse,
     UserCanisterChannelSummary,
@@ -51,7 +48,6 @@ import type {
     UserCanisterGroupChatSummaryUpdates,
     Verification,
     WalletConfig,
-    WithdrawCryptocurrencyResponse,
 } from "@shared";
 import {
     CommonResponses,
@@ -63,8 +59,6 @@ import {
 } from "@shared";
 import type {
     StreakInsurance as ApiStreakInsurance,
-    CompletedCryptoTransactionICRC1,
-    CompletedCryptoTransactionNNS,
     Achievement as TAchievement,
     Chat as TChat,
     ChitEvent as TChitEvent,
@@ -97,24 +91,20 @@ import type {
     UserSavedCryptoAccountsResponse,
     UserSearchMessagesSuccessResult,
     UserSendMessageResponse,
-    UserSendMessageWithTransferToChannelResponse,
-    UserSendMessageWithTransferToGroupResponse,
     UserSetPinNumberPinNumberVerification,
     UserSwapTokensExchangeArgs,
-    UserSwapTokensSuccessResult,
     UserTipMessageResponse,
-    UserTokenSwapStatusResponse,
+    UserTokenSwapsSuccessResult,
+    UserTokenSwapsTokenSwap,
+    UserUnfinishedTokenSwapsResponse,
     UserUpdatesCommunitiesUpdates,
     UserUpdatesDirectChatsUpdates,
     UserUpdatesFavouriteChatsUpdates,
     UserUpdatesGroupChatsUpdates,
     UserUpdatesResponse,
     UserWalletConfig,
-    UserWithdrawCryptoResponse,
 } from "../../typebox";
 import {
-    bytesToBigint,
-    bytesToHexString,
     identity,
     mapOptional,
     optionUpdateV2,
@@ -124,12 +114,10 @@ import {
 import {
     chatMetrics,
     completedCryptoTransfer,
-    formatIcrcAccount,
     installedBotDetails,
     mapResult,
     messageEvent,
     messageMatch,
-    ocError,
     sendMessageSuccess,
     unitResult,
     videoCallInProgress,
@@ -441,56 +429,6 @@ export function archiveChatResponse(value: UserArchiveUnarchiveChatsResponse): A
     return unitResult(value);
 }
 
-export function sendMessageWithTransferToChannelResponse(
-    value: UserSendMessageWithTransferToChannelResponse,
-    sender: string,
-    recipient: string | undefined,
-): SendMessageResponse {
-    if (typeof value === "object") {
-        if ("Success" in value) {
-            return {
-                kind: "transfer_success",
-                timestamp: value.Success.timestamp,
-                messageIndex: value.Success.message_index,
-                eventIndex: value.Success.event_index,
-                expiresAt: mapOptional(value.Success.expires_at, Number),
-                transfer: completedCryptoTransfer(value.Success.transfer, sender, recipient ?? ""),
-            };
-        }
-        if ("Error" in value) {
-            return ocError(value.Error);
-        }
-    }
-
-    console.warn("SendMessageWithTransferToChannel failed with", value);
-    return CommonResponses.failure();
-}
-
-export function sendMessageWithTransferToGroupResponse(
-    value: UserSendMessageWithTransferToGroupResponse,
-    sender: string,
-    recipient: string | undefined,
-): SendMessageResponse {
-    if (typeof value === "object") {
-        if ("Success" in value) {
-            return {
-                kind: "transfer_success",
-                timestamp: value.Success.timestamp,
-                messageIndex: value.Success.message_index,
-                eventIndex: value.Success.event_index,
-                expiresAt: mapOptional(value.Success.expires_at, Number),
-                transfer: completedCryptoTransfer(value.Success.transfer, sender, recipient ?? ""),
-            };
-        }
-        if ("Error" in value) {
-            return ocError(value.Error);
-        }
-    }
-
-    console.warn("SendMessageWithTransferToGroup failed with", value);
-    return CommonResponses.failure();
-}
-
 export function sendMessageResponse(
     value: UserSendMessageResponse,
     sender: string,
@@ -530,6 +468,7 @@ export function createCommunitySuccess(
             } as ChannelIdentifier;
             return [channelId, name];
         }),
+        localUserIndex: principalBytesToString(value.local_user_index_canister_id),
     };
 }
 
@@ -644,6 +583,7 @@ export function initialStateResponse(value: UserInitialStateResponse): InitialSt
             }, new Map<string, GrantedBotPermissions>()),
             bitcoinAddress: result.btc_address,
             oneSecAddress: result.one_sec_address,
+            solanaAddress: result.sol_address,
             streakInsurance: mapOptional(result.streak_insurance, streakInsurance),
             premiumItems: new Set(result.premium_items),
             pinnedChats: result.pinned_chats.map(chatIdentifier),
@@ -816,6 +756,7 @@ export function getUpdatesResponse(value: UserUpdatesResponse): UpdatesResponse 
             botsRemoved: value.Success.bots_removed?.map(principalBytesToString) ?? [],
             bitcoinAddress: value.Success.btc_address,
             oneSecAddress: value.Success.one_sec_address,
+            solanaAddress: value.Success.sol_address,
             streakInsurance: optionUpdateV2(result.streak_insurance, streakInsurance),
             premiumItems: mapOptional(result.premium_items, (items) => new Set(items)),
             pinnedChats: mapOptional(result.pinned_chats, (pinned) => pinned.map(chatIdentifier)),
@@ -909,115 +850,6 @@ function directChatSummary(value: TDirectChatSummary): DirectChatSummary {
     };
 }
 
-function completedNnsCryptoWithdrawal(
-    value: CompletedCryptoTransactionNNS,
-): CompletedCryptocurrencyWithdrawal {
-    return {
-        kind: "completed",
-        ledger: principalBytesToString(value.ledger),
-        to: value.to !== "Mint" ? bytesToHexString(value.to.Account) : "",
-        amountE8s: value.amount.e8s,
-        feeE8s: value.fee.e8s,
-        memo: value.memo,
-        blockIndex: value.block_index,
-    };
-}
-
-function completedIcrc1CryptoWithdrawal(
-    value: CompletedCryptoTransactionICRC1,
-): CompletedCryptocurrencyWithdrawal {
-    return {
-        kind: "completed",
-        ledger: principalBytesToString(value.ledger),
-        to: value.to !== "Mint" ? formatIcrcAccount(value.to.Account) : "",
-        amountE8s: value.amount,
-        feeE8s: value.fee,
-        memo: mapOptional(value.memo, bytesToBigint) ?? BigInt(0),
-        blockIndex: value.block_index,
-    };
-}
-
-export function withdrawCryptoResponse(
-    value: UserWithdrawCryptoResponse,
-): WithdrawCryptocurrencyResponse {
-    if (typeof value === "object") {
-        if ("Success" in value) {
-            if ("NNS" in value.Success) {
-                return completedNnsCryptoWithdrawal(value.Success.NNS);
-            } else if ("ICRC1" in value.Success) {
-                return completedIcrc1CryptoWithdrawal(value.Success.ICRC1);
-            }
-        }
-        if ("Error" in value) {
-            return ocError(value.Error);
-        }
-    }
-
-    throw new Error("Unexpected ApiWithdrawCryptocurrencyResponse type received");
-}
-
-export function swapTokensSuccess(value: UserSwapTokensSuccessResult): SwapTokensResponse {
-    return {
-        kind: "success",
-        amountOut: value.amount_out,
-    };
-}
-
-export function tokenSwapStatusResponse(
-    value: UserTokenSwapStatusResponse,
-): TokenSwapStatusResponse {
-    if (typeof value === "object") {
-        if ("Success" in value) {
-            return {
-                kind: "success",
-                started: value.Success.started,
-                depositAccount: mapOptional(value.Success.deposit_account, result),
-                transfer: mapOptional(value.Success.transfer, result),
-                notifyDex: mapOptional(value.Success.notify_dex, result),
-                amountSwapped: mapOptional(value.Success.amount_swapped, resultOfResult),
-                withdrawnFromDex: mapOptional(value.Success.withdraw_from_dex, result),
-            };
-        }
-        if ("Error" in value) {
-            return ocError(value.Error);
-        }
-    }
-    if (value === "NotFound") {
-        return {
-            kind: "not_found",
-        };
-    }
-    throw new UnsupportedValueError("Unexpected ApiTokenSwapStatusResponse type received", value);
-}
-
-function result<T>(value: { Ok: T } | { Err: string }): Result<T> {
-    if ("Ok" in value) {
-        return {
-            kind: "ok",
-            value: value.Ok,
-        };
-    }
-    return {
-        kind: "error",
-        error: value.Err,
-    };
-}
-
-function resultOfResult<T>(
-    value: { Ok: { Ok: T } | { Err: string } } | { Err: string },
-): Result<Result<T>> {
-    if ("Ok" in value) {
-        return {
-            kind: "ok",
-            value: result(value.Ok),
-        };
-    }
-    return {
-        kind: "error",
-        error: value.Err,
-    };
-}
-
 export function apiExchangeArgs(args: ExchangeTokenSwapArgs): UserSwapTokensExchangeArgs {
     if (args.dex === "icpswap") {
         return {
@@ -1036,6 +868,50 @@ export function apiExchangeArgs(args: ExchangeTokenSwapArgs): UserSwapTokensExch
         };
     }
     throw new UnsupportedValueError("Unexpected dex", (args as { dex: string }).dex as never);
+}
+
+export function unfinishedTokenSwapsResponse(
+    value: UserUnfinishedTokenSwapsResponse,
+): RecordedTokenSwap[] {
+    return value.Success.map(recordedTokenSwap);
+}
+
+export function tokenSwapsResponse(value: { Success: UserTokenSwapsSuccessResult }): {
+    total: number;
+    swaps: RecordedTokenSwap[];
+} {
+    return { total: value.Success.total, swaps: value.Success.swaps.map(recordedTokenSwap) };
+}
+
+function recordedTokenSwap(s: UserTokenSwapsTokenSwap): RecordedTokenSwap {
+    return {
+        swapId: s.args.swap_id,
+        started: s.started,
+        inputLedger: principalBytesToString(s.args.input_token.ledger),
+        outputLedger: principalBytesToString(s.args.output_token.ledger),
+        exchangeArgs: exchangeArgs(s.args.exchange_args),
+        completed: s.success !== undefined,
+    };
+}
+
+// Undefined for an exchange no longer supported, which only swaps made by the user's old canister
+// can have been made via
+function exchangeArgs(value: UserSwapTokensExchangeArgs): ExchangeTokenSwapArgs | undefined {
+    if ("ICPSwap" in value) {
+        return {
+            dex: "icpswap",
+            swapCanisterId: principalBytesToString(value.ICPSwap.swap_canister_id),
+            zeroForOne: value.ICPSwap.zero_for_one,
+        };
+    }
+    if ("Taco" in value) {
+        return {
+            dex: "taco",
+            swapCanisterId: principalBytesToString(value.Taco.swap_canister_id),
+            treasuryCanisterId: principalBytesToString(value.Taco.treasury_canister_id),
+        };
+    }
+    return undefined;
 }
 
 export function claimDailyChitResponse(value: UserClaimDailyChitResponse): ClaimDailyChitResponse {

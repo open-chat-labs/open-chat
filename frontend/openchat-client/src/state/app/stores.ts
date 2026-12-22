@@ -1,12 +1,12 @@
 import { dequal } from "dequal";
 import DRange from "drange";
 import {
+    configKeys,
     ANON_USER_ID,
     anonymousUser,
     applyOptionUpdate,
     AuthProvider,
     chatIdentifiersEqual,
-    chatIdentifierToString,
     ChatListScopeMap,
     ChatMap,
     ChatSet,
@@ -14,21 +14,24 @@ import {
     DEFAULT_TOKENS,
     emptyChatMetrics,
     emptyDailyPuzzleState,
-    getDisplayDate,
     Immutable,
+    LEDGER_CANISTER_CKBTC,
+    LEDGER_CANISTER_CKETH,
+    LEDGER_CANISTER_ICP,
     mergeListOfCombinedUnreadCounts,
     mergePairOfCombinedUnreadCounts,
     messageContextsEqual,
     MessageMap,
     ModerationFlags,
+    type PinDetails,
     PremiumItem,
     SafeMap,
     videoCallsInProgressForChats,
-    type ChatEvent,
     type ChatIdentifier,
     type ChatSummary,
     type ChitState,
     type DailyPuzzleState,
+    type DexId,
     type CombinedUnreadCounts,
     type CommunityIdentifier,
     type CommunitySummary,
@@ -36,7 +39,6 @@ import {
     type CryptocurrencyDetails,
     type DirectChatSummary,
     type EnhancedTokenDetails,
-    type EventWrapper,
     type GrantedBotPermissions,
     type GroupChatSummary,
     type IdentityState,
@@ -57,8 +59,10 @@ import {
     type StorageStatus,
     type StreakInsurance,
     type ThreadIdentifier,
-    type ThreadSyncDetails,
     type TokenExchangeRates,
+    type CashtagCoin,
+    type MiniAppLiveCard,
+    type PriceSource,
     type UserGroupDetails,
     type UserGroupSummary,
     type VideoCallCounts,
@@ -73,24 +77,31 @@ import {
     mergePermissions,
     mergeUnconfirmedIntoSummary,
 } from "../../utils/chat";
-import { configKeys } from "../../utils/config";
+import { chatListOrder, chatsInScope, followedThreadsByChat } from "../../utils/chatList";
 import { enumFromStringValue } from "../../utils/enums";
+import { setsAreEqual } from "../../utils/set";
 import { derived, writable, type Subscriber } from "../../utils/stores";
 import { nullProfile } from "../../utils/user";
 import { chatDetailsLocalUpdates } from "../chat/detailsUpdates";
-import type { ChatDetailsState } from "../chat/serverDetails";
 import { chatSummaryLocalUpdates, ChatSummaryUpdates } from "../chat/summaryUpdates";
 import { communityLocalUpdates } from "../community/detailUpdates";
 import type { CommunityDetailsState } from "../community/server";
 import { communitySummaryLocalUpdates } from "../community/summaryUpdates";
-import type { FilteredProposals } from "../filteredProposals.svelte";
 import { LocalStorageBoolStore, LocalStorageStore } from "../localStorageStore";
 import { localUpdates } from "../localUpdates";
 import { messageLocalUpdates } from "../message/localUpdates";
 import { routeStore, selectedCommunityIdStore } from "../path/stores";
+import {
+    expiredServerEventRanges,
+    selectedServerChatStore,
+    serverEventsStore,
+    serverThreadEventsStore,
+    startChatVisit,
+    startThreadVisit,
+} from "../selectedChat";
 import { SnsFunctions } from "../snsFunctions.svelte";
 import { messagesRead } from "../unread/markRead";
-import { blockedUsersStore, suspendedUsersStore } from "../users/stores";
+import { allUsersStore, blockedUsersStore, suspendedUsersStore } from "../users/stores";
 import { notEq } from "../utils";
 
 export const ONE_MB = 1024 * 1024;
@@ -110,7 +121,7 @@ type LedgerCanister = string;
 type GovernanceCanister = string;
 
 export const hideMessagesFromDirectBlocked = new LocalStorageBoolStore(
-    "openchat_hideblocked",
+    configKeys.hideBlocked,
     false,
 );
 
@@ -132,8 +143,29 @@ export const nervousSystemLookup = writable<ReadonlyMap<GovernanceCanister, Nerv
     undefined,
     notEq,
 );
-export const exchangeRatesLookupStore = writable<ReadonlyMap<string, TokenExchangeRates>>(
+// whether the first attempt to load the exchange rates has finished (they may still have failed)
+export const exchangeRatesTriedStore = writable<boolean>(false);
+export const exchangeRatesLookupStore = writable<ReadonlyMap<LedgerCanister, TokenExchangeRates>>(
     new SafeMap(),
+    undefined,
+    notEq,
+);
+// The largest coins OpenChat doesn't list (eg. ADA), keyed by symbol in lower case, for cashtags
+export const cashtagCoinsStore = writable<ReadonlyMap<string, CashtagCoin>>(
+    new SafeMap(),
+    undefined,
+    notEq,
+);
+// Where prices come from, keyed as the prices' `source`s
+export const priceSourcesStore = writable<ReadonlyMap<string, PriceSource>>(
+    new SafeMap(),
+    undefined,
+    notEq,
+);
+// The cards of games in messages which the MiniApp service is showing live, for the chat being
+// viewed, keyed by `miniAppGameKey`
+export const miniAppCardsStore = writable<ReadonlyMap<string, MiniAppLiveCard>>(
+    new Map(),
     undefined,
     notEq,
 );
@@ -167,7 +199,10 @@ const cryptoBalancesLastUpdated = new Map<string, number>();
 
 export const bitcoinAddress = writable<string | undefined>(undefined);
 export const oneSecAddress = writable<string | undefined>(undefined);
+export const solanaAddress = writable<string | undefined>(undefined);
 export const namedAccountsStore = writable<NamedAccount[]>([], undefined, notEq);
+/** Whether the address book has loaded. Until it has, an address missing from `namedAccountsStore` may be saved already. */
+export const namedAccountsLoadedStore = writable(false);
 
 export const lastCryptoSent = new LocalStorageStore<string | undefined>(
     configKeys.lastCryptoSent,
@@ -181,23 +216,30 @@ export type ConvertedBalances = {
     ethBalance: number | undefined;
 };
 
+// The ledgers whose exchange rates balances are converted at. ckBTC and ckETH are backed 1:1 by
+// BTC and ETH, so their prices are those of BTC and ETH
+export const conversionLedgers = {
+    icp: LEDGER_CANISTER_ICP,
+    btc: LEDGER_CANISTER_CKBTC,
+    eth: LEDGER_CANISTER_CKETH,
+};
+
 export function getConvertedBalances(
-    xr: ReadonlyMap<string, TokenExchangeRates>,
+    xr: ReadonlyMap<LedgerCanister, TokenExchangeRates>,
     balance: bigint,
     decimals: number,
-    symbol: string,
+    ledger: LedgerCanister,
 ): ConvertedBalances {
-    const xrICPtoDollar = xr.get("icp")?.toUSD;
-    const xrBTCtoDollar = xr.get("btc")?.toUSD;
-    const xrETHtoDollar = xr.get("eth")?.toUSD;
-    const xrDollarToICP = xrICPtoDollar === undefined ? 0 : 1 / xrICPtoDollar;
-    const xrDollarToBTC = xrBTCtoDollar === undefined ? 0 : 1 / xrBTCtoDollar;
-    const xrDollarToETH = xrETHtoDollar === undefined ? 0 : 1 / xrETHtoDollar;
+    const xrICPtoDollar = xr.get(conversionLedgers.icp)?.toUSD;
+    const xrBTCtoDollar = xr.get(conversionLedgers.btc)?.toUSD;
+    const xrETHtoDollar = xr.get(conversionLedgers.eth)?.toUSD;
+    // Without a rate (or with a rate of 0) a converted balance is unknown rather than 0
+    const xrDollarToICP = xrICPtoDollar ? 1 / xrICPtoDollar : undefined;
+    const xrDollarToBTC = xrBTCtoDollar ? 1 / xrBTCtoDollar : undefined;
+    const xrDollarToETH = xrETHtoDollar ? 1 / xrETHtoDollar : undefined;
 
-    const symbolLower = symbol.toLowerCase();
     const balanceWholeUnits = Number(balance) / Math.pow(10, decimals);
-    const rates = exchangeRatesLookupStore.value.get(symbolLower);
-    const xrUSD = rates?.toUSD;
+    const xrUSD = xr.get(ledger)?.toUSD;
     const dollarBalance = xrUSD !== undefined ? xrUSD * balanceWholeUnits : undefined;
     const icpBalance =
         dollarBalance !== undefined && xrDollarToICP !== undefined
@@ -224,12 +266,11 @@ export const enhancedCryptoLookup = derived(
     ([$lookup, $balance, $exchangeRatesLookup]) => {
         return [...$lookup.entries()].reduce((result, [key, t]) => {
             const balance = $balance.get(t.ledger) ?? BigInt(0);
-            const symbolLower = t.symbol.toLowerCase();
             const balances = getConvertedBalances(
                 $exchangeRatesLookup,
                 balance,
                 t.decimals,
-                symbolLower,
+                t.ledger,
             );
 
             const zero = balance === BigInt(0) && !DEFAULT_TOKENS.includes(t.symbol);
@@ -248,6 +289,25 @@ export const enhancedCryptoLookup = derived(
 export const cryptoTokensSorted = derived(enhancedCryptoLookup, ($lookup) => {
     return [...$lookup.values()].filter((t) => t.enabled || !t.zero).sort(compareTokens);
 });
+
+// The token each symbol stands for when someone types one (a cashtag, a bot command's token), keyed
+// by the symbol in lower case. Several ledgers can share a symbol, so prefer an enabled one, then the
+// first in the wallet's order, which puts the tokens the user holds first
+export const tokensBySymbolStore = derived(cryptoTokensSorted, ($tokens) => {
+    const bySymbol = new Map<string, EnhancedTokenDetails>();
+    for (const t of $tokens) {
+        const symbol = t.symbol.toLowerCase();
+        const current = bySymbol.get(symbol);
+        if (current === undefined || (!current.enabled && t.enabled)) {
+            bySymbol.set(symbol, t);
+        }
+    }
+    return bySymbol;
+});
+
+export function walletTokenBySymbol(symbol: string): EnhancedTokenDetails | undefined {
+    return tokensBySymbolStore.value.get(symbol.toLowerCase());
+}
 
 function meetsAutoWalletCriteria(config: WalletConfig, token: EnhancedTokenDetails): boolean {
     return (
@@ -288,6 +348,8 @@ export const walletTokensSorted = derived(
 );
 
 export const swappableTokensStore = writable<ReadonlySet<string>>(new Set(), undefined, notEq);
+// The DEXes the wallet swaps with
+export const swapProvidersStore = writable<readonly DexId[]>([], undefined, notEq);
 
 function compareTokens(a: EnhancedTokenDetails, b: EnhancedTokenDetails): number {
     // Sort by non-zero balances first
@@ -423,12 +485,18 @@ export async function initNotificationStores(): Promise<void> {
 
     browserPermissionStore.set(Notification.permission);
     if (navigator.permissions) {
-        navigator.permissions.query({ name: "notifications" }).then((perm) => {
-            perm.onchange = () => {
-                console.debug("PUSH: permission status changed to ", perm.state);
-                browserPermissionStore.set(permissionStateToNotificationPermission(perm.state));
-            };
-        });
+        navigator.permissions
+            .query({ name: "notifications" })
+            .then((perm) => {
+                perm.onchange = () => {
+                    console.debug("PUSH: permission status changed to ", perm.state);
+                    browserPermissionStore.set(permissionStateToNotificationPermission(perm.state));
+                };
+            })
+            // If `permissions.query` has been replaced, it can resolve to an object that isn't a real
+            // PermissionStatus and throws when `onchange` is set (Rollbar #31541). The permission
+            // has already been read above, so all we lose is hearing about later changes.
+            .catch((err) => console.debug("PUSH: unable to watch the permission status", err));
     }
 }
 
@@ -550,11 +618,16 @@ export const communitiesStore = derived(
             const anyChanges =
                 updates?.index !== undefined ||
                 updates?.displayName !== undefined ||
-                updates?.rulesAccepted !== undefined;
+                updates?.rulesAccepted !== undefined ||
+                updates?.frozen !== undefined;
 
             if (anyChanges) {
-                // only membership is modified below so that is all we need to copy
-                const clone = { ...community, membership: { ...community.membership } };
+                // only membership (and frozen) is modified below so that is all we need to copy
+                const clone = {
+                    ...community,
+                    frozen: updates?.frozen ?? community.frozen,
+                    membership: { ...community.membership },
+                };
                 const index = updates?.index;
                 if (index !== undefined) {
                     clone.membership.index = index;
@@ -599,21 +672,6 @@ export const userGroupSummariesStore = derived(
     notEq,
 );
 
-export const serverEventsStore = writable<EventWrapper<ChatEvent>[]>([], undefined, notEq);
-export const serverThreadEventsStore = writable<EventWrapper<ChatEvent>[]>([], undefined, notEq);
-export const expiredServerEventRanges = writable<DRange>(new DRange(), undefined, notEq);
-export const selectedChatUserIdsStore = writable<Set<string>>(new Set(), undefined, notEq);
-export const selectedChatExpandedDeletedMessageStore = writable<Set<number>>(
-    new Set(),
-    undefined,
-    notEq,
-);
-export const filteredProposalsStore = writable<FilteredProposals | undefined>(
-    undefined,
-    undefined,
-    notEq,
-);
-
 export const selectedChatIdStore = derived(
     routeStore,
     (route) => {
@@ -634,29 +692,48 @@ export const selectedThreadIdStore = writable<ThreadIdentifier | undefined>(
     messageContextsEqual,
 );
 
-// Whenever the selectedChatIdStore value changes the first thing we do is clear the related stores
-selectedChatIdStore.subscribe((_) => {
-    serverEventsStore.set([]);
-    expiredServerEventRanges.set(new DRange());
+// The selected chat's details failed to load, and none are held, until a later load gets them or a
+// retry (OpenChat.retryChatDetails) starts.
+export const selectedChatDetailsFailedStore = writable<boolean>(false);
+
+// Whenever the selectedChatIdStore value changes the first thing we do is start a new visit, which
+// clears the related stores
+selectedChatIdStore.subscribe((chatId) => {
+    startChatVisit(chatId);
+    selectedChatDetailsFailedStore.set(false);
     selectedThreadIdStore.set(undefined);
-    selectedChatUserIdsStore.set(new Set());
-    selectedChatExpandedDeletedMessageStore.set(new Set());
-    filteredProposalsStore.set(undefined);
 });
 
-// Whenever the selectedThreadIdStore value changes we immediately clear the serverThreadEventsStore
-selectedThreadIdStore.subscribe((_) => serverThreadEventsStore.set([]));
+// Whenever the selectedThreadIdStore value changes we start a new visit to the thread, which clears
+// the serverThreadEventsStore
+selectedThreadIdStore.subscribe((thread) => startThreadVisit(thread));
 
 export const chatListScopeStore = derived(routeStore, (route) => route.scope, dequal);
 export const chatsInitialisedStore = writable(false);
+// The user whose chats' initial load has folded in, cleared whenever the chats start afresh. A new
+// account's chats count as loaded (chatsInitialisedStore) all along, the anonymous session's
+// standing in until its own come in; what has to act on the account's own chats (a guest's join
+// replayed after sign-up, the default list and chat) waits on currentUserChatsLoadedStore instead.
+export const chatsLoadedForUserStore = writable<string | undefined>(undefined);
+export const currentUserChatsLoadedStore = derived(
+    [chatsLoadedForUserStore, currentUserIdStore],
+    ([loadedFor, userId]) => loadedFor === userId,
+);
 export const selectedServerCommunityStore = writable<CommunityDetailsState | undefined>(
     undefined,
     undefined,
     notEq,
 );
 
+// The selected community's details failed to load, and none are held: they stay out until a retry
+// (OpenChat.retryCommunityDetails) or another load.
+export const selectedCommunityDetailsFailedStore = writable<boolean>(false);
+
 // Whenever the selectedCommunityIdStore value changes we immediately clear the selectedServerCommunityStore
-selectedCommunityIdStore.subscribe((_) => selectedServerCommunityStore.set(undefined));
+selectedCommunityIdStore.subscribe((_) => {
+    selectedServerCommunityStore.set(undefined);
+    selectedCommunityDetailsFailedStore.set(false);
+});
 
 export const selectedCommunityMembersStore = derived(
     [selectedServerCommunityStore, communityLocalUpdates.members],
@@ -735,11 +812,6 @@ export const selectedCommunitySummaryStore = derived(
     notEq,
 );
 
-export const selectedServerChatStore = writable<ChatDetailsState | undefined>(
-    undefined,
-    undefined,
-    notEq,
-);
 export const selectedChatMembersStore = derived(
     [selectedServerChatStore, chatDetailsLocalUpdates.members],
     ([chat, members]) => {
@@ -768,8 +840,16 @@ export const selectedChatPinnedMessagesStore = derived(
     [selectedServerChatStore, chatDetailsLocalUpdates.pinnedMessages],
     ([chat, pinnedMessages]) => {
         if (chat === undefined) return new Set() as ReadonlySet<number>;
-        return pinnedMessages.get(chat.chatId)?.apply(chat.pinnedMessages) ?? chat.pinnedMessages;
+        const pinned = new Set(chat.pinnedMessages.keys());
+        return pinnedMessages.get(chat.chatId)?.apply(pinned) ?? pinned;
     },
+    notEq,
+);
+// When each of the selected chat's pinned messages was pinned and by whom (not one pinned here
+// until the chat's details next update)
+export const selectedChatPinnedMessageDetailsStore = derived(
+    selectedServerChatStore,
+    (chat) => chat?.pinnedMessages ?? (new Map() as ReadonlyMap<number, PinDetails>),
     notEq,
 );
 export const selectedChatInvitedUsersStore = derived(
@@ -833,7 +913,8 @@ export const pinnedChatsStore = derived(
 
         for (const [chatId, updates] of localUpdates.entries()) {
             for (const scope of updates.added) {
-                const ids = mergedPinned.get(scope) ?? [];
+                // Copy: the server's array must not be mutated, or undoing the pin can't remove it
+                const ids = [...(mergedPinned.get(scope) ?? [])];
                 if (!ids.find((id) => chatIdentifiersEqual(id, chatId))) {
                     ids.unshift(chatId);
                 }
@@ -968,6 +1049,11 @@ function applyLocalUpdatesToChat(chat: Immutable<ChatSummary>, updates?: ChatSum
                 c.eventsTTL = applyOptionUpdate(c.eventsTTL, updates.eventsTTL);
             }
             c.public = updates.isPublic ?? c.public;
+            if (updates.threadFollows.length > 0) {
+                c.membership.latestThreads = c.membership.latestThreads.filter(
+                    (t) => !updates.isThreadUnfollowed(t.threadRootMessageIndex),
+                );
+            }
         }
     });
 }
@@ -1051,53 +1137,13 @@ export const favouritesStore = derived(
 // the final client view of chat summaries with all updates merged in
 export const chatSummariesStore = derived(
     [chatListScopeStore, allChatsStore, favouritesStore],
-    ([chatListScope, allChats, favourites]) => {
-        switch (chatListScope.kind) {
-            case "community": {
-                const communityId = chatListScope.id.communityId;
-                return allChats.filter(
-                    (c) => c.kind === "channel" && c.id.communityId === communityId,
-                );
-            }
-            case "chats":
-                return allChats.filter((c) => c.kind === "direct_chat" || c.kind === "group_chat");
-            case "favourite": {
-                return [...favourites.values()].reduce((favs, chatId) => {
-                    const chat = allChats.get(chatId);
-                    if (chat !== undefined) {
-                        favs.set(chat.id, chat);
-                    }
-                    return favs;
-                }, new ChatMap<ChatSummary>());
-            }
-            default:
-                return new ChatMap<ChatSummary>();
-        }
-    },
+    ([chatListScope, allChats, favourites]) => chatsInScope(chatListScope, allChats, favourites),
 );
 
 export const chatSummariesListStore = derived(
     [pinnedChatsStore, chatListScopeStore, chatSummariesStore],
-    ([pinnedChats, chatListScope, chatSummaries]) => {
-        const pinnedByScope = pinnedChats.get(chatListScope.kind) ?? [];
-        const pinned = pinnedByScope.reduce<ChatSummary[]>((result, id) => {
-            const summary = chatSummaries.get(id);
-            if (summary !== undefined) {
-                result.push(summary);
-            }
-            return result;
-        }, []);
-        const pinnedIds = new Set(pinnedByScope.map(chatIdentifierToString));
-        // compute the (bigint) display date once per chat rather than twice per comparison
-        const unpinned: [bigint, ChatSummary][] = [];
-        for (const chat of chatSummaries.values()) {
-            if (!pinnedIds.has(chatIdentifierToString(chat.id))) {
-                unpinned.push([getDisplayDate(chat), chat]);
-            }
-        }
-        unpinned.sort(([a], [b]) => (a === b ? 0 : a < b ? 1 : -1));
-        return pinned.concat(unpinned.map(([, chat]) => chat));
-    },
+    ([pinnedChats, chatListScope, chatSummaries]) =>
+        chatListOrder(pinnedChats.get(chatListScope.kind) ?? [], chatSummaries),
 );
 
 export const selectedChatSummaryStore = derived(
@@ -1155,18 +1201,7 @@ export const isProposalGroupStore = derived(selectedChatSummaryStore, (selectedC
     );
 });
 
-export const threadsByChatStore = derived(chatSummariesStore, (chatSummaries) => {
-    return [...chatSummaries.entries()].reduce((result, [_, chat]) => {
-        if (
-            (chat.kind === "group_chat" || chat.kind === "channel") &&
-            chat.membership &&
-            chat.membership.latestThreads.length > 0
-        ) {
-            result.set(chat.id, chat.membership.latestThreads);
-        }
-        return result;
-    }, new ChatMap<ThreadSyncDetails[]>());
-});
+export const threadsByChatStore = derived(chatSummariesStore, followedThreadsByChat);
 
 export const numberOfThreadsStore = derived(threadsByChatStore, (threadsByChat) =>
     threadsByChat.map((_, ts) => ts.length).reduce((total, [_, n]) => total + n, 0),
@@ -1183,17 +1218,36 @@ export const threadsFollowedByMeStore = derived(threadsByChatStore, (threadsByCh
     }, new ChatMap<Set<number>>());
 });
 
+// The selected DM's other user, for what may be sent to them (whether they're suspended). It re-runs
+// on every change to the users, but that's one lookup, and it only publishes when that user is
+// replaced (`userSuspended` replaces them), so what derives from it doesn't re-run for other users.
+export const selectedChatRecipientStore = derived(
+    [selectedChatSummaryStore, allUsersStore],
+    ([selectedChatSummary, users]) =>
+        selectedChatSummary?.kind === "direct_chat"
+            ? users.get(selectedChatSummary.them.userId)
+            : undefined,
+);
+// Both publish only when what may be sent changes, not on every set of the current user (whose
+// store publishes even an unchanged user), so the composer doesn't re-run for nothing.
 export const messagePermissionsForSelectedChatStore = derived(
-    selectedChatSummaryStore,
-    (selectedChatSummary) => {
-        return getMessagePermissionsForSelectedChat(selectedChatSummary, "message");
+    [selectedChatSummaryStore, selectedChatRecipientStore, currentUserStore],
+    ([selectedChatSummary, recipient, user]) => {
+        return getMessagePermissionsForSelectedChat(
+            selectedChatSummary,
+            recipient,
+            user,
+            "message",
+        );
     },
+    setsAreEqual,
 );
 export const threadPermissionsForSelectedChatStore = derived(
-    selectedChatSummaryStore,
-    (selectedChatSummary) => {
-        return getMessagePermissionsForSelectedChat(selectedChatSummary, "thread");
+    [selectedChatSummaryStore, selectedChatRecipientStore, currentUserStore],
+    ([selectedChatSummary, recipient, user]) => {
+        return getMessagePermissionsForSelectedChat(selectedChatSummary, recipient, user, "thread");
     },
+    setsAreEqual,
 );
 export const selectedChatDraftMessageStore = derived(
     [selectedChatIdStore, localUpdates.draftMessages],
@@ -1396,14 +1450,11 @@ const mergedThreadEventsStore = derived(
 
 export const threadEventsStore = derived(mergedThreadEventsStore, (merged) => merged.events);
 
-export const confirmedThreadEventIndexesLoadedStore = derived(
-    serverThreadEventsStore,
-    (events) => {
-        const ranges = new DRange();
-        events.forEach((e) => ranges.add(e.index));
-        return ranges;
-    },
-);
+export const confirmedThreadEventIndexesLoadedStore = derived(serverThreadEventsStore, (events) => {
+    const ranges = new DRange();
+    events.forEach((e) => ranges.add(e.index));
+    return ranges;
+});
 
 export const threadEventIndexesLoadedStore = derived(
     mergedThreadEventsStore,
@@ -1422,6 +1473,23 @@ export const identityStateStore = writable<IdentityState>(
     notEq,
 );
 
+// The latest identity load failed, at start-up or after a sign-in: the identity's set-up threw, or
+// the user couldn't be loaded with nothing cached. The identity stays loading until a retry
+// (OpenChat.retryIdentityLoad) or another load. The new UIs show an error with Retry for it; the
+// old ones keep their spinner (#10562).
+export const identityLoadFailedStore = writable<boolean>(false);
+
+// This browser has no IndexedDB, where the sign-in is kept, so OpenChat can't start in it (#11148).
+// The new UIs say so in place of the start, with no Retry; the old ones keep their spinner.
+export const storageUnavailableStore = writable<boolean>(false);
+
+// The page loaded signed out because a passkey sign-up from before a reload couldn't be carried on
+// (its passkey's details were gone, so no OpenChat identity could be made for it, #10596). The new
+// UIs say so, and set it back to false; the old ones don't read it.
+export const signUpInterruptedStore = writable<boolean>(false);
+
 export const failedMessagesStore = localUpdates.failedMessages;
+// The failed messages which are only waiting for the connection (`OpenChatConfig.queueOfflineSends`)
+export const queuedMessagesStore = localUpdates.queuedMessages;
 export const unconfirmedStore = localUpdates.unconfirmed;
 export const latestSuccessfulUpdatesLoop = writable(0);

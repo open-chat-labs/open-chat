@@ -6,10 +6,12 @@ import {
     type MessageReminderCreatedContent,
     type OgPreview,
     type P2PSwapStatus,
+    type RehydratedMessagePreview,
     type Tally,
     type ThreadSummary,
 } from "@shared";
 import { writable } from "../../utils/stores";
+import type { ThreadFollow } from "../chat/summaryUpdates";
 import { notEq } from "../utils";
 
 export type MessageDeleted = {
@@ -30,12 +32,14 @@ export class MessageLocalUpdates {
     reactions: LocalReaction[] = [];
     pollVotes: LocalPollVote[] = [];
     threadSummary?: Partial<ThreadSummary>;
+    threadFollows: ThreadFollow[] = [];
     tips: LocalTipsReceived = new Map<string, Map<string, bigint>>();
     hiddenMessageRevealed?: boolean;
     blockLevelMarkdown?: boolean;
     proposalTally?: Tally;
     lastUpdated: number = 0;
     ogPreviews?: OgPreview[];
+    messagePreviews?: RehydratedMessagePreview[];
 
     isEmpty(): boolean {
         return Object.entries(this).every(

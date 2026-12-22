@@ -1,14 +1,15 @@
 <script lang="ts">
-    import type { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
     import { Column, CommonButton, Container, Sheet, Title } from "component-lib";
-    import { AuthProvider, i18nKey, OpenChat } from "@client";
+    import { i18nKey, OpenChat } from "@client";
+    import { deleteAccount as deleteSignedInAccount } from "@src/logic/auth/deleteAccount";
+    import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import Delete from "svelte-material-icons/DeleteForeverOutline.svelte";
     import { interpolate } from "../../../i18n/i18n";
     import { toastStore } from "../../../stores/toast";
-    import Translatable from "../../Translatable.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import ReAuthenticate from "./ReAuthenticate.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -21,15 +22,11 @@
 
     let { deleting = $bindable(), onClose, authenticating = $bindable(false) }: Props = $props();
 
-    function deleteAccount(detail: {
-        key: ECDSAKeyIdentity;
-        delegation: DelegationChain;
-        provider: AuthProvider;
-    }) {
+    function deleteAccount(detail: ReAuthSuccess) {
         deleting = true;
         authenticating = false;
-        return client
-            .deleteCurrentUser(detail.key.getKeyPair(), detail.delegation.toJSON())
+        // only with the sign-in the user just made again (app/src/logic/auth)
+        return deleteSignedInAccount(client, detail)
             .then((success) => {
                 if (!success) {
                     toastStore.showFailureToast(i18nKey("danger.deleteAccountFailed"));

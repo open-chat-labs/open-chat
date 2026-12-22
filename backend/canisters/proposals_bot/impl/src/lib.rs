@@ -1,13 +1,14 @@
 use crate::model::nervous_systems::NervousSystems;
+use crate::model::registry_event_batch::RegistryEventBatch;
 use crate::timer_job_types::TimerJob;
 use candid::{CandidType, Principal};
 use canister_state_macros::canister_state;
 use canister_timer_jobs::TimerJobs;
-use fire_and_forget_handler::FireAndForgetHandler;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet, VecDeque};
+use timer_job_queues::BatchedTimerJobQueue;
 use types::{
     BuildVersion, CanisterId, Cycles, MessageId, Milliseconds, MultiUserChat, NnsNeuronId, ProposalId, TimestampMillis,
     Timestamped, UserId,
@@ -38,6 +39,19 @@ struct RuntimeState {
 impl RuntimeState {
     pub fn new(env: Box<dyn Environment>, data: Data) -> RuntimeState {
         RuntimeState { env, data }
+    }
+
+    pub fn push_event_to_registry(&mut self, event: registry_canister::ProposalsBotEvent) {
+        let registry_canister_id = self.data.registry_canister_id;
+        let event = types::IdempotentEnvelope {
+            created_at: self.env.now(),
+            idempotency_id: rand::Rng::next_u64(self.env.rng()),
+            value: event,
+        };
+        self.data
+            .registry_event_sync_queue
+            .get_or_insert_with(|| BatchedTimerJobQueue::new(registry_canister_id, false))
+            .push(event);
     }
 
     pub fn is_caller_governance_principal(&self) -> bool {
@@ -83,7 +97,9 @@ struct Data {
     pub finished_proposals_to_process: VecDeque<(CanisterId, ProposalId)>,
     pub timer_jobs: TimerJobs<TimerJob>,
     pub registry_synced_up_to: TimestampMillis,
-    pub fire_and_forget_handler: FireAndForgetHandler,
+    // Created on its first event
+    #[serde(default)]
+    pub registry_event_sync_queue: Option<BatchedTimerJobQueue<RegistryEventBatch>>,
     pub nns_proposals_requiring_manual_vote: HashSet<ProposalId>,
     pub nns_neuron_to_vote_with: Option<NnsNeuronId>,
     pub rng_seed: [u8; 32],
@@ -111,7 +127,7 @@ impl Data {
             finished_proposals_to_process: VecDeque::new(),
             timer_jobs: TimerJobs::default(),
             registry_synced_up_to: 0,
-            fire_and_forget_handler: FireAndForgetHandler::default(),
+            registry_event_sync_queue: None,
             nns_proposals_requiring_manual_vote: HashSet::new(),
             nns_neuron_to_vote_with: None,
             rng_seed: [0; 32],
@@ -185,7 +201,7 @@ fn generate_message_id(governance_canister_id: CanisterId, proposal_id: Proposal
 pub struct UserAndPayment {
     pub user_id: UserId,
     // Anonymous for payments made before the principal was recorded, which is fine as those users
-    // are all alone in their canisters, so are paid at their user id
+    // were then all in their own User canisters, so are paid at their user id
     #[serde(default = "Principal::anonymous")]
     pub principal: Principal,
     pub ledger_canister_id: CanisterId,

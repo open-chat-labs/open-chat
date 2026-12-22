@@ -8,8 +8,10 @@ import type {
     BotDefinition,
     BotInstallationLocationType,
     BotMessageContext,
+    BridgedUser,
+    BridgedUserId,
+    BridgedUserSummary,
     ChangeRoleResponse,
-    ChannelIdentifier,
     ChannelSummary,
     ChatEvent,
     ChatIdentifier,
@@ -23,7 +25,8 @@ import type {
     CommunityPermissions,
     CommunitySummary,
     CompletedCryptocurrencyTransfer,
-    CreateGroupSuccess,
+    CreatedChannel,
+    CreatedGroup,
     CryptocurrencyContent,
     CryptocurrencyTransfer,
     DeletedContent,
@@ -41,7 +44,6 @@ import type {
     GiphyImage,
     GroupChatDetails,
     GroupChatDetailsUpdatesResponse,
-    GroupChatIdentifier,
     GroupChatSummary,
     GroupInviteCodeChange,
     GroupSubtype,
@@ -71,12 +73,15 @@ import type {
     P2PSwapContentInitial,
     P2PSwapStatus,
     PendingCryptocurrencyTransfer,
-    PendingCryptocurrencyWithdrawal,
     PermissionRole,
+    PinDetails,
     PinMessageResponse,
     PollConfig,
     PollContent,
     PollVotes,
+    PriceChartContent,
+    MiniAppContent,
+    MiniAppStatus,
     PrizeContent,
     PrizeContentInitial,
     PrizeWinnerContent,
@@ -88,6 +93,7 @@ import type {
     ModerationReportContent,
     ModerationReportStatus,
     ReportedMessageContent,
+    ReportReason,
     SearchGroupChatResponse,
     SendMessageResponse,
     SenderContext,
@@ -122,7 +128,6 @@ import {
     isError,
     parseBigInt,
     CommonResponses,
-    ICP_SYMBOL,
     ProposalDecisionStatus,
     ProposalRewardStatus,
     ROLE_ADMIN,
@@ -137,8 +142,7 @@ import {
     codeToText,
     decodeIcrcAccount,
     encodeIcrcAccount,
-    isAccountIdentifierValid,
-    messagePermissionsList,
+    botMessagePermissionList,
     nullMembership,
     toBigInt32,
     toBigInt64,
@@ -155,6 +159,7 @@ import type {
     BotCommandParamType as ApiCommandParamType,
     BotPermissions as ApiExternalBotPermissions,
     InstalledBotDetails as ApiInstalledBotDetails,
+    PinnedMessage as TPinnedMessage,
     WebhookDetails as ApiWebhookDetails,
     BotCommandArg,
     BotDataEncoding,
@@ -189,9 +194,13 @@ import type {
     AudioContent as TAudioContent,
     BlobReference as TBlobReference,
     BotMessageContext as TBotMessageContext,
+    BridgedUser as TBridgedUser,
+    BridgedUserId as TBridgedUserId,
+    BridgedUserSummary as TBridgedUserSummary,
     CallParticipant as TCallParticipant,
     Chat as TChat,
     ModerationReportContent as TModerationReportContent,
+    ReportReason as TReportReason,
     ModerationReportStatus as TModerationReportStatus,
     ChatEvent as TChatEvent,
     ChatMetrics as TChatMetrics,
@@ -215,6 +224,9 @@ import type {
     FileContent as TFileContent,
     GateCheckFailedReason as TGateCheckFailedReason,
     GiphyContent as TGiphyContent,
+    PriceChartContent as TPriceChartContent,
+    MiniAppContent as TMiniAppContent,
+    MiniAppStatus as TMiniAppStatus,
     GiphyImageVariant as TGiphyImageVariant,
     GroupCanisterGroupChatSummary as TGroupCanisterGroupChatSummary,
     GroupCanisterThreadDetails as TGroupCanisterThreadDetails,
@@ -260,7 +272,6 @@ import type {
     ThreadPreview as TThreadPreview,
     ThreadSummary as TThreadSummary,
     TokenInfo as TTokenInfo,
-    Tokens as TTokens,
     TotalVotes as TTotalVotes,
     User as TUser,
     UserGroupSummary as TUserGroupSummary,
@@ -271,18 +282,17 @@ import type {
     UserCreateGroupSuccessResult,
     UserDeletedMessageSuccessResult,
     UserUndeleteMessagesSuccessResult,
-    UserWithdrawCryptoArgs,
     VideoCall,
     VideoCallParticipants,
 } from "../../typebox";
 import type { ChatsDb } from "../../utils/chatsDb";
 import { toRecord2 } from "../../utils/list";
+import { UNSUPPORTED_CUSTOM_CONTENT_KIND } from "../../utils/unsupportedContent";
 import {
     bigintToBytes,
     bytesToBigint,
     bytesToHexString,
     consolidateBytes,
-    hexStringToBytes,
     identity,
     mapOptional,
     principalBytesToString,
@@ -653,7 +663,80 @@ export function botMessageContext(value: TBotMessageContext): BotMessageContext 
             args: command.args.map(botCommandArg),
             initiator: principalBytesToString(command.initiator),
         })),
+        bridgedFrom: mapOptional(value.bridged_from, bridgedUserId),
     };
+}
+
+export function bridgedUserId(value: TBridgedUserId): BridgedUserId {
+    if ("Discord" in value) {
+        return { kind: "discord", id: value.Discord.toString() };
+    }
+    if ("Telegram" in value) {
+        return { kind: "telegram", id: value.Telegram.toString() };
+    }
+    if ("Twitch" in value) {
+        return { kind: "twitch", id: value.Twitch.toString() };
+    }
+    throw new UnsupportedValueError("Unexpected ApiBridgedUserId type received", value);
+}
+
+export function apiBridgedUserId(id: BridgedUserId): TBridgedUserId {
+    switch (id.kind) {
+        case "discord":
+            return { Discord: BigInt(id.id) };
+        case "telegram":
+            return { Telegram: BigInt(id.id) };
+        case "twitch":
+            return { Twitch: BigInt(id.id) };
+    }
+}
+
+export function bridgedUserSummary(value: TBridgedUserSummary): BridgedUserSummary {
+    return {
+        user: bridgedUser(value.user),
+        linkedUserId: mapOptional(value.linked_user_id, principalBytesToString),
+        updated: value.updated,
+    };
+}
+
+function bridgedUser(value: TBridgedUser): BridgedUser {
+    if ("Discord" in value) {
+        const u = value.Discord;
+        return {
+            kind: "discord",
+            profile: {
+                id: u.id.toString(),
+                username: u.username,
+                displayName: u.display_name,
+                avatar: u.avatar,
+            },
+        };
+    }
+    if ("Telegram" in value) {
+        const u = value.Telegram;
+        return {
+            kind: "telegram",
+            profile: {
+                id: u.id.toString(),
+                username: u.username,
+                displayName: u.display_name,
+                photoId: u.photo_id,
+            },
+        };
+    }
+    if ("Twitch" in value) {
+        const u = value.Twitch;
+        return {
+            kind: "twitch",
+            profile: {
+                id: u.id.toString(),
+                login: u.login,
+                displayName: u.display_name,
+                profileImage: u.profile_image,
+            },
+        };
+    }
+    throw new UnsupportedValueError("Unexpected ApiBridgedUser type received", value);
 }
 
 export function botCommandArg(api: BotCommandArg): CommandArg {
@@ -767,6 +850,12 @@ export function messageContent(value: TMessageContent, sender: string): MessageC
     if ("Custom" in value) {
         return customContent(value.Custom);
     }
+    if ("PriceChart" in value) {
+        return priceChartContent(value.PriceChart);
+    }
+    if ("MiniApp" in value) {
+        return miniAppContent(value.MiniApp);
+    }
     if ("ReportedMessage" in value) {
         return reportedMessage(value.ReportedMessage);
     }
@@ -784,7 +873,31 @@ export function messageContent(value: TMessageContent, sender: string): MessageC
             kind: "encrypted_content",
         };
     }
-    throw new UnsupportedValueError("Unexpected ApiMessageContent type received", value);
+    // Validation has already replaced any type it doesn't know, so this is only reached if the
+    // schema knows a type these mappers don't
+    console.warn("Unexpected ApiMessageContent type received", Object.keys(value));
+    return { kind: "unsupported_content" };
+}
+
+// A reason as the canisters name it (types::ReportReason), for each reason the dialogs offer
+const API_REPORT_REASONS: Record<ReportReason, TReportReason> = {
+    threat: "Threat",
+    child: "ChildSexualAbuse",
+    nonConsensual: "NonConsensualSexual",
+    sexual: "Sexual",
+    selfHarm: "SelfHarm",
+    violence: "Violence",
+    scam: "Scam",
+};
+
+export function apiReportReason(reason: ReportReason): TReportReason {
+    return API_REPORT_REASONS[reason];
+}
+
+export function reportReason(value: TReportReason): ReportReason | undefined {
+    return (Object.keys(API_REPORT_REASONS) as ReportReason[]).find(
+        (r) => API_REPORT_REASONS[r] === value,
+    );
 }
 
 function moderationReportContent(value: TModerationReportContent): ModerationReportContent {
@@ -797,6 +910,7 @@ function moderationReportContent(value: TModerationReportContent): ModerationRep
         messageId: toBigInt64(value.message_id),
         sender: principalBytesToString(value.sender),
         reporters: value.reporters.map(principalBytesToString),
+        reasons: (value.reasons ?? []).flatMap((r) => reportReason(r) ?? []),
         flaggedCategories: value.flagged_categories,
         classificationFailed: value.classification_failed ?? false,
         isBlockedAttempt: value.is_blocked_attempt ?? false,
@@ -934,7 +1048,11 @@ function customContent(value: TCustomContent): MessageContent {
         };
     }
 
-    throw new Error(`Unknown custom content kind received: ${value.kind}`);
+    // Includes UNSUPPORTED_CUSTOM_CONTENT_KIND, which stands in for content of an unknown type
+    if (value.kind !== UNSUPPORTED_CUSTOM_CONTENT_KIND) {
+        console.warn(`Unknown custom content kind received: ${value.kind}`);
+    }
+    return { kind: "unsupported_content" };
 }
 
 function messageReminderCreated(
@@ -981,10 +1099,11 @@ function prizeContent(value: TPrizeContent): PrizeContent {
         winnerCount: value.winner_count,
         userIsWinner: value.user_is_winner,
         token: value.token_symbol,
+        ledger: principalBytesToString(value.ledger),
         endDate: value.end_date,
         caption: value.caption,
-        requiresCaptcha: value.requires_captcha,
         minChitEarned: value.min_chit_earned,
+        minAccountAgeMs: mapOptional(value.min_account_age, Number),
     };
 }
 
@@ -1169,6 +1288,57 @@ function proposalRewardStatus(value: TProposalRewardStatus): ProposalRewardStatu
     if (value === "ReadyToSettle") return ProposalRewardStatus.ReadyToSettle;
     if (value === "Settled") return ProposalRewardStatus.Settled;
     return ProposalRewardStatus.Unspecified;
+}
+
+export function miniAppContent(value: TMiniAppContent): MiniAppContent {
+    return {
+        kind: "mini_app_content",
+        text: value.text,
+        app: value.app,
+        maxPlayers: mapOptional(value.max_players, identity),
+        spectators: value.spectators,
+        appSize: { width: value.app_size.width, height: value.app_size.height },
+        status: miniAppStatus(value.status),
+    };
+}
+
+function miniAppStatus(value: TMiniAppStatus): MiniAppStatus {
+    if (value === "Open") {
+        return { kind: "open" };
+    }
+    if ("Active" in value) {
+        return {
+            kind: "active",
+            players: value.Active.players.map(principalBytesToString),
+            settings: mapOptional(value.Active.settings, identity),
+        };
+    }
+    return {
+        kind: "finished",
+        players: value.Finished.players.map(principalBytesToString),
+        result: mapOptional(value.Finished.result, identity),
+        endState: mapOptional(value.Finished.end_state, identity),
+        settings: mapOptional(value.Finished.settings, identity),
+    };
+}
+
+export function priceChartContent(value: TPriceChartContent): PriceChartContent {
+    return {
+        kind: "price_chart_content",
+        title: value.title,
+        start: Number(value.start),
+        end: Number(value.end),
+        series: value.series.map((s) => ({
+            token:
+                "Ledger" in s.token
+                    ? { kind: "token", ledger: principalBytesToString(s.token.Ledger) }
+                    : { kind: "coin", id: s.token.Coin },
+            symbol: s.symbol,
+            name: s.name,
+            points: s.points.map(([timestamp, usd]) => ({ timestamp: Number(timestamp), usd })),
+        })),
+        sources: value.sources.map((s) => ({ name: s.name, url: s.url })),
+    };
 }
 
 function giphyContent(value: TGiphyContent): GiphyContent {
@@ -1514,6 +1684,7 @@ export function groupPermissions(value: TGroupPermissions): ChatPermissions {
         deleteMessages: permissionRole(value.delete_messages),
         pinMessages: permissionRole(value.pin_messages),
         reactToMessages: permissionRole(value.react_to_messages),
+        tipMessages: permissionRole(value.tip_messages),
         mentionAllMembers: permissionRole(value.mention_all_members),
         startVideoCall: permissionRole(value.start_video_call),
         messagePermissions: messagePermissions(value.message_permissions),
@@ -1594,6 +1765,7 @@ export function apiGroupPermissions(permissions: ChatPermissions): TGroupPermiss
         delete_messages: apiPermissionRole(permissions.deleteMessages),
         pin_messages: apiPermissionRole(permissions.pinMessages),
         react_to_messages: apiPermissionRole(permissions.reactToMessages),
+        tip_messages: apiPermissionRole(permissions.tipMessages),
         mention_all_members: apiPermissionRole(permissions.mentionAllMembers),
         start_video_call: apiPermissionRole(permissions.startVideoCall),
         message_permissions: apiMessagePermissions(permissions.messagePermissions),
@@ -1741,6 +1913,10 @@ export function apiMessageContent(domain: MessageContent): TMessageContentInitia
         case "giphy_content":
             return { Giphy: apiGiphyContent(domain) };
 
+        // a chart a bot posted, forwarded
+        case "price_chart_content":
+            return { PriceChart: apiPriceChartContent(domain) };
+
         case "prize_content_initial":
             return { Prize: apiPrizeContentInitial(domain) };
 
@@ -1807,8 +1983,28 @@ export function apiMessageContent(domain: MessageContent): TMessageContentInitia
         case "p2p_swap_content":
         case "encrypted_content":
         case "restricted_content":
+        case "unsupported_content":
+        case "mini_app_content": // only bots post them, and they can't be forwarded
             throw new Error(`Incorrectly attempting to send {domain.kind} content to the server`);
     }
+}
+
+function apiPriceChartContent(domain: PriceChartContent): TPriceChartContent {
+    return {
+        title: domain.title,
+        start: BigInt(domain.start),
+        end: BigInt(domain.end),
+        series: domain.series.map((s) => ({
+            token:
+                s.token.kind === "token"
+                    ? { Ledger: principalStringToBytes(s.token.ledger) }
+                    : { Coin: s.token.id },
+            symbol: s.symbol,
+            name: s.name,
+            points: s.points.map((p): [bigint, number] => [BigInt(p.timestamp), p.usd]),
+        })),
+        sources: domain.sources.map((s) => ({ name: s.name, url: s.url })),
+    };
 }
 
 function apiGiphyContent(domain: GiphyContent): TGiphyContent {
@@ -1925,65 +2121,12 @@ export function apiMaybeAccessGateConfig(domain: AccessGateConfig): TAccessGateC
     };
 }
 
+// For a chat being created, where no gate is sent as none. Every other gate goes through
+// apiAccessGate, so creating a chat sends the same gate as updating it would.
 export function apiMaybeAccessGate(domain: AccessGate): TAccessGate | undefined {
-    if (domain.kind === "composite_gate") {
-        return {
-            Composite: {
-                inner: domain.gates.map(apiLeafAccessGate),
-                and: domain.operator === "and",
-            },
-        };
-    }
-    if (domain.kind === "no_gate") return undefined;
-    if (domain.kind === "nft_gate") return undefined; // TODO
-    if (domain.kind === "unique_person_gate") return "UniquePerson";
-    if (domain.kind === "diamond_gate") return "DiamondMember";
-    if (domain.kind === "locked_gate") return "Locked";
-    if (domain.kind === "chit_earned_gate") {
-        return {
-            TotalChitEarned: {
-                min_chit_earned: domain.minEarned,
-            },
-        };
-    }
-    if (domain.kind === "credential_gate") {
-        return {
-            VerifiedCredential: {
-                credential_name: domain.credential.credentialName,
-                issuer_canister_id: principalStringToBytes(domain.credential.issuerCanisterId),
-                issuer_origin: domain.credential.issuerOrigin,
-                credential_type: domain.credential.credentialType,
-                credential_arguments: apiCredentialArguments(domain.credential.credentialArguments),
-            },
-        };
-    }
-    if (domain.kind === "neuron_gate") {
-        return {
-            SnsNeuron: {
-                governance_canister_id: principalStringToBytes(domain.governanceCanister),
-                min_dissolve_delay: mapOptional(domain.minDissolveDelay, BigInt),
-                min_stake_e8s: mapOptional(domain.minStakeE8s, BigInt),
-            },
-        };
-    }
-    if (domain.kind === "payment_gate") {
-        return {
-            Payment: {
-                ledger_canister_id: principalStringToBytes(domain.ledgerCanister),
-                amount: domain.amount,
-                fee: domain.fee,
-            },
-        };
-    }
-    if (domain.kind === "token_balance_gate") {
-        return {
-            TokenBalance: {
-                ledger_canister_id: principalStringToBytes(domain.ledgerCanister),
-                min_balance: domain.minBalance,
-            },
-        };
-    }
-    return undefined;
+    // NFT gates aren't supported yet, so they're sent as none too
+    if (domain.kind === "no_gate" || domain.kind === "nft_gate") return undefined;
+    return apiAccessGate(domain);
 }
 
 export function apiAccessGateConfig(domain: AccessGateConfig): TAccessGateConfig {
@@ -2195,8 +2338,12 @@ export function apiPrizeContentInitial(domain: PrizeContentInitial): TPrizeConte
         unique_person_only: domain.uniquePersonOnly,
         streak_only: domain.streakOnly,
         min_chit_earned: domain.minChitEarned,
+        min_account_age: domain.minAccountAgeMs > 0 ? BigInt(domain.minAccountAgeMs) : undefined,
+        excluded_users:
+            domain.excludedUsers.length > 0
+                ? domain.excludedUsers.map(principalStringToBytes)
+                : undefined,
         prizes_v2: domain.prizes,
-        requires_captcha: domain.requiresCaptcha,
     };
 }
 
@@ -2269,45 +2416,6 @@ export function apiPendingTransaction(
     };
 }
 
-export function apiPendingCryptocurrencyWithdrawal(
-    domain: PendingCryptocurrencyWithdrawal,
-    pin: string | undefined,
-): UserWithdrawCryptoArgs {
-    if (domain.token === ICP_SYMBOL && isAccountIdentifierValid(domain.to)) {
-        return {
-            withdrawal: {
-                NNS: {
-                    ledger: principalStringToBytes(domain.ledger),
-                    token_symbol: domain.token,
-                    to: {
-                        Account: [...hexStringToBytes(domain.to)] as NumberArray32,
-                    },
-                    amount: apiICP(domain.amountE8s),
-                    fee: undefined,
-                    memo: domain.memo,
-                    created: domain.createdAtNanos,
-                },
-            },
-            pin,
-        };
-    } else {
-        return {
-            withdrawal: {
-                ICRC1: {
-                    ledger: principalStringToBytes(domain.ledger),
-                    token_symbol: domain.token,
-                    to: addressToIcrcAccount(domain.to),
-                    amount: domain.amountE8s,
-                    fee: domain.feeE8s ?? BigInt(0),
-                    memo: mapOptional(domain.memo, bigintToBytes),
-                    created: domain.createdAtNanos,
-                },
-            },
-            pin,
-        };
-    }
-}
-
 export function proposalVote(vote: number): boolean | undefined {
     if (vote === 1) return true;
     if (vote === 2) return false;
@@ -2342,12 +2450,6 @@ function apiFileContent(domain: FileContent): TFileContent {
         blob_reference: apiBlobReference(domain.blobReference),
         caption: domain.caption,
         file_size: domain.fileSize,
-    };
-}
-
-function apiICP(amountE8s: bigint): TTokens {
-    return {
-        e8s: amountE8s,
     };
 }
 
@@ -2432,6 +2534,7 @@ export function communitySummary(value: TCommunityCanisterCommunitySummary): Com
         latestEventIndex: value.latest_event_index,
         lastUpdated: value.last_updated,
         detailsLastUpdated: value.details_last_updated,
+        dateCreated: value.date_created,
         metrics: chatMetrics(value.metrics),
         avatar: {
             blobReference: mapOptional(value.avatar_id, (blobId) => ({
@@ -2536,6 +2639,8 @@ export function threadSyncDetails(value: TGroupCanisterThreadDetails): ThreadSyn
         lastUpdated: value.last_updated,
         latestEventIndex: value.latest_event,
         latestMessageIndex: value.latest_message,
+        // Always set, so that a thread's update replaces the count it had
+        myLatestReplies: value.my_latest_replies ?? 0,
     };
 }
 
@@ -2665,26 +2770,26 @@ export function updateGroupSuccess(
     };
 }
 
-export function createGroupSuccess(
-    value: UserCreateGroupSuccessResult | CommunityCreateChannelSuccessResult,
-    id: MultiUserChatIdentifier,
-): CreateGroupSuccess {
-    if ("channel_id" in value && id.kind === "channel") {
-        const canisterId: ChannelIdentifier = {
+export function createGroupSuccess(value: UserCreateGroupSuccessResult): CreatedGroup {
+    return {
+        kind: "success",
+        canisterId: { kind: "group_chat", groupId: principalBytesToString(value.chat_id) },
+        localUserIndex: principalBytesToString(value.local_user_index_canister_id),
+    };
+}
+
+export function createChannelSuccess(
+    value: CommunityCreateChannelSuccessResult,
+    communityId: string,
+): CreatedChannel {
+    return {
+        kind: "success",
+        canisterId: {
             kind: "channel",
-            communityId: id.communityId,
+            communityId,
             channelId: Number(toBigInt32(value.channel_id)),
-        };
-        return { kind: "success", canisterId };
-    }
-    if ("chat_id" in value && id.kind === "group_chat") {
-        const canisterId: GroupChatIdentifier = {
-            kind: "group_chat",
-            groupId: principalBytesToString(value.chat_id),
-        };
-        return { kind: "success", canisterId };
-    }
-    throw new Error("Unexpected CreateGroup success response: " + value);
+        },
+    };
 }
 
 export function pushEventSuccess(value: PushEventResult): PinMessageResponse {
@@ -2711,7 +2816,7 @@ export function groupDetailsSuccess(
         moreMembersAfter: mapOptional(value.more_members_after, principalBytesToString),
         blockedUsers: new Set(value.blocked_users?.map(principalBytesToString) ?? []),
         invitedUsers: new Set(value.invited_users?.map(principalBytesToString) ?? []),
-        pinnedMessages: new Set(value.pinned_messages ?? []),
+        pinnedMessages: pinnedMessages(value.pinned_messages2),
         rules: value.chat_rules ?? emptyRules(),
         timestamp: value.timestamp,
         bots: bots?.map(installedBotDetails) ?? [],
@@ -2719,6 +2824,16 @@ export function groupDetailsSuccess(
             value.webhooks?.map((v) => webhookDetails(v, blobUrlPattern, canisterId, channelId)) ??
             [],
     };
+}
+
+// When and by whom each message was pinned, by message index
+function pinnedMessages(pins: TPinnedMessage[] | undefined): Map<number, PinDetails> {
+    return new Map(
+        (pins ?? []).map((p) => [
+            p.message_index,
+            { timestamp: p.timestamp, pinnedBy: mapOptional(p.pinned_by, principalBytesToString) },
+        ]),
+    );
 }
 
 // The members of a group or channel, of whom those whose details are all the defaults are returned
@@ -2766,7 +2881,7 @@ export function groupDetailsUpdatesResponse(
                 blockedUsersRemoved: new Set(
                     value.Success.blocked_users_removed?.map(principalBytesToString) ?? [],
                 ),
-                pinnedMessagesAdded: new Set(value.Success.pinned_messages_added),
+                pinnedMessagesAdded: pinnedMessages(value.Success.pinned_messages_added2),
                 pinnedMessagesRemoved: new Set(value.Success.pinned_messages_removed),
                 rules: value.Success.chat_rules,
                 invitedUsers: mapOptional(
@@ -2974,7 +3089,7 @@ export function externalBotPermissions(value: ApiExternalBotPermissions): Extern
             ...botCommunityPermissionList,
         ]),
         chatPermissions: permissionsFromBits(value.chat ?? 0, [...botChatPermissionList]),
-        messagePermissions: permissionsFromBits(value.message ?? 0, [...messagePermissionsList]),
+        messagePermissions: permissionsFromBits(value.message ?? 0, [...botMessagePermissionList]),
     };
 }
 
@@ -2984,7 +3099,7 @@ export function apiExternalBotPermissions(
     return {
         community: permissionsToBits(value.communityPermissions, [...botCommunityPermissionList]),
         chat: permissionsToBits(value.chatPermissions, [...botChatPermissionList]),
-        message: permissionsToBits(value.messagePermissions, [...messagePermissionsList]),
+        message: permissionsToBits(value.messagePermissions, [...botMessagePermissionList]),
     };
 }
 
@@ -3053,6 +3168,10 @@ export function externalBotDefinition(value: ApiBotDefinition): BotDefinition {
         })),
         dataEncoding: mapOptional(value.data_encoding, dataEncoding),
         restrictedLocations: mapOptional(value.restricted_locations, restrictedLocations),
+        miniApps: (value.mini_apps ?? []).map((app) => ({
+            name: app.name,
+            imageUrl: app.image_url,
+        })),
     };
 }
 
@@ -3126,6 +3245,7 @@ export function customParamFields(paramType: ApiCommandParamType): CommandParamT
             choices: paramType.IntegerParam.choices.map((c) => ({
                 name: c.name,
                 value: c.value,
+                visible_when: c.visible_when,
             })),
         };
     } else if ("DecimalParam" in paramType) {

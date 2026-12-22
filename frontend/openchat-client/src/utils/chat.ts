@@ -4,20 +4,31 @@ import md5 from "md5";
 import type {
     AccessControlled,
     AggregateCommonEvents,
+    BridgedUserId,
+    BridgedUserSummary,
     CandidateGroupChat,
     ChannelIdentifier,
     ChannelSummary,
     ChatEvent,
     ChatIdentifier,
+    ChatListScope,
+    ChatMembership,
     ChatPermissions,
     ChatSummary,
+    CommunityMap,
+    CommunitySummary,
+    CreateGroupSuccess,
+    Dimensions,
     CreatedUser,
     CryptocurrencyContent,
     CryptocurrencyDetails,
     CryptocurrencyTransfer,
+    DirectChatIdentifier,
+    DirectChatSummary,
     EventWrapper,
     ExpiredEventsRange,
     GroupChatSummary,
+    GroupSubtype,
     HasMembershipRole,
     Immutable,
     LocalPollVote,
@@ -62,10 +73,14 @@ import {
     defaultChatPermissions,
     defaultOptionalChatPermissions,
     defaultOptionalMessagePermissions,
+    bridgedAuthorAvatarUrl,
+    bridgedFrom,
+    bridgedUserKey,
     emptyChatMetrics,
     getContentAsFormattedText,
     getContentAsText,
     isAttachmentContent,
+    isCreatedGroup,
     messageContextsEqual,
     MessageMap,
     messagePermissionsList,
@@ -77,6 +92,7 @@ import {
     ROLE_MEMBER,
     ROLE_NONE,
     ROLE_OWNER,
+    routeForChatIdentifier,
     updateFromOptions,
     type ReadonlySet,
 } from "@shared";
@@ -85,7 +101,6 @@ import {
     confirmedEventIndexesLoadedStore,
     cryptoLookup,
     currentUserIdStore,
-    currentUserStore,
     eventIndexesLoadedStore,
     eventsStore,
     localUpdates,
@@ -95,16 +110,19 @@ import {
     threadEventIndexesLoadedStore,
     threadEventsStore,
 } from "../state";
+import type { FilteredProposals } from "../state/filteredProposals.svelte";
 import type { LocalTipsReceived, MessageLocalUpdates } from "../state/message/localUpdates";
-import { userStore } from "../state/users/state";
 import type { TypersByKey } from "../stores/typing";
 import { areOnSameDay } from "../utils/date";
 import { distinctBy, groupWhile, toRecordFiltered } from "../utils/list";
 import { rtcConnectionsManager } from "../utils/rtcConnectionsManager";
 import { formatTokens } from "./cryptoFormatter";
-import { hasOwnerRights, isPermitted } from "./permissions";
+import { hasOwnerRights, isPermitted, isSameOrSenior } from "./permissions";
 import { messageFlagsRestricted, messageRestricted } from "./restrictedContent";
-import { compareUsername, nullUser } from "./user";
+import { routeForScope } from "./routes";
+import { prizeWithYourClaim } from "./prizes";
+import { swapStatusWithLocal } from "./swaps";
+import { compareUsername, nullUser, userAvatarUrl } from "./user";
 
 const MAX_RTC_CONNECTIONS_PER_CHAT = 10;
 const MERGE_MESSAGES_SENT_BY_SAME_USER_WITHIN_MILLIS = 60 * 1000; // 1 minute
@@ -119,12 +137,39 @@ export function detailsLastUpdated(summary: {
     return summary.detailsLastUpdated ?? summary.lastUpdated;
 }
 
+/**
+ * Whether a chat is the local placeholder for a DM with someone never messaged
+ * (`localUpdates.addUninitialisedDirectChat`): it says its latest event is 0, but there's no
+ * event 0, or any other, to load, as the DM isn't on the server yet.
+ */
+export function isUninitialisedDirectChat(chat: ChatSummary): boolean {
+    return (
+        chat.kind === "direct_chat" &&
+        chat.latestEventIndex === 0 &&
+        chat.latestMessage === undefined
+    );
+}
+
 export function isPreviewing(chat: ChatSummary): boolean {
     return chat.membership.role === ROLE_NONE;
 }
 
 export function isLapsed(chat: ChatSummary): boolean {
     return chat.membership.lapsed;
+}
+
+/**
+ * Whether the user is previewing the chat, or their membership of it or of its community (for a
+ * channel) has lapsed. Either way they can't act as a member, e.g. to claim a prize.
+ */
+export function isPreviewingOrLapsed(
+    chat: ChatSummary,
+    communities: CommunityMap<CommunitySummary>,
+): boolean {
+    if (isPreviewing(chat) || isLapsed(chat)) return true;
+    if (chat.kind !== "channel") return false;
+    const community = communities.get({ kind: "community", communityId: chat.id.communityId });
+    return community?.membership.lapsed ?? false;
 }
 
 export function isFrozen(thing: AccessControlled): boolean {
@@ -260,13 +305,99 @@ export function getMinVisibleMessageIndex(chat: ChatSummary): number {
     return chat.minVisibleMessageIndex;
 }
 
-export function messageIsReadByThem(chat: ChatSummary, messageIndex: number): boolean {
-    if (chat.kind !== "direct_chat") return true;
-    return chat.readByThemUpTo !== undefined && chat.readByThemUpTo >= messageIndex;
+/** What a message's read-by-them check reads from its chat: a DM's `readByThemUpTo`. */
+export type ReadByThemChat = { kind: ChatSummary["kind"]; readByThemUpTo?: number };
+
+function confirmedReadByThem(chat: ReadByThemChat, messageIndex: number): boolean {
+    return (
+        chat.kind === "direct_chat" &&
+        chat.readByThemUpTo !== undefined &&
+        chat.readByThemUpTo >= messageIndex
+    );
+}
+
+/**
+ * A read receipt from the other person in a DM over WebRTC that the DM's `readByThemUpTo` doesn't
+ * confirm yet: the DM and the index its message had when the receipt came in.
+ */
+export type UnconfirmedReadReceipt = { chatId: DirectChatIdentifier; messageIndex: number };
+
+/**
+ * Whether the other person in a DM has read one of its messages, for its ticks in every tree: as
+ * the chat says (`readByThemUpTo` covers it), or as a read receipt from them over WebRTC says, not
+ * yet confirmed (`unconfirmedReadByThem`). Never in a group or channel.
+ */
+export function messageReadByThem(
+    chat: ReadByThemChat,
+    msg: Pick<Message, "messageIndex" | "messageId">,
+    unconfirmedReadByThem: ReadonlyMap<bigint, UnconfirmedReadReceipt>,
+): boolean {
+    return (
+        chat.kind === "direct_chat" &&
+        (confirmedReadByThem(chat, msg.messageIndex) || unconfirmedReadByThem.has(msg.messageId))
+    );
+}
+
+/**
+ * What to keep of a read receipt that came in over WebRTC for the selected DM, whose loaded
+ * messages are `events`: its message's DM and index, or nothing when there's nothing to wait for.
+ * That's when the message isn't loaded (it has no ticks to show, and the DM's `readByThemUpTo`
+ * covers it by the time it is) or the DM already confirms it (a receipt that arrives late).
+ */
+export function unconfirmedReadReceipt(
+    chat: Pick<DirectChatSummary, "id" | "readByThemUpTo">,
+    events: readonly EventWrapper<ChatEvent>[],
+    messageId: bigint,
+): UnconfirmedReadReceipt | undefined {
+    for (const { event } of events) {
+        if (event.kind !== "message" || event.messageId !== messageId) continue;
+        return chat.readByThemUpTo !== undefined && chat.readByThemUpTo >= event.messageIndex
+            ? undefined
+            : { chatId: chat.id, messageIndex: event.messageIndex };
+    }
+    return undefined;
+}
+
+/**
+ * The read receipts not yet confirmed that an update to the DMs makes redundant, which the client
+ * drops as it applies the update: those whose DM's `readByThemUpTo` now covers their message, for
+ * every updated DM (selected or not), and those whose DM is gone. A message still loaded in `events`
+ * (the selected chat's) is checked at its index there, which replaces the provisional index a
+ * message not yet confirmed by the server had when its receipt came in.
+ */
+export function readByThemNowConfirmed(
+    updated: readonly Pick<DirectChatSummary, "id" | "readByThemUpTo">[],
+    removedUserIds: readonly string[],
+    events: readonly EventWrapper<ChatEvent>[],
+    unconfirmedReadByThem: ReadonlyMap<bigint, UnconfirmedReadReceipt>,
+): bigint[] {
+    if (unconfirmedReadByThem.size === 0) return [];
+    const upTo = new Map<string, number>();
+    for (const chat of updated) {
+        if (chat.readByThemUpTo !== undefined) upTo.set(chat.id.userId, chat.readByThemUpTo);
+    }
+    const removed = new Set(removedUserIds);
+    if (upTo.size === 0 && removed.size === 0) return [];
+    const loadedIndex = new Map<bigint, number>();
+    for (const { event } of events) {
+        if (event.kind === "message" && unconfirmedReadByThem.has(event.messageId)) {
+            loadedIndex.set(event.messageId, event.messageIndex);
+        }
+    }
+    const confirmed: bigint[] = [];
+    for (const [messageId, receipt] of unconfirmedReadByThem) {
+        const userId = receipt.chatId.userId;
+        const readUpTo = upTo.get(userId);
+        const messageIndex = loadedIndex.get(messageId) ?? receipt.messageIndex;
+        if (removed.has(userId) || (readUpTo !== undefined && readUpTo >= messageIndex)) {
+            confirmed.push(messageId);
+        }
+    }
+    return confirmed;
 }
 
 export function getMembersString(
-    user: UserSummary,
+    myUserId: string,
     userLookup: UserLookup,
     memberIds: string[],
     unknownUser: string,
@@ -280,7 +411,7 @@ export function getMembersString(
     const sorted = memberIds
         .map((id) => userLookup.get(id) ?? nullUser(unknownUser))
         .sort(compareUsersFn ?? compareUsername)
-        .map((p) => `**${p.userId === user.userId ? you : (p.displayName ?? p.username)}**`);
+        .map((p) => `**${p.userId === myUserId ? you : (p.displayName ?? p.username)}**`);
 
     // TODO Improve i18n, don't hardcode 'and'
     return sorted.length > 1
@@ -346,6 +477,7 @@ function mentionsFromMessages(
 
 export function mergeUnconfirmedThreadsIntoSummary<T extends GroupChatSummary | ChannelSummary>(
     chat: T,
+    currentUserId: string,
 ) {
     if (chat.membership === undefined) return chat;
     chat.membership = {
@@ -366,10 +498,18 @@ export function mergeUnconfirmedThreadsIntoSummary<T extends GroupChatSummary | 
                 if (latestUnconfirmedMessage.index > evtIdx) {
                     evtIdx = latestUnconfirmedMessage.index;
                 }
+                // Someone else's reply arriving ahead of the server's copy ends the run of the
+                // user's own latest replies
+                const othersReplyAfter = unconfirmedMsgs.some(
+                    (m) =>
+                        m.event.messageIndex > t.latestMessageIndex &&
+                        m.event.sender !== currentUserId,
+                );
                 return {
                     ...t,
                     latestEventIndex: evtIdx,
                     latestMessageIndex: msgIdx,
+                    myLatestReplies: othersReplyAfter ? 0 : t.myLatestReplies,
                 };
             }
             return t;
@@ -454,7 +594,7 @@ export function mergeUnconfirmedIntoSummary(
         chatSummary.update((c) => {
             if (c.kind !== "direct_chat") {
                 if (unconfirmedMessages !== undefined) {
-                    mergeUnconfirmedThreadsIntoSummary(c);
+                    mergeUnconfirmedThreadsIntoSummary(c, currentUserId);
                 }
                 c.membership.mentions = mentions;
             }
@@ -481,6 +621,7 @@ export function mergePermissions(
         deleteMessages: updated.deleteMessages ?? current.deleteMessages,
         pinMessages: updated.pinMessages ?? current.pinMessages,
         reactToMessages: updated.reactToMessages ?? current.reactToMessages,
+        tipMessages: updated.tipMessages ?? current.tipMessages,
         mentionAllMembers: updated.mentionAllMembers ?? current.mentionAllMembers,
         startVideoCall: updated.startVideoCall ?? current.startVideoCall,
         messagePermissions: mergeMessagePermissions(
@@ -546,6 +687,9 @@ export function sameUser(a: EventWrapper<ChatEvent>, b: EventWrapper<ChatEvent>)
     if (a.event.kind === "message" && b.event.kind === "message") {
         return (
             a.event.sender === b.event.sender &&
+            // A bridge bot sends every message it relays, so they're grouped by their authors
+            bridgedUserKey(bridgedFrom(a.event.senderContext)) ===
+                bridgedUserKey(bridgedFrom(b.event.senderContext)) &&
             Math.abs(Number(b.timestamp - a.timestamp)) <
                 MERGE_MESSAGES_SENT_BY_SAME_USER_WITHIN_MILLIS
         );
@@ -555,6 +699,40 @@ export function sameUser(a: EventWrapper<ChatEvent>, b: EventWrapper<ChatEvent>)
 
 export function groupBySender<T extends ChatEvent>(events: EventWrapper<T>[]): EventWrapper<T>[][] {
     return groupWhile(sameUser, events);
+}
+
+/**
+ * Whether a message is a proposal shown collapsed: one whose type the reader's proposal filters
+ * hide, unless they expanded it, or one they collapsed themselves.
+ */
+export function isCollapsedProposal(
+    message: Message,
+    filters: FilteredProposals | undefined,
+): boolean {
+    if (message.content.kind !== "proposal_content") return false;
+    return filters?.isCollapsed(message.messageId, message.content.proposal) ?? false;
+}
+
+/**
+ * A proposals chat's grouping of a day's events (`groupEvents`' `groupInner`): each expanded
+ * proposal on its own, collapsed proposals in a run together, everything else by sender.
+ */
+export function groupProposals(
+    filters: FilteredProposals | undefined,
+): (events: EventWrapper<ChatEvent>[]) => EventWrapper<ChatEvent>[][] {
+    return (events) =>
+        groupWhile((a, b) => {
+            if (a.event.kind !== "message" || b.event.kind !== "message") return false;
+            if (
+                a.event.content.kind === "proposal_content" ||
+                b.event.content.kind === "proposal_content"
+            ) {
+                return (
+                    isCollapsedProposal(a.event, filters) && isCollapsedProposal(b.event, filters)
+                );
+            }
+            return sameUser(a, b);
+        }, events);
 }
 
 export function groupEvents(
@@ -737,7 +915,9 @@ function groupingEquivalent(
     if (
         am.messageId !== bm.messageId ||
         am.messageIndex !== bm.messageIndex ||
-        am.sender !== bm.sender
+        am.sender !== bm.sender ||
+        bridgedUserKey(bridgedFrom(am.senderContext)) !==
+            bridgedUserKey(bridgedFrom(bm.senderContext))
     ) {
         return false;
     }
@@ -1060,15 +1240,27 @@ export function serialiseMessageForRtc(message: NewUnconfirmedMessage): NewUncon
     return message;
 }
 
+// The chat as it is once created. The community joins all its members to a public channel with no
+// gate as it's created, so that starts with the community's member count. Any other chat starts with
+// just its creator.
 export function groupChatFromCandidate(
-    chatId: MultiUserChatIdentifier,
+    created: CreateGroupSuccess,
     candidate: CandidateGroupChat,
+    communityMemberCount: number | undefined,
 ): MultiUserChat {
-    const chat = {
-        kind: chatId.kind,
-        id: chatId,
+    const joinedByCommunity =
+        created.canisterId.kind === "channel" &&
+        candidate.public &&
+        candidate.gateConfig.gate.kind === "no_gate";
+    const membership: ChatMembership = {
+        ...nullMembership(),
+        joined: BigInt(Date.now()),
+        role: ROLE_OWNER,
+    };
+    const common = {
         latestEventIndex: 0,
         latestMessage: undefined,
+        latestMessageIndex: undefined,
         name: candidate.name,
         description: candidate.description,
         public: candidate.public,
@@ -1076,30 +1268,41 @@ export function groupChatFromCandidate(
         minVisibleEventIndex: 0,
         minVisibleMessageIndex: 0,
         lastUpdated: BigInt(0),
-        memberCount: 1,
+        memberCount: joinedByCommunity ? (communityMemberCount ?? 1) : 1,
         ...candidate.avatar,
         permissions: candidate.permissions,
         metrics: emptyChatMetrics(),
         subtype: undefined,
-        previewed: false,
         frozen: false,
         dateLastPinned: undefined,
         dateReadPinned: undefined,
         gateConfig: candidate.gateConfig,
-        level: "group",
-        membership: {
-            ...nullMembership(),
-            joined: BigInt(Date.now()),
-            role: ROLE_OWNER,
-        },
+        level: candidate.level,
+        membership,
         eventsTTL: candidate.eventsTTL,
-    } as MultiUserChat;
+        eventsTtlLastUpdated: BigInt(0),
+        isInvited: false,
+        messagesVisibleToNonMembers: candidate.messagesVisibleToNonMembers ?? false,
+    };
 
-    if (chat.kind === "channel") {
-        chat.externalUrl = candidate.externalUrl;
+    if (isCreatedGroup(created)) {
+        const group: GroupChatSummary = {
+            ...common,
+            kind: "group_chat",
+            id: created.canisterId,
+            previewed: false,
+            localUserIndex: created.localUserIndex,
+            verified: false,
+        };
+        return group;
     }
-
-    return chat;
+    const channel: ChannelSummary = {
+        ...common,
+        kind: "channel",
+        id: created.canisterId,
+        externalUrl: candidate.externalUrl,
+    };
+    return channel;
 }
 
 function updatePollContent(content: PollContent, votes: LocalPollVote[]): PollContent {
@@ -1205,12 +1408,12 @@ export function canChangeRoles(
         return false;
     }
 
-    switch (newRole) {
-        case ROLE_OWNER:
-            return hasOwnerRights(chat.membership.role);
-        default:
-            return isPermitted(chat.membership.role, chat.permissions.changeRoles);
-    }
+    const myRole = chat.membership.role;
+    return (
+        isSameOrSenior(myRole, currRole) &&
+        isSameOrSenior(myRole, newRole) &&
+        isPermitted(myRole, chat.permissions.changeRoles)
+    );
 }
 
 export function canRemoveMembers(chat: ChatSummary): boolean {
@@ -1251,6 +1454,26 @@ export function canDeleteOtherUsersMessages(chat: ChatSummary): boolean {
     } else {
         return true;
     }
+}
+
+// Whether the user can delete the message: one they sent, a bot's response to a command they used
+// (once confirmed: before then it's the placeholder shown while the bot works), or anyone's where
+// they can delete other users' messages. A call can't be deleted until it ends.
+export function userCanDeleteMessage(
+    msg: Pick<Message, "sender" | "senderContext" | "content">,
+    confirmed: boolean,
+    userId: string,
+    canDeleteOthers: boolean,
+): boolean {
+    const mine =
+        msg.sender === userId ||
+        (confirmed &&
+            msg.senderContext?.kind === "bot" &&
+            msg.senderContext.command?.initiator === userId);
+    return (
+        (canDeleteOthers || mine) &&
+        !(msg.content.kind === "video_call_content" && msg.content.ended === undefined)
+    );
 }
 
 export function canEditGroupDetails(chat: ChatSummary): boolean {
@@ -1372,13 +1595,18 @@ function toSet(map: Map<MessagePermission, boolean>): Set<MessagePermission> {
     }, new Set<MessagePermission>());
 }
 
+/**
+ * What may be sent in the selected chat: to a DM's other user (`recipient`, undefined while they
+ * aren't loaded), or by the current user (`user`) in a group or channel.
+ */
 export function getMessagePermissionsForSelectedChat(
     chat: ChatSummary | undefined,
+    recipient: UserSummary | undefined,
+    user: CreatedUser,
     mode: "thread" | "message",
 ): Set<MessagePermission> {
     if (chat !== undefined) {
         if (chat.kind === "direct_chat") {
-            const recipient = userStore.get(chat.them.userId);
             if (recipient !== undefined) {
                 return toSet(
                     permittedMessagesInDirectChat(
@@ -1389,7 +1617,7 @@ export function getMessagePermissionsForSelectedChat(
                 );
             }
         } else {
-            return toSet(permittedMessagesInGroup(currentUserStore.value, chat, mode));
+            return toSet(permittedMessagesInGroup(user, chat, mode));
         }
     }
     return new Set();
@@ -1429,12 +1657,25 @@ export function canSendDirectMessage(
         return false;
     }
 
+    // A bot has no wallet: its id isn't an account anyone controls, so tokens sent to it would be lost
+    if (recipient.kind === "bot" && (permission === "crypto" || permission === "p2pSwap")) {
+        return false;
+    }
+
     return permission !== "poll" && permission !== "prize";
 }
 
 export function canReactToMessages(chat: ChatSummary): boolean {
     if (chat.kind !== "direct_chat") {
         return !chat.frozen && isPermitted(chat.membership.role, chat.permissions.reactToMessages);
+    } else {
+        return true;
+    }
+}
+
+export function canTipMessages(chat: ChatSummary): boolean {
+    if (chat.kind !== "direct_chat") {
+        return !chat.frozen && isPermitted(chat.membership.role, chat.permissions.tipMessages);
     } else {
         return true;
     }
@@ -1503,7 +1744,9 @@ export function canForward(content: MessageContent): boolean {
         content.kind === "meme_fighter_content" ||
         content.kind === "video_content" ||
         content.kind === "audio_content" ||
-        content.kind === "giphy_content"
+        content.kind === "giphy_content" ||
+        // a bot posts a chart, but anyone can forward one
+        content.kind === "price_chart_content"
     );
 }
 
@@ -1527,13 +1770,68 @@ export function buildUserBackgroundUrl(
         : undefined;
 }
 
+// The avatar of the author of a message a bridge bot relayed from another platform. Once their
+// profile has loaded, a Telegram or Twitch user with no image gets a generated avatar, as an OpenChat
+// user with no avatar does. Until then it's the unknown user's, since a linked account then shows its
+// OpenChat user's avatar, which would be a second generated one.
+export function buildBridgedUserAvatarUrl(
+    id: BridgedUserId,
+    summary: BridgedUserSummary | undefined,
+    bridgeAvatarsUrl: string,
+): string {
+    return (
+        bridgedAuthorAvatarUrl(id, summary, bridgeAvatarsUrl) ??
+        (summary === undefined ? userAvatarUrl() : buildIdenticonUrl(bridgedUserKey(id)!))
+    );
+}
+
+const IDENTICON_URL_PREFIX = "data:image/svg+xml;base64,";
+
 export function buildIdenticonUrl(id: string): string {
     if (!id) return "";
     const identicon = new Identicon(md5(id), {
         margin: 0,
         format: "svg",
     });
-    return `data:image/svg+xml;base64,${identicon}`;
+    return `${IDENTICON_URL_PREFIX}${identicon}`;
+}
+
+/**
+ * A user's own picture: their avatar, a bot's (its own, else the bot picture the client gives it)
+ * or a system user's. Undefined for a user without an avatar, whom the client gives a generated
+ * identicon (buildUserAvatarUrl), and for a user not loaded. Where the old trees show those
+ * (userAvatarUrl), the new web UI shows Avatar's swatch.
+ */
+export function ownUserAvatarUrl(
+    user: Pick<UserSummary, "blobUrl"> | undefined,
+): string | undefined {
+    const url = user?.blobUrl;
+    return url === undefined || url.startsWith(IDENTICON_URL_PREFIX) ? undefined : url;
+}
+
+/** What a group's or channel's own picture is looked up from (the client's state). */
+export type GroupAvatarLookups = {
+    /** An SNS's logo, by its governance canister. */
+    snsLogo: (governanceCanisterId: string) => string | undefined;
+    /** A channel's community's picture, if it has one. */
+    communityAvatar: (channelId: ChannelIdentifier) => string | undefined;
+};
+
+/**
+ * A group's or channel's own picture: its avatar, else a proposals chat's SNS logo, else a
+ * channel's community's (`lookups`). Undefined when it has none: the old trees' groupAvatarUrl
+ * then shows the default group picture, the new web UI Avatar's swatch.
+ */
+export function ownGroupAvatarUrl(
+    chat: { id: MultiUserChatIdentifier; blobUrl?: string; subtype?: GroupSubtype },
+    lookups: GroupAvatarLookups,
+): string | undefined {
+    if (chat.blobUrl !== undefined) return chat.blobUrl;
+    if (chat.subtype?.kind === "governance_proposals") {
+        return lookups.snsLogo(chat.subtype.governanceCanisterId);
+    }
+    if (chat.id.kind === "channel") return lookups.communityAvatar(chat.id);
+    return undefined;
 }
 
 export function mergeSendMessageResponse(
@@ -1781,6 +2079,10 @@ function mergeLocalUpdates(
         message.ogPreviews = localUpdates.ogPreviews;
     }
 
+    if (localUpdates?.messagePreviews !== undefined) {
+        message.messagePreviews = localUpdates.messagePreviews;
+    }
+
     if (localUpdates?.undeletedContent !== undefined) {
         message.content = localUpdates.undeletedContent;
         message.deleted = false;
@@ -1791,19 +2093,8 @@ function mergeLocalUpdates(
         message.deleted = true;
     }
 
-    if (localUpdates?.prizeClaimed) {
-        if (message.content.kind === "prize_content" && !message.content.userIsWinner) {
-            message.content = { ...message.content };
-            message.content.userIsWinner = true;
-            // We can't tell for sure if this user's claim was contained within the `prizesPending` count or not,
-            // but it doesn't actually matter, so if any were pending, then decrement `prizesPending`, else
-            // decrement `prizesRemaining`
-            if (message.content.prizesPending > 0) {
-                message.content.prizesPending -= 1;
-            } else {
-                message.content.prizesRemaining -= 1;
-            }
-        }
+    if (localUpdates?.prizeClaimed && message.content.kind === "prize_content") {
+        message.content = prizeWithYourClaim(message.content);
     }
 
     if (localUpdates?.blockLevelMarkdown !== undefined) {
@@ -1811,10 +2102,10 @@ function mergeLocalUpdates(
     }
 
     if (localUpdates?.p2pSwapStatus !== undefined && message.content.kind === "p2p_swap_content") {
-        message.content = {
-            ...message.content,
-            status: localUpdates.p2pSwapStatus,
-        };
+        const status = swapStatusWithLocal(message.content.status, localUpdates.p2pSwapStatus);
+        if (status !== message.content.status) {
+            message.content = { ...message.content, status };
+        }
     }
 
     if (localUpdates?.reactions !== undefined) {
@@ -1855,6 +2146,14 @@ function mergeLocalUpdates(
                 localUpdates.threadSummary.latestEventTimestamp ?? BigInt(0),
                 current.latestEventTimestamp,
             ),
+        };
+    }
+
+    const threadFollow = localUpdates?.threadFollows.at(-1);
+    if (threadFollow !== undefined) {
+        message.thread = {
+            ...(message.thread ?? defaultThreadSummary()),
+            followedByMe: threadFollow.followed,
         };
     }
 
@@ -2100,12 +2399,18 @@ export function buildCryptoTransferText(
     return formatter(`tokenTransfer.${key}`, { values });
 }
 
+// Who the selected chat's WebRTC messages go to. A DM's go to the other user, known from the chat
+// id even before they've sent anything. Other chats' go to the users seen in the loaded events.
+export function rtcMessageRecipients(chatId: ChatIdentifier): string[] {
+    return chatId.kind === "direct_chat" ? [chatId.userId] : [...selectedChatUserIdsStore.value];
+}
+
 export function stopTyping(
     id: ChatIdentifier,
     userId: string,
     threadRootMessageIndex?: number,
 ): void {
-    rtcConnectionsManager.sendMessage([...selectedChatUserIdsStore.value], {
+    rtcConnectionsManager.sendMessage(rtcMessageRecipients(id), {
         kind: "remote_user_stopped_typing",
         id,
         userId,
@@ -2118,7 +2423,7 @@ export function startTyping(
     userId: string,
     threadRootMessageIndex?: number,
 ): void {
-    rtcConnectionsManager.sendMessage([...selectedChatUserIdsStore.value], {
+    rtcConnectionsManager.sendMessage(rtcMessageRecipients(id), {
         kind: "remote_user_typing",
         id,
         userId,
@@ -2203,6 +2508,9 @@ export function diffGroupPermissions(
     }
     if (original.reactToMessages !== updated.reactToMessages) {
         diff.reactToMessages = updated.reactToMessages;
+    }
+    if (original.tipMessages !== updated.tipMessages) {
+        diff.tipMessages = updated.tipMessages;
     }
     if (original.mentionAllMembers !== updated.mentionAllMembers) {
         diff.mentionAllMembers = updated.mentionAllMembers;
@@ -2451,4 +2759,111 @@ function latestEventAndMessageIndexesFromEvents(
     }
 
     return [eventIndex, messageIndex];
+}
+
+/**
+ * Whether a chat matches a chat-list search (lower case): a group or channel by its name or
+ * description, a direct chat by the other person's username or display name.
+ */
+export function chatMatchesSearch(search: string, chat: ChatSummary, users: UserLookup): boolean {
+    if (chat.kind === "group_chat" || chat.kind === "channel") {
+        return (
+            chat.name.toLowerCase().indexOf(search) >= 0 ||
+            chat.description.toLowerCase().indexOf(search) >= 0
+        );
+    }
+    const user = users.get(chat.them.userId);
+    return (
+        user !== undefined &&
+        (user.username.toLowerCase().indexOf(search) >= 0 ||
+            (user.displayName !== undefined && user.displayName.toLowerCase().indexOf(search) >= 0))
+    );
+}
+
+/**
+ * The chat a chat list with nothing selected opens, in every tree: the one last opened in its
+ * scope while it's still in the list, else the first that isn't archived.
+ */
+export function defaultChat(
+    chats: readonly ChatSummary[],
+    lastSelected: ChatIdentifier | undefined,
+): ChatSummary | undefined {
+    const last =
+        lastSelected === undefined
+            ? undefined
+            : chats.find((c) => chatIdentifiersEqual(c.id, lastSelected));
+    return last ?? chats.find((c) => !c.membership.archived);
+}
+
+/**
+ * The size an image, video, meme or GIF message shows at, or undefined for other content. A GIF
+ * uses the giphy rendition for the layout: its mobile one when `narrow` (one column, as a
+ * phone's), else its desktop one.
+ */
+export function messageContentDimensions(
+    content: MessageContent,
+    narrow: boolean,
+): Dimensions | undefined {
+    switch (content.kind) {
+        case "image_content":
+        case "video_content":
+        case "meme_fighter_content":
+            return { width: content.width, height: content.height };
+        case "giphy_content": {
+            const rendition = narrow ? content.mobile : content.desktop;
+            return { width: rendition.width, height: rendition.height };
+        }
+        default:
+            return undefined;
+    }
+}
+
+/**
+ * Where archiving the open chat goes: the scope's first other chat that isn't archived on a wide
+ * screen, else the scope's list. Never the archived chat itself, whether or not the list has
+ * marked it archived yet. Going to another chat replaces the archived chat's history entry, or
+ * Back would reopen the chat and so un-archive it; going to the list steps back to it as usual.
+ */
+export function navigationAfterArchivingOpenChat(
+    archived: ChatIdentifier,
+    scope: ChatListScope,
+    chats: readonly ChatSummary[],
+    narrow: boolean,
+): { url: string; intent?: "auto" } {
+    const next = narrow
+        ? undefined
+        : chats.find((c) => !c.membership.archived && !chatIdentifiersEqual(c.id, archived));
+    return next
+        ? { url: routeForChatIdentifier(scope.kind, next.id), intent: "auto" }
+        : { url: routeForScope(scope) };
+}
+
+/**
+ * The disappearing-messages change to send when the chat's TTL goes from `current` to `next`
+ * (undefined: off): the new TTL, turning it off, or nothing when it was already off.
+ */
+export function eventsTTLUpdate(
+    next: bigint | undefined,
+    current: bigint | undefined,
+): OptionUpdate<bigint> {
+    if (next !== undefined) return { value: next };
+    return current !== undefined ? "set_to_none" : undefined;
+}
+
+/**
+ * Disappearing messages start at a week when turned on: a long default deletes the fewest
+ * messages if they're turned on by mistake.
+ */
+export const DEFAULT_EVENTS_TTL = 604_800_000n;
+
+/**
+ * The disappearing-messages change to send for a settings panel's choice: on for `afterMs`
+ * milliseconds, or off.
+ */
+export function disappearingMessagesUpdate(
+    on: boolean,
+    afterMs: number,
+    current: bigint | undefined,
+): OptionUpdate<bigint> {
+    return eventsTTLUpdate(on ? BigInt(afterMs) : undefined, current);
 }

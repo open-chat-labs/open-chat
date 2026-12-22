@@ -3,13 +3,13 @@
     import OpenInNew from "svelte-material-icons/OpenInNew.svelte";
 
     interface Props {
-        href: string;
+        href: string | undefined;
         iconColor?: string;
         children?: Snippet;
     }
 
     let { href, iconColor = "var(--landing-txt)", children }: Props = $props();
-    let viewBox = "0 -3 26 26";
+    const viewBox = "0 -3 26 26";
 </script>
 
 <a {href} target="_blank" rel="noreferrer">

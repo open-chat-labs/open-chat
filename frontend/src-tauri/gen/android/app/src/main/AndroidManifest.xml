@@ -39,6 +39,7 @@
             android:name=".MainActivity"
             android:windowSoftInputMode="adjustNothing"
             android:screenOrientation="portrait"
+            android:supportsPictureInPicture="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -91,6 +92,13 @@
             </intent-filter>
             <!-- DEEP LINK PLUGIN. AUTO-GENERATED. DO NOT REMOVE. -->
         </activity>
+
+        <!-- What our own notifications launch (IntentsManager.isNotificationLaunch). Must stay
+             unexported and without intent filters. -->
+        <activity-alias
+            android:name=".NotificationLaunch"
+            android:targetActivity=".MainActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

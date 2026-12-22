@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use ts_export::ts_export;
-use types::{ChannelId, MessageId, MessageIndex, UnitResult};
+use types::{ChannelId, MessageId, MessageIndex, ReportReason, UnitResult};
 
 #[ts_export(community, report_message)]
 #[derive(Serialize, Deserialize, Debug)]
@@ -13,6 +13,10 @@ pub struct Args {
     // (quarantine + delete + suspend) is applied immediately, ahead of the human verdict
     #[serde(default)]
     pub csam: bool,
+    // Why the reporter reported the message. Optional so that older clients can still report
+    #[serde(default)]
+    #[ts(optional)]
+    pub reason: Option<ReportReason>,
 }
 
 pub type Response = UnitResult;

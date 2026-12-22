@@ -1,6 +1,7 @@
 <script lang="ts">
     import {
         allUsersStore,
+        callOffer,
         chatIdentifiersEqual,
         type ChatSummary,
         currentUserIdStore,
@@ -21,6 +22,7 @@
         setRightPanelHistory,
         type VideoCallType,
     } from "@client";
+    import { makeProposalTo } from "@src/logic/proposal/makeProposalOffer";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import AccountMultiple from "svelte-material-icons/AccountMultiple.svelte";
@@ -57,12 +59,14 @@
     import { activeVideoCall } from "../../stores/video";
     import HoverIcon from "../HoverIcon.svelte";
     import ConvertToCommunity from "../icons/ConvertToCommunity.svelte";
-    import HeartMinus from "../icons/HeartMinus.svelte";
-    import HeartPlus from "../icons/HeartPlus.svelte";
+    import HeartMinus from "@shared_components/icons/HeartMinus.svelte";
+    import HeartPlus from "@shared_components/icons/HeartPlus.svelte";
     import Menu from "../Menu.svelte";
     import MenuIcon from "../MenuIcon.svelte";
     import MenuItem from "../MenuItem.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import { setFrozen } from "@src/logic/moderation/freeze";
+    import { unsuspendUser as unsuspend } from "@src/logic/moderation/chatModeration";
 
     const client = getContext<OpenChat>("client");
 
@@ -90,15 +94,7 @@
             ? selectedChatSummary.them.userId
             : undefined,
     );
-    let governanceCanisterId = $derived(
-        selectedChatSummary.kind !== "direct_chat" &&
-            selectedChatSummary.subtype?.kind === "governance_proposals"
-            ? selectedChatSummary.subtype.governanceCanisterId
-            : undefined,
-    );
-    let canMakeProposals = $derived(
-        client.tryGetNervousSystem(governanceCanisterId)?.submittingProposalsEnabled ?? false,
-    );
+    let canMakeProposals = $derived(makeProposalTo(client, selectedChatSummary) !== undefined);
     let userId = $derived(
         selectedChatSummary.kind === "direct_chat" ? selectedChatSummary.them.userId : "",
     );
@@ -141,7 +137,16 @@
     );
 
     // a new call that is not a broadcast is offered as an audio call or a video call
-    let canChooseCallType = $derived(!videoCallInProgress && !isPublic);
+    let offer = $derived(
+        callOffer({
+            canStart: canStartVideoCalls,
+            isPublic,
+            inProgress: selectedChatSummary.videoCallInProgress?.callType,
+            inCall,
+            canStartBroadcast: true,
+        }),
+    );
+    let canChooseCallType = $derived(offer.kind === "choose");
 
     let canRegisterWebhook = $derived(client.canRegisterWebhook(selectedChatSummary.id));
 
@@ -222,28 +227,11 @@
         publish("showGroupMembers");
     }
 
-    function blockUser() {
-        if (selectedChatSummary.kind === "direct_chat") {
-            client.blockUserFromDirectChat(selectedChatSummary.them.userId).then((success) => {
-                if (success) {
-                    toastStore.showSuccessToast(i18nKey("blockUserSucceeded"));
-                } else {
-                    toastStore.showFailureToast(i18nKey("blockUserFailed"));
-                }
-            });
-        }
-    }
-
-    function unblockUser() {
-        if (selectedChatSummary.kind === "direct_chat") {
-            client.unblockUserFromDirectChat(selectedChatSummary.them.userId).then((success) => {
-                if (success) {
-                    toastStore.showSuccessToast(i18nKey("unblockUserSucceeded"));
-                } else {
-                    toastStore.showFailureToast(i18nKey("unblockUserFailed"));
-                }
-            });
-        }
+    async function blockUser(blocking: boolean) {
+        if (selectedChatSummary.kind !== "direct_chat") return;
+        toastStore.showOutcome(
+            await client.setBlockedInDirectChat(selectedChatSummary.them.userId, blocking),
+        );
     }
 
     function showInviteGroupUsers() {
@@ -275,23 +263,12 @@
         }
     }
 
-    function freezeGroup() {
-        if (selectedChatSummary.id.kind === "group_chat") {
-            client.freezeGroup(selectedChatSummary.id, undefined).then((success) => {
-                if (!success) {
-                    toastStore.showFailureToast(i18nKey("failedToFreezeGroup"));
-                }
-            });
-        }
-    }
-
-    function unfreezeGroup() {
-        if (selectedChatSummary.id.kind === "group_chat") {
-            client.unfreezeGroup(selectedChatSummary.id).then((success) => {
-                if (!success) {
-                    toastStore.showFailureToast(i18nKey("failedToUnfreezeGroup"));
-                }
-            });
+    async function setGroupFrozen(frozen: boolean) {
+        if (selectedChatSummary.kind === "group_chat") {
+            const target = { kind: "group" as const, id: selectedChatSummary.id };
+            const outcome = await setFrozen(client, target, frozen);
+            // this menu says only when it fails (the timeline shows the change)
+            if (outcome.kind === "failed") toastStore.showOutcome(outcome);
         }
     }
 
@@ -299,14 +276,8 @@
         publish("suspendUser", userId);
     }
 
-    function unsuspendUser() {
-        client.unsuspendUser(userId).then((success) => {
-            if (success) {
-                toastStore.showSuccessToast(i18nKey("unsuspendedUser"));
-            } else {
-                toastStore.showFailureToast(i18nKey("failedToUnsuspendUser"));
-            }
-        });
+    async function unsuspendUser() {
+        toastStore.showOutcome(await unsuspend(client, userId));
     }
 
     function makeProposal() {
@@ -319,7 +290,14 @@
         }
     }
 
-    function startVideoCall(callType: VideoCallType = isPublic ? "broadcast" : "default") {
+    // the menu's one item starts a broadcast in a public chat, or joins the call running there
+    function startVideoCall(
+        callType: VideoCallType = offer.kind === "broadcast"
+            ? "broadcast"
+            : offer.kind === "join"
+              ? offer.callType
+              : "default",
+    ) {
         publish("startVideoCall", {
             chatId: selectedChatSummary.id,
             callType,
@@ -627,7 +605,7 @@
 
                     {#if $platformModeratorStore && selectedChatSummary.kind === "group_chat"}
                         {#if client.isChatFrozen(selectedChatSummary.id)}
-                            <MenuItem warning onclick={unfreezeGroup}>
+                            <MenuItem warning onclick={() => setGroupFrozen(false)}>
                                 {#snippet icon()}
                                     <TickIcon size={$iconSize} color={"var(--menu-warn"} />
                                 {/snippet}
@@ -636,7 +614,7 @@
                                 {/snippet}
                             </MenuItem>
                         {:else}
-                            <MenuItem warning onclick={freezeGroup}>
+                            <MenuItem warning onclick={() => setGroupFrozen(true)}>
                                 {#snippet icon()}
                                     <CancelIcon size={$iconSize} color={"var(--menu-warn"} />
                                 {/snippet}
@@ -717,7 +695,7 @@
                         {/if}
                     {/if}
                     {#if blocked}
-                        <MenuItem onclick={unblockUser}>
+                        <MenuItem onclick={() => blockUser(false)}>
                             {#snippet icon()}
                                 <CancelIcon size={$iconSize} color={"var(--icon-inverted-txt)"} />
                             {/snippet}
@@ -726,7 +704,7 @@
                             {/snippet}
                         </MenuItem>
                     {:else}
-                        <MenuItem onclick={blockUser}>
+                        <MenuItem onclick={() => blockUser(true)}>
                             {#snippet icon()}
                                 <CancelIcon size={$iconSize} color={"var(--icon-inverted-txt)"} />
                             {/snippet}

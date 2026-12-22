@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { refreshBalanceOrToast } from "@src/utils/balanceRefresh";
     import { i18nKey } from "@src/i18n/i18n";
     import { hideTokenBalances } from "@src/stores/settings";
     import {
@@ -10,13 +11,19 @@
         MenuTrigger,
         Subtitle,
     } from "component-lib";
-    import { OpenChat, walletConfigStore, type EnhancedTokenDetails } from "@client";
+    import {
+        OpenChat,
+        swappableTokensStore,
+        walletConfigStore,
+        type EnhancedTokenDetails,
+    } from "@client";
+    import { tokenActions, tokenActionsContext } from "@src/logic/wallet/tokenActions";
     import { getContext } from "svelte";
     import HeartRemoveOutline from "svelte-material-icons/HeartRemoveOutline.svelte";
     import MenuRight from "svelte-material-icons/MenuRight.svelte";
     import Reload from "svelte-material-icons/Reload.svelte";
-    import Translatable from "../../Translatable.svelte";
-    import { TokenState, type ConversionToken } from "./walletState.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
+    import { TokenState, type ConversionToken } from "@src/logic/wallet/walletState.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -41,7 +48,11 @@
         client.refreshAccountBalance(token.ledger, true);
         return ts;
     });
-    let manualWalletConfig = $derived($walletConfigStore.kind === "manual_wallet");
+    // what the token's menu offers: the same rules in every tree (tokenActions); this menu has
+    // Refresh and Remove, the token page the rest
+    let actions = $derived(
+        tokenActions(token, tokenActionsContext($swappableTokensStore, $walletConfigStore)),
+    );
 </script>
 
 {#snippet content()}
@@ -93,13 +104,15 @@
         align={"end"}
         withBgEffect={true}>
         {#snippet menuItems()}
-            <MenuItem onclick={() => tokenState.refreshBalance(client)}>
-                {#snippet icon(color)}
-                    <Reload {color} />
-                {/snippet}
-                <Translatable resourceKey={i18nKey("Refresh balance")} />
-            </MenuItem>
-            {#if manualWalletConfig && onRemoveFromWallet}
+            {#if actions.includes("refresh")}
+                <MenuItem onclick={() => refreshBalanceOrToast(tokenState, client)}>
+                    {#snippet icon(color)}
+                        <Reload {color} />
+                    {/snippet}
+                    <Translatable resourceKey={i18nKey("Refresh balance")} />
+                </MenuItem>
+            {/if}
+            {#if actions.includes("remove") && onRemoveFromWallet}
                 <MenuItem onclick={() => onRemoveFromWallet(token.ledger)}>
                     {#snippet icon(color)}
                         <HeartRemoveOutline {color} />

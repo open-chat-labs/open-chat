@@ -6,6 +6,73 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Removed
+
+- Remove the one-off which moved what the replaced queue held onto the event queue, now that it has run ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+- Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
+
+## [[2.0.2178](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2178-storage_bucket)] - 2026-10-22
+
+### Changed
+
+- Send events to the StorageIndex at its `c2c_storage_bucket` endpoint, in idempotent envelopes ([#10046](https://github.com/open-chat-labs/open-chat/pull/10046))
+
+### Removed
+
+- Remove the `_json` versions of `upload_chunk_v2`, `forward_file`, `delete_file` and `delete_files` ([#10152](https://github.com/open-chat-labs/open-chat/pull/10152))
+
+### Fixed
+
+- Wait out a failed batch's retry delay, rather than retrying it whenever anything else is queued ([#10069](https://github.com/open-chat-labs/open-chat/pull/10069))
+
+## [[2.0.2161](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2161-storage_bucket)] - 2026-10-20
+
+### Added
+
+- Add `c2c_storage_index` for the StorageIndex's events ([#10019](https://github.com/open-chat-labs/open-chat/pull/10019))
+
+### Removed
+
+- Remove the rebuild of the blocked-attempt order queue on upgrade, which backfilled state from before 2.0.2032 and has had nothing to do since ([#10002](https://github.com/open-chat-labs/open-chat/pull/10002))
+
+## [[2.0.2151](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2151-storage_bucket)] - 2026-10-16
+
+### Changed
+
+- Await work inside timers rather than spawning a task from them ([#9971](https://github.com/open-chat-labs/open-chat/pull/9971))
+- Stop tracking the async work in progress, since nothing reads it any more ([#9972](https://github.com/open-chat-labs/open-chat/pull/9972))
+
+### Removed
+
+- Remove `c2c_user_ids_migrated` and replacing migrated users' old ids among files' accessors ([#9922](https://github.com/open-chat-labs/open-chat/pull/9922))
+
+## [[2.0.2117](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2117-storage_bucket)] - 2026-10-08
+
+### Changed
+
+- Remove a removed accessor's files in the background, a file at a time ([#9849](https://github.com/open-chat-labs/open-chat/pull/9849))
+
+### Removed
+
+- Remove `c2c_files`, only needed for the StorageIndex's one-off files backfill ([#9813](https://github.com/open-chat-labs/open-chat/pull/9813))
+
+## [[2.0.2104](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2104-storage_bucket)] - 2026-10-06
+
+### Added
+
+- Add `c2c_files` for the StorageIndex to page through the bucket's files ([#9780](https://github.com/open-chat-labs/open-chat/pull/9780))
+- Replace a migrated user's old id with their new one among their files' accessors, so the canister now holding them can delete those files ([#9790](https://github.com/open-chat-labs/open-chat/pull/9790))
+
+### Changed
+
+- Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
+
+### Removed
+
+- Remove `c2c_missing_files`, only needed for the StorageIndex's one-off files reconciliation ([#9788](https://github.com/open-chat-labs/open-chat/pull/9788))
+
+## [[2.0.2095](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2095-storage_bucket)] - 2026-10-05
+
 ### Added
 
 - Add `c2c_missing_files` for the StorageIndex to check which of its file references are stale ([#9765](https://github.com/open-chat-labs/open-chat/pull/9765))
@@ -14,7 +81,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Ask for a top up once the cycles above the freezing threshold fall below 1T, or below twice the threshold ([#9748](https://github.com/open-chat-labs/open-chat/pull/9748))
 - Check the cycles balance at most once every 5 minutes, so a burst of calls asks for one top up ([#9748](https://github.com/open-chat-labs/open-chat/pull/9748))
-- Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
 
 ### Fixed
 

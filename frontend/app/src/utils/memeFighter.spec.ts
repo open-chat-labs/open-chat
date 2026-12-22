@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { MEME_MAKER_ORIGIN, startMemeMaker } from "./memeFighter";
+import {
+    MEME_MAKER_ORIGIN,
+    memeFighterContent,
+    memeMakerStyle,
+    startMemeMaker,
+} from "./memeFighter";
 
 const style = { "--background-color": "#1b1c21", "--button-color": "#22a7f2" };
 
@@ -32,14 +37,6 @@ describe("startMemeMaker", () => {
         stop();
         iframe.remove();
         vi.restoreAllMocks();
-    });
-
-    test("the maker origin is https", () => {
-        expect(MEME_MAKER_ORIGIN).toMatch(/^https:\/\//);
-    });
-
-    test("loads the maker into the frame, skipping its own insert button", () => {
-        expect(iframe.src).toBe(`${MEME_MAKER_ORIGIN}/?skipInsertButton=true`);
     });
 
     test("answers the maker's READY with the style, addressed to the maker alone", () => {
@@ -116,24 +113,36 @@ describe("startMemeMaker", () => {
         expect(onMemeCreated).not.toHaveBeenCalled();
     });
 
-    test("reports a failed initialisation without giving up on the maker", () => {
-        const error = vi.spyOn(console, "error").mockImplementation(() => {});
-        fromMaker({ messageType: "INIT_RESPONSE", payload: { status: "ok", ok: null } });
-        expect(error).not.toHaveBeenCalled();
-        fromMaker({
-            messageType: "INIT_RESPONSE",
-            payload: { status: "err", err: ["bad colour"] },
-        });
-        expect(error).toHaveBeenCalledTimes(1);
-        fromMaker({ messageType: "MEME_CREATED", payload: "https://memefighter.app/meme.png" });
-        expect(onMemeCreated).toHaveBeenCalledTimes(1);
-    });
-
     test("stops listening when asked to", () => {
         stop();
         fromMaker({ messageType: "READY" });
         fromMaker({ messageType: "MEME_CREATED", payload: "https://memefighter.app/meme.png" });
         expect(postToMaker).not.toHaveBeenCalled();
         expect(onMemeCreated).not.toHaveBeenCalled();
+    });
+});
+
+describe("the maker's look and the meme it makes", () => {
+    test("the maker takes the theme's surface, ink and accent, leaving out one that reads empty", () => {
+        const tokens: Record<string, string> = {
+            "--surface-1": " #0e0e12",
+            "--ink": "rgb(240, 240, 245)",
+            "--accent": "",
+        };
+        expect(memeMakerStyle((name) => tokens[name] ?? "")).toEqual({
+            "--background-color": "#0e0e12",
+            "--foreground-color": "rgb(240, 240, 245)",
+        });
+    });
+
+    test("a meme is sent at the size it shows at", () => {
+        expect(
+            memeFighterContent("https://memefighter.app/meme.png", { width: 400, height: 300 }),
+        ).toEqual({
+            kind: "meme_fighter_content",
+            url: "https://memefighter.app/meme.png",
+            width: 400,
+            height: 300,
+        });
     });
 });

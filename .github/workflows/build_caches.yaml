@@ -17,6 +17,10 @@ on:
 
 name: Build caches
 
+# The token these jobs get. Nothing here writes to the repository
+permissions:
+  contents: read
+
 jobs:
   # Warms the cache the PR checks restore (backend.yaml, candid.yaml, benchmarks.yaml). Each step
   # below matches the command a PR job runs, because cargo only reuses an artifact when the
@@ -43,6 +47,13 @@ jobs:
         with:
           command: check
           args: --workspace --exclude open-chat --exclude tauri-plugin-oc --tests
+
+      # The bots SDK checks build that crate on its own, which unifies the dependency features
+      # differently from the workspace-wide builds above
+      - uses: actions-rs/cargo@v1
+        with:
+          command: build
+          args: -p bot_sdk_compat_tests --tests
 
       # The candid check builds the generator binaries as a set of their own, which unifies the
       # dependency features differently from the workspace-wide builds above

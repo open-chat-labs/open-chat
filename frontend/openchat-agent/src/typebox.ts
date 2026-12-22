@@ -249,6 +249,19 @@ export const GroupSelectedUpdatesArgs = /* @__PURE__ */ Type.Object({
 export type GroupSummaryArgs = Static<typeof GroupSummaryArgs>;
 export const GroupSummaryArgs = /* @__PURE__ */ Type.Object({});
 
+export type UserMarkTokenSwapCompletedArgs = Static<typeof UserMarkTokenSwapCompletedArgs>;
+export const UserMarkTokenSwapCompletedArgs = /* @__PURE__ */ Type.Object({
+    swap_id: Type.BigInt(),
+    result: Type.Union([
+        Type.Object({
+            Ok: Type.BigInt(),
+        }),
+        Type.Object({
+            Err: Type.String(),
+        }),
+    ]),
+});
+
 export type UserMessageActivitySummary = Static<typeof UserMessageActivitySummary>;
 export const UserMessageActivitySummary = /* @__PURE__ */ Type.Object({
     read_up_to: Type.BigInt(),
@@ -269,101 +282,6 @@ export const UserDeleteSavedCryptoAccountArgs = /* @__PURE__ */ Type.Object({
 export type UserBioResponse = Static<typeof UserBioResponse>;
 export const UserBioResponse = /* @__PURE__ */ Type.Object({
     Success: Type.String(),
-});
-
-export type UserTokenSwapStatusArgs = Static<typeof UserTokenSwapStatusArgs>;
-export const UserTokenSwapStatusArgs = /* @__PURE__ */ Type.Object({
-    swap_id: Type.BigInt(),
-});
-
-export type UserTokenSwapStatusTokenSwapStatus = Static<typeof UserTokenSwapStatusTokenSwapStatus>;
-export const UserTokenSwapStatusTokenSwapStatus = /* @__PURE__ */ Type.Object({
-    started: Type.BigInt(),
-    icrc2: Type.Boolean(),
-    auto_withdrawals: Type.Boolean(),
-    funded_from_wallet: Type.Optional(
-        Type.Union([
-            Type.Object({
-                Ok: Type.BigInt(),
-            }),
-            Type.Object({
-                Err: Type.String(),
-            }),
-        ]),
-    ),
-    deposit_account: Type.Optional(
-        Type.Union([
-            Type.Object({
-                Ok: Type.Null(),
-            }),
-            Type.Object({
-                Err: Type.String(),
-            }),
-        ]),
-    ),
-    transfer: Type.Optional(
-        Type.Union([
-            Type.Object({
-                Ok: Type.BigInt(),
-            }),
-            Type.Object({
-                Err: Type.String(),
-            }),
-        ]),
-    ),
-    transfer_or_approval: Type.Optional(
-        Type.Union([
-            Type.Object({
-                Ok: Type.BigInt(),
-            }),
-            Type.Object({
-                Err: Type.String(),
-            }),
-        ]),
-    ),
-    notify_dex: Type.Optional(
-        Type.Union([
-            Type.Object({
-                Ok: Type.Null(),
-            }),
-            Type.Object({
-                Err: Type.String(),
-            }),
-        ]),
-    ),
-    amount_swapped: Type.Optional(
-        Type.Union([
-            Type.Object({
-                Ok: Type.Union([
-                    Type.Object({
-                        Ok: Type.BigInt(),
-                    }),
-                    Type.Object({
-                        Err: Type.String(),
-                    }),
-                ]),
-            }),
-            Type.Object({
-                Err: Type.String(),
-            }),
-        ]),
-    ),
-    withdraw_from_dex: Type.Optional(
-        Type.Union([
-            Type.Object({
-                Ok: Type.BigInt(),
-            }),
-            Type.Object({
-                Err: Type.String(),
-            }),
-        ]),
-    ),
-    success: Type.Optional(Type.Boolean()),
-});
-
-export type UserSwapTokensSuccessResult = Static<typeof UserSwapTokensSuccessResult>;
-export const UserSwapTokensSuccessResult = /* @__PURE__ */ Type.Object({
-    amount_out: Type.BigInt(),
 });
 
 export type UserMessageActivityFeedArgs = Static<typeof UserMessageActivityFeedArgs>;
@@ -486,6 +404,12 @@ export const Reaction = /* @__PURE__ */ Type.String();
 export type MessageIndex = Static<typeof MessageIndex>;
 export const MessageIndex = /* @__PURE__ */ Type.Number();
 
+export type MiniAppDefinition = Static<typeof MiniAppDefinition>;
+export const MiniAppDefinition = /* @__PURE__ */ Type.Object({
+    name: Type.String(),
+    image_url: Type.String(),
+});
+
 export type DiamondMembershipPlanDuration = Static<typeof DiamondMembershipPlanDuration>;
 export const DiamondMembershipPlanDuration = /* @__PURE__ */ Type.Union([
     Type.Literal("OneMonth"),
@@ -526,12 +450,6 @@ export const OCError = /* @__PURE__ */ Type.Tuple([
     Type.Number(),
     Type.Union([Type.String(), Type.Null()]),
 ]);
-
-export type BotCommandOptionChoiceF64 = Static<typeof BotCommandOptionChoiceF64>;
-export const BotCommandOptionChoiceF64 = /* @__PURE__ */ Type.Object({
-    name: Type.String(),
-    value: Type.Number(),
-});
 
 export type SubscriptionKeys = Static<typeof SubscriptionKeys>;
 export const SubscriptionKeys = /* @__PURE__ */ Type.Object({
@@ -591,6 +509,12 @@ export const PinNumberSettings = /* @__PURE__ */ Type.Object({
 
 export type MediaScanProvider = Static<typeof MediaScanProvider>;
 export const MediaScanProvider = /* @__PURE__ */ Type.Literal("PhotoDna");
+
+export type PriceChartSource = Static<typeof PriceChartSource>;
+export const PriceChartSource = /* @__PURE__ */ Type.Object({
+    name: Type.String(),
+    url: Type.String(),
+});
 
 export type VideoCallPresence = Static<typeof VideoCallPresence>;
 export const VideoCallPresence = /* @__PURE__ */ Type.Union([
@@ -739,6 +663,12 @@ export const ChannelId = /* @__PURE__ */ Type.BigInt();
 export type SuccessOnly = Static<typeof SuccessOnly>;
 export const SuccessOnly = /* @__PURE__ */ Type.Literal("Success");
 
+export type MiniAppSize = Static<typeof MiniAppSize>;
+export const MiniAppSize = /* @__PURE__ */ Type.Object({
+    width: Type.Number(),
+    height: Type.Number(),
+});
+
 export type GroupPermissionRole = Static<typeof GroupPermissionRole>;
 export const GroupPermissionRole = /* @__PURE__ */ Type.Union([
     Type.Literal("None"),
@@ -754,6 +684,13 @@ export const UnitResult = /* @__PURE__ */ Type.Union([
     Type.Object({
         Error: OCError,
     }),
+]);
+
+export type BridgePlatform = Static<typeof BridgePlatform>;
+export const BridgePlatform = /* @__PURE__ */ Type.Union([
+    Type.Literal("Discord"),
+    Type.Literal("Telegram"),
+    Type.Literal("Twitch"),
 ]);
 
 export type AcceptSwapSuccess = Static<typeof AcceptSwapSuccess>;
@@ -779,6 +716,15 @@ export const OptionUpdateU64 = /* @__PURE__ */ Type.Union(
     { default: "NoChange" },
 );
 
+export type DiscordUser = Static<typeof DiscordUser>;
+export const DiscordUser = /* @__PURE__ */ Type.Object({
+    id: Type.BigInt(),
+    username: Type.String(),
+    display_name: Type.Optional(Type.String()),
+    avatar: Type.Optional(Type.String()),
+    bot: Type.Optional(Type.Boolean()),
+});
+
 export type DailyPuzzleConfig = Static<typeof DailyPuzzleConfig>;
 export const DailyPuzzleConfig = /* @__PURE__ */ Type.Object({
     enabled: Type.Boolean(),
@@ -797,6 +743,7 @@ export const GroupCanisterThreadDetails = /* @__PURE__ */ Type.Object({
     latest_event: EventIndex,
     latest_message: MessageIndex,
     last_updated: Type.BigInt(),
+    my_latest_replies: Type.Optional(Type.Number()),
 });
 
 export type Tokens = Static<typeof Tokens>;
@@ -850,6 +797,27 @@ export const OptionUpdatePinNumberSettings = /* @__PURE__ */ Type.Union(
     ],
     { default: "NoChange" },
 );
+
+export type BridgedUserId = Static<typeof BridgedUserId>;
+export const BridgedUserId = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Discord: Type.BigInt(),
+    }),
+    Type.Object({
+        Telegram: Type.BigInt(),
+    }),
+    Type.Object({
+        Twitch: Type.BigInt(),
+    }),
+]);
+
+export type TwitchUser = Static<typeof TwitchUser>;
+export const TwitchUser = /* @__PURE__ */ Type.Object({
+    id: Type.BigInt(),
+    login: Type.String(),
+    display_name: Type.String(),
+    profile_image: Type.Optional(Type.String()),
+});
 
 export type CommunityPermissions = Static<typeof CommunityPermissions>;
 export const CommunityPermissions = /* @__PURE__ */ Type.Object({
@@ -943,6 +911,23 @@ export const Achievement = /* @__PURE__ */ Type.Union([
     Type.Literal("DepositedBtc"),
     Type.Literal("ChangedTheme"),
 ]);
+
+export type ReportReason = Static<typeof ReportReason>;
+export const ReportReason = /* @__PURE__ */ Type.Union([
+    Type.Literal("Threat"),
+    Type.Literal("ChildSexualAbuse"),
+    Type.Literal("NonConsensualSexual"),
+    Type.Literal("Sexual"),
+    Type.Literal("SelfHarm"),
+    Type.Literal("Violence"),
+    Type.Literal("Scam"),
+]);
+
+export type BotCommandParamCondition = Static<typeof BotCommandParamCondition>;
+export const BotCommandParamCondition = /* @__PURE__ */ Type.Object({
+    param: Type.String(),
+    values: Type.Array(Type.String()),
+});
 
 export type Empty = Static<typeof Empty>;
 export const Empty = /* @__PURE__ */ Type.Record(Type.String(), Type.Never());
@@ -1088,6 +1073,14 @@ export const ChitEarnedGate = /* @__PURE__ */ Type.Object({
     min_chit_earned: Type.Number(),
 });
 
+export type TelegramUser = Static<typeof TelegramUser>;
+export const TelegramUser = /* @__PURE__ */ Type.Object({
+    id: Type.BigInt(),
+    username: Type.Optional(Type.String()),
+    display_name: Type.String(),
+    photo_id: Type.Optional(Type.String()),
+});
+
 export type UserId = Static<typeof UserId>;
 export const UserId = TSPrincipal;
 
@@ -1136,6 +1129,7 @@ export type BotCommandOptionChoiceI128 = Static<typeof BotCommandOptionChoiceI12
 export const BotCommandOptionChoiceI128 = /* @__PURE__ */ Type.Object({
     name: Type.String(),
     value: Type.BigInt(),
+    visible_when: Type.Optional(BotCommandParamCondition),
 });
 
 export type CommunityId = Static<typeof CommunityId>;
@@ -1309,6 +1303,9 @@ export const OptionalCommunityPermissions = /* @__PURE__ */ Type.Object({
     manage_user_groups: Type.Optional(CommunityPermissionRole),
 });
 
+export type ApnsToken = Static<typeof ApnsToken>;
+export const ApnsToken = /* @__PURE__ */ Type.String();
+
 export type PrimaryLanguageChanged = Static<typeof PrimaryLanguageChanged>;
 export const PrimaryLanguageChanged = /* @__PURE__ */ Type.Object({
     previous: Type.String(),
@@ -1439,6 +1436,7 @@ export type BotCommandOptionChoiceString = Static<typeof BotCommandOptionChoiceS
 export const BotCommandOptionChoiceString = /* @__PURE__ */ Type.Object({
     name: Type.String(),
     value: Type.String(),
+    visible_when: Type.Optional(BotCommandParamCondition),
 });
 
 export type CommunityMember = Static<typeof CommunityMember>;
@@ -1532,13 +1530,6 @@ export const CallFacts = /* @__PURE__ */ Type.Object({
     st: Type.BigInt(),
     pb: Type.Boolean(),
     mc: Type.Number(),
-});
-
-export type DecimalParam = Static<typeof DecimalParam>;
-export const DecimalParam = /* @__PURE__ */ Type.Object({
-    min_value: Type.Number(),
-    max_value: Type.Number(),
-    choices: Type.Array(BotCommandOptionChoiceF64),
 });
 
 export type ModerationReferralConfig = Static<typeof ModerationReferralConfig>;
@@ -2142,30 +2133,6 @@ export const UserIndexAcceptTermsArgs = /* @__PURE__ */ Type.Object({
     version: Type.Number(),
 });
 
-export type UserIndexMigrateUsersUsersToMigrate = Static<
-    typeof UserIndexMigrateUsersUsersToMigrate
->;
-export const UserIndexMigrateUsersUsersToMigrate = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        LongestOffline: Type.Number(),
-    }),
-    Type.Object({
-        Specific: Type.Array(UserId),
-    }),
-]);
-
-export type UserIndexMigrateUsersSuccessResult = Static<typeof UserIndexMigrateUsersSuccessResult>;
-export const UserIndexMigrateUsersSuccessResult = /* @__PURE__ */ Type.Object({
-    queued: Type.Array(UserId),
-});
-
-export type UserIndexSetUserMigrationConcurrencyArgs = Static<
-    typeof UserIndexSetUserMigrationConcurrencyArgs
->;
-export const UserIndexSetUserMigrationConcurrencyArgs = /* @__PURE__ */ Type.Object({
-    value: Type.Number(),
-});
-
 export type UserIndexUpdateDiamondMembershipSubscriptionArgs = Static<
     typeof UserIndexUpdateDiamondMembershipSubscriptionArgs
 >;
@@ -2185,46 +2152,6 @@ export const UserIndexUpdateDiamondMembershipSubscriptionResponse = /* @__PURE__
         Error: OCError,
     }),
 ]);
-
-export type UserIndexUserMigrationUserMigrationStatus = Static<
-    typeof UserIndexUserMigrationUserMigrationStatus
->;
-export const UserIndexUserMigrationUserMigrationStatus = /* @__PURE__ */ Type.Union([
-    Type.Literal("Queued"),
-    Type.Object({
-        Requested: Type.Object({
-            multi_user_canister_id: TSPrincipal,
-            timestamp: Type.BigInt(),
-        }),
-    }),
-    Type.Object({
-        Started: Type.Object({
-            multi_user_canister_id: TSPrincipal,
-            timestamp: Type.BigInt(),
-            user_bytes: Type.BigInt(),
-            wasm_version: BuildVersion,
-        }),
-    }),
-    Type.Object({
-        Imported: Type.Object({
-            multi_user_canister_id: TSPrincipal,
-            timestamp: Type.BigInt(),
-            new_user_id: UserId,
-        }),
-    }),
-    Type.Object({
-        Failed: Type.Object({
-            multi_user_canister_id: TSPrincipal,
-            timestamp: Type.BigInt(),
-            error: OCError,
-        }),
-    }),
-]);
-
-export type UserIndexUserMigrationArgs = Static<typeof UserIndexUserMigrationArgs>;
-export const UserIndexUserMigrationArgs = /* @__PURE__ */ Type.Object({
-    user_id: UserId,
-});
 
 export type UserIndexCreateMultiUserCanisterArgs = Static<
     typeof UserIndexCreateMultiUserCanisterArgs
@@ -2288,6 +2215,31 @@ export const UserIndexCheckUsernameArgs = /* @__PURE__ */ Type.Object({
     is_bot: Type.Boolean(),
 });
 
+export type UserIndexStartBridgedUserLinkArgs = Static<typeof UserIndexStartBridgedUserLinkArgs>;
+export const UserIndexStartBridgedUserLinkArgs = /* @__PURE__ */ Type.Object({
+    platform: BridgePlatform,
+});
+
+export type UserIndexStartBridgedUserLinkSuccessResult = Static<
+    typeof UserIndexStartBridgedUserLinkSuccessResult
+>;
+export const UserIndexStartBridgedUserLinkSuccessResult = /* @__PURE__ */ Type.Object({
+    code: Type.String(),
+    expires: Type.BigInt(),
+});
+
+export type UserIndexStartBridgedUserLinkResponse = Static<
+    typeof UserIndexStartBridgedUserLinkResponse
+>;
+export const UserIndexStartBridgedUserLinkResponse = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Success: UserIndexStartBridgedUserLinkSuccessResult,
+    }),
+    Type.Object({
+        Error: OCError,
+    }),
+]);
+
 export type UserIndexSetModerationFlagsArgs = Static<typeof UserIndexSetModerationFlagsArgs>;
 export const UserIndexSetModerationFlagsArgs = /* @__PURE__ */ Type.Object({
     moderation_flags_enabled: Type.Number(),
@@ -2334,11 +2286,9 @@ export const UserIndexMigratedUserIdsResponse = /* @__PURE__ */ Type.Object({
     Success: Type.Record(UserId, UserId),
 });
 
-export type UserIndexSetUserUpgradeConcurrencyArgs = Static<
-    typeof UserIndexSetUserUpgradeConcurrencyArgs
->;
-export const UserIndexSetUserUpgradeConcurrencyArgs = /* @__PURE__ */ Type.Object({
-    value: Type.Number(),
+export type UserIndexUnlinkBridgedUserArgs = Static<typeof UserIndexUnlinkBridgedUserArgs>;
+export const UserIndexUnlinkBridgedUserArgs = /* @__PURE__ */ Type.Object({
+    user: BridgedUserId,
 });
 
 export type UserIndexSuspectedBotsSuccessResult = Static<
@@ -2521,11 +2471,9 @@ export const UserIndexSetHideOnlineStatusArgs = /* @__PURE__ */ Type.Object({
     hide_online_status: Type.Boolean(),
 });
 
-export type UserIndexSetMultiUserCanistersEnabledArgs = Static<
-    typeof UserIndexSetMultiUserCanistersEnabledArgs
->;
-export const UserIndexSetMultiUserCanistersEnabledArgs = /* @__PURE__ */ Type.Object({
-    enabled: Type.Boolean(),
+export type UserIndexBridgedUsersArgs = Static<typeof UserIndexBridgedUsersArgs>;
+export const UserIndexBridgedUsersArgs = /* @__PURE__ */ Type.Object({
+    users: Type.Array(BridgedUserId),
 });
 
 export type UserIndexUnsuspendUserArgs = Static<typeof UserIndexUnsuspendUserArgs>;
@@ -2545,6 +2493,17 @@ export const UserIndexUnsuspendUserResponse = /* @__PURE__ */ Type.Union([
         Error: OCError,
     }),
 ]);
+
+export type UserIndexSetBridgeBotArgs = Static<typeof UserIndexSetBridgeBotArgs>;
+export const UserIndexSetBridgeBotArgs = /* @__PURE__ */ Type.Object({
+    platform: BridgePlatform,
+    bot_id: Type.Optional(UserId),
+});
+
+export type UserIndexSetAlchemyApiKeyArgs = Static<typeof UserIndexSetAlchemyApiKeyArgs>;
+export const UserIndexSetAlchemyApiKeyArgs = /* @__PURE__ */ Type.Object({
+    api_key: Type.Optional(Type.String()),
+});
 
 export type UserIndexProposeProtectedActionSuccessResult = Static<
     typeof UserIndexProposeProtectedActionSuccessResult
@@ -2768,22 +2727,6 @@ export const UserIndexSetDisplayNameArgs = /* @__PURE__ */ Type.Object({
     display_name: Type.Optional(Type.String()),
 });
 
-export type UserIndexCancelUserMigrationResponse = Static<
-    typeof UserIndexCancelUserMigrationResponse
->;
-export const UserIndexCancelUserMigrationResponse = /* @__PURE__ */ Type.Union([
-    Type.Literal("Success"),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
-
-export type UserIndexCancelUserMigrationArgs = Static<typeof UserIndexCancelUserMigrationArgs>;
-export const UserIndexCancelUserMigrationArgs = /* @__PURE__ */ Type.Object({
-    user_id: UserId,
-    multi_user_canister_id: TSPrincipal,
-});
-
 export type UserIndexSetDiamondMembershipFeesResponse = Static<
     typeof UserIndexSetDiamondMembershipFeesResponse
 >;
@@ -2846,12 +2789,20 @@ export const UserIndexSetPremiumItemCostArgs = /* @__PURE__ */ Type.Object({
     chit_cost: Type.Number(),
 });
 
+export type UserIndexSetMiniAppServicePrincipalArgs = Static<
+    typeof UserIndexSetMiniAppServicePrincipalArgs
+>;
+export const UserIndexSetMiniAppServicePrincipalArgs = /* @__PURE__ */ Type.Object({
+    principal: TSPrincipal,
+});
+
 export type LocalUserIndexInviteUsersToCommunityArgs = Static<
     typeof LocalUserIndexInviteUsersToCommunityArgs
 >;
 export const LocalUserIndexInviteUsersToCommunityArgs = /* @__PURE__ */ Type.Object({
     community_id: CommunityId,
     user_ids: Type.Array(UserId),
+    invited_by_username: Type.Optional(Type.String()),
 });
 
 export type LocalUserIndexInviteUsersToCommunityResponse = Static<
@@ -3001,13 +2952,24 @@ export const LocalUserIndexDailyPuzzleSaveGridArgs = /* @__PURE__ */ Type.Object
     grid: TSBytes,
 });
 
+export type LocalUserIndexBotMiniAppPostTokenResponse = Static<
+    typeof LocalUserIndexBotMiniAppPostTokenResponse
+>;
+export const LocalUserIndexBotMiniAppPostTokenResponse = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Success: Type.String(),
+    }),
+    Type.Object({
+        Error: OCError,
+    }),
+]);
+
 export type LocalUserIndexRegisterUserArgs = Static<typeof LocalUserIndexRegisterUserArgs>;
 export const LocalUserIndexRegisterUserArgs = /* @__PURE__ */ Type.Object({
     username: Type.String(),
     email: Type.Optional(Type.String()),
     referral_code: Type.Optional(Type.String()),
     public_key: TSBytes,
-    use_multi_user_canister: Type.Optional(Type.Boolean()),
     multi_user_canister_id: Type.Optional(TSPrincipal),
 });
 
@@ -3052,17 +3014,6 @@ export const LocalUserIndexRegisterUserSuccessResult = /* @__PURE__ */ Type.Obje
     ]),
 });
 
-export type LocalUserIndexWithdrawFromIcpswapArgs = Static<
-    typeof LocalUserIndexWithdrawFromIcpswapArgs
->;
-export const LocalUserIndexWithdrawFromIcpswapArgs = /* @__PURE__ */ Type.Object({
-    user_id: UserId,
-    swap_id: Type.BigInt(),
-    input_token: Type.Boolean(),
-    amount: Type.Optional(Type.BigInt()),
-    fee: Type.Optional(Type.BigInt()),
-});
-
 export type LocalUserIndexDailyPuzzleStartArgs = Static<typeof LocalUserIndexDailyPuzzleStartArgs>;
 export const LocalUserIndexDailyPuzzleStartArgs = /* @__PURE__ */ Type.Object({
     game_id: Type.String(),
@@ -3105,6 +3056,19 @@ export const LocalUserIndexJoinCommunityArgs = /* @__PURE__ */ Type.Object({
     composite_gate_index: Type.Optional(Type.Number()),
 });
 
+export type LocalUserIndexBotMiniAppTokenResponse = Static<
+    typeof LocalUserIndexBotMiniAppTokenResponse
+>;
+export const LocalUserIndexBotMiniAppTokenResponse = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Success: Type.String(),
+    }),
+    Type.Literal("NotAuthorized"),
+    Type.Object({
+        InternalError: Type.String(),
+    }),
+]);
+
 export type LocalUserIndexJoinChannelArgs = Static<typeof LocalUserIndexJoinChannelArgs>;
 export const LocalUserIndexJoinChannelArgs = /* @__PURE__ */ Type.Object({
     community_id: CommunityId,
@@ -3136,6 +3100,7 @@ export const LocalUserIndexInviteUsersToChannelArgs = /* @__PURE__ */ Type.Objec
     community_id: CommunityId,
     channel_id: ChannelId,
     user_ids: Type.Array(UserId),
+    invited_by_username: Type.Optional(Type.String()),
 });
 
 export type LocalUserIndexReinstateMissedDailyClaimsArgs = Static<
@@ -3446,6 +3411,7 @@ export type CommunitySelectedChannelInitialArgs = Static<
 export const CommunitySelectedChannelInitialArgs = /* @__PURE__ */ Type.Object({
     channel_id: ChannelId,
     max_members: Type.Optional(Type.Number()),
+    invite_code: Type.Optional(Type.BigInt()),
 });
 
 export type CommunityInviteCodeSuccessResult = Static<typeof CommunityInviteCodeSuccessResult>;
@@ -3466,6 +3432,17 @@ export const CommunityInviteCodeResponse = /* @__PURE__ */ Type.Union([
 export type CommunityUnblockUserArgs = Static<typeof CommunityUnblockUserArgs>;
 export const CommunityUnblockUserArgs = /* @__PURE__ */ Type.Object({
     user_id: UserId,
+});
+
+export type CommunityEditMessageTextArgs = Static<typeof CommunityEditMessageTextArgs>;
+export const CommunityEditMessageTextArgs = /* @__PURE__ */ Type.Object({
+    channel_id: ChannelId,
+    thread_root_message_index: Type.Optional(MessageIndex),
+    message_id: MessageId,
+    text: Type.Optional(Type.String()),
+    block_level_markdown: Type.Optional(Type.Boolean()),
+    new_achievement: Type.Boolean(),
+    og_previews: Type.Array(OgPreview),
 });
 
 export type CommunityExploreChannelsArgs = Static<typeof CommunityExploreChannelsArgs>;
@@ -3585,13 +3562,6 @@ export const CommunityUpdateWebhookArgs = /* @__PURE__ */ Type.Object({
     id: UserId,
     name: Type.Optional(Type.String()),
     avatar: OptionUpdateString,
-});
-
-export type CommunityRegisterProposalVoteArgs = Static<typeof CommunityRegisterProposalVoteArgs>;
-export const CommunityRegisterProposalVoteArgs = /* @__PURE__ */ Type.Object({
-    channel_id: ChannelId,
-    message_index: MessageIndex,
-    adopt: Type.Boolean(),
 });
 
 export type CommunityAddMembersToChannelUserFailedError = Static<
@@ -3930,6 +3900,7 @@ export const CommunityReportMessageArgs = /* @__PURE__ */ Type.Object({
     message_id: MessageId,
     delete: Type.Boolean(),
     csam: Type.Boolean(),
+    reason: Type.Optional(ReportReason),
 });
 
 export type CommunityUpdateChannelSuccessResult = Static<
@@ -4681,6 +4652,16 @@ export const GroupUnblockUserArgs = /* @__PURE__ */ Type.Object({
     user_id: UserId,
 });
 
+export type GroupEditMessageTextArgs = Static<typeof GroupEditMessageTextArgs>;
+export const GroupEditMessageTextArgs = /* @__PURE__ */ Type.Object({
+    thread_root_message_index: Type.Optional(MessageIndex),
+    message_id: MessageId,
+    text: Type.Optional(Type.String()),
+    block_level_markdown: Type.Optional(Type.Boolean()),
+    new_achievement: Type.Boolean(),
+    og_previews: Type.Array(OgPreview),
+});
+
 export type GroupEventsWindowArgs = Static<typeof GroupEventsWindowArgs>;
 export const GroupEventsWindowArgs = /* @__PURE__ */ Type.Object({
     thread_root_message_index: Type.Optional(MessageIndex),
@@ -4723,12 +4704,6 @@ export const GroupUpdateWebhookArgs = /* @__PURE__ */ Type.Object({
     id: UserId,
     name: Type.Optional(Type.String()),
     avatar: OptionUpdateString,
-});
-
-export type GroupRegisterProposalVoteArgs = Static<typeof GroupRegisterProposalVoteArgs>;
-export const GroupRegisterProposalVoteArgs = /* @__PURE__ */ Type.Object({
-    message_index: MessageIndex,
-    adopt: Type.Boolean(),
 });
 
 export type GroupDeleteWebhookArgs = Static<typeof GroupDeleteWebhookArgs>;
@@ -4893,6 +4868,7 @@ export const GroupReportMessageArgs = /* @__PURE__ */ Type.Object({
     message_id: MessageId,
     delete: Type.Boolean(),
     csam: Type.Boolean(),
+    reason: Type.Optional(ReportReason),
 });
 
 export type GroupFollowThreadArgs = Static<typeof GroupFollowThreadArgs>;
@@ -4960,16 +4936,6 @@ export const UserJoinVideoCallArgs = /* @__PURE__ */ Type.Object({
     message_id: MessageId,
 });
 
-export type UserTokenSwapStatusResponse = Static<typeof UserTokenSwapStatusResponse>;
-export const UserTokenSwapStatusResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: UserTokenSwapStatusTokenSwapStatus,
-    }),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
-
 export type UserDeletedMessageArgs = Static<typeof UserDeletedMessageArgs>;
 export const UserDeletedMessageArgs = /* @__PURE__ */ Type.Object({
     user_id: UserId,
@@ -5013,16 +4979,6 @@ export const UserSwapTokensTacoArgs = /* @__PURE__ */ Type.Object({
     treasury_canister_id: TSPrincipal,
 });
 
-export type UserSwapTokensResponse = Static<typeof UserSwapTokensResponse>;
-export const UserSwapTokensResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: UserSwapTokensSuccessResult,
-    }),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
-
 export type UserUndeleteMessagesArgs = Static<typeof UserUndeleteMessagesArgs>;
 export const UserUndeleteMessagesArgs = /* @__PURE__ */ Type.Object({
     user_id: UserId,
@@ -5060,21 +5016,14 @@ export const UserChannelSummaryUpdates = /* @__PURE__ */ Type.Object({
     date_read_pinned: Type.Optional(Type.BigInt()),
 });
 
-export type UserWithdrawBtcResponse = Static<typeof UserWithdrawBtcResponse>;
-export const UserWithdrawBtcResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: Type.BigInt(),
-    }),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
-
-export type UserWithdrawBtcArgs = Static<typeof UserWithdrawBtcArgs>;
-export const UserWithdrawBtcArgs = /* @__PURE__ */ Type.Object({
-    amount: Type.BigInt(),
-    address: Type.String(),
-    pin: Type.Optional(PinNumberWrapper),
+export type UserEditMessageTextArgs = Static<typeof UserEditMessageTextArgs>;
+export const UserEditMessageTextArgs = /* @__PURE__ */ Type.Object({
+    user_id: UserId,
+    thread_root_message_index: Type.Optional(MessageIndex),
+    message_id: MessageId,
+    text: Type.Optional(Type.String()),
+    block_level_markdown: Type.Optional(Type.Boolean()),
+    og_previews: Type.Array(OgPreview),
 });
 
 export type UserContactsContact = Static<typeof UserContactsContact>;
@@ -5181,16 +5130,6 @@ export const UserAddReactionArgs = /* @__PURE__ */ Type.Object({
     reaction: Reaction,
 });
 
-export type UserWithdrawViaOneSecArgs = Static<typeof UserWithdrawViaOneSecArgs>;
-export const UserWithdrawViaOneSecArgs = /* @__PURE__ */ Type.Object({
-    ledger_canister_id: TSPrincipal,
-    token_symbol: Type.String(),
-    amount: Type.BigInt(),
-    address: Type.String(),
-    evm_chain: EvmChain,
-    pin: Type.Optional(PinNumberWrapper),
-});
-
 export type UserReferral = Static<typeof UserReferral>;
 export const UserReferral = /* @__PURE__ */ Type.Object({
     user_id: UserId,
@@ -5230,6 +5169,7 @@ export type UserCreateCommunitySuccessResult = Static<typeof UserCreateCommunity
 export const UserCreateCommunitySuccessResult = /* @__PURE__ */ Type.Object({
     community_id: CommunityId,
     channels: Type.Array(Type.Tuple([ChannelId, Type.String()])),
+    local_user_index_canister_id: TSPrincipal,
 });
 
 export type UserCreateCommunityResponse = Static<typeof UserCreateCommunityResponse>;
@@ -5286,10 +5226,25 @@ export const UserUpdateBotArgs = /* @__PURE__ */ Type.Object({
     granted_autonomous_permissions: Type.Optional(BotPermissions),
 });
 
+export type UserUpdateSolBalanceArgs = Static<typeof UserUpdateSolBalanceArgs>;
+export const UserUpdateSolBalanceArgs = /* @__PURE__ */ Type.Object({
+    user_id: UserId,
+});
+
 export type UserLeaveCommunityArgs = Static<typeof UserLeaveCommunityArgs>;
 export const UserLeaveCommunityArgs = /* @__PURE__ */ Type.Object({
     community_id: CommunityId,
 });
+
+export type UserGenerateSolAddressResponse = Static<typeof UserGenerateSolAddressResponse>;
+export const UserGenerateSolAddressResponse = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Success: Type.String(),
+    }),
+    Type.Object({
+        Error: OCError,
+    }),
+]);
 
 export type UserAcceptP2pSwapResponse = Static<typeof UserAcceptP2pSwapResponse>;
 export const UserAcceptP2pSwapResponse = /* @__PURE__ */ Type.Union([
@@ -5313,6 +5268,7 @@ export const UserReportMessageArgs = /* @__PURE__ */ Type.Object({
     message_id: MessageId,
     delete: Type.Boolean(),
     csam: Type.Boolean(),
+    reason: Type.Optional(ReportReason),
 });
 
 export type UserGenerateOneSecAddressResponse = Static<typeof UserGenerateOneSecAddressResponse>;
@@ -5355,6 +5311,16 @@ export const VersionedRules = /* @__PURE__ */ Type.Object({
     version: Version,
     enabled: Type.Boolean(),
 });
+
+export type PriceChartToken = Static<typeof PriceChartToken>;
+export const PriceChartToken = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Ledger: TSPrincipal,
+    }),
+    Type.Object({
+        Coin: Type.String(),
+    }),
+]);
 
 export type GroupSubtype = Static<typeof GroupSubtype>;
 export const GroupSubtype = /* @__PURE__ */ Type.Object({
@@ -5417,12 +5383,32 @@ export const CommunityMembershipUpdates = /* @__PURE__ */ Type.Object({
     lapsed: Type.Optional(Type.Boolean()),
 });
 
+export type BridgedUser = Static<typeof BridgedUser>;
+export const BridgedUser = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Discord: DiscordUser,
+    }),
+    Type.Object({
+        Telegram: TelegramUser,
+    }),
+    Type.Object({
+        Twitch: TwitchUser,
+    }),
+]);
+
 export type GiphyContent = Static<typeof GiphyContent>;
 export const GiphyContent = /* @__PURE__ */ Type.Object({
     caption: Type.Optional(Type.String()),
     title: Type.String(),
     desktop: GiphyImageVariant,
     mobile: GiphyImageVariant,
+});
+
+export type BotCommandOptionChoiceF64 = Static<typeof BotCommandOptionChoiceF64>;
+export const BotCommandOptionChoiceF64 = /* @__PURE__ */ Type.Object({
+    name: Type.String(),
+    value: Type.Number(),
+    visible_when: Type.Optional(BotCommandParamCondition),
 });
 
 export type P2PSwapReserved = Static<typeof P2PSwapReserved>;
@@ -5577,6 +5563,12 @@ export const AvatarChanged = /* @__PURE__ */ Type.Object({
     changed_by: UserId,
 });
 
+export type MiniAppActive = Static<typeof MiniAppActive>;
+export const MiniAppActive = /* @__PURE__ */ Type.Object({
+    players: Type.Array(UserId),
+    settings: Type.Optional(Type.String()),
+});
+
 export type CommunityUsersBlocked = Static<typeof CommunityUsersBlocked>;
 export const CommunityUsersBlocked = /* @__PURE__ */ Type.Object({
     user_ids: Type.Array(UserId),
@@ -5633,6 +5625,15 @@ export const NnsProposal = /* @__PURE__ */ Type.Object({
     last_updated: Type.BigInt(),
 });
 
+export type BotMessageTip = Static<typeof BotMessageTip>;
+export const BotMessageTip = /* @__PURE__ */ Type.Object({
+    tipped_by: UserId,
+    ledger: TSPrincipal,
+    token_symbol: Type.String(),
+    amount: Type.BigInt(),
+    held_for: Type.Optional(BridgedUserId),
+});
+
 export type MembersRemoved = Static<typeof MembersRemoved>;
 export const MembersRemoved = /* @__PURE__ */ Type.Object({
     user_ids: Type.Array(UserId),
@@ -5642,6 +5643,13 @@ export const MembersRemoved = /* @__PURE__ */ Type.Object({
 export type BotActionCommunityDetails = Static<typeof BotActionCommunityDetails>;
 export const BotActionCommunityDetails = /* @__PURE__ */ Type.Object({
     community_id: CommunityId,
+});
+
+export type PinnedMessage = Static<typeof PinnedMessage>;
+export const PinnedMessage = /* @__PURE__ */ Type.Object({
+    message_index: MessageIndex,
+    timestamp: Type.BigInt(),
+    pinned_by: Type.Optional(UserId),
 });
 
 export type BotRemoved = Static<typeof BotRemoved>;
@@ -5701,8 +5709,8 @@ export const PrizeContent = /* @__PURE__ */ Type.Object({
     lifetime_diamond_only: Type.Boolean(),
     unique_person_only: Type.Boolean(),
     streak_only: Type.Number(),
-    requires_captcha: Type.Boolean(),
     min_chit_earned: Type.Number(),
+    min_account_age: Type.Optional(Type.BigInt()),
 });
 
 export type GroupRulesChanged = Static<typeof GroupRulesChanged>;
@@ -5834,6 +5842,12 @@ export type MembersResult = Static<typeof MembersResult>;
 export const MembersResult = /* @__PURE__ */ Type.Object({
     members_map: Type.Record(MemberType, Type.Array(UserId)),
     timestamp: Type.BigInt(),
+});
+
+export type ApnsDevice = Static<typeof ApnsDevice>;
+export const ApnsDevice = /* @__PURE__ */ Type.Object({
+    alert_token: Type.Optional(ApnsToken),
+    voip_token: Type.Optional(ApnsToken),
 });
 
 export type CommunityMemberJoined = Static<typeof CommunityMemberJoined>;
@@ -6352,6 +6366,14 @@ export const AddedToChannelNotification = /* @__PURE__ */ Type.Object({
     cha: Type.Optional(Type.BigInt()),
 });
 
+export type MiniAppFinished = Static<typeof MiniAppFinished>;
+export const MiniAppFinished = /* @__PURE__ */ Type.Object({
+    players: Type.Array(UserId),
+    result: Type.Optional(Type.String()),
+    end_state: Type.Optional(Type.String()),
+    settings: Type.Optional(Type.String()),
+});
+
 export type AudioContent = Static<typeof AudioContent>;
 export const AudioContent = /* @__PURE__ */ Type.Object({
     caption: Type.Optional(Type.String()),
@@ -6395,6 +6417,14 @@ export const MembersResponse = /* @__PURE__ */ Type.Union([
         Error: OCError,
     }),
 ]);
+
+export type PriceChartSeries = Static<typeof PriceChartSeries>;
+export const PriceChartSeries = /* @__PURE__ */ Type.Object({
+    token: PriceChartToken,
+    symbol: Type.String(),
+    name: Type.String(),
+    points: Type.Array(Type.Tuple([Type.BigInt(), Type.Number()])),
+});
 
 export type HistoryDeleted = Static<typeof HistoryDeleted>;
 export const HistoryDeleted = /* @__PURE__ */ Type.Object({
@@ -6447,8 +6477,8 @@ export const SelectedGroupUpdates = /* @__PURE__ */ Type.Object({
     blocked_users_added: Type.Optional(Type.Array(UserId)),
     blocked_users_removed: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
-    pinned_messages_added: Type.Optional(Type.Array(MessageIndex)),
     pinned_messages_removed: Type.Optional(Type.Array(MessageIndex)),
+    pinned_messages_added2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
 });
 
@@ -6513,6 +6543,7 @@ export const OptionalGroupPermissions = /* @__PURE__ */ Type.Object({
     delete_messages: Type.Optional(GroupPermissionRole),
     pin_messages: Type.Optional(GroupPermissionRole),
     react_to_messages: Type.Optional(GroupPermissionRole),
+    tip_messages: Type.Optional(GroupPermissionRole),
     mention_all_members: Type.Optional(GroupPermissionRole),
     start_video_call: Type.Optional(GroupPermissionRole),
     message_permissions: Type.Optional(OptionalMessagePermissions),
@@ -6588,6 +6619,7 @@ export const ChannelMessageNotification = /* @__PURE__ */ Type.Object({
     fn: Type.Optional(Type.String()),
     ca: Type.Optional(Type.BigInt()),
     cha: Type.Optional(Type.BigInt()),
+    sa: Type.Optional(Type.BigInt()),
     ct: Type.Optional(CryptoTransferDetails),
     vc: Type.Optional(CallFacts),
 });
@@ -6604,24 +6636,6 @@ export const GroupMembershipUpdates = /* @__PURE__ */ Type.Object({
     rules_accepted: Type.Optional(Type.Boolean()),
     lapsed: Type.Optional(Type.Boolean()),
 });
-
-export type BotCommandParamType = Static<typeof BotCommandParamType>;
-export const BotCommandParamType = /* @__PURE__ */ Type.Union([
-    Type.Literal("UserParam"),
-    Type.Literal("BooleanParam"),
-    Type.Object({
-        StringParam: StringParam,
-    }),
-    Type.Object({
-        IntegerParam: IntegerParam,
-    }),
-    Type.Object({
-        DecimalParam: DecimalParam,
-    }),
-    Type.Object({
-        DateTimeParam: DateTimeParam,
-    }),
-]);
 
 export type ActiveProposalTalliesResponse = Static<typeof ActiveProposalTalliesResponse>;
 export const ActiveProposalTalliesResponse = /* @__PURE__ */ Type.Union([
@@ -6732,6 +6746,7 @@ export const GroupMessageNotification = /* @__PURE__ */ Type.Object({
     i: Type.Optional(Type.String()),
     fn: Type.Optional(Type.String()),
     a: Type.Optional(Type.BigInt()),
+    sa: Type.Optional(Type.BigInt()),
     ct: Type.Optional(CryptoTransferDetails),
     vc: Type.Optional(CallFacts),
 });
@@ -6757,6 +6772,22 @@ export const CommunityOrGroup = /* @__PURE__ */ Type.Union([
         Group: ChatId,
     }),
 ]);
+
+export type PriceChartContent = Static<typeof PriceChartContent>;
+export const PriceChartContent = /* @__PURE__ */ Type.Object({
+    title: Type.String(),
+    start: Type.BigInt(),
+    end: Type.BigInt(),
+    series: Type.Array(PriceChartSeries),
+    sources: Type.Array(PriceChartSource),
+});
+
+export type DecimalParam = Static<typeof DecimalParam>;
+export const DecimalParam = /* @__PURE__ */ Type.Object({
+    min_value: Type.Number(),
+    max_value: Type.Number(),
+    choices: Type.Array(BotCommandOptionChoiceF64),
+});
 
 export type OptionUpdateGroupSubtype = Static<typeof OptionUpdateGroupSubtype>;
 export const OptionUpdateGroupSubtype = /* @__PURE__ */ Type.Union(
@@ -6920,30 +6951,6 @@ export type UserIndexUsersChitResponse = Static<typeof UserIndexUsersChitRespons
 export const UserIndexUsersChitResponse = /* @__PURE__ */ Type.Object({
     Success: UserIndexUsersChitSuccessResult,
 });
-
-export type UserIndexMigrateUsersArgs = Static<typeof UserIndexMigrateUsersArgs>;
-export const UserIndexMigrateUsersArgs = /* @__PURE__ */ Type.Object({
-    users: UserIndexMigrateUsersUsersToMigrate,
-    multi_user_canister_id: Type.Optional(TSPrincipal),
-});
-
-export type UserIndexMigrateUsersResponse = Static<typeof UserIndexMigrateUsersResponse>;
-export const UserIndexMigrateUsersResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: UserIndexMigrateUsersSuccessResult,
-    }),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
-
-export type UserIndexUserMigrationResponse = Static<typeof UserIndexUserMigrationResponse>;
-export const UserIndexUserMigrationResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: UserIndexUserMigrationUserMigrationStatus,
-    }),
-    Type.Literal("NotFound"),
-]);
 
 export type UserIndexPlatformModeratorsResponse = Static<
     typeof UserIndexPlatformModeratorsResponse
@@ -7152,7 +7159,6 @@ export type LocalUserIndexClaimPrizeArgs = Static<typeof LocalUserIndexClaimPriz
 export const LocalUserIndexClaimPrizeArgs = /* @__PURE__ */ Type.Object({
     chat_id: MultiUserChat,
     message_id: MessageId,
-    sign_in_proof_jwt: Type.Optional(Type.String()),
 });
 
 export type LocalUserIndexInstallBotArgs = Static<typeof LocalUserIndexInstallBotArgs>;
@@ -7192,6 +7198,7 @@ export type LocalUserIndexInviteUsersToGroupArgs = Static<
 export const LocalUserIndexInviteUsersToGroupArgs = /* @__PURE__ */ Type.Object({
     group_id: ChatId,
     user_ids: Type.Array(UserId),
+    invited_by_username: Type.Optional(Type.String()),
 });
 
 export type LocalUserIndexGroupAndCommunitySummaryUpdatesV2Args = Static<
@@ -7409,7 +7416,7 @@ export const CommunitySelectedChannelInitialSuccessResult = /* @__PURE__ */ Type
     more_members_after: Type.Optional(UserId),
     blocked_users: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
-    pinned_messages: Type.Optional(Type.Array(MessageIndex)),
+    pinned_messages2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
     webhooks: Type.Optional(Type.Array(WebhookDetails)),
 });
@@ -7559,6 +7566,20 @@ export const CommunityUpdateChannelResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
+export type NotificationsIndexAddApnsDeviceArgs = Static<
+    typeof NotificationsIndexAddApnsDeviceArgs
+>;
+export const NotificationsIndexAddApnsDeviceArgs = /* @__PURE__ */ Type.Object({
+    device: ApnsDevice,
+});
+
+export type NotificationsIndexRemoveApnsDeviceArgs = Static<
+    typeof NotificationsIndexRemoveApnsDeviceArgs
+>;
+export const NotificationsIndexRemoveApnsDeviceArgs = /* @__PURE__ */ Type.Object({
+    device: ApnsDevice,
+});
+
 export type StorageBucketVaultLogSuccessResult = Static<typeof StorageBucketVaultLogSuccessResult>;
 export const StorageBucketVaultLogSuccessResult = /* @__PURE__ */ Type.Object({
     total: Type.BigInt(),
@@ -7674,7 +7695,7 @@ export const GroupSelectedInitialSuccessResult = /* @__PURE__ */ Type.Object({
     more_members_after: Type.Optional(UserId),
     blocked_users: Type.Optional(Type.Array(UserId)),
     invited_users: Type.Optional(Type.Array(UserId)),
-    pinned_messages: Type.Optional(Type.Array(MessageIndex)),
+    pinned_messages2: Type.Optional(Type.Array(PinnedMessage)),
     chat_rules: Type.Optional(VersionedRules),
 });
 
@@ -7785,6 +7806,7 @@ export const UserMessageActivityEvent = /* @__PURE__ */ Type.Object({
 export type UserCreateGroupSuccessResult = Static<typeof UserCreateGroupSuccessResult>;
 export const UserCreateGroupSuccessResult = /* @__PURE__ */ Type.Object({
     chat_id: ChatId,
+    local_user_index_canister_id: TSPrincipal,
 });
 
 export type UserCommunitySummary = Static<typeof UserCommunitySummary>;
@@ -7894,6 +7916,17 @@ export const UserChatInList = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
+export type UserMarkTokenSwapStartedArgs = Static<typeof UserMarkTokenSwapStartedArgs>;
+export const UserMarkTokenSwapStartedArgs = /* @__PURE__ */ Type.Object({
+    swap_id: Type.BigInt(),
+    input_token: TokenInfo,
+    output_token: TokenInfo,
+    input_amount: Type.BigInt(),
+    exchange_args: UserSwapTokensExchangeArgs,
+    min_output_amount: Type.BigInt(),
+    pin: Type.Optional(PinNumberWrapper),
+});
+
 export type UserPinChatArgs = Static<typeof UserPinChatArgs>;
 export const UserPinChatArgs = /* @__PURE__ */ Type.Object({
     chat: UserChatInList,
@@ -7963,15 +7996,6 @@ export const UserLeaveGroupArgs = /* @__PURE__ */ Type.Object({
 export type UserMuteNotificationsArgs = Static<typeof UserMuteNotificationsArgs>;
 export const UserMuteNotificationsArgs = /* @__PURE__ */ Type.Object({
     chat_id: ChatId,
-});
-
-export type UserApproveTransferArgs = Static<typeof UserApproveTransferArgs>;
-export const UserApproveTransferArgs = /* @__PURE__ */ Type.Object({
-    spender: AccountICRC1,
-    ledger_canister_id: TSPrincipal,
-    amount: Type.BigInt(),
-    expires_in: Type.Optional(Type.BigInt()),
-    pin: Type.Optional(PinNumberWrapper),
 });
 
 export type UserDeleteGroupArgs = Static<typeof UserDeleteGroupArgs>;
@@ -8099,6 +8123,11 @@ export const UserUnpinChatArgs = /* @__PURE__ */ Type.Object({
     chat: UserChatInList,
 });
 
+export type MiniAppChatArgs = Static<typeof MiniAppChatArgs>;
+export const MiniAppChatArgs = /* @__PURE__ */ Type.Object({
+    chat: Chat,
+});
+
 export type VideoContent = Static<typeof VideoContent>;
 export const VideoContent = /* @__PURE__ */ Type.Object({
     width: Type.Number(),
@@ -8120,6 +8149,7 @@ export const GroupPermissions = /* @__PURE__ */ Type.Object({
     delete_messages: GroupPermissionRole,
     pin_messages: GroupPermissionRole,
     react_to_messages: GroupPermissionRole,
+    tip_messages: GroupPermissionRole,
     mention_all_members: GroupPermissionRole,
     start_video_call: GroupPermissionRole,
     message_permissions: MessagePermissions,
@@ -8133,6 +8163,13 @@ export const VideoCallContent = /* @__PURE__ */ Type.Object({
     ended: Type.Optional(Type.BigInt()),
     participants: Type.Array(CallParticipant),
     hidden_participants: Type.Number(),
+});
+
+export type BridgedUserSummary = Static<typeof BridgedUserSummary>;
+export const BridgedUserSummary = /* @__PURE__ */ Type.Object({
+    user: BridgedUser,
+    linked_user_id: Type.Optional(UserId),
+    updated: Type.BigInt(),
 });
 
 export type EventWrapperGroupFrozen = Static<typeof EventWrapperGroupFrozen>;
@@ -8209,6 +8246,17 @@ export const EventWrapperGroupUnfrozen = /* @__PURE__ */ Type.Object({
     expires_at: Type.Optional(Type.BigInt()),
     event: GroupUnfrozen,
 });
+
+export type MiniAppStatus = Static<typeof MiniAppStatus>;
+export const MiniAppStatus = /* @__PURE__ */ Type.Union([
+    Type.Literal("Open"),
+    Type.Object({
+        Active: MiniAppActive,
+    }),
+    Type.Object({
+        Finished: MiniAppFinished,
+    }),
+]);
 
 export type P2PSwapContentInitial = Static<typeof P2PSwapContentInitial>;
 export const P2PSwapContentInitial = /* @__PURE__ */ Type.Object({
@@ -8411,6 +8459,7 @@ export const ModerationReportContent = /* @__PURE__ */ Type.Object({
     message_id: MessageId,
     sender: UserId,
     reporters: Type.Array(UserId),
+    reasons: Type.Optional(Type.Array(ReportReason)),
     flagged_categories: Type.Number(),
     classification_failed: Type.Optional(Type.Boolean()),
     auto_sanctioned: Type.Boolean(),
@@ -8430,14 +8479,23 @@ export const ProposalContent = /* @__PURE__ */ Type.Object({
     my_vote: Type.Optional(Type.Boolean()),
 });
 
-export type BotCommandParam = Static<typeof BotCommandParam>;
-export const BotCommandParam = /* @__PURE__ */ Type.Object({
-    name: Type.String(),
-    description: Type.Optional(Type.String()),
-    placeholder: Type.Optional(Type.String()),
-    required: Type.Boolean(),
-    param_type: BotCommandParamType,
-});
+export type BotCommandParamType = Static<typeof BotCommandParamType>;
+export const BotCommandParamType = /* @__PURE__ */ Type.Union([
+    Type.Literal("UserParam"),
+    Type.Literal("BooleanParam"),
+    Type.Object({
+        StringParam: StringParam,
+    }),
+    Type.Object({
+        IntegerParam: IntegerParam,
+    }),
+    Type.Object({
+        DecimalParam: DecimalParam,
+    }),
+    Type.Object({
+        DateTimeParam: DateTimeParam,
+    }),
+]);
 
 export type ChannelDeleted = Static<typeof ChannelDeleted>;
 export const ChannelDeleted = /* @__PURE__ */ Type.Object({
@@ -8563,6 +8621,18 @@ export const RegistryUpdatesResponse = /* @__PURE__ */ Type.Union([
     }),
     Type.Literal("SuccessNoUpdates"),
 ]);
+
+export type UserIndexBridgedUsersResponse = Static<typeof UserIndexBridgedUsersResponse>;
+export const UserIndexBridgedUsersResponse = /* @__PURE__ */ Type.Object({
+    Success: Type.Array(BridgedUserSummary),
+});
+
+export type UserIndexLinkedBridgedUsersResponse = Static<
+    typeof UserIndexLinkedBridgedUsersResponse
+>;
+export const UserIndexLinkedBridgedUsersResponse = /* @__PURE__ */ Type.Object({
+    Success: Type.Array(BridgedUserSummary),
+});
 
 export type UserIndexProposeProtectedActionProtectedAction = Static<
     typeof UserIndexProposeProtectedActionProtectedAction
@@ -8713,6 +8783,16 @@ export const LocalUserIndexBotChangeRoleArgs = /* @__PURE__ */ Type.Object({
     chat_context: BotChatContext,
     user_ids: Type.Array(UserId),
     new_role: GroupRole,
+});
+
+export type LocalUserIndexBotMiniAppPostTokenArgs = Static<
+    typeof LocalUserIndexBotMiniAppPostTokenArgs
+>;
+export const LocalUserIndexBotMiniAppPostTokenArgs = /* @__PURE__ */ Type.Object({
+    chat_context: BotChatContext,
+    channel_id: Type.Optional(ChannelId),
+    thread: Type.Optional(MessageIndex),
+    message_id: Type.Optional(MessageId),
 });
 
 export type LocalUserIndexChatEventsEventsArgs = Static<typeof LocalUserIndexChatEventsEventsArgs>;
@@ -9016,32 +9096,10 @@ export const UserCreateGroupResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
-export type UserSendMessageWithTransferToGroupSuccessResult = Static<
-    typeof UserSendMessageWithTransferToGroupSuccessResult
->;
-export const UserSendMessageWithTransferToGroupSuccessResult = /* @__PURE__ */ Type.Object({
-    event_index: EventIndex,
-    message_index: MessageIndex,
-    timestamp: Type.BigInt(),
-    expires_at: Type.Optional(Type.BigInt()),
-    transfer: CompletedCryptoTransaction,
+export type UserUnfinishedTokenSwapsResponse = Static<typeof UserUnfinishedTokenSwapsResponse>;
+export const UserUnfinishedTokenSwapsResponse = /* @__PURE__ */ Type.Object({
+    Success: Type.Array(UserTokenSwapsTokenSwap),
 });
-
-export type UserWithdrawCryptoArgs = Static<typeof UserWithdrawCryptoArgs>;
-export const UserWithdrawCryptoArgs = /* @__PURE__ */ Type.Object({
-    withdrawal: PendingCryptoTransaction,
-    pin: Type.Optional(PinNumberWrapper),
-});
-
-export type UserWithdrawCryptoResponse = Static<typeof UserWithdrawCryptoResponse>;
-export const UserWithdrawCryptoResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: CompletedCryptoTransaction,
-    }),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
 
 export type UserTokenSwapsResponse = Static<typeof UserTokenSwapsResponse>;
 export const UserTokenSwapsResponse = /* @__PURE__ */ Type.Object({
@@ -9084,17 +9142,6 @@ export const UserSendMessageResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
-export type UserSendMessageWithTransferToChannelSuccessResult = Static<
-    typeof UserSendMessageWithTransferToChannelSuccessResult
->;
-export const UserSendMessageWithTransferToChannelSuccessResult = /* @__PURE__ */ Type.Object({
-    event_index: EventIndex,
-    message_index: MessageIndex,
-    timestamp: Type.BigInt(),
-    expires_at: Type.Optional(Type.BigInt()),
-    transfer: CompletedCryptoTransaction,
-});
-
 export type UserMarkReadArgs = Static<typeof UserMarkReadArgs>;
 export const UserMarkReadArgs = /* @__PURE__ */ Type.Object({
     messages_read: Type.Array(UserMarkReadChatMessagesRead),
@@ -9113,6 +9160,16 @@ export const PollContent = /* @__PURE__ */ Type.Object({
     ended: Type.Boolean(),
 });
 
+export type MiniAppContent = Static<typeof MiniAppContent>;
+export const MiniAppContent = /* @__PURE__ */ Type.Object({
+    text: Type.String(),
+    app: Type.String(),
+    max_players: Type.Optional(Type.Number()),
+    spectators: Type.Boolean(),
+    app_size: MiniAppSize,
+    status: MiniAppStatus,
+});
+
 export type PrizeWinnerContent = Static<typeof PrizeWinnerContent>;
 export const PrizeWinnerContent = /* @__PURE__ */ Type.Object({
     winner: UserId,
@@ -9125,17 +9182,6 @@ export const BotCommandInitial = /* @__PURE__ */ Type.Object({
     name: Type.String(),
     args: Type.Array(BotCommandArg),
     meta: Type.Optional(BotCommandMeta),
-});
-
-export type BotCommandDefinition = Static<typeof BotCommandDefinition>;
-export const BotCommandDefinition = /* @__PURE__ */ Type.Object({
-    name: Type.String(),
-    description: Type.Optional(Type.String()),
-    placeholder: Type.Optional(Type.String()),
-    params: Type.Array(BotCommandParam),
-    permissions: BotPermissions,
-    default_role: Type.Optional(GroupRole),
-    direct_messages: Type.Optional(Type.Boolean()),
 });
 
 export type CompositeGate = Static<typeof CompositeGate>;
@@ -9161,6 +9207,7 @@ export type BotMessageContext = Static<typeof BotMessageContext>;
 export const BotMessageContext = /* @__PURE__ */ Type.Object({
     command: Type.Optional(BotCommand),
     finalised: Type.Boolean(),
+    bridged_from: Type.Optional(BridgedUserId),
 });
 
 export type BotMessageContent = Static<typeof BotMessageContent>;
@@ -9185,6 +9232,12 @@ export const BotMessageContent = /* @__PURE__ */ Type.Union([
     }),
     Type.Object({
         Giphy: GiphyContent,
+    }),
+    Type.Object({
+        PriceChart: PriceChartContent,
+    }),
+    Type.Object({
+        MiniApp: MiniAppContent,
     }),
 ]);
 
@@ -9220,24 +9273,21 @@ export const SenderContext = /* @__PURE__ */ Type.Union([
     Type.Literal("Webhook"),
 ]);
 
-export type BotMatch = Static<typeof BotMatch>;
-export const BotMatch = /* @__PURE__ */ Type.Object({
-    id: UserId,
-    score: Type.Number(),
-    name: Type.String(),
-    description: Type.String(),
-    endpoint: Type.String(),
-    owner: UserId,
-    avatar_id: Type.Optional(Type.BigInt()),
-    commands: Type.Array(BotCommandDefinition),
-    autonomous_config: Type.Optional(AutonomousConfig),
-});
-
 export type BotActionByCommandArgs = Static<typeof BotActionByCommandArgs>;
 export const BotActionByCommandArgs = /* @__PURE__ */ Type.Object({
     bot_id: UserId,
     command: BotCommandInitial,
     scope: BotActionScope,
+});
+
+export type BotCommandParam = Static<typeof BotCommandParam>;
+export const BotCommandParam = /* @__PURE__ */ Type.Object({
+    name: Type.String(),
+    description: Type.Optional(Type.String()),
+    placeholder: Type.Optional(Type.String()),
+    required: Type.Boolean(),
+    param_type: BotCommandParamType,
+    visible_when: Type.Optional(BotCommandParamCondition),
 });
 
 export type AccessGate = Static<typeof AccessGate>;
@@ -9267,31 +9317,6 @@ export const AccessGate = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
-export type BotDefinition = Static<typeof BotDefinition>;
-export const BotDefinition = /* @__PURE__ */ Type.Object({
-    description: Type.String(),
-    commands: Type.Array(BotCommandDefinition),
-    autonomous_config: Type.Optional(AutonomousConfig),
-    default_subscriptions: Type.Optional(BotSubscriptions),
-    data_encoding: Type.Optional(BotDataEncoding),
-    restricted_locations: Type.Optional(Type.Array(BotInstallationLocationType)),
-});
-
-export type UserIndexBotUpdatesBotDetails = Static<typeof UserIndexBotUpdatesBotDetails>;
-export const UserIndexBotUpdatesBotDetails = /* @__PURE__ */ Type.Object({
-    id: UserId,
-    owner: UserId,
-    name: Type.String(),
-    avatar_id: Type.Optional(Type.BigInt()),
-    endpoint: Type.String(),
-    description: Type.String(),
-    commands: Type.Array(BotCommandDefinition),
-    autonomous_config: Type.Optional(AutonomousConfig),
-    last_updated: Type.BigInt(),
-    registration_status: BotRegistrationStatus,
-    restricted_locations: Type.Optional(Type.Array(BotInstallationLocationType)),
-});
-
 export type UserIndexUsersResult = Static<typeof UserIndexUsersResult>;
 export const UserIndexUsersResult = /* @__PURE__ */ Type.Object({
     users: Type.Optional(Type.Array(UserSummaryV2)),
@@ -9317,52 +9342,19 @@ export const UserIndexBotInstallationEventsResponse = /* @__PURE__ */ Type.Union
     }),
 ]);
 
-export type UserIndexExploreBotsSuccessResult = Static<typeof UserIndexExploreBotsSuccessResult>;
-export const UserIndexExploreBotsSuccessResult = /* @__PURE__ */ Type.Object({
-    matches: Type.Array(BotMatch),
-    total: Type.Number(),
-});
-
-export type UserIndexExploreBotsResponse = Static<typeof UserIndexExploreBotsResponse>;
-export const UserIndexExploreBotsResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: UserIndexExploreBotsSuccessResult,
-    }),
-    Type.Object({
-        TermTooShort: Type.Number(),
-    }),
-    Type.Object({
-        TermTooLong: Type.Number(),
-    }),
-    Type.Literal("InvalidTerm"),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
-
-export type UserIndexUpdateBotArgs = Static<typeof UserIndexUpdateBotArgs>;
-export const UserIndexUpdateBotArgs = /* @__PURE__ */ Type.Object({
-    bot_id: UserId,
-    owner: Type.Optional(UserId),
-    principal: Type.Optional(TSPrincipal),
-    avatar: OptionUpdateString,
-    endpoint: Type.Optional(Type.String()),
-    definition: Type.Optional(BotDefinition),
-});
-
-export type UserIndexRegisterBotArgs = Static<typeof UserIndexRegisterBotArgs>;
-export const UserIndexRegisterBotArgs = /* @__PURE__ */ Type.Object({
-    principal: TSPrincipal,
-    name: Type.String(),
-    avatar: Type.Optional(Type.String()),
-    endpoint: Type.String(),
-    definition: BotDefinition,
-    permitted_install_location: Type.Optional(BotInstallationLocation),
-});
-
 export type LocalUserIndexChatEventsArgs = Static<typeof LocalUserIndexChatEventsArgs>;
 export const LocalUserIndexChatEventsArgs = /* @__PURE__ */ Type.Object({
     requests: Type.Array(LocalUserIndexChatEventsEventsArgs),
+});
+
+export type LocalUserIndexBotEditMessageArgs = Static<typeof LocalUserIndexBotEditMessageArgs>;
+export const LocalUserIndexBotEditMessageArgs = /* @__PURE__ */ Type.Object({
+    chat_context: BotChatContext,
+    thread: Type.Optional(MessageIndex),
+    message_id: MessageId,
+    content: BotMessageContent,
+    block_level_markdown: Type.Boolean(),
+    og_previews: Type.Optional(Type.Array(OgPreview)),
 });
 
 export type LocalUserIndexAccessTokenV2Args = Static<typeof LocalUserIndexAccessTokenV2Args>;
@@ -9382,6 +9374,9 @@ export const LocalUserIndexAccessTokenV2Args = /* @__PURE__ */ Type.Union([
     Type.Object({
         BotActionByCommand: BotActionByCommandArgs,
     }),
+    Type.Object({
+        MiniAppChat: MiniAppChatArgs,
+    }),
     Type.Literal("Translate"),
 ]);
 
@@ -9395,6 +9390,7 @@ export const LocalUserIndexBotSendMessageArgs = /* @__PURE__ */ Type.Object({
     block_level_markdown: Type.Boolean(),
     finalised: Type.Boolean(),
     og_previews: Type.Optional(Type.Array(OgPreview)),
+    bridged_from: Type.Optional(BridgedUser),
 });
 
 export type ProposalsBotSubmitProposalArgs = Static<typeof ProposalsBotSubmitProposalArgs>;
@@ -9404,47 +9400,16 @@ export const ProposalsBotSubmitProposalArgs = /* @__PURE__ */ Type.Object({
     transaction: PendingCryptoTransactionICRC2,
 });
 
-export type UserSendMessageWithTransferToGroupResponse = Static<
-    typeof UserSendMessageWithTransferToGroupResponse
->;
-export const UserSendMessageWithTransferToGroupResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: UserSendMessageWithTransferToGroupSuccessResult,
-    }),
-    Type.Object({
-        CallerNotInGroup: Type.Union([CompletedCryptoTransaction, Type.Null()]),
-    }),
-    Type.Object({
-        Retrying: Type.Tuple([Type.String(), CompletedCryptoTransaction]),
-    }),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
-
-export type UserSendMessageWithTransferToChannelResponse = Static<
-    typeof UserSendMessageWithTransferToChannelResponse
->;
-export const UserSendMessageWithTransferToChannelResponse = /* @__PURE__ */ Type.Union([
-    Type.Object({
-        Success: UserSendMessageWithTransferToChannelSuccessResult,
-    }),
-    Type.Object({
-        UserNotInCommunity: Type.Union([CompletedCryptoTransaction, Type.Null()]),
-    }),
-    Type.Object({
-        UserNotInChannel: CompletedCryptoTransaction,
-    }),
-    Type.Object({
-        ChannelNotFound: CompletedCryptoTransaction,
-    }),
-    Type.Object({
-        Retrying: Type.Tuple([Type.String(), CompletedCryptoTransaction]),
-    }),
-    Type.Object({
-        Error: OCError,
-    }),
-]);
+export type BotCommandDefinition = Static<typeof BotCommandDefinition>;
+export const BotCommandDefinition = /* @__PURE__ */ Type.Object({
+    name: Type.String(),
+    description: Type.Optional(Type.String()),
+    placeholder: Type.Optional(Type.String()),
+    params: Type.Array(BotCommandParam),
+    permissions: BotPermissions,
+    default_role: Type.Optional(GroupRole),
+    direct_messages: Type.Optional(Type.Boolean()),
+});
 
 export type CryptoContent = Static<typeof CryptoContent>;
 export const CryptoContent = /* @__PURE__ */ Type.Object({
@@ -9463,8 +9428,9 @@ export const PrizeContentInitial = /* @__PURE__ */ Type.Object({
     lifetime_diamond_only: Type.Boolean(),
     unique_person_only: Type.Boolean(),
     streak_only: Type.Number(),
-    requires_captcha: Type.Boolean(),
     min_chit_earned: Type.Number(),
+    min_account_age: Type.Optional(Type.BigInt()),
+    excluded_users: Type.Optional(Type.Array(UserId)),
 });
 
 export type MessageContent = Static<typeof MessageContent>;
@@ -9529,7 +9495,26 @@ export const MessageContent = /* @__PURE__ */ Type.Union([
     Type.Object({
         Custom: CustomContent,
     }),
+    Type.Object({
+        PriceChart: PriceChartContent,
+    }),
+    Type.Object({
+        MiniApp: MiniAppContent,
+    }),
 ]);
+
+export type BotMatch = Static<typeof BotMatch>;
+export const BotMatch = /* @__PURE__ */ Type.Object({
+    id: UserId,
+    score: Type.Number(),
+    name: Type.String(),
+    description: Type.String(),
+    endpoint: Type.String(),
+    owner: UserId,
+    avatar_id: Type.Optional(Type.BigInt()),
+    commands: Type.Array(BotCommandDefinition),
+    autonomous_config: Type.Optional(AutonomousConfig),
+});
 
 export type GroupMatch = Static<typeof GroupMatch>;
 export const GroupMatch = /* @__PURE__ */ Type.Object({
@@ -9599,6 +9584,12 @@ export const MessageContentInitial = /* @__PURE__ */ Type.Union([
     Type.Object({
         Custom: CustomContent,
     }),
+    Type.Object({
+        PriceChart: PriceChartContent,
+    }),
+    Type.Object({
+        MiniApp: MiniAppContent,
+    }),
 ]);
 
 export type OptionUpdateAccessGateConfig = Static<typeof OptionUpdateAccessGateConfig>;
@@ -9617,6 +9608,17 @@ export type GroupGateUpdated = Static<typeof GroupGateUpdated>;
 export const GroupGateUpdated = /* @__PURE__ */ Type.Object({
     updated_by: UserId,
     new_gate_config: Type.Optional(AccessGateConfig),
+});
+
+export type BotDefinition = Static<typeof BotDefinition>;
+export const BotDefinition = /* @__PURE__ */ Type.Object({
+    description: Type.String(),
+    commands: Type.Array(BotCommandDefinition),
+    autonomous_config: Type.Optional(AutonomousConfig),
+    default_subscriptions: Type.Optional(BotSubscriptions),
+    data_encoding: Type.Optional(BotDataEncoding),
+    restricted_locations: Type.Optional(Type.Array(BotInstallationLocationType)),
+    mini_apps: Type.Optional(Type.Array(MiniAppDefinition)),
 });
 
 export type GroupIndexExploreGroupsSuccessResult = Static<
@@ -9645,20 +9647,64 @@ export const GroupIndexExploreGroupsResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
-export type UserIndexBotUpdatesSuccessResult = Static<typeof UserIndexBotUpdatesSuccessResult>;
-export const UserIndexBotUpdatesSuccessResult = /* @__PURE__ */ Type.Object({
-    added_or_updated: Type.Array(UserIndexBotUpdatesBotDetails),
-    removed: Type.Array(UserId),
-    timestamp: Type.BigInt(),
+export type UserIndexBotUpdatesBotDetails = Static<typeof UserIndexBotUpdatesBotDetails>;
+export const UserIndexBotUpdatesBotDetails = /* @__PURE__ */ Type.Object({
+    id: UserId,
+    owner: UserId,
+    name: Type.String(),
+    avatar_id: Type.Optional(Type.BigInt()),
+    endpoint: Type.String(),
+    description: Type.String(),
+    commands: Type.Array(BotCommandDefinition),
+    autonomous_config: Type.Optional(AutonomousConfig),
+    last_updated: Type.BigInt(),
+    registration_status: BotRegistrationStatus,
+    restricted_locations: Type.Optional(Type.Array(BotInstallationLocationType)),
+    mini_apps: Type.Optional(Type.Array(MiniAppDefinition)),
 });
 
-export type UserIndexBotUpdatesResponse = Static<typeof UserIndexBotUpdatesResponse>;
-export const UserIndexBotUpdatesResponse = /* @__PURE__ */ Type.Union([
+export type UserIndexExploreBotsSuccessResult = Static<typeof UserIndexExploreBotsSuccessResult>;
+export const UserIndexExploreBotsSuccessResult = /* @__PURE__ */ Type.Object({
+    matches: Type.Array(BotMatch),
+    total: Type.Number(),
+});
+
+export type UserIndexExploreBotsResponse = Static<typeof UserIndexExploreBotsResponse>;
+export const UserIndexExploreBotsResponse = /* @__PURE__ */ Type.Union([
     Type.Object({
-        Success: UserIndexBotUpdatesSuccessResult,
+        Success: UserIndexExploreBotsSuccessResult,
     }),
-    Type.Literal("SuccessNoUpdates"),
+    Type.Object({
+        TermTooShort: Type.Number(),
+    }),
+    Type.Object({
+        TermTooLong: Type.Number(),
+    }),
+    Type.Literal("InvalidTerm"),
+    Type.Object({
+        Error: OCError,
+    }),
 ]);
+
+export type UserIndexUpdateBotArgs = Static<typeof UserIndexUpdateBotArgs>;
+export const UserIndexUpdateBotArgs = /* @__PURE__ */ Type.Object({
+    bot_id: UserId,
+    owner: Type.Optional(UserId),
+    principal: Type.Optional(TSPrincipal),
+    avatar: OptionUpdateString,
+    endpoint: Type.Optional(Type.String()),
+    definition: Type.Optional(BotDefinition),
+});
+
+export type UserIndexRegisterBotArgs = Static<typeof UserIndexRegisterBotArgs>;
+export const UserIndexRegisterBotArgs = /* @__PURE__ */ Type.Object({
+    principal: TSPrincipal,
+    name: Type.String(),
+    avatar: Type.Optional(Type.String()),
+    endpoint: Type.String(),
+    definition: BotDefinition,
+    permitted_install_location: Type.Optional(BotInstallationLocation),
+});
 
 export type LocalUserIndexBotCreateChannelArgs = Static<typeof LocalUserIndexBotCreateChannelArgs>;
 export const LocalUserIndexBotCreateChannelArgs = /* @__PURE__ */ Type.Object({
@@ -9734,6 +9780,7 @@ export const CommunitySendMessageArgs = /* @__PURE__ */ Type.Object({
     content: MessageContentInitial,
     sender_name: Type.String(),
     sender_display_name: Type.Optional(Type.String()),
+    sender_avatar_id: Type.Optional(Type.BigInt()),
     replies_to: Type.Optional(GroupReplyContext),
     mentioned: Type.Array(User),
     forwarding: Type.Boolean(),
@@ -9759,17 +9806,6 @@ export const CommunityCreateChannelArgs = /* @__PURE__ */ Type.Object({
     events_ttl: Type.Optional(Type.BigInt()),
     gate_config: Type.Optional(AccessGateConfig),
     external_url: Type.Optional(Type.String()),
-});
-
-export type CommunityEditMessageArgs = Static<typeof CommunityEditMessageArgs>;
-export const CommunityEditMessageArgs = /* @__PURE__ */ Type.Object({
-    channel_id: ChannelId,
-    thread_root_message_index: Type.Optional(MessageIndex),
-    message_id: MessageId,
-    content: MessageContentInitial,
-    block_level_markdown: Type.Optional(Type.Boolean()),
-    new_achievement: Type.Boolean(),
-    og_previews: Type.Array(OgPreview),
 });
 
 export type CommunityUpdateChannelArgs = Static<typeof CommunityUpdateChannelArgs>;
@@ -9812,22 +9848,13 @@ export const GroupSendMessageArgs = /* @__PURE__ */ Type.Object({
     content: MessageContentInitial,
     sender_name: Type.String(),
     sender_display_name: Type.Optional(Type.String()),
+    sender_avatar_id: Type.Optional(Type.BigInt()),
     replies_to: Type.Optional(GroupReplyContext),
     mentioned: Type.Array(User),
     forwarding: Type.Boolean(),
     block_level_markdown: Type.Boolean(),
     rules_accepted: Type.Optional(Version),
     message_filter_failed: Type.Optional(Type.BigInt()),
-    new_achievement: Type.Boolean(),
-    og_previews: Type.Array(OgPreview),
-});
-
-export type GroupEditMessageArgs = Static<typeof GroupEditMessageArgs>;
-export const GroupEditMessageArgs = /* @__PURE__ */ Type.Object({
-    thread_root_message_index: Type.Optional(MessageIndex),
-    message_id: MessageId,
-    content: MessageContentInitial,
-    block_level_markdown: Type.Optional(Type.Boolean()),
     new_achievement: Type.Boolean(),
     og_previews: Type.Array(OgPreview),
 });
@@ -9861,25 +9888,6 @@ export const UserDeletedMessageResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
-export type UserSendMessageWithTransferToGroupArgs = Static<
-    typeof UserSendMessageWithTransferToGroupArgs
->;
-export const UserSendMessageWithTransferToGroupArgs = /* @__PURE__ */ Type.Object({
-    group_id: ChatId,
-    thread_root_message_index: Type.Optional(MessageIndex),
-    message_id: MessageId,
-    content: MessageContentInitial,
-    sender_name: Type.String(),
-    sender_display_name: Type.Optional(Type.String()),
-    replies_to: Type.Optional(GroupReplyContext),
-    mentioned: Type.Array(User),
-    block_level_markdown: Type.Boolean(),
-    rules_accepted: Type.Optional(Version),
-    message_filter_failed: Type.Optional(Type.BigInt()),
-    pin: Type.Optional(PinNumberWrapper),
-    og_previews: Type.Array(OgPreview),
-});
-
 export type UserSendMessageArgs = Static<typeof UserSendMessageArgs>;
 export const UserSendMessageArgs = /* @__PURE__ */ Type.Object({
     recipient: UserId,
@@ -9908,37 +9916,6 @@ export const UserCreateCommunityArgs = /* @__PURE__ */ Type.Object({
     default_channels: Type.Array(Type.String()),
     default_channel_rules: Type.Optional(Rules),
     primary_language: Type.String(),
-});
-
-export type UserSendMessageWithTransferToChannelArgs = Static<
-    typeof UserSendMessageWithTransferToChannelArgs
->;
-export const UserSendMessageWithTransferToChannelArgs = /* @__PURE__ */ Type.Object({
-    community_id: CommunityId,
-    channel_id: ChannelId,
-    thread_root_message_index: Type.Optional(MessageIndex),
-    message_id: MessageId,
-    content: MessageContentInitial,
-    sender_name: Type.String(),
-    sender_display_name: Type.Optional(Type.String()),
-    replies_to: Type.Optional(GroupReplyContext),
-    mentioned: Type.Array(User),
-    block_level_markdown: Type.Boolean(),
-    community_rules_accepted: Type.Optional(Version),
-    channel_rules_accepted: Type.Optional(Version),
-    message_filter_failed: Type.Optional(Type.BigInt()),
-    pin: Type.Optional(PinNumberWrapper),
-    og_previews: Type.Array(OgPreview),
-});
-
-export type UserEditMessageArgs = Static<typeof UserEditMessageArgs>;
-export const UserEditMessageArgs = /* @__PURE__ */ Type.Object({
-    user_id: UserId,
-    thread_root_message_index: Type.Optional(MessageIndex),
-    message_id: MessageId,
-    content: MessageContentInitial,
-    block_level_markdown: Type.Optional(Type.Boolean()),
-    og_previews: Type.Array(OgPreview),
 });
 
 export type ChatSummaryGroup = Static<typeof ChatSummaryGroup>;
@@ -10288,6 +10265,21 @@ export const GroupIndexExploreCommunitiesResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
+export type UserIndexBotUpdatesSuccessResult = Static<typeof UserIndexBotUpdatesSuccessResult>;
+export const UserIndexBotUpdatesSuccessResult = /* @__PURE__ */ Type.Object({
+    added_or_updated: Type.Array(UserIndexBotUpdatesBotDetails),
+    removed: Type.Array(UserId),
+    timestamp: Type.BigInt(),
+});
+
+export type UserIndexBotUpdatesResponse = Static<typeof UserIndexBotUpdatesResponse>;
+export const UserIndexBotUpdatesResponse = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        Success: UserIndexBotUpdatesSuccessResult,
+    }),
+    Type.Literal("SuccessNoUpdates"),
+]);
+
 export type LocalUserIndexBotCommunitySummaryResponse = Static<
     typeof LocalUserIndexBotCommunitySummaryResponse
 >;
@@ -10600,6 +10592,7 @@ export const BotChatEvent = /* @__PURE__ */ Type.Object({
     thread: Type.Optional(MessageIndex),
     event_index: EventIndex,
     latest_event_index: EventIndex,
+    tip: Type.Optional(BotMessageTip),
 });
 
 export type GroupIndexRecommendedGroupsSuccessResult = Static<
@@ -10817,6 +10810,7 @@ export const CommunityCanisterCommunitySummary = /* @__PURE__ */ Type.Object({
     local_user_index_canister_id: TSPrincipal,
     last_updated: Type.BigInt(),
     details_last_updated: Type.Optional(Type.BigInt()),
+    date_created: Type.Optional(Type.BigInt()),
     name: Type.String(),
     description: Type.String(),
     avatar_id: Type.Optional(Type.BigInt()),
@@ -10963,6 +10957,22 @@ export const LocalUserIndexJoinCommunityResponse = /* @__PURE__ */ Type.Union([
     }),
 ]);
 
+export type JoinChannelFailure = Static<typeof JoinChannelFailure>;
+export const JoinChannelFailure = /* @__PURE__ */ Type.Union([
+    Type.Object({
+        GateCheckFailed: GateCheckFailedReason,
+    }),
+    Type.Object({
+        Error: OCError,
+    }),
+]);
+
+export type JoinedCommunityNotChannel = Static<typeof JoinedCommunityNotChannel>;
+export const JoinedCommunityNotChannel = /* @__PURE__ */ Type.Object({
+    community: CommunityCanisterCommunitySummary,
+    channel_failure: JoinChannelFailure,
+});
+
 export type LocalUserIndexJoinChannelResponse = Static<typeof LocalUserIndexJoinChannelResponse>;
 export const LocalUserIndexJoinChannelResponse = /* @__PURE__ */ Type.Union([
     Type.Object({
@@ -10992,6 +11002,9 @@ export const LocalUserIndexJoinChannelResponse = /* @__PURE__ */ Type.Union([
     }),
     Type.Object({
         Error: OCError,
+    }),
+    Type.Object({
+        JoinedCommunityNotChannel: JoinedCommunityNotChannel,
     }),
 ]);
 
@@ -11096,6 +11109,7 @@ export const UserInitialStateSuccessResult = /* @__PURE__ */ Type.Object({
     bots: Type.Array(InstalledBotDetails),
     btc_address: Type.Optional(Type.String()),
     one_sec_address: Type.Optional(Type.String()),
+    sol_address: Type.Optional(Type.String()),
     premium_items: Type.Array(Type.Number()),
     pinned_chats: Type.Array(Chat),
 });
@@ -11135,6 +11149,7 @@ export const UserUpdatesSuccessResult = /* @__PURE__ */ Type.Object({
     bots_removed: Type.Optional(Type.Array(UserId)),
     btc_address: Type.Optional(Type.String()),
     one_sec_address: Type.Optional(Type.String()),
+    sol_address: Type.Optional(Type.String()),
     premium_items: Type.Optional(Type.Array(Type.Number())),
     pinned_chats: Type.Optional(Type.Array(Chat)),
 });
@@ -11152,4 +11167,5 @@ export const BotEventWrapper = /* @__PURE__ */ Type.Object({
     api_gateway: TSPrincipal,
     event: BotEvent,
     timestamp: Type.BigInt(),
+    notification_index: Type.BigInt(),
 });

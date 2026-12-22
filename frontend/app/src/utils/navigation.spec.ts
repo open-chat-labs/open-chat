@@ -3,9 +3,10 @@ import type {
     ChatIdentifier,
     CommunityIdentifier,
     RouteParams,
+    WalletPage,
 } from "@shared";
 import { describe, expect, it } from "vitest";
-import { navigationMode } from "./navigation";
+import { navigationMode, navigationModeUnderDialogs, parentRoute } from "./navigation";
 
 // ---------------------------------------------------------------------------
 // Route fixtures — only `kind` (and required discriminated-union fields) matter
@@ -332,5 +333,92 @@ describe("navigationMode", () => {
             expect(navigationMode(P.group, notFound)).toBe("replace");
             expect(navigationMode(P.notifications, notFound)).toBe("replace");
         });
+    });
+});
+
+// ---------------------------------------------------------------------------
+// The new web UI's routes (src/web)
+// ---------------------------------------------------------------------------
+
+const wallet = (page: WalletPage): RouteParams => ({
+    kind: "wallet_route",
+    scope: { kind: "none" },
+    ...page,
+});
+
+describe("the web UI's wallet views", () => {
+    it("pushes going deeper: wallet → token page → send", () => {
+        expect(navigationMode("/wallet/ledger_1", wallet({ view: "all" }))).toBe("push");
+        expect(
+            navigationMode(
+                "/wallet/send?token=ledger_1",
+                wallet({ view: "token", ledger: "ledger_1" }),
+            ),
+        ).toBe("push");
+        expect(navigationMode("/wallet/send", wallet({ view: "all" }))).toBe("push");
+    });
+
+    it("pops coming back out", () => {
+        expect(
+            navigationMode("/wallet/ledger_1", wallet({ view: "send", ledger: "ledger_1" })),
+        ).toBe("pop");
+        expect(navigationMode("/wallet", wallet({ view: "token", ledger: "ledger_1" }))).toBe(
+            "pop",
+        );
+    });
+
+    it("replaces moving sideways", () => {
+        expect(
+            navigationMode("/wallet/ledger_2", wallet({ view: "token", ledger: "ledger_1" })),
+        ).toBe("replace");
+        expect(navigationMode("/wallet/receive", wallet({ view: "send" }))).toBe("replace");
+    });
+
+    it("goes back up to /wallet from a view or token page", () => {
+        expect(parentRoute(wallet({ view: "send" }))).toBe("/wallet");
+        expect(parentRoute(wallet({ view: "token", ledger: "ledger_1" }))).toBe("/wallet");
+        expect(parentRoute(wallet({ view: "all" }))).toBe("/chats");
+    });
+});
+
+describe("the thread list (?threads)", () => {
+    it("gets its own entry when opened, so Back closes it", () => {
+        expect(navigationMode(`${P.group}?threads`, chat, "overlay")).toBe("push");
+        expect(navigationMode(P.group, chat, "dismiss")).toBe("pop");
+    });
+
+    it("is replaced, not stacked, when the list goes to its first chat", () => {
+        expect(navigationMode(`${P.group}?threads`, chats, "auto")).toBe("replace");
+    });
+
+    it("doesn't change how a thread opened from it is stacked", () => {
+        expect(navigationMode(`${P.groupMsgOpen}&threads`, chat)).toBe(
+            navigationMode(P.groupMsgOpen, chat),
+        );
+    });
+});
+
+describe("overlays linked by a query param", () => {
+    it("push when opened and pop when dismissed, wherever they open", () => {
+        expect(navigationMode("/chats?profile", chats, "overlay")).toBe("push");
+        expect(navigationMode(`${P.group}?profile`, chat, "overlay")).toBe("push");
+        expect(navigationMode("/chats", chats, "dismiss")).toBe("pop");
+    });
+});
+
+describe("a navigation under the dialogs (navigateUnderDialogs)", () => {
+    it("pushes another channel from a thread, rather than popping, whose popstate closes them", () => {
+        expect(navigationMode(P.otherChannel, channelWithThread)).toBe("pop");
+        expect(navigationModeUnderDialogs(P.otherChannel, channelWithThread)).toBe("push");
+        expect(navigationModeUnderDialogs(P.otherChannel, channelWithOpenThread)).toBe("push");
+    });
+
+    it("replaces within the same chat, rather than popping", () => {
+        expect(navigationModeUnderDialogs(P.channel, channelWithThread)).toBe("replace");
+    });
+
+    it("goes as any other navigation otherwise", () => {
+        expect(navigationModeUnderDialogs(P.otherChannel, channel)).toBe("push");
+        expect(navigationModeUnderDialogs(P.channel, community)).toBe("push");
     });
 });

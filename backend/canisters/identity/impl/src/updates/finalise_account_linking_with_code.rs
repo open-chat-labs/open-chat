@@ -2,7 +2,7 @@ use crate::updates::prepare_delegation::prepare_delegation_inner;
 use crate::{RuntimeState, VerifyNewIdentityArgs, VerifyNewIdentityError, VerifyNewIdentitySuccess, mutate_state};
 use canister_api_macros::update;
 use canister_tracing_macros::trace;
-use constants::MINUTE_IN_MS;
+use constants::DAY_IN_MS;
 use identity_canister::finalise_account_linking_with_code::*;
 use oc_error_codes::OCErrorCode;
 use types::OCResult;
@@ -29,9 +29,14 @@ fn finalise_account_linking_with_code_impl(args: Args, state: &mut RuntimeState)
     let caller = state.env.caller();
     let now = state.env.now();
 
-    let Some(linking_code) = state.data.account_linking_codes.get_verified_by_temp_key(&caller) else {
+    let Some(linking_code) = state.data.account_linking_codes.get_verified_by_temp_key(&caller, now) else {
         return Err(OCErrorCode::LinkingCodeNotFound.into());
     };
+
+    // The device given the code signs in with a passkey it has just made
+    if args.webauthn_key.is_none() {
+        return Err(OCErrorCode::InvalidPublicKey.into());
+    }
 
     // At this point, we've verified the account linking code, and verify identity
     // will not allow us to link with any already existing principal.
@@ -86,10 +91,12 @@ fn finalise_account_linking_with_code_impl(args: Args, state: &mut RuntimeState)
         // Remove the linking code from the state, as it has been used.
         state.data.account_linking_codes.remove_verified(&caller);
 
+        // The session signed in this way keeps calling as the temp key, so the temp key lasts as
+        // long as the session can (30 days, as in `create_identity`)
         state
             .data
             .user_principals
-            .add_temp_key(caller, new_auth_principal, now, now + 5 * MINUTE_IN_MS);
+            .add_temp_key(caller, new_auth_principal, now, now + 30 * DAY_IN_MS);
 
         let seed = state.data.calculate_seed(user_principal.index);
 

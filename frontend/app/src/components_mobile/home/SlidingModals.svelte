@@ -2,8 +2,9 @@
     import { i18nKey } from "@src/i18n/i18n";
     import { activeVideoCall } from "@src/stores/video";
     import { onPopstate, pushDummyHistoryState } from "@src/utils/history";
-    import { communityPreviewState, groupPreviewState } from "@src/utils/preview.svelte";
-    import { removeQueryStringParam, stripThreadFromUrl } from "@src/utils/urls";
+    import { communityJoin, groupJoin } from "@src/logic/join/joinFlow.svelte";
+    import { showJoinStep } from "@src/utils/join";
+    import { threadClosedPath } from "@src/logic/threads/threadUrl";
     import { pendingShareStore } from "@stores/pendingShare";
     import { navigate, parentRoute } from "@utils/navigation";
     import { Container, portalState } from "component-lib";
@@ -16,6 +17,7 @@
         routeStore,
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
+        threadMessageIndexStore,
         subscribe,
         type ChannelIdentifier,
         type ChatIdentifier,
@@ -37,7 +39,6 @@
         type NeuronGate,
         type PaymentGate,
         type PollContent,
-        type PublicProfile,
         type ReadonlySet,
         type TokenBalanceGate,
         type UserGroupDetails,
@@ -48,7 +49,7 @@
     import { expectBackPress } from "../../utils/native/notification_channels";
     import { flushPendingNavigation, hasPendingNavigation } from "../../utils/navigation";
     import type { Share as ShareType } from "../../utils/share";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ForwardMessageModal from "../ForwardMessageModal.svelte";
     import ShareMessageModal from "../ShareMessageModal.svelte";
     import SelectChatModal from "../SelectChatModal.svelte";
@@ -79,7 +80,7 @@
     import Converted from "./groupdetails/Converted.svelte";
     import DirectChatDetails from "./groupdetails/DirectChatDetails.svelte";
     import GroupDetails from "./groupdetails/GroupDetails.svelte";
-    import { UpdateGroupOrCommunityState } from "./groupOrCommunity.svelte";
+    import { UpdateGroupOrCommunityState } from "@src/logic/groupOrCommunity/groupOrCommunity.svelte";
     import InviteAndShare from "./membership/InviteAndShare.svelte";
     import MemberManagement from "./membership/MemberManagement.svelte";
     import NewMessage from "./NewMessage.svelte";
@@ -88,6 +89,7 @@
     import PollBuilder from "./PollBuilder.svelte";
     import PollPublicVotes from "./PollPublicVotes.svelte";
     import PrizeContentBuilder from "./PrizeContentBuilder.svelte";
+    import RestrictedFeature from "./profile/RestrictedFeature.svelte";
     import ProposalGroupFilters from "./ProposalGroupFilters.svelte";
     import Rules from "./Rules.svelte";
     import SlidingPage from "./SlidingPage.svelte";
@@ -95,7 +97,7 @@
     import ThreadPreviews from "./thread/ThreadPreviews.svelte";
     import UserInformation from "./user_profile/UserInformation.svelte";
     import ActiveCallParticipants from "./video/ActiveCallParticipants.svelte";
-    import type { TokenState } from "./wallet/walletState.svelte";
+    import type { TokenState } from "@src/logic/wallet/walletState.svelte";
     /**
      * It is tempting to think that this can completely replace the right panel on mobile but it's not quite so simple.
      * It can replace everything _that is not represented by it's own route_. That is because at the moment
@@ -201,6 +203,7 @@
         | { kind: "user_profile_verify" }
         | { kind: "user_profile_community" }
         | { kind: "user_profile_bot_config" }
+        | { kind: "user_profile_linked_accounts" }
         | { kind: "user_profile_chit" }
         | { kind: "user_profile_delete_account" }
         | { kind: "user_profile_cache_management" }
@@ -209,11 +212,12 @@
         | { kind: "update_bot" }
         | { kind: "register_bot" }
         | { kind: "remove_bot" }
-        | { kind: "user_information"; profile: PublicProfile };
+        | { kind: "user_information" };
 
-    let modalStack = $state<SlidingModalType[]>([]);
+    const modalStack = $state<SlidingModalType[]>([]);
     let top = $derived(modalStack[modalStack.length - 1]);
     let historyDepth = $state(0);
+    let swapRestricted = $state(false);
     let recursivePop = false;
 
     function push(modal: SlidingModalType) {
@@ -234,7 +238,13 @@
                 // Calling navigate() would re-trigger the modal-close cycle and cause a
                 // recursive history.back(). This is URL synchronisation, not navigation.
                 // TODO - this is also very fishy - we shouldn't have to do special hacks for closing threads.
-                page.replace(stripThreadFromUrl(removeQueryStringParam("open")));
+                page.replace(
+                    threadClosedPath(
+                        location.pathname,
+                        location.search,
+                        threadMessageIndexStore.value,
+                    ),
+                );
                 activeVideoCall.threadOpen(false);
             }
             modalStack.pop();
@@ -446,9 +456,13 @@
             ),
             subscribe("manageRecipients", () => push({ kind: "manage_recipients" })),
             subscribe("walletSettings", () => push({ kind: "wallet_settings" })),
-            subscribe("swapToken", (tokenState) =>
-                push({ kind: "swap_token", tokenState: tokenState as unknown as TokenState }),
-            ),
+            subscribe("swapToken", async (tokenState) => {
+                if (await client.swapRestricted()) {
+                    swapRestricted = true;
+                } else {
+                    push({ kind: "swap_token", tokenState: tokenState as unknown as TokenState });
+                }
+            }),
             subscribe("sendToken", (tokenState) =>
                 push({ kind: "send_token", tokenState: tokenState as unknown as TokenState }),
             ),
@@ -533,7 +547,7 @@
             ),
             subscribe("accessGatesLearnMore", () => push({ kind: "access_gates_learn_more" })),
             subscribe("appSettings", () => push({ kind: "app_settings" })),
-            subscribe("userInformation", (profile) => push({ kind: "user_information", profile })),
+            subscribe("userInformation", () => push({ kind: "user_information" })),
             subscribe("userProfileShare", () => push({ kind: "user_profile_share" })),
             subscribe("userProfileVerify", () => push({ kind: "user_profile_verify" })),
             subscribe("userProfileCommunitySettings", () =>
@@ -545,6 +559,9 @@
                 push({ kind: "user_profile_delete_account" }),
             ),
             subscribe("userProfileBotConfig", () => push({ kind: "user_profile_bot_config" })),
+            subscribe("userProfileLinkedAccounts", () =>
+                push({ kind: "user_profile_linked_accounts" }),
+            ),
             subscribe("userProfileCacheManagement", () =>
                 push({ kind: "user_profile_cache_management" }),
             ),
@@ -564,9 +581,12 @@
     // Android share-target events use a store (rather than pubsub) so cold-start shares that
     // arrive before this component mounts aren't dropped. Consume and clear so opening the modal
     // a second time requires a fresh share.
+    // A cold start opens on "/" and redirects to the chat list through navigate(), which closes
+    // every modal, so the picker waits for that. iOS hands a cold-start share over that early.
     $effect(() => {
         const share = $pendingShareStore;
         if (share === undefined) return;
+        if ($chatListScopeStore.kind === "none" || $routeStore.kind === "home_route") return;
         untrack(() => {
             push({ kind: "share_message", share });
             pendingShareStore.set(undefined);
@@ -581,6 +601,10 @@
         <Translatable resourceKey={i18nKey("Failed to load")} />
     </Container>
 {/snippet}
+
+{#if swapRestricted}
+    <RestrictedFeature feature="swap" onClose={() => (swapRestricted = false)} />
+{/if}
 
 {#each modalStack as page}
     <SlidingPage speed={page.kind === "open_thread" ? 500 : 300} top={page === top}>
@@ -660,6 +684,12 @@
             {:catch}
                 {@render loadFailed()}
             {/await}
+        {:else if page.kind === "user_profile_linked_accounts"}
+            {#await import("./user_profile/LinkedAccounts.svelte") then { default: LinkedAccounts }}
+                <LinkedAccounts />
+            {:catch}
+                {@render loadFailed()}
+            {/await}
         {:else if page.kind === "user_profile_chit"}
             {#await import("./user_profile/ChitRewards.svelte") then { default: ChitRewards }}
                 <ChitRewards />
@@ -673,7 +703,7 @@
                 {@render loadFailed()}
             {/await}
         {:else if page.kind === "user_information"}
-            <UserInformation profile={page.profile} />
+            <UserInformation />
         {:else if page.kind === "app_settings"}
             {#await import("./user_profile/AppSettings.svelte") then { default: AppSettings }}
                 <AppSettings />
@@ -880,25 +910,27 @@
                 onClose={pop} />
         {:else if page.kind === "evaluate_community_access_gate"}
             <AccessGatesEvaluator
-                gates={communityPreviewState.gatesToEvaluate}
+                gates={communityJoin.gatesToEvaluate}
                 onClose={() => {
-                    communityPreviewState.reset();
+                    communityJoin.reset();
                     pop();
                 }}
-                onSuccess={(res) => {
-                    communityPreviewState.doJoinCommunity(client, res);
+                onSuccess={async (res) => {
+                    const step = communityJoin.continueJoin(client, res);
                     pop();
+                    showJoinStep(await step, "community");
                 }} />
         {:else if page.kind === "evaluate_group_access_gate"}
             <AccessGatesEvaluator
-                gates={groupPreviewState.gatesToEvaluate}
+                gates={groupJoin.gatesToEvaluate}
                 onClose={() => {
-                    groupPreviewState.reset();
+                    groupJoin.reset();
                     pop();
                 }}
-                onSuccess={(res) => {
-                    groupPreviewState.doJoinGroup(client, res);
+                onSuccess={async (res) => {
+                    const step = groupJoin.continueJoin(client, res);
                     pop();
+                    showJoinStep(await step, "group");
                 }} />
         {:else if page.kind === "architecture"}
             {#await import("./landing/Architecture.svelte") then { default: Architecture }}

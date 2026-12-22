@@ -1,14 +1,17 @@
 package com.oclabs.openchat
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import com.ocplugin.app.calls.CallPip
 import com.ocplugin.app.calls.CallSession
 import android.webkit.WebView
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -16,11 +19,17 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.tauri.plugin.JSObject
+import com.ocplugin.app.IntentsManager
 import com.ocplugin.app.LOG_TAG
 import com.ocplugin.app.NotificationsManager
 import com.ocplugin.app.OCPluginCompanion
 import com.ocplugin.app.ShareIntentManager
 import kotlinx.coroutines.launch
+
+private val WEBVIEW_HANDLED_INSETS =
+    WindowInsetsCompat.Type.ime() or
+        WindowInsetsCompat.Type.systemBars() or
+        WindowInsetsCompat.Type.displayCutout()
 
 class MainActivity : TauriActivity() {
     // Last inset values forwarded to the WebView. The inset listener fires on
@@ -43,7 +52,7 @@ class MainActivity : TauriActivity() {
         }
 
         super.onCreate(savedInstanceState)
-        WebView.setWebContentsDebuggingEnabled(true)
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
 
         Log.d(LOG_TAG, "onCreate: action=${intent.action} data=${intent.data}")
 
@@ -66,8 +75,8 @@ class MainActivity : TauriActivity() {
     private fun interceptBack() {
         Log.d(LOG_TAG, "Back pressed/swiped intercepted in MainActivity")
 
-        // Raise back pressed, but send no data!
-        OCPluginCompanion.triggerRef("back-pressed", JSObject())
+        // Raise back pressed, but send no data! Never queued for svelteReady (triggerBackPressed).
+        OCPluginCompanion.triggerBackPressed()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -123,6 +132,10 @@ class MainActivity : TauriActivity() {
     // (#9559 invariant 8).
 
     private fun handleNotificationIntent(intent: Intent) {
+        // Only our own notifications come through the unexported alias. Any app can start
+        // this exported activity with a forged payload, so ignore it from anywhere else.
+        if (!IntentsManager.isNotificationLaunch(intent.component?.className, packageName)) return
+
         val notificationPayload = intent.getStringExtra("notificationPayload")
 
         // Payload should be json string
@@ -207,15 +220,20 @@ class MainActivity : TauriActivity() {
                         .put("apiLevel", Build.VERSION.SDK_INT)
                         .put("osVersion", Build.VERSION.RELEASE)
 
-                // Report inset changes to Svelte...
-                OCPluginCompanion.triggerRef("window-inset-change", insetData)
+                // Report inset changes to Svelte, signed in or not (not queued for svelteReady)
+                OCPluginCompanion.triggerWindowInsets(insetData)
             }
 
-            if (OCPluginCompanion.viewportResizeEnabled) {
-                insets
-            } else {
-                WindowInsetsCompat.CONSUMED
-            }
+            // We handle every one of these insets ourselves: the keyboard and nav bar as padding
+            // above (or, with viewport resize off, the web side's input tray), and the status bar
+            // via CSS vars. Since M139 the WebView also shrinks its visual viewport by any ime()
+            // inset it is handed, so passing the insets through doubled the keyboard offset on top
+            // of our padding. Zero them rather than returning CONSUMED: consumed insets stop the
+            // WebView hearing about later changes, so it keeps the last keyboard height it saw
+            // and the input tray ends up stacked on top of that ghost padding.
+            WindowInsetsCompat.Builder(insets)
+                .setInsets(WEBVIEW_HANDLED_INSETS, Insets.NONE)
+                .build()
         }
     }
 
@@ -245,6 +263,32 @@ class MainActivity : TauriActivity() {
     // The WebView dies with this activity. If a call is running, nothing on the web side can
     // end it now, so the native side does (#9559). A configuration change keeps the task and
     // the call; only a finishing activity counts.
+    // A video call drawn by the new UI shrinks into a tile when the user leaves the app: Android
+    // 8 to 11 enter it here, 12+ by itself (CallPip).
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        CallPip.onUserLeaveHint(this)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        CallPip.onModeChanged(this, isInPictureInPictureMode, webView)
+    }
+
+    // The tile is the WebView, and wry pauses it on every activity pause, entering the tile
+    // included: CallPip resumes it after wry, so the tile draws the call, not its last frame.
+    private var webView: WebView? = null
+
+    override fun onWebViewCreate(webView: WebView) {
+        super.onWebViewCreate(webView)
+        this.webView = webView
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CallPip.onPaused(this, webView)
+    }
+
     override fun onDestroy() {
         if (isFinishing) CallSession.endAll(this)
         super.onDestroy()

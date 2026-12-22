@@ -1,9 +1,9 @@
 <script lang="ts">
     import { confirmMessageDeletion } from "@src/stores/settings";
-    import { disableTipsFeature } from "@src/utils/features";
     import { urlForMediaContent } from "@src/utils/media";
     import { ColourVars, IconButton, MenuItem, type Padding } from "component-lib";
     import {
+        allUsersStore,
         chatListScopeStore,
         cryptoLookup,
         currentUserIdStore,
@@ -13,12 +13,15 @@
         LEDGER_CANISTER_ICP,
         publish,
         routeForMessage,
-        threadsFollowedByMeStore,
+        userGroupSummariesStore,
         type ChatIdentifier,
         type Message,
+        type MessageMenuAction,
         type MessageReminderCreatedContent,
         type OpenChat,
     } from "@client";
+    import { copyableMessageText } from "@src/logic/conversation/copyableMessageText";
+    import { translateMessage as translate } from "@src/logic/conversation/translateMessage";
     import { navigate } from "@utils/navigation";
     import { getContext } from "svelte";
     import { _, locale } from "svelte-i18n";
@@ -46,15 +49,15 @@
     import TranslateIcon from "svelte-material-icons/Translate.svelte";
     import TranslateOff from "svelte-material-icons/TranslateOff.svelte";
     import VectorLink from "svelte-material-icons/VectorLink.svelte";
-    import { i18nKey, translationCodes } from "../../i18n/i18n";
-    import { now } from "../../stores/time";
+    import { i18nKey } from "../../i18n/i18n";
     import { toastStore } from "../../stores/toast";
     import * as shareFunctions from "../../utils/share";
     import { copyToClipboard } from "../../utils/urls";
-    import Bitcoin from "../icons/Bitcoin.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Bitcoin from "@shared_components/icons/Bitcoin.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import { saveMediaToDevice } from "tauri-plugin-oc-api";
     import { getProxyAdjustedBlobUrl } from "../../utils/media";
+    import { threadRootIndexFor } from "@src/logic/conversation/threadTimeline";
 
     const client = getContext<OpenChat>("client");
 
@@ -63,29 +66,11 @@
     export interface Props {
         menuType?: MenuType;
         chatId: ChatIdentifier;
-        isProposal: boolean;
-        inert: boolean;
-        publicGroup: boolean;
         confirmed: boolean;
         failed: boolean;
-        canShare: boolean;
-        me: boolean;
-        canPin: boolean;
-        canTip: boolean;
-        pinned: boolean;
-        supportsReply: boolean;
-        canQuoteReply: boolean;
-        canStartThread: boolean;
-        multiUserChat: boolean;
-        canForward: boolean;
-        canBlockUser: boolean;
-        canEdit: boolean;
-        canDelete: boolean;
-        canUndelete: boolean;
-        canRevealDeleted: boolean;
-        canRevealBlocked: boolean;
-        translatable: boolean;
-        translated: boolean;
+        inert: boolean;
+        // what the menu offers (messageMenu)
+        actions: ReadonlySet<MessageMenuAction>;
         msg: Message;
         threadRootMessage: Message | undefined;
         iconButtonSize?: "xs" | "sm" | "md" | "lg";
@@ -107,31 +92,12 @@
     let {
         menuType = "icon_buttons",
         chatId,
-        isProposal,
-        inert,
-        publicGroup,
         confirmed,
         failed,
-        canShare,
-        me,
-        canPin,
-        pinned,
-        supportsReply,
-        canQuoteReply,
-        canStartThread,
-        multiUserChat,
-        canForward,
-        canBlockUser,
-        canEdit,
-        canDelete,
-        canUndelete,
-        canRevealDeleted,
-        canRevealBlocked,
-        translatable,
-        translated,
+        inert,
+        actions,
         msg,
         threadRootMessage,
-        canTip,
         iconButtonSize,
         onCollapseMessage,
         onRemindMe,
@@ -147,33 +113,11 @@
     }: Props = $props();
 
     let mediaUrl = $derived(urlForMediaContent(msg.content));
-    let canRemind = $derived(
-        msg.content.kind !== "message_reminder_content" &&
-            msg.content.kind !== "message_reminder_created_content",
-    );
-    let canCancelRemind = $derived(
-        msg.content.kind === "message_reminder_created_content" && msg.content.remindAt > $now,
-    );
-    let canDeleteMessage = $derived(
-        (canDelete || me) &&
-            !inert &&
-            !(msg.content.kind === "video_call_content" && msg.content.ended === undefined),
-    );
-    let inThread = $derived(threadRootMessage !== undefined);
-    let threadRootMessageIndex = $derived(
-        msg.messageId === threadRootMessage?.messageId
-            ? undefined
-            : threadRootMessage?.messageIndex,
-    );
-    let isFollowedByMe = $derived(
-        threadRootMessage !== undefined &&
-            ($threadsFollowedByMeStore.get(chatId)?.has(threadRootMessage.messageIndex) ?? false),
-    );
-    let canFollow = $derived(threadRootMessage !== undefined && !isFollowedByMe);
-    let canUnfollow = $derived(isFollowedByMe);
+    // the root, shown at the head of its thread, is the chat's message
+    let threadRootMessageIndex = $derived(threadRootIndexFor(threadRootMessage, msg));
 
     function blockUser() {
-        if (!canBlockUser || chatId.kind !== "group_chat") return;
+        if (!actions.has("block_user") || chatId.kind !== "group_chat") return;
         client.blockUser(chatId, msg.sender).then((success) => {
             if (success) {
                 toastStore.showSuccessToast(i18nKey("blockUserSucceeded"));
@@ -227,7 +171,9 @@
             if (utf8Match) {
                 try {
                     return decodeURIComponent(utf8Match[1].trim());
-                } catch {}
+                } catch {
+                    // malformed encoding: fall back to the next way of finding a name
+                }
             }
 
             // Try regular filename=
@@ -240,9 +186,11 @@
         // Fallback... extract from URL if available
         try {
             const urlObj = new URL(url);
-            let filename = urlObj.pathname.split("/").pop()?.split("?")[0] || "";
+            const filename = urlObj.pathname.split("/").pop()?.split("?")[0] || "";
             if (filename) return filename;
-        } catch {}
+        } catch {
+            // not a valid URL: use the default name below
+        }
 
         // Default...
         const defaultName = `${msg.content.kind}_download_${Date.now()}`;
@@ -262,9 +210,10 @@
                 return { mimeType: msg.content.mimeType, contentKind: "video" };
             case "file_content":
                 return { mimeType: msg.content.mimeType, contentKind: "file" };
-            default:
+            default: {
                 const mime = res.headers.get("content-type")?.split(";")[0].trim();
                 return mime ? { mimeType: mime, contentKind: "file" } : undefined;
+            }
         }
     }
 
@@ -326,11 +275,18 @@
     }
 
     function copyMessage() {
-        copyToClipboard(client.getContentAsText($_, msg.content));
+        copyToClipboard(
+            copyableMessageText(msg.content, {
+                formatter: $_,
+                cryptoLookup: $cryptoLookup,
+                users: $allUsersStore,
+                userGroups: $userGroupSummariesStore,
+            }),
+        );
     }
 
     function pinMessage() {
-        if (!canPin || inThread || chatId.kind === "direct_chat") return;
+        if (!actions.has("pin") || chatId.kind === "direct_chat") return;
         client.pinMessage(chatId, msg.messageIndex).then((success) => {
             if (!success) {
                 toastStore.showFailureToast(i18nKey("pinMessageFailed"));
@@ -339,7 +295,7 @@
     }
 
     function unpinMessage() {
-        if (!canPin || inThread || chatId.kind === "direct_chat") return;
+        if (!actions.has("unpin") || chatId.kind === "direct_chat") return;
         client.unpinMessage(chatId, msg.messageIndex).then((success) => {
             if (!success) {
                 toastStore.showFailureToast(i18nKey("unpinMessageFailed"));
@@ -352,7 +308,7 @@
     }
 
     function undeleteMessage() {
-        if (!canUndelete) return;
+        if (!actions.has("undelete")) return;
         client.undeleteMessage(chatId, threadRootMessageIndex, msg).then((success) => {
             if (!success) {
                 toastStore.showFailureToast(i18nKey("undeleteMessageFailed"));
@@ -361,10 +317,11 @@
     }
 
     function revealDeletedMessage() {
-        if (canRevealDeleted) {
-            client.revealDeletedMessage(chatId, msg.messageId, threadRootMessageIndex);
-        } else if (canRevealBlocked) {
+        if (!actions.has("reveal")) return;
+        if (msg.content.kind === "blocked_content") {
             client.revealBlockedMessage(msg.messageId);
+        } else {
+            client.revealDeletedMessage(chatId, msg.messageId, threadRootMessageIndex);
         }
     }
 
@@ -372,29 +329,20 @@
         client.untranslate(msg.messageId);
     }
 
-    function translateMessage() {
-        if (!$isDiamondStore) {
+    async function translateMessage() {
+        const outcome = await translate(client, msg, {
+            diamond: $isDiamondStore,
+            locale: $locale,
+        });
+        if (outcome === "upgrade") {
             publish("upgrade");
-        } else {
-            const text = client.getMessageText(msg.content);
-            if (text !== undefined) {
-                getTranslation(text, msg.messageId);
-            }
+        } else if (outcome === "failed") {
+            toastStore.showFailureToast(i18nKey("unableToTranslate"));
         }
     }
 
-    function getTranslation(text: string, messageId: bigint) {
-        client
-            .translateMessage(messageId, text, translationCodes[$locale || "en"] || "en")
-            .then((success) => {
-                if (!success) {
-                    toastStore.showFailureToast(i18nKey("unableToTranslate"));
-                }
-            });
-    }
-
     function followThread(follow: boolean) {
-        if ((follow && !canFollow) || (!follow && !canUnfollow)) {
+        if (!actions.has(follow ? "follow_thread" : "unfollow_thread")) {
             return;
         }
 
@@ -663,119 +611,117 @@
 {/snippet}
 
 <!-- Proposal -->
-{#if isProposal && !inert}
+{#if actions.has("collapse_proposal")}
     {@render renderMenuItem("proposalCollapse")}
 {/if}
 
 <!-- Edit a messge -->
-{#if canEdit && !inert && !failed}
+{#if actions.has("edit")}
     {@render renderMenuItem("editMessage")}
 {/if}
 
 <!-- Quote reply & Start thread -->
-{#if confirmed && supportsReply && !inert && !failed}
-    {#if canQuoteReply}
-        {@render renderMenuItem("quoteReply")}
-    {/if}
-    {#if !inThread && canStartThread}
-        {@render renderMenuItem("threadMenu")}
-    {/if}
+{#if actions.has("reply")}
+    {@render renderMenuItem("quoteReply")}
+{/if}
+{#if actions.has("start_thread")}
+    {@render renderMenuItem("threadMenu")}
 {/if}
 
 <!-- Forward a message -->
-{#if canForward && !inThread && !inert && !failed}
+{#if actions.has("forward")}
     {@render renderMenuItem("forward")}
 {/if}
 
 <!-- Copy message -->
-{@render renderMenuItem("copy")}
+{#if actions.has("copy")}
+    {@render renderMenuItem("copy")}
+{/if}
 
-{#if confirmed && !inert && !failed}
-    <!-- Copy message URL -->
+<!-- Copy message URL -->
+{#if actions.has("copy_url")}
     {@render renderMenuItem("copyMessageUrl")}
+{/if}
 
-    <!-- Share message -->
-    {#if publicGroup && canShare}
-        {@render renderMenuItem("share")}
-    {/if}
+<!-- Share message -->
+{#if actions.has("share")}
+    {@render renderMenuItem("share")}
+{/if}
 
-    <!-- Follow message thread -->
-    {#if canFollow}
-        {@render renderMenuItem("followThread")}
-    {:else if canUnfollow}
-        {@render renderMenuItem("unfollowThread")}
-    {/if}
+<!-- Follow message thread -->
+{#if actions.has("follow_thread")}
+    {@render renderMenuItem("followThread")}
+{:else if actions.has("unfollow_thread")}
+    {@render renderMenuItem("unfollowThread")}
+{/if}
 
-    <!-- Download message media -->
-    {#if mediaUrl !== undefined}
-        {@render renderMenuItem("downloadMedia")}
-    {/if}
+<!-- Download message media (mobile only) -->
+{#if confirmed && !inert && !failed && mediaUrl !== undefined}
+    {@render renderMenuItem("downloadMedia")}
 {/if}
 
 <!-- Set reminder -->
-{#if canRemind && confirmed && !inert && !failed}
+{#if actions.has("remind")}
     {@render renderMenuItem("remindersMenu")}
 {/if}
 
 <!-- Cancel Reminder -->
-{#if canCancelRemind && confirmed && !inert && !failed}
+{#if actions.has("cancel_reminder")}
     {@render renderMenuItem("remindersCancel")}
 {/if}
 
 <!-- Pin & Un-pin a message -->
-{#if confirmed && canPin && !inThread && !inert && !failed}
-    {#if pinned}
-        {@render renderMenuItem("unpinMessage")}
-    {:else}
-        {@render renderMenuItem("pinMessage")}
-    {/if}
+{#if actions.has("unpin")}
+    {@render renderMenuItem("unpinMessage")}
+{:else if actions.has("pin")}
+    {@render renderMenuItem("pinMessage")}
 {/if}
 
 <!-- Reply privately to a message -->
-{#if confirmed && multiUserChat && !inThread && !me && !isProposal && !inert && !failed}
+{#if actions.has("reply_privately")}
     {@render renderMenuItem("replyPrivately")}
 {/if}
 
 <!-- Translations -->
-{#if !me && translatable && !failed}
-    {#if translated}
-        {@render renderMenuItem("untranslateMessage")}
-    {:else}
-        {@render renderMenuItem("translateMessage")}
-    {/if}
+{#if actions.has("untranslate")}
+    {@render renderMenuItem("untranslateMessage")}
+{:else if actions.has("translate")}
+    {@render renderMenuItem("translateMessage")}
 {/if}
 
 <!-- Tip sender -->
-{#if canTip && !disableTipsFeature}
+{#if actions.has("tip")}
     {@render renderMenuItem("tipMenu")}
 {/if}
 
 <!-- Block sender -->
-{#if confirmed && multiUserChat && !me && canBlockUser && !failed}
+{#if actions.has("block_user")}
     {@render renderMenuItem("blockUser")}
 {/if}
 
 <!-- Retry message send -->
-{#if failed}
+{#if actions.has("retry")}
     {@render renderMenuItem("retryMessage")}
 {/if}
 
 <!-- Delete message -->
-{#if canDeleteMessage}
-    {@render renderMenuItem(multiUserChat || me ? "deleteMessage" : "deleteMessageForMe")}
+{#if actions.has("delete")}
+    {@render renderMenuItem("deleteMessage")}
+{:else if actions.has("delete_for_me")}
+    {@render renderMenuItem("deleteMessageForMe")}
 {/if}
 
 <!-- Report message (moderation) -->
-{#if confirmed && !me && !inert}
+{#if actions.has("report")}
     {@render renderMenuItem("reportMenu")}
 {/if}
 
 <!-- Reveal deleted message -->
-{#if canRevealDeleted || canRevealBlocked}
+{#if actions.has("reveal")}
     {@render renderMenuItem("revealDeletedMessage")}
 {/if}
 
 <!-- Un-delete a message -->
-{#if canUndelete}
+{#if actions.has("undelete")}
     {@render renderMenuItem("undeleteMessage")}
 {/if}

@@ -1,12 +1,14 @@
 import { Principal } from "@icp-sdk/core/principal";
 import type { OpenChatConfig } from "../config";
+import { chatsInitialisedStore } from "../state/app/stores";
 
 type UsergeekApi = typeof import("usergeek-ic-js").Usergeek;
 
 const shouldTrack = import.meta.env.OC_NODE_ENV === "production";
 
 // Resolves to the initialised Usergeek instance. The library is only loaded (and
-// initialised) off the critical path, once the browser is idle.
+// initialised) once the chats are in and the browser is idle: it's 90 KB, which on a slow network
+// the chats would otherwise wait behind.
 let usergeek: Promise<UsergeekApi> | undefined;
 
 const noopUsergeek = {
@@ -24,12 +26,23 @@ function whenIdle(fn: () => void): void {
     }
 }
 
+function whenChatsAreIn(fn: () => void): void {
+    let started = false;
+    const unsubscribe = chatsInitialisedStore.subscribe((chatsIn) => {
+        if (!chatsIn || started) return;
+        started = true;
+        whenIdle(fn);
+        // subscribe calls back before it returns when they already are
+        queueMicrotask(() => unsubscribe());
+    });
+}
+
 export function initialiseTracking({ icUrl, userGeekApiKey }: OpenChatConfig): void {
     if (shouldTrack) {
         const apiKey = userGeekApiKey;
         const host = icUrl;
         usergeek = new Promise((resolve) => {
-            whenIdle(() => {
+            whenChatsAreIn(() => {
                 import("usergeek-ic-js")
                     .then(({ Usergeek }) => {
                         Usergeek.init({ apiKey, host });

@@ -15,6 +15,9 @@
         OpenChat,
         publish,
         validBotComponentName,
+        WEBHOOK_NAME_MAX_LENGTH,
+        WEBHOOK_NAME_MIN_LENGTH,
+        webhookFailure,
         type FullWebhookDetails,
         type MultiUserChat,
     } from "@client";
@@ -24,9 +27,9 @@
     import Webhook from "svelte-material-icons/Webhook.svelte";
     import { i18nKey, interpolate } from "../../i18n/i18n";
     import EditableAvatar from "../EditableAvatar.svelte";
-    import Markdown from "@shared_components/Markdown.svelte";
+    import Markdown from "@src/core/Markdown.svelte";
     import SlidingPageContent from "../home/SlidingPageContent.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import WebhookMember from "./WebhookMember.svelte";
 
     type Mode = "register" | "update" | "regenerate";
@@ -42,11 +45,11 @@
     let { mode = "register", chat, webhook = $bindable(emptyWebhookInstance()) }: Props = $props();
 
     let busy = $state(false);
-    let original = { ...webhook };
+    const original = { ...webhook };
     let nameDirty = $derived(original.name !== webhook.name);
     let avatarDirty = $derived(original.avatarUrl !== webhook.avatarUrl);
     let dirty = $derived(nameDirty || avatarDirty);
-    let name_errors = $derived(validBotComponentName(webhook.name, 3));
+    let name_errors = $derived(validBotComponentName(webhook.name, WEBHOOK_NAME_MIN_LENGTH));
     let valid = $derived(name_errors.length === 0);
     let url = $derived(client.webhookUrl(webhook, chat.id));
     let ctaText = $derived.by(() => {
@@ -75,10 +78,10 @@
         if (valid && dirty) {
             busy = true;
             client
-                .registerWebhook(chat.id, webhook.name, webhook.avatarUrl)
-                .then((success) => {
-                    if (success === undefined) {
-                        toastStore.showFailureToast(i18nKey("Unable to register webhook"));
+                .saveWebhook(chat.id, undefined, webhook.name, webhook.avatarUrl)
+                .then((outcome) => {
+                    if (outcome.kind === "failed") {
+                        toastStore.showFailureToast(outcome.message);
                     } else {
                         publish("closeModalPage");
                     }
@@ -91,19 +94,10 @@
         busy = true;
         if (valid && dirty) {
             client
-                .updateWebhook(
-                    chat.id,
-                    webhook,
-                    nameDirty ? webhook.name : undefined,
-                    avatarDirty
-                        ? webhook.avatarUrl !== undefined
-                            ? { value: webhook.avatarUrl }
-                            : "set_to_none"
-                        : undefined,
-                )
-                .then((success) => {
-                    if (!success) {
-                        toastStore.showFailureToast(i18nKey("Unable to update webhook details"));
+                .saveWebhook(chat.id, original, webhook.name, webhook.avatarUrl)
+                .then((outcome) => {
+                    if (outcome.kind === "failed") {
+                        toastStore.showFailureToast(outcome.message);
                     } else {
                         publish("closeModalPage");
                     }
@@ -118,7 +112,7 @@
             .regenerateWebhook(chat.id, original.id)
             .then((success) => {
                 if (success === undefined) {
-                    toastStore.showFailureToast(i18nKey("Unable to regenerate webhook"));
+                    toastStore.showFailureToast(webhookFailure("regenerate"));
                 } else {
                     webhook.secret = success;
                     original.secret = success;
@@ -206,8 +200,8 @@
                         onImageSelected={avatarSelected} />
 
                     <Input
-                        minlength={3}
-                        maxlength={15}
+                        minlength={WEBHOOK_NAME_MIN_LENGTH}
+                        maxlength={WEBHOOK_NAME_MAX_LENGTH}
                         disabled={busy}
                         error={name_errors.length > 0}
                         bind:value={webhook.name}

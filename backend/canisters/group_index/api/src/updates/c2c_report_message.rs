@@ -1,7 +1,7 @@
 use candid::CandidType;
 use oc_error_codes::OCError;
 use serde::{Deserialize, Serialize};
-use types::{Message, MessageIndex, MultiUserChat, UserId};
+use types::{Message, MessageIndex, MultiUserChat, ReportReason, UserId};
 
 #[derive(CandidType, Serialize, Deserialize, Debug)]
 pub struct Args {
@@ -13,6 +13,8 @@ pub struct Args {
     pub is_public: bool,
     #[serde(default)]
     pub csam: bool,
+    #[serde(default)]
+    pub reason: Option<ReportReason>,
 }
 
 #[derive(CandidType, Serialize, Deserialize, Debug)]

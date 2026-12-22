@@ -139,6 +139,8 @@ async fn install_service_canisters_impl(
             identity_originating_canisters: vec![
                 canister_ids.nns_internet_identity,
                 canister_ids.sign_in_with_email,
+                canister_ids.sign_in_with_ethereum,
+                canister_ids.sign_in_with_solana,
                 WEBAUTHN_ORIGINATING_CANISTER,
             ],
             wasm_version: version,
@@ -187,7 +189,6 @@ async fn install_service_canisters_impl(
             canister_id: canister_ids.cycles_dispenser,
             min_cycles_balance: 200 * T,
         },
-        icp_ledger_canister_id: canister_ids.nns_ledger,
         cmc_canister_id: canister_ids.nns_cmc,
         wasm_version: version,
         test_mode,
@@ -405,24 +406,17 @@ async fn install_service_canisters_impl(
     ])
     .await;
 
-    let user_canister_wasm = get_canister_wasm(CanisterName::User, version);
     let group_canister_wasm = get_canister_wasm(CanisterName::Group, version);
     let community_canister_wasm = get_canister_wasm(CanisterName::Community, version);
     let local_user_index_canister_wasm = get_canister_wasm(CanisterName::LocalUserIndex, version);
     let multi_user_canister_wasm = get_canister_wasm(CanisterName::MultiUser, version);
 
-    futures::future::try_join5(
+    futures::future::try_join4(
         user_index_canister_client::upload_wasm_in_chunks(
             agent,
             &canister_ids.user_index,
             &local_user_index_canister_wasm.module,
             user_index_canister::ChildCanisterType::LocalUserIndex,
-        ),
-        user_index_canister_client::upload_wasm_in_chunks(
-            agent,
-            &canister_ids.user_index,
-            &user_canister_wasm.module,
-            user_index_canister::ChildCanisterType::User,
         ),
         user_index_canister_client::upload_wasm_in_chunks(
             agent,
@@ -458,16 +452,7 @@ async fn install_service_canisters_impl(
     .await
     .unwrap();
 
-    futures::future::try_join4(
-        user_index_canister_client::upgrade_user_canister_wasm(
-            agent,
-            &canister_ids.user_index,
-            &user_index_canister::upgrade_user_canister_wasm::Args {
-                version,
-                wasm_hash: sha256(&user_canister_wasm.module),
-                filter: None,
-            },
-        ),
+    futures::future::try_join3(
         user_index_canister_client::upgrade_multi_user_canister_wasm(
             agent,
             &canister_ids.user_index,

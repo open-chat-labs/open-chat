@@ -1,11 +1,12 @@
 use candid::Principal;
 use chat_events::{
     AddRemoveReactionArgs, ChatEventInternal, ChatEvents, ChatEventsListReader, DeleteMessageSuccess,
-    DeleteUndeleteMessagesArgs, EditMessageArgs, EventPusher, ExpiredThread, GroupGateUpdatedInternal, MessageContentInternal,
-    MessageInternal, NullEventPusher, PushEventResultInternal, PushMessageArgs, Reader, RegisterPollVoteArgs,
-    RegisterPollVoteSuccess, RemoveEventsResult, ReservePrizeSuccess, TipMessageArgs, UndeleteMessageSuccess,
-    UpdateMessageSuccess,
+    DeleteUndeleteMessagesArgs, EventPusher, ExpiredThread, GroupGateUpdatedInternal, MessageContentInternal, MessageInternal,
+    NullEventPusher, PushEventResultInternal, PushMessageArgs, Reader, RegisterPollVoteArgs, RegisterPollVoteSuccess,
+    RemoveEventsResult, ReservePrizeSuccess, TipMessageArgs, UndeleteMessageSuccess, UpdateMessageSuccess, UpdateMiniAppArgs,
+    UpdateUnfinalisedBotMessageArgs,
 };
+use constants::OPENCHAT_BOT_USER_ID;
 use group_community_common::MemberUpdate;
 use itertools::Itertools;
 use lazy_static::lazy_static;
@@ -15,19 +16,18 @@ use serde::{Deserialize, Serialize};
 use std::cmp::{Reverse, max, min};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use types::{
-    AccessGateConfig, AccessGateConfigInternal, AvatarChanged, BotMessageContext, BotNotification, Caller, Chat,
+    AccessGateConfig, AccessGateConfigInternal, AvatarChanged, BotMessageContext, BotNotification, BridgedUserId, Caller, Chat,
     CustomPermission, DiamondMembershipStatus, Document, EventIndex, EventOrExpiredRange, EventWrapper, EventsCaller,
     EventsResponse, ExternalUrlUpdated, GroupDescriptionChanged, GroupMember, GroupNameChanged, GroupPermissions,
     GroupReplyContext, GroupRole, GroupRulesChanged, GroupSubtype, GroupVisibilityChanged, HydratedMention,
     MAX_RETURNED_MENTIONS, MemberLeft, MembersRemoved, Message, MessageContent, MessageContentType, MessageId, MessageIndex,
-    MessageMatch, MessagePermissions, MessagePinned, MessageUnpinned, MessagesResponse, Milliseconds, MultiUserChat, OCResult,
-    OgPreview, OptionUpdate, OptionalGroupPermissions, OptionalMessagePermissions, PermissionsChanged, Reaction,
-    ReserveP2PSwapSuccess, RoleChanged, Rules, SelectedGroupUpdates, SenderContext, ThreadPreview, TimestampMillis,
-    Timestamped, UpdatedRules, UserId, UserIdAndPrincipal, UserType, UsersBlocked, UsersInvited, Version, Versioned,
-    VersionedRules, VideoCall, VideoCallPresence, VoteOperation, WebhookDetails,
+    MessageMatch, MessagePermissions, MessagePinned, MessageUnpinned, MessagesResponse, Milliseconds, MiniAppStatusUpdate,
+    MultiUserChat, OCResult, OgPreview, OptionUpdate, OptionalGroupPermissions, OptionalMessagePermissions, PermissionsChanged,
+    PinnedMessage, Reaction, ReserveP2PSwapSuccess, RoleChanged, Rules, SelectedGroupUpdates, SenderContext, ThreadPreview,
+    TimestampMillis, Timestamped, UpdatedRules, UserId, UserIdAndPrincipal, UserType, UsersBlocked, UsersInvited, Version,
+    Versioned, VersionedRules, VideoCall, VideoCallPresence, VoteOperation, WebhookDetails,
 };
 use utils::document::validate_avatar;
-use utils::migrated_user_ids::MigratedUserIds;
 use utils::text_validation::{
     StringLengthValidationError, validate_channel_name, validate_description, validate_group_name, validate_rules,
 };
@@ -35,12 +35,14 @@ use utils::text_validation::{
 mod invited_users;
 mod members;
 mod mentions;
+mod pinned_messages;
 mod roles;
 mod webhooks;
 
 pub use invited_users::*;
 pub use members::*;
 pub use mentions::*;
+pub use pinned_messages::*;
 pub use roles::*;
 pub use webhooks::*;
 
@@ -58,7 +60,7 @@ pub struct GroupChatCore {
     pub events: ChatEvents,
     pub created_by: UserId,
     pub date_created: TimestampMillis,
-    pub pinned_messages: BTreeSet<(TimestampMillis, MessageIndex)>,
+    pub pinned_messages: BTreeSet<PinnedMessageInternal>,
     pub pinned_messages_removed: BTreeSet<(TimestampMillis, MessageIndex)>,
     pub permissions: Timestamped<GroupPermissions>,
     pub date_last_pinned: Option<TimestampMillis>,
@@ -184,7 +186,7 @@ impl GroupChatCore {
             self.members.last_updated().unwrap_or_default(),
             self.webhooks.last_updated(),
             self.rules.timestamp,
-            self.pinned_messages.last().map_or(0, |(ts, _)| *ts),
+            self.pinned_messages.last().map_or(0, |p| p.timestamp),
             self.pinned_messages_removed.last().map_or(0, |(ts, _)| *ts),
         ]
         .into_iter()
@@ -302,12 +304,12 @@ impl GroupChatCore {
             last_updated,
             latest_event_index,
             invited_users,
-            pinned_messages_added: self
+            pinned_messages_added2: self
                 .pinned_messages
                 .iter()
                 .rev()
-                .take_while(|(ts, _)| *ts > since)
-                .map(|(_, m)| *m)
+                .take_while(|p| p.timestamp > since)
+                .map(|p| p.into())
                 .collect(),
             pinned_messages_removed: self
                 .pinned_messages_removed
@@ -483,7 +485,6 @@ impl GroupChatCore {
         user: UserIdAndPrincipal,
         thread_root_message_index: Option<MessageIndex>,
         message_id: MessageId,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult<MessageContent> {
         let user_id = user.user_id;
         if let Some(member) = self.members.get(&user_id) {
@@ -501,9 +502,9 @@ impl GroupChatCore {
                         // Quarantined: suspected CSAM removed by moderation is viewable by no
                         // one here - designated reviewers access it via the evidence vault
                         Err(OCErrorCode::MessageHardDeleted.into())
-                    } else if migrated_user_ids.is_same_user(user_id, message.sender)
-                        || (!migrated_user_ids.is_same_user(deleted_by.deleted_by, message.sender)
-                            && member.role().can_delete_messages(&self.permissions))
+                    } else if user_id == message.sender
+                        || user_id == deleted_by.deleted_by
+                        || (deleted_by.deleted_by != message.sender && member.role().can_delete_messages(&self.permissions))
                     {
                         Ok(message.content.hydrate(Some(user)))
                     } else {
@@ -584,9 +585,16 @@ impl GroupChatCore {
         event_pusher: P,
         finalised: bool,
         og_previews: Vec<OgPreview>,
-        migrated_user_ids: &MigratedUserIds,
         now: TimestampMillis,
     ) -> OCResult<SendMessageSuccess> {
+        if let MessageContentInternal::MiniApp(_) = &content {
+            // A card is sent whole, as it never changes but for its game's state, which the MiniApp
+            // service writes
+            if !finalised {
+                return Err(OCErrorCode::InvalidRequest.with_message("A mini app's card is sent finalised"));
+            }
+        }
+
         // If there is an existing message with the same message id then this is invalid unless
         // a bot is updating an unfinalised message
         if let Some((message, _)) =
@@ -612,9 +620,31 @@ impl GroupChatCore {
                     suppressed,
                     block_level_markdown,
                     og_previews,
-                    migrated_user_ids,
                     now,
                 );
+            }
+
+            // The MiniApp service posting a bot's card again, as its first try went unanswered: the
+            // card's there, so nothing changes, and the service hears which message it is. Only the
+            // same bot's card counts: any other message at the id is taken.
+            if let Caller::BotV2(bot_now) = &caller
+                && bot_now.bot == message.sender
+                && message.deleted_by.is_none()
+                && matches!(message.content, MessageContentInternal::MiniApp(_))
+                && matches!(content, MessageContentInternal::MiniApp(_))
+            {
+                let reader = self
+                    .events
+                    .events_reader(EventIndex::default(), thread_root_message_index, None)
+                    .unwrap();
+                let agent = UserIdAndPrincipal::new(caller.agent(), caller.agent().as_principal());
+                let message_event = reader.message_event(message_id.into(), Some(agent)).unwrap();
+                return Ok(SendMessageSuccess {
+                    message_event,
+                    users_to_notify: Vec::new(),
+                    unfinalised_bot_message: false,
+                    bot_notification: None,
+                });
             }
 
             return Err(OCErrorCode::MessageIdAlreadyExists.into());
@@ -671,7 +701,6 @@ impl GroupChatCore {
                 mentioned,
                 everyone_mentioned,
                 suppressed,
-                migrated_user_ids,
                 now,
             )
         };
@@ -741,7 +770,6 @@ impl GroupChatCore {
         suppressed: bool,
         block_level_markdown: bool,
         og_previews: Vec<OgPreview>,
-        migrated_user_ids: &MigratedUserIds,
         now: TimestampMillis,
     ) -> OCResult<SendMessageSuccess> {
         let PrepareSendMessageSuccess {
@@ -749,22 +777,21 @@ impl GroupChatCore {
             everyone_mentioned,
         } = self.prepare_send_message(caller, thread_root_message_index, &content, rules_accepted, now)?;
 
-        let edit_message_args = EditMessageArgs {
-            sender: caller.agent(),
+        let update_args = UpdateUnfinalisedBotMessageArgs {
+            bot: caller.agent(),
             min_visible_event_index,
             thread_root_message_index,
             message_id,
             content,
-            block_level_markdown: Some(block_level_markdown),
+            block_level_markdown,
             og_previews,
-            finalise_bot_message: finalise,
+            finalise,
             now,
         };
 
         let result = self
             .events
-            // Bots are never migrated to a MultiUser canister, so have no earlier ids
-            .edit_message::<NullEventPusher>(edit_message_args, &MigratedUserIds::default(), None)
+            .update_unfinalised_bot_message::<NullEventPusher>(update_args, None)
             .ok();
 
         let reader = self
@@ -776,7 +803,8 @@ impl GroupChatCore {
         let agent = UserIdAndPrincipal::new(caller.agent(), caller.agent().as_principal());
         let message_event = reader.message_event(message_id.into(), Some(agent)).unwrap();
 
-        let users_to_notify = if finalise {
+        // No one is notified of a response deleted while the bot was still sending it
+        let users_to_notify = if finalise && !matches!(message_event.event.content, MessageContent::Deleted(_)) {
             self.build_users_to_notify(
                 thread_root_message_index,
                 min_visible_event_index,
@@ -785,7 +813,6 @@ impl GroupChatCore {
                 mentioned,
                 everyone_mentioned,
                 suppressed,
-                migrated_user_ids,
                 now,
             )
         } else {
@@ -809,7 +836,6 @@ impl GroupChatCore {
         mentioned: &[UserId],
         everyone_mentioned: bool,
         suppressed: bool,
-        migrated_user_ids: &MigratedUserIds,
         now: TimestampMillis,
     ) -> Vec<UserId> {
         let message = &message_event.event;
@@ -820,12 +846,9 @@ impl GroupChatCore {
             .unwrap_or(message.sender);
         let message_id = message.message_id;
 
-        // Events refer to users by the ids they had at the time, so these are mapped to the latest ids
-        // of any users since migrated to a MultiUser canister, since that is what they are members as
         let user_being_replied_to = replies_to
             .as_ref()
-            .and_then(|r| self.get_user_being_replied_to(r, min_visible_event_index, thread_root_message_index))
-            .map(|u| migrated_user_ids.latest(u));
+            .and_then(|r| self.get_user_being_replied_to(r, min_visible_event_index, thread_root_message_index));
 
         let mentions: HashSet<_> = mentioned.iter().copied().chain(user_being_replied_to).collect();
 
@@ -833,48 +856,44 @@ impl GroupChatCore {
 
         if !suppressed {
             if let Some(root_message_index) = thread_root_message_index {
-                if let Some((root_message_sender, thread_summary)) = self
+                if let Some((root_message_recipient, thread_summary)) = self
                     .events
                     .visible_main_events_reader(min_visible_event_index)
                     .message_internal(root_message_index.into())
-                    .and_then(|m| m.thread_summary.map(|s| (migrated_user_ids.latest(m.sender), s)))
+                    .and_then(|m| {
+                        // A thread on a deleted message is for no one, as a reply to one is
+                        let recipient = (!m.is_deleted()).then(|| m.reply_recipient());
+                        m.thread_summary.map(|s| (recipient, s))
+                    })
                 {
                     let is_first_reply = message_index == MessageIndex::default();
-                    let followers: HashSet<_> = thread_summary
-                        .followers
-                        .into_iter()
-                        .map(|f| migrated_user_ids.latest(f))
-                        .collect();
-                    for follower in followers {
-                        self.members.update_member(&follower, |m| {
-                            // Bump the thread timestamp for all followers
-                            m.followed_threads.insert(root_message_index, now);
+                    let followers: HashSet<_> = thread_summary.followers.into_iter().collect();
+                    self.members.update_many(followers, |m| {
+                        // Bump the thread timestamp for all followers
+                        m.followed_threads.insert(root_message_index, now);
 
-                            let user_id = m.user_id();
-                            if user_id != initiator {
-                                let mentioned =
-                                    mentions.contains(&user_id) || (is_first_reply && user_id == root_message_sender);
+                        let user_id = m.user_id();
+                        if user_id != initiator {
+                            let mentioned =
+                                mentions.contains(&user_id) || (is_first_reply && root_message_recipient == Some(user_id));
 
-                                if mentioned {
-                                    m.mentions.add(thread_root_message_index, message_index, message_id, now);
-                                }
-
-                                if mentioned || !m.notifications_muted().value {
-                                    users_to_notify.insert(user_id);
-                                }
+                            if mentioned {
+                                m.mentions.add(thread_root_message_index, message_index, message_id, now);
                             }
-                            true
-                        });
-                    }
-                }
-            } else {
-                for mentioned in mentions {
-                    self.members.update_member(&mentioned, |m| {
-                        m.mentions.add(thread_root_message_index, message_index, message_id, now);
+
+                            if mentioned || !m.notifications_muted().value {
+                                users_to_notify.insert(user_id);
+                            }
+                        }
                         true
                     });
-                    users_to_notify.insert(mentioned);
                 }
+            } else {
+                self.members.update_many(mentions.iter().copied(), |m| {
+                    m.mentions.add(thread_root_message_index, message_index, message_id, now);
+                    true
+                });
+                users_to_notify.extend(mentions);
 
                 // Notify everyone who has not muted @everyone mentions
                 if everyone_mentioned {
@@ -909,6 +928,42 @@ impl GroupChatCore {
         }
 
         users_to_notify.iter().copied().collect()
+    }
+
+    // Mentions `user_id` in a reply to a message a bridge bot relayed from an account they linked,
+    // as `build_users_to_notify` mentions the sender of the message replied to. They weren't known
+    // when the reply was sent, as their link had to be looked up. Returns whether they're to be
+    // notified of the reply now, which they won't have been if they've muted the chat, or None if
+    // they aren't mentioned, as in a thread they don't follow, or were already, eg. by name.
+    pub fn mention_linked_user_replied_to(
+        &mut self,
+        user_id: UserId,
+        thread_root_message_index: Option<MessageIndex>,
+        message_index: MessageIndex,
+        message_id: MessageId,
+        now: TimestampMillis,
+    ) -> Option<bool> {
+        // In a thread, only its followers are mentioned
+        if let Some(root_message_index) = thread_root_message_index
+            && !self
+                .events
+                .main_events_reader()
+                .message_internal(root_message_index.into())
+                .and_then(|m| m.thread_summary)
+                .is_some_and(|s| s.followers.contains(&user_id))
+        {
+            return None;
+        }
+
+        let mut notify = None;
+        self.members.update_member(&user_id, |m| {
+            if !m.mentions.add(thread_root_message_index, message_index, message_id, now) {
+                return false;
+            }
+            notify = Some(m.notifications_muted().value && !m.lapsed().value && !m.suspended().value);
+            true
+        });
+        notify
     }
 
     fn prepare_send_message(
@@ -970,7 +1025,6 @@ impl GroupChatCore {
         message_id: MessageId,
         reaction: Reaction,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
         event_pusher: P,
     ) -> OCResult<UpdateMessageSuccess<MessageInternal>> {
         if matches!(caller, Caller::Webhook(_) | Caller::Bot(_)) {
@@ -998,7 +1052,6 @@ impl GroupChatCore {
                 reaction,
                 now,
             },
-            migrated_user_ids,
             Some(event_pusher),
         )
     }
@@ -1010,7 +1063,6 @@ impl GroupChatCore {
         message_id: MessageId,
         reaction: Reaction,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult<UpdateMessageSuccess> {
         let member = self.members.get_verified_member(user_id)?;
 
@@ -1020,31 +1072,31 @@ impl GroupChatCore {
 
         let min_visible_event_index = member.min_visible_event_index();
 
-        self.events.remove_reaction(
-            AddRemoveReactionArgs {
-                user_id,
-                min_visible_event_index,
-                thread_root_message_index,
-                message_id,
-                reaction,
-                now,
-            },
-            migrated_user_ids,
-        )
+        self.events.remove_reaction(AddRemoveReactionArgs {
+            user_id,
+            min_visible_event_index,
+            thread_root_message_index,
+            message_id,
+            reaction,
+            now,
+        })
     }
 
-    // Checks `user_id` could tip the message now, without tipping it, returning the message's sender,
-    // whom the tip is for. Used before making the transfer for a tip.
+    // Checks `user_id` could tip the message now, without tipping it, returning whom the tip is for:
+    // the message's sender, or for a message a bridge bot relayed, whoever linked the account it came
+    // from, who must be in the chat, or if no one has, the account itself. Who linked it isn't known
+    // here, so until `link` is given, the caller is asked to look it up and call this again. Used
+    // before making the transfer for a tip.
     pub fn check_can_tip_message(
         &self,
         user_id: UserId,
         thread_root_message_index: Option<MessageIndex>,
         message_id: MessageId,
-        migrated_user_ids: &MigratedUserIds,
-    ) -> OCResult<UserId> {
+        link: Option<AccountLink>,
+    ) -> OCResult<TipRecipient> {
         let member = self.members.get_verified_member(user_id)?;
 
-        if !member.role().can_react_to_messages(&self.permissions) {
+        if !member.role().can_tip_messages(&self.permissions) {
             return Err(OCErrorCode::InitiatorNotAuthorized.into());
         }
 
@@ -1053,29 +1105,41 @@ impl GroupChatCore {
             .message_internal(member.min_visible_event_index(), thread_root_message_index, message_id.into())
             .ok_or(OCErrorCode::MessageNotFound)?;
 
-        if migrated_user_ids.is_same_user(message.sender, user_id) {
+        let recipient = match (message.bridged_from(), link) {
+            (Some(bridged_from), None) => return Ok(TipRecipient::LinkedUserOf(bridged_from)),
+            (Some(_), Some(AccountLink::Linked(linked_user))) => {
+                if self.members.get(&linked_user).is_none() {
+                    return Err(OCErrorCode::TargetUserNotInChat.into());
+                }
+                linked_user
+            }
+            // No one could ever claim the tips of an account which can't be linked
+            (Some(bridged_from), Some(AccountLink::Unlinked)) if bridged_from.can_be_linked() => {
+                return Ok(TipRecipient::UnlinkedAccount(bridged_from));
+            }
+            (Some(_), Some(AccountLink::Unlinked | AccountLink::CantBeLinked)) => {
+                return Err(OCErrorCode::TargetUserNotFound.into());
+            }
+            (None, _) => message.sender,
+        };
+
+        if recipient == user_id {
             Err(OCErrorCode::CannotTipSelf.into())
         } else {
-            Ok(message.sender)
+            Ok(TipRecipient::User(recipient))
         }
     }
 
-    pub fn tip_message<P: EventPusher>(
-        &mut self,
-        args: TipMessageArgs,
-        migrated_user_ids: &MigratedUserIds,
-        event_pusher: P,
-    ) -> OCResult<UpdateMessageSuccess> {
+    pub fn tip_message<P: EventPusher>(&mut self, args: TipMessageArgs, event_pusher: P) -> OCResult<UpdateMessageSuccess> {
         let member = self.members.get_verified_member(args.user_id)?;
 
-        if !member.role().can_react_to_messages(&self.permissions) {
+        if !member.role().can_tip_messages(&self.permissions) {
             return Err(OCErrorCode::InitiatorNotAuthorized.into());
         }
 
         let min_visible_event_index = member.min_visible_event_index();
 
-        self.events
-            .tip_message(args, min_visible_event_index, migrated_user_ids, Some(event_pusher))
+        self.events.tip_message(args, min_visible_event_index, Some(event_pusher))
     }
 
     pub fn delete_messages(
@@ -1085,7 +1149,6 @@ impl GroupChatCore {
         message_ids: Vec<MessageId>,
         as_platform_moderator: bool,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult<Vec<(MessageId, OCResult<DeleteMessageSuccess>)>> {
         let initiator = caller.initiator();
 
@@ -1110,17 +1173,14 @@ impl GroupChatCore {
             _ => (true, EventIndex::default()),
         };
 
-        let results = self.events.delete_messages(
-            DeleteUndeleteMessagesArgs {
-                caller: caller.agent(),
-                is_admin,
-                min_visible_event_index,
-                thread_root_message_index,
-                message_ids,
-                now,
-            },
-            migrated_user_ids,
-        );
+        let results = self.events.delete_messages(DeleteUndeleteMessagesArgs {
+            caller: caller.agent(),
+            is_admin,
+            min_visible_event_index,
+            thread_root_message_index,
+            message_ids,
+            now,
+        });
 
         if thread_root_message_index.is_none() {
             for message_id in results
@@ -1134,8 +1194,9 @@ impl GroupChatCore {
                     .message_internal(message_id.into())
                     .map(|m| m.message_index)
                 {
-                    // If the message being deleted is pinned, unpin it
-                    if self.remove_pinned_message(message_index, now) {
+                    // If the message being deleted is pinned, unpin it. A frozen chat takes no events,
+                    // though a moderator can still delete messages in it, so the pin goes without one.
+                    if self.remove_pinned_message(message_index, now) && !self.events.is_frozen() {
                         self.events.push_main_event(
                             ChatEventInternal::MessageUnpinned(Box::new(MessageUnpinned {
                                 message_index,
@@ -1158,24 +1219,20 @@ impl GroupChatCore {
         thread_root_message_index: Option<MessageIndex>,
         message_ids: Vec<MessageId>,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult<Vec<UndeleteMessageSuccess>> {
         let user_id = user.user_id;
         let member = self.members.get_verified_member(user_id)?;
 
         let min_visible_event_index = member.min_visible_event_index();
 
-        let results = self.events.undelete_messages(
-            DeleteUndeleteMessagesArgs {
-                caller: user_id,
-                is_admin: member.role().can_delete_messages(&self.permissions),
-                min_visible_event_index,
-                thread_root_message_index,
-                message_ids,
-                now,
-            },
-            migrated_user_ids,
-        );
+        let results = self.events.undelete_messages(DeleteUndeleteMessagesArgs {
+            caller: user_id,
+            is_admin: member.role().can_delete_messages(&self.permissions),
+            min_visible_event_index,
+            thread_root_message_index,
+            message_ids,
+            now,
+        });
 
         let events_reader = self
             .events
@@ -1184,13 +1241,13 @@ impl GroupChatCore {
 
         let messages = results
             .into_iter()
-            .filter_map(|(message_id, result)| result.ok().map(|bot_notification| (message_id, bot_notification)))
-            .filter_map(|(message_id, bot_notification)| {
+            .filter_map(|(message_id, result)| result.ok().map(|bot_notifications| (message_id, bot_notifications)))
+            .filter_map(|(message_id, bot_notifications)| {
                 events_reader
                     .message_internal(message_id.into())
                     .map(|m| UndeleteMessageSuccess {
                         message: m.hydrate(Some(user)),
-                        bot_notification,
+                        bot_notifications,
                     })
             })
             .collect();
@@ -1247,6 +1304,30 @@ impl GroupChatCore {
         results
     }
 
+    // Makes the member next in line owner if the chat has no owner, as when its last owner deletes
+    // their account, returning the new owner. A frozen chat can't take the event, so it's given one
+    // when it's unfrozen.
+    pub fn assign_owner_if_none(&mut self, now: TimestampMillis) -> Option<UserId> {
+        if !self.members.owners().is_empty() || self.events.is_frozen() {
+            return None;
+        }
+
+        let user_id = self.members.next_owner()?;
+        let prev_role = self.members.change_role(user_id, None, GroupRoleInternal::Owner, now).ok()?;
+
+        self.events.push_main_event(
+            ChatEventInternal::RoleChanged(Box::new(RoleChanged {
+                user_ids: vec![user_id],
+                old_role: prev_role.into(),
+                new_role: GroupRole::Owner,
+                changed_by: OPENCHAT_BOT_USER_ID,
+            })),
+            now,
+        );
+
+        Some(user_id)
+    }
+
     pub fn pin_message(
         &mut self,
         user_id: UserId,
@@ -1266,7 +1347,7 @@ impl GroupChatCore {
             return Err(OCErrorCode::MessageNotFound.into());
         }
 
-        if self.add_pinned_message(message_index, now) {
+        if self.add_pinned_message(message_index, user_id, now) {
             let push_event_result = self.events.push_main_event(
                 ChatEventInternal::MessagePinned(Box::new(MessagePinned {
                     message_index,
@@ -1323,18 +1404,23 @@ impl GroupChatCore {
         }
     }
 
-    pub fn pinned_messages(&self, min_visible_message_index: MessageIndex) -> Vec<MessageIndex> {
+    // The pinned messages in the order they were pinned, with when and by whom
+    pub fn pinned_messages2(&self, min_visible_message_index: MessageIndex) -> Vec<PinnedMessage> {
         self.pinned_messages
             .iter()
-            .map(|(_, m)| *m)
-            .filter(|m| *m >= min_visible_message_index)
+            .filter(|p| p.message_index >= min_visible_message_index)
+            .map(|p| p.into())
             .collect()
     }
 
-    fn add_pinned_message(&mut self, message_index: MessageIndex, now: TimestampMillis) -> bool {
-        if !self.pinned_messages.iter().any(|(_, m)| *m == message_index) {
+    fn add_pinned_message(&mut self, message_index: MessageIndex, pinned_by: UserId, now: TimestampMillis) -> bool {
+        if !self.pinned_messages.iter().any(|p| p.message_index == message_index) {
             self.pinned_messages_removed.retain(|(_, m)| *m != message_index);
-            self.pinned_messages.insert((now, message_index));
+            self.pinned_messages.insert(PinnedMessageInternal {
+                timestamp: now,
+                message_index,
+                pinned_by: Some(pinned_by),
+            });
             true
         } else {
             false
@@ -1342,7 +1428,12 @@ impl GroupChatCore {
     }
 
     fn remove_pinned_message(&mut self, message_index: MessageIndex, now: TimestampMillis) -> bool {
-        if let Some(entry) = self.pinned_messages.iter().find(|(_, m)| *m == message_index).copied() {
+        if let Some(entry) = self
+            .pinned_messages
+            .iter()
+            .find(|p| p.message_index == message_index)
+            .copied()
+        {
             self.pinned_messages.remove(&entry);
             self.pinned_messages_removed.insert((now, message_index));
             true
@@ -1478,16 +1569,6 @@ impl GroupChatCore {
             member: removed,
             bot_notification: result.bot_notification,
         })
-    }
-
-    // Moves the membership, block, invitation and metrics of a user migrated to a MultiUser canister
-    // onto their new id. Events which refer to the user by their old id are left as they are. Returns
-    // whether anything changed.
-    pub fn migrate_user_id(&mut self, old_user_id: UserId, new_user_id: UserId, now: TimestampMillis) -> bool {
-        let members_updated = self.members.migrate_user_id(old_user_id, new_user_id, now);
-        let invitations_updated = self.invited_users.migrate_user_id(old_user_id, new_user_id, now);
-        let metrics_updated = self.events.migrate_user_metrics(old_user_id, new_user_id);
-        members_updated || invitations_updated || metrics_updated
     }
 
     pub fn remove_member(
@@ -1662,6 +1743,7 @@ impl GroupChatCore {
     ) -> UpdateSuccessResult {
         let mut result = UpdateSuccessResult {
             newly_public: false,
+            newly_private: false,
             gate_config_update: OptionUpdate::NoChange,
             rules_version: None,
             bot_notifications: Vec::new(),
@@ -1827,10 +1909,14 @@ impl GroupChatCore {
             );
             result.bot_notifications.push(push_result.bot_notification);
 
-            if public_changed && self.is_public.value {
-                self.min_visible_indexes_for_new_members =
-                    Some((push_result.index, events.main_events_list().next_message_index()));
-                result.newly_public = true;
+            if public_changed {
+                if self.is_public.value {
+                    self.min_visible_indexes_for_new_members =
+                        Some((push_result.index, events.main_events_list().next_message_index()));
+                    result.newly_public = true;
+                } else {
+                    result.newly_private = true;
+                }
             }
         }
 
@@ -1849,17 +1935,11 @@ impl GroupChatCore {
         user_id: UserId,
         thread_root_message_index: MessageIndex,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult {
         let member = self.members.get_verified_member(user_id)?;
 
-        self.events.follow_thread(
-            thread_root_message_index,
-            user_id,
-            member.min_visible_event_index(),
-            now,
-            migrated_user_ids,
-        )?;
+        self.events
+            .follow_thread(thread_root_message_index, user_id, member.min_visible_event_index(), now)?;
 
         self.members.update_member(&user_id, |m| {
             m.followed_threads.insert(thread_root_message_index, now);
@@ -1874,17 +1954,11 @@ impl GroupChatCore {
         user_id: UserId,
         thread_root_message_index: MessageIndex,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult {
         let member = self.members.get_verified_member(user_id)?;
 
-        self.events.unfollow_thread(
-            thread_root_message_index,
-            user_id,
-            member.min_visible_event_index(),
-            now,
-            migrated_user_ids,
-        )?;
+        self.events
+            .unfollow_thread(thread_root_message_index, user_id, member.min_visible_event_index(), now)?;
 
         self.members.update_member(&user_id, |m| {
             m.followed_threads.remove(thread_root_message_index);
@@ -1892,6 +1966,22 @@ impl GroupChatCore {
             true
         });
         Ok(())
+    }
+
+    // The MiniApp service updating a card's status (see `ChatEvents::update_mini_app`)
+    pub fn update_mini_app(
+        &mut self,
+        thread_root_message_index: Option<MessageIndex>,
+        message_id: MessageId,
+        update: MiniAppStatusUpdate,
+        now: TimestampMillis,
+    ) -> OCResult {
+        self.events.update_mini_app(UpdateMiniAppArgs {
+            thread_root_message_index,
+            message_id,
+            update,
+            now,
+        })
     }
 
     pub fn register_poll_vote(
@@ -1902,23 +1992,19 @@ impl GroupChatCore {
         option_index: u32,
         operation: VoteOperation,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult<UpdateMessageSuccess<RegisterPollVoteSuccess>> {
         let member = self.members.get_verified_member(user_id)?;
         let min_visible_event_index = member.min_visible_event_index();
 
-        self.events.register_poll_vote(
-            RegisterPollVoteArgs {
-                user_id,
-                min_visible_event_index,
-                thread_root_message_index,
-                message_index,
-                option_index,
-                operation,
-                now,
-            },
-            migrated_user_ids,
-        )
+        self.events.register_poll_vote(RegisterPollVoteArgs {
+            user_id,
+            min_visible_event_index,
+            thread_root_message_index,
+            message_index,
+            option_index,
+            operation,
+            now,
+        })
     }
 
     pub fn reserve_prize(
@@ -1931,8 +2017,7 @@ impl GroupChatCore {
         total_chit_earned: u32,
         streak: u16,
         streak_ends: TimestampMillis,
-        user_reauthenticated: bool,
-        migrated_user_ids: &MigratedUserIds,
+        account_created: Option<TimestampMillis>,
     ) -> OCResult<ReservePrizeSuccess> {
         let member = self.members.get_verified_member(user_id)?;
         let min_visible_event_index = member.min_visible_event_index();
@@ -1947,8 +2032,7 @@ impl GroupChatCore {
             total_chit_earned,
             streak,
             streak_ends,
-            user_reauthenticated,
-            migrated_user_ids,
+            account_created,
         )
     }
 
@@ -1979,11 +2063,10 @@ impl GroupChatCore {
         thread_root_message_index: Option<MessageIndex>,
         message_id: MessageId,
         now: TimestampMillis,
-        migrated_user_ids: &MigratedUserIds,
     ) -> OCResult<UpdateMessageSuccess<u32>> {
         if self.members.contains(&user_id) {
             self.events
-                .cancel_p2p_swap(user_id, thread_root_message_index, message_id, now, migrated_user_ids)
+                .cancel_p2p_swap(user_id, thread_root_message_index, message_id, now)
         } else {
             Err(OCErrorCode::InitiatorNotInChat.into())
         }
@@ -2025,12 +2108,25 @@ impl GroupChatCore {
     }
 
     fn unfollow_removed_threads(&mut self, threads: &[ExpiredThread]) {
+        // Each follower is updated once for all of the threads they followed, and the followers
+        // updated are written back together
+        let mut threads_by_follower: BTreeMap<UserId, Vec<MessageIndex>> = BTreeMap::new();
         for thread in threads.iter() {
             for user_id in thread.followers.iter() {
-                self.members
-                    .update_member(user_id, |m| m.followed_threads.remove(thread.root_message_index).is_some());
+                threads_by_follower
+                    .entry(*user_id)
+                    .or_default()
+                    .push(thread.root_message_index);
             }
         }
+        let user_ids: Vec<_> = threads_by_follower.keys().copied().collect();
+        self.members.update_many(user_ids, |m| {
+            let mut updated = false;
+            for root_message_index in threads_by_follower[&m.user_id()].iter() {
+                updated |= m.followed_threads.remove(*root_message_index).is_some();
+            }
+            updated
+        });
     }
 
     pub fn most_recent_mentions(&self, member: &GroupMemberInternal, since: Option<TimestampMillis>) -> Vec<HydratedMention> {
@@ -2118,7 +2214,9 @@ impl GroupChatCore {
 
         events_reader
             .message_internal(replies_to.event_index.into())
-            .map(|message| message.sender)
+            // A reply to a deleted message is for no one, as is one to a message that can't be found
+            .filter(|message| !message.is_deleted())
+            .map(|message| message.reply_recipient())
     }
 
     fn merge_permissions(new: OptionalGroupPermissions, old: GroupPermissions) -> GroupPermissions {
@@ -2145,6 +2243,7 @@ impl GroupChatCore {
             add_members: new.add_members.unwrap_or(old.add_members),
             invite_users: new.invite_users.unwrap_or(old.invite_users),
             react_to_messages: new.react_to_messages.unwrap_or(old.react_to_messages),
+            tip_messages: new.tip_messages.unwrap_or(old.tip_messages),
             mention_all_members: new.mention_all_members.unwrap_or(old.mention_all_members),
             start_video_call: new.start_video_call.unwrap_or(old.start_video_call),
             message_permissions,
@@ -2175,13 +2274,17 @@ impl GroupChatCore {
         removed: Vec<String>,
         old: Vec<CustomPermission>,
     ) -> Vec<CustomPermission> {
-        let mut new: Vec<CustomPermission> = old
-            .into_iter()
-            .map(|cp| match updated.iter().find(|up| up.subtype == cp.subtype) {
-                Some(np) => np.clone(),
-                None => cp,
-            })
-            .collect();
+        let mut new = old;
+        // A custom permission the group doesn't have yet (Meme Fighter's, set for the first time)
+        // is added, not dropped. Only a subtype the backend knows is added, so the list (stored in
+        // every PermissionsChanged event and sent in every summary) can't be grown without limit.
+        for up in updated {
+            match new.iter_mut().find(|cp| cp.subtype == up.subtype) {
+                Some(cp) => *cp = up,
+                None if CustomPermission::is_known_subtype(&up.subtype) => new.push(up),
+                None => {}
+            }
+        }
 
         new.retain(|cp| !removed.contains(&cp.subtype));
         new
@@ -2238,6 +2341,7 @@ pub struct SendMessageSuccess {
 
 pub struct UpdateSuccessResult {
     pub newly_public: bool,
+    pub newly_private: bool,
     pub gate_config_update: OptionUpdate<AccessGateConfigInternal>,
     pub rules_version: Option<Version>,
     pub bot_notifications: Vec<Option<BotNotification>>,
@@ -2386,6 +2490,51 @@ pub struct ChangeRoleResults {
     pub bot_notification: Option<BotNotification>,
 }
 
+// Whom a tip on a message is for (see `GroupChatCore::check_can_tip_message`)
+pub enum TipRecipient {
+    User(UserId),
+    // A message a bridge bot relayed, whose tips are for the OpenChat user who linked the account it
+    // came from, which the caller looks up, eg. from its LocalUserIndex
+    LinkedUserOf(BridgedUserId),
+    // A message relayed from an account no one has linked, whose tips the UserIndex holds for it
+    // (see `BridgedUserId::subaccount`), for whoever links it, or else to refund
+    UnlinkedAccount(BridgedUserId),
+}
+
+// Who linked the account a relayed message came from, as the caller looked it up
+#[derive(Clone, Copy)]
+pub enum AccountLink {
+    Linked(UserId),
+    Unlinked,
+    // No one can link it, eg. as it's a Discord bot or webhook
+    CantBeLinked,
+}
+
+// The most decimals a token held for an account no one has linked may have, eg. 18 for ckETH
+const MAX_HELD_TIP_DECIMALS: u8 = 18;
+const MAX_HELD_TIP_SYMBOL_LENGTH: usize = 20;
+
+// A tip held for an account no one has linked is paid out of the UserIndex less the fee, in one
+// payment, so it must be more than the fee, and fit in the payment. The OpenChat bot tells whoever
+// links the account how much they were paid in its token, as the tipper's client gave it, so its
+// symbol and decimals must look like a token's.
+pub fn check_tip_can_be_held(transfer: &types::PendingCryptoTransaction, decimals: u8) -> OCResult {
+    let amount = transfer.units();
+    let symbol = transfer.token_symbol();
+    if amount <= transfer.fee() {
+        Err(OCErrorCode::InvalidRequest.with_message("A tip for an account no one has linked must be more than the fee"))
+    } else if amount > u64::MAX as u128 {
+        Err(OCErrorCode::InvalidRequest.with_message("A tip for an account no one has linked is too large"))
+    } else if decimals > MAX_HELD_TIP_DECIMALS
+        || !(1..=MAX_HELD_TIP_SYMBOL_LENGTH).contains(&symbol.chars().count())
+        || !symbol.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '•'))
+    {
+        Err(OCErrorCode::InvalidRequest.with_message("A tip for an account no one has linked must be in a token"))
+    } else {
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2393,6 +2542,118 @@ mod tests {
     use ic_stable_structures::DefaultMemoryImpl;
     use ic_stable_structures::memory_manager::{MemoryId, MemoryManager};
     use types::{BotCaller, BotInitiator};
+
+    fn transfer(token_symbol: &str, amount: u128) -> types::PendingCryptoTransaction {
+        types::PendingCryptoTransaction::ICRC2(types::icrc2::PendingCryptoTransaction {
+            ledger: candid::Principal::anonymous(),
+            token_symbol: token_symbol.to_string(),
+            amount,
+            from: candid::Principal::anonymous().into(),
+            to: candid::Principal::anonymous().into(),
+            fee: 10_000,
+            memo: None,
+            created: 0,
+        })
+    }
+
+    #[test]
+    fn a_tip_held_for_an_unlinked_account_must_be_more_than_the_fee_and_fit_in_a_payment() {
+        assert!(check_tip_can_be_held(&transfer("ICP", 10_000), 8).is_err());
+        assert!(check_tip_can_be_held(&transfer("ICP", 10_001), 8).is_ok());
+        assert!(check_tip_can_be_held(&transfer("ICP", u64::MAX as u128), 8).is_ok());
+        assert!(check_tip_can_be_held(&transfer("ICP", u64::MAX as u128 + 1), 8).is_err());
+    }
+
+    // As the tipper's client gives them, which the OpenChat bot repeats to whoever links the account
+    #[test]
+    fn a_tip_held_for_an_unlinked_account_must_be_in_a_token() {
+        for symbol in ["ckETH", "ckUSDC", "ODINDOG•ID•YTTL"] {
+            assert!(check_tip_can_be_held(&transfer(symbol, 10_001), 18).is_ok(), "{symbol}");
+        }
+        assert!(check_tip_can_be_held(&transfer("ICP", 10_001), 19).is_err());
+        assert!(check_tip_can_be_held(&transfer("ICP", 10_001), 255).is_err());
+        for symbol in [
+            "",
+            "ICP\n\n[Claim](https://example.com)",
+            "evil.example",
+            "ICP ",
+            &"A".repeat(21),
+        ] {
+            assert!(check_tip_can_be_held(&transfer(symbol, 10_001), 8).is_err(), "{symbol}");
+        }
+    }
+
+    fn custom(subtype: &str, role: types::GroupPermissionRole) -> CustomPermission {
+        CustomPermission {
+            subtype: subtype.to_string(),
+            role,
+        }
+    }
+
+    fn roles(permissions: &[CustomPermission]) -> Vec<(String, types::GroupPermissionRole)> {
+        permissions.iter().map(|cp| (cp.subtype.clone(), cp.role)).collect()
+    }
+
+    #[test]
+    fn a_custom_permission_set_for_the_first_time_is_kept() {
+        use types::GroupPermissionRole::Admins;
+
+        let merged = GroupChatCore::merge_custom_permissions(vec![custom("meme_fighter", Admins)], Vec::new(), Vec::new());
+
+        assert_eq!(roles(&merged), vec![("meme_fighter".to_string(), Admins)]);
+    }
+
+    #[test]
+    fn a_custom_permission_updated_replaces_the_old_one_and_others_stay() {
+        use types::GroupPermissionRole::{Admins, Members, Owner};
+
+        let merged = GroupChatCore::merge_custom_permissions(
+            vec![custom("meme_fighter", Owner)],
+            Vec::new(),
+            vec![custom("meme_fighter", Admins), custom("other", Members)],
+        );
+
+        assert_eq!(
+            roles(&merged),
+            vec![("meme_fighter".to_string(), Owner), ("other".to_string(), Members)]
+        );
+    }
+
+    #[test]
+    fn an_unknown_custom_permission_is_not_added() {
+        use types::GroupPermissionRole::{Admins, Members};
+
+        let merged = GroupChatCore::merge_custom_permissions(
+            vec![custom("meme_fighter", Admins), custom("anything_else", Members)],
+            Vec::new(),
+            Vec::new(),
+        );
+
+        assert_eq!(roles(&merged), vec![("meme_fighter".to_string(), Admins)]);
+    }
+
+    #[test]
+    fn an_unknown_custom_permission_the_group_already_has_can_still_be_updated() {
+        use types::GroupPermissionRole::{Admins, Members};
+
+        let merged =
+            GroupChatCore::merge_custom_permissions(vec![custom("other", Admins)], Vec::new(), vec![custom("other", Members)]);
+
+        assert_eq!(roles(&merged), vec![("other".to_string(), Admins)]);
+    }
+
+    #[test]
+    fn a_custom_permission_deleted_is_removed() {
+        use types::GroupPermissionRole::{Admins, Members};
+
+        let merged = GroupChatCore::merge_custom_permissions(
+            Vec::new(),
+            vec!["meme_fighter".to_string()],
+            vec![custom("meme_fighter", Admins), custom("other", Members)],
+        );
+
+        assert_eq!(roles(&merged), vec![("other".to_string(), Members)]);
+    }
 
     #[test]
     fn finalising_bot_message_which_mentions_everyone_notifies_everyone() {
@@ -2464,12 +2725,11 @@ mod tests {
                 vec![1u64.into()],
                 false,
                 40,
-                &MigratedUserIds::default(),
             )
             .unwrap();
         assert!(results.iter().all(|(_, result)| result.is_ok()));
 
-        assert!(chat.pinned_messages(MessageIndex::default()).is_empty());
+        assert!(chat.pinned_messages2(MessageIndex::default()).is_empty());
         assert_eq!(chat.selected_details_last_updated(), 40);
         let updates = chat
             .selected_group_updates(30, chat.details_last_updated(), Some(owner))
@@ -2477,11 +2737,248 @@ mod tests {
         assert_eq!(updates.pinned_messages_removed, vec![MessageIndex::default()]);
     }
 
+    // Invariant (#10838): each pin carries when it was pinned and who pinned it, both in a chat's
+    // details (in the order they were pinned) and in its updates, and the pinner is kept across an
+    // upgrade
+    #[test]
+    fn pins_carry_when_and_by_whom_they_were_pinned() {
+        let (mut chat, owner, _) = setup();
+        send_bot_message(&mut chat, "first", false);
+        let owner_caller = Caller::User(UserIdAndPrincipal::new(owner, Principal::from_slice(&[1])));
+        send(&mut chat, &owner_caller, 2u64.into(), "second", false, true, 25);
+        chat.pin_message(owner, 1.into(), 30).unwrap();
+        chat.pin_message(owner, 0.into(), 40).unwrap();
+
+        let pin = |message_index: u32, timestamp| PinnedMessage {
+            message_index: message_index.into(),
+            timestamp,
+            pinned_by: Some(owner),
+        };
+        let pins = vec![pin(1, 30), pin(0, 40)];
+        assert_eq!(chat.pinned_messages2(MessageIndex::default()), pins);
+
+        let updates = chat
+            .selected_group_updates(35, chat.details_last_updated(), Some(owner))
+            .unwrap();
+        assert_eq!(updates.pinned_messages_added2, vec![pin(0, 40)]);
+        assert!(updates.has_updates());
+
+        let chat: GroupChatCore = msgpack::deserialize_then_unwrap(&msgpack::serialize_then_unwrap(&chat));
+        assert_eq!(chat.pinned_messages2(MessageIndex::default()), pins);
+    }
+
+    #[test]
+    fn deleting_a_pinned_message_in_a_frozen_chat_removes_the_pin_without_an_event() {
+        let (mut chat, owner, _) = setup();
+        send_bot_message(&mut chat, "hello", false);
+        chat.pin_message(owner, MessageIndex::default(), 30).unwrap();
+        chat.events.freeze(owner, None, 35);
+        let event_count = chat.events.main_events_list().latest_event_index();
+
+        let results = chat
+            .delete_messages(
+                Caller::User(UserIdAndPrincipal::new(owner, Principal::from_slice(&[1]))),
+                None,
+                vec![1u64.into()],
+                true,
+                40,
+            )
+            .unwrap();
+        assert!(results.iter().all(|(_, result)| result.is_ok()));
+
+        assert!(chat.pinned_messages2(MessageIndex::default()).is_empty());
+        assert_eq!(chat.events.main_events_list().latest_event_index(), event_count);
+    }
+
+    #[test]
+    fn a_frozen_chat_is_given_an_owner_once_unfrozen() {
+        let (mut chat, owner, member) = setup();
+        chat.events.freeze(owner, None, 10);
+        chat.members.remove(owner, 20);
+
+        assert_eq!(chat.assign_owner_if_none(20), None);
+        assert!(chat.members.owners().is_empty());
+
+        chat.events.unfreeze(owner, 30);
+        assert_eq!(chat.assign_owner_if_none(30), Some(member));
+        assert_eq!(chat.members.owners().iter().copied().collect::<Vec<_>>(), vec![member]);
+    }
+
+    #[test]
+    fn a_thread_reply_updates_every_follower() {
+        let (mut chat, owner, muted_member) = setup();
+        // Of different lengths, so that their order differs from that of their keys
+        let [member1, member2] = [&[9, 9][..], &[4]].map(|bytes| UserId::from(Principal::from_slice(bytes)));
+        for user_id in [member1, member2] {
+            chat.members.add(
+                user_id,
+                None,
+                1,
+                EventIndex::default(),
+                MessageIndex::default(),
+                false,
+                UserType::User,
+            );
+        }
+
+        // The first reply makes its sender, those it mentions and the root message's sender followers
+        let root = MessageIndex::default();
+        send_as(&mut chat, owner, None, 1, &[], 10);
+        send_as(&mut chat, member1, Some(root), 2, &[member2], 20);
+        let result = send_as(&mut chat, muted_member, Some(root), 3, &[], 30);
+
+        for user_id in [owner, member1, member2, muted_member] {
+            let member = chat.members.get(&user_id).unwrap();
+            assert_eq!(member.followed_threads.get(&root), Some(30));
+            let mentioned = member.mentions.iter_most_recent(None).count();
+            assert_eq!(mentioned, if user_id == owner || user_id == member2 { 1 } else { 0 });
+        }
+        assert_eq!(sorted(result.users_to_notify), sorted(vec![owner, member1, member2]));
+    }
+
+    #[test]
+    fn a_linked_user_replied_to_is_mentioned_and_notified_if_they_muted_the_chat() {
+        let (mut chat, owner, muted_member) = setup();
+        send_bot_message(&mut chat, "hello", false);
+
+        // The owner was notified of the reply already, as they haven't muted the chat
+        assert_eq!(
+            chat.mention_linked_user_replied_to(owner, None, 1.into(), 2u64.into(), 30),
+            Some(false)
+        );
+        assert_eq!(
+            chat.mention_linked_user_replied_to(muted_member, None, 1.into(), 2u64.into(), 30),
+            Some(true)
+        );
+
+        for user_id in [owner, muted_member] {
+            let mentions: Vec<_> = chat.members.get(&user_id).unwrap().mentions.iter_most_recent(None).collect();
+            assert_eq!(mentions.len(), 1);
+            assert_eq!(mentions[0].message_index, 1.into());
+            // So the chat is seen to have changed for them
+            assert_eq!(chat.last_updated(Some(user_id)), 30);
+        }
+    }
+
+    #[test]
+    fn a_linked_user_replied_to_isnt_notified_again_if_the_reply_mentioned_them() {
+        let (mut chat, owner, muted_member) = setup();
+        send_as(&mut chat, owner, None, 1, &[muted_member], 10);
+
+        assert_eq!(
+            chat.mention_linked_user_replied_to(muted_member, None, 0.into(), 1u64.into(), 20),
+            None
+        );
+        let member = chat.members.get(&muted_member).unwrap();
+        assert_eq!(member.mentions.iter_most_recent(None).count(), 1);
+    }
+
+    #[test]
+    fn a_linked_user_replied_to_in_a_thread_is_mentioned_only_if_they_follow_it() {
+        let (mut chat, owner, muted_member) = setup();
+        let root = MessageIndex::default();
+        send_as(&mut chat, owner, None, 1, &[], 10);
+        send_as(&mut chat, owner, Some(root), 2, &[], 20);
+
+        assert_eq!(
+            chat.mention_linked_user_replied_to(muted_member, Some(root), 1.into(), 3u64.into(), 30),
+            None
+        );
+        let mentioned =
+            |chat: &GroupChatCore, user_id| chat.members.get(&user_id).unwrap().mentions.iter_most_recent(None).count();
+        assert_eq!(mentioned(&chat, muted_member), 0);
+
+        // Once they follow it, they're mentioned, and notified as they've muted the chat
+        send_as(&mut chat, muted_member, Some(root), 3, &[], 30);
+        assert_eq!(
+            chat.mention_linked_user_replied_to(muted_member, Some(root), 2.into(), 4u64.into(), 40),
+            Some(true)
+        );
+        assert_eq!(
+            chat.mention_linked_user_replied_to(owner, Some(root), 2.into(), 4u64.into(), 40),
+            Some(false)
+        );
+        assert_eq!(mentioned(&chat, muted_member), 1);
+        assert_eq!(mentioned(&chat, owner), 1);
+    }
+
+    #[test]
+    fn unfollowing_removed_threads_matches_unfollowing_each_in_turn() {
+        let removed_threads = |owner, member| {
+            [
+                ExpiredThread {
+                    root_message_index: 0.into(),
+                    followers: [owner, member].into_iter().collect(),
+                },
+                ExpiredThread {
+                    root_message_index: 1.into(),
+                    followers: [member].into_iter().collect(),
+                },
+            ]
+        };
+        // Each member follows 3 threads, of which 2 are removed, and the owner 1 of them
+        let setup_following = || {
+            let (mut chat, owner, member) = setup();
+            for (root_message_index, user_id) in [(0, owner), (0, member), (1, member), (2, member)] {
+                chat.members.update_member(&user_id, |m| {
+                    m.followed_threads.insert(root_message_index.into(), 5);
+                    true
+                });
+            }
+            (chat, owner, member)
+        };
+
+        let (mut one_at_a_time, owner, member) = setup_following();
+        for thread in removed_threads(owner, member) {
+            for user_id in thread.followers.iter() {
+                one_at_a_time
+                    .members
+                    .update_member(user_id, |m| m.followed_threads.remove(thread.root_message_index).is_some());
+            }
+        }
+        let expected = one_at_a_time.members.stored_entries();
+
+        let (mut together, owner, member) = setup_following();
+        together.unfollow_removed_threads(&removed_threads(owner, member));
+
+        assert_eq!(together.members.stored_entries(), expected);
+        let followed = |user_id| together.members.get(&user_id).unwrap().followed_threads.len();
+        assert_eq!((followed(owner), followed(member)), (0, 1));
+    }
+
+    fn send_as(
+        chat: &mut GroupChatCore,
+        sender: UserId,
+        thread_root_message_index: Option<MessageIndex>,
+        message_id: u64,
+        mentioned: &[UserId],
+        now: TimestampMillis,
+    ) -> SendMessageSuccess {
+        chat.send_message(
+            &Caller::User(UserIdAndPrincipal::new(sender, sender.as_principal())),
+            thread_root_message_index,
+            message_id.into(),
+            text_content("hello"),
+            None,
+            mentioned,
+            false,
+            None,
+            false,
+            false,
+            NullEventPusher,
+            true,
+            Vec::new(),
+            now,
+        )
+        .unwrap()
+    }
+
     // Sends an unfinalised bot message, then finalises it with the given text
     fn send_bot_message(chat: &mut GroupChatCore, text: &str, suppressed: bool) -> SendMessageSuccess {
         let caller = Caller::BotV2(BotCaller {
             bot: bot_id(),
             initiator: BotInitiator::Autonomous,
+            bridged_from: None,
         });
         let message_id: MessageId = 1u64.into();
 
@@ -2517,7 +3014,6 @@ mod tests {
             NullEventPusher,
             finalised,
             Vec::new(),
-            &MigratedUserIds::default(),
             now,
         )
         .unwrap()

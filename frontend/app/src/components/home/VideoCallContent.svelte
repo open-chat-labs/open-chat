@@ -11,12 +11,13 @@
         selectedCommunityMembersStore,
         type VideoCallContent,
     } from "@client";
+    import { callState } from "@src/logic/conversation/callItem";
     import { getContext } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import { activeVideoCall } from "../../stores/video";
     import Avatar from "../Avatar.svelte";
     import Button from "../Button.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -37,10 +38,7 @@
             chatIdentifiersEqual($activeVideoCall.chatId, $selectedChatSummaryStore?.id),
     );
     let endedDate = $derived(content.ended ? new Date(Number(content.ended)) : undefined);
-    let missed = $derived(
-        content.ended &&
-            content.participants.find((p) => p.userId === $currentUserIdStore) === undefined,
-    );
+    let missed = $derived(callState(content, $currentUserIdStore) === "missed");
     let duration = $derived(
         content.ended !== undefined && timestamp !== undefined
             ? i18nKey("videoCall.duration", {

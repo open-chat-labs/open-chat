@@ -32,8 +32,10 @@ import type {
     PublicGroupSummaryResponse,
     RegisterPollVoteResponse,
     RegisterProposalVoteResponse,
+    ReportReason,
     RemoveMemberResponse,
     ResetInviteCodeResponse,
+    RulesBeforeJoiningResponse,
     Rules,
     SearchGroupChatResponse,
     PendingCryptocurrencyTransfer,
@@ -53,7 +55,7 @@ import type {
     VideoCallPresence,
     LookupMembersResponse,
 } from "@shared";
-import { MAX_EVENTS, MAX_MESSAGES, MEMBERS_PAGE_SIZE, random32 } from "@shared";
+import { getContentAsText, MAX_EVENTS, MAX_MESSAGES, MEMBERS_PAGE_SIZE } from "@shared";
 import type { AgentConfig } from "../../config";
 import {
     ActiveProposalTalliesResponse,
@@ -71,7 +73,7 @@ import {
     GroupDeletedMessageResponse,
     GroupDeleteMessagesArgs,
     GroupDeleteWebhookArgs,
-    GroupEditMessageArgs,
+    GroupEditMessageTextArgs,
     GroupEnableInviteCodeResponse,
     GroupEventsArgs,
     GroupEventsByIndexArgs,
@@ -86,12 +88,13 @@ import {
     GroupPinMessageArgs,
     GroupPinMessageResponse,
     GroupPublicSummaryArgs,
+    GroupRulesArgs,
+    GroupRulesResponse,
     GroupPublicSummaryResponse,
     GroupRegenerateWebhookArgs,
     GroupRegenerateWebhookResponse,
     GroupRegisterPollVoteArgs,
     GroupRegisterPollVoteResponse,
-    GroupRegisterProposalVoteArgs,
     GroupRegisterProposalVoteV2Args,
     GroupRegisterWebhookArgs,
     GroupRegisterWebhookResponse,
@@ -132,6 +135,7 @@ import {
 import { type ChatsDb } from "../../utils/chatsDb";
 import { addMembersToCachedGroupDetails, loadGroupDetails } from "../../utils/details";
 import {
+    apiImage,
     apiOptionUpdateV2,
     identity,
     mapOptional,
@@ -174,6 +178,7 @@ import {
     videoCallParticipantsSuccess,
     webhookDetails,
     apiOgPreview,
+    apiReportReason,
 } from "../common/chatMappersV2";
 import { publicSummarySuccess } from "../common/publicSummaryMapperV2";
 import { DataClient } from "../data/data.client";
@@ -344,32 +349,28 @@ export class GroupClient
         blockLevelMarkdown: boolean | undefined,
         newAchievement: boolean,
     ): Promise<EditMessageResponse> {
-        return new DataClient(this.identity, this.agent, this.config)
-            .uploadData(message.content, [groupId])
-            .then((content) => {
-                const args = {
-                    thread_root_message_index: threadRootMessageIndex,
-                    content: apiMessageContent(content ?? message.content),
-                    message_id: message.messageId,
-                    block_level_markdown: blockLevelMarkdown,
-                    new_achievement: newAchievement,
-                    og_previews: message.ogPreviews.map(apiOgPreview),
-                };
-                return this.update(
-                    groupId,
-                    "edit_message_v2",
-                    args,
-                    unitResult,
-                    GroupEditMessageArgs,
-                    UnitResult,
-                );
-            });
+        return this.update(
+            groupId,
+            "edit_message_text",
+            {
+                thread_root_message_index: threadRootMessageIndex,
+                message_id: message.messageId,
+                text: getContentAsText(message.content),
+                block_level_markdown: blockLevelMarkdown,
+                new_achievement: newAchievement,
+                og_previews: message.ogPreviews.map(apiOgPreview),
+            },
+            unitResult,
+            GroupEditMessageTextArgs,
+            UnitResult,
+        );
     }
 
     sendMessage(
         groupId: string,
         senderName: string,
         senderDisplayName: string | undefined,
+        senderAvatarId: bigint | undefined,
         mentioned: User[],
         event: EventWrapper<Message>,
         threadRootMessageIndex: number | undefined,
@@ -382,8 +383,9 @@ export class GroupClient
     ): Promise<[SendMessageResponse, Message]> {
         const chatId = this.groupIdToChatId(groupId);
 
-        // pre-emtively remove the failed message from indexeddb - it will get re-added if anything goes wrong
-        this.chatsDb.removeFailedMessage(chatId, event.event.messageId, threadRootMessageIndex);
+        // A failed (or queued) message sent again stays on the device until it has gone
+        // (setCachedMessageFromSendResponse): removed before the send, as it was, a reload or the
+        // app closing while it was on its way lost it (#10591)
 
         const dataClient = new DataClient(this.identity, this.agent, this.config);
         const uploadContentPromise = event.event.forwarded
@@ -402,6 +404,7 @@ export class GroupClient
                 message_id: newEvent.event.messageId,
                 sender_name: senderName,
                 sender_display_name: senderDisplayName,
+                sender_avatar_id: senderAvatarId,
                 rules_accepted: rulesAccepted,
                 replies_to: mapOptional(newEvent.event.repliesTo, (replyContext) => ({
                     event_index: replyContext.eventIndex,
@@ -453,7 +456,7 @@ export class GroupClient
         description?: string,
         rules?: UpdatedRules,
         permissions?: OptionalChatPermissions,
-        avatar?: Uint8Array,
+        avatar?: OptionUpdate<Uint8Array>,
         eventsTimeToLiveMs?: OptionUpdate<bigint>,
         gateConfig?: AccessGateConfig,
         isPublic?: boolean,
@@ -466,16 +469,7 @@ export class GroupClient
                 name,
                 description,
                 public: isPublic,
-                avatar:
-                    avatar === undefined
-                        ? "NoChange"
-                        : {
-                              SetToSome: {
-                                  id: BigInt(random32()),
-                                  mime_type: "image/jpg",
-                                  data: avatar,
-                              },
-                          },
+                avatar: apiOptionUpdateV2(apiImage, avatar),
                 permissions_v2: mapOptional(permissions, apiOptionalGroupPermissions),
                 rules: mapOptional(rules, apiUpdatedRules),
                 events_ttl: apiOptionUpdateV2(identity, eventsTimeToLiveMs),
@@ -606,11 +600,13 @@ export class GroupClient
     }
 
     // A caller which already holds the details passes the time up to which they are known to be up
-    // to date as `detailsSyncedUpTo`, and is told only that they still are, unless they have changed
+    // to date as `detailsSyncedUpTo`, and is told only that they still are, unless they have changed.
+    // `fromCanister`: see `loadGroupDetails`
     getGroupDetails(
         groupId: string,
         detailsLastUpdated: bigint,
         detailsSyncedUpTo?: bigint,
+        fromCanister = false,
     ): Promise<GroupChatDetailsResponse> {
         return loadGroupDetails(
             this.chatsDb,
@@ -642,6 +638,7 @@ export class GroupClient
                     GroupSelectedUpdatesArgs,
                     GroupSelectedUpdatesResponse,
                 ),
+            fromCanister,
         );
     }
 
@@ -800,6 +797,19 @@ export class GroupClient
         );
     }
 
+    // `rules`, unlike the group's other details, answers anyone who can see the group, a member or
+    // not (with the invite code for a private group): the text if the rules are enabled
+    getRulesBeforeJoining(groupId: string): Promise<RulesBeforeJoiningResponse> {
+        return this.query(
+            groupId,
+            "rules",
+            { invite_code: this.inviteCode(groupId) },
+            (resp) => mapResult(resp, (value) => ({ kind: "success" as const, text: value.rules })),
+            GroupRulesArgs,
+            GroupRulesResponse,
+        );
+    }
+
     getInviteCode(groupId: string): Promise<InviteCodeResponse> {
         return this.query(
             groupId,
@@ -855,24 +865,6 @@ export class GroupClient
                 ),
             GroupThreadPreviewsArgs,
             GroupThreadPreviewsResponse,
-        );
-    }
-
-    registerProposalVote(
-        groupId: string,
-        messageIdx: number,
-        adopt: boolean,
-    ): Promise<RegisterProposalVoteResponse> {
-        return this.update(
-            groupId,
-            "register_proposal_vote",
-            {
-                adopt,
-                message_index: messageIdx,
-            },
-            unitResult,
-            GroupRegisterProposalVoteArgs,
-            UnitResult,
         );
     }
 
@@ -970,6 +962,7 @@ export class GroupClient
         messageId: bigint,
         deleteMessage: boolean,
         csam: boolean,
+        reason: ReportReason,
     ): Promise<boolean> {
         return this.update(
             groupId,
@@ -979,6 +972,7 @@ export class GroupClient
                 message_id: messageId,
                 delete: deleteMessage,
                 csam,
+                reason: apiReportReason(reason),
             },
             isSuccess,
             GroupReportMessageArgs,
@@ -987,7 +981,8 @@ export class GroupClient
     }
 
     // Tips a message with a transfer the group pulls from the account `transfer` names, which
-    // must have approved the group to, into the wallet of the message's sender
+    // must have approved the group to, into the wallet of the message's sender, or for a relayed
+    // message, of whoever linked the account it came from
     tipMessage(
         groupId: string,
         threadRootMessageIndex: number | undefined,

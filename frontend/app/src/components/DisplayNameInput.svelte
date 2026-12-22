@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { OpenChat } from "@client";
+    import { isDisplayNameValid } from "@client";
     import { onMount } from "svelte";
     import { i18nKey } from "../i18n/i18n";
     import Input from "./Input.svelte";
@@ -8,19 +8,17 @@
     const MAX_DISPLAY_NAME_LENGTH = 25;
 
     interface Props {
-        client: OpenChat;
         originalDisplayName: string | undefined;
         displayName: string | undefined;
-        displayNameValid: boolean;
+        displayNameValid?: boolean;
         disabled: boolean;
         children?: import("svelte").Snippet;
     }
 
     let {
-        client,
         originalDisplayName,
         displayName = $bindable(),
-        displayNameValid = $bindable(),
+        displayNameValid = $bindable(true),
         disabled,
         children,
     }: Props = $props();
@@ -35,21 +33,22 @@
     function onChange(val: string | number | bigint) {
         if (typeof val !== "string") return;
 
-        displayName = val;
-
-        if (displayName.length === 0) {
+        // Check val, not displayName: a getter/setter binding can hand back a different
+        // value (ProfileForm turns "" into undefined)
+        if (val.length === 0) {
             displayName = undefined;
             displayNameValid = true;
             return;
         }
 
-        displayNameValid = client.isDisplayNameValid(displayName);
+        displayName = val;
+        displayNameValid = isDisplayNameValid(val);
     }
 </script>
 
 <Input
     {onChange}
-    value={originalDisplayName ?? ""}
+    value={displayName ?? ""}
     {disabled}
     {invalid}
     minlength={MIN_DISPLAY_NAME_LENGTH}

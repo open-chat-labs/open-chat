@@ -1,20 +1,11 @@
+use crate::RuntimeState;
 use crate::activity_notifications::handle_activity_notification;
-use crate::guards::caller_is_user_index;
-use crate::{RuntimeState, execute_update_even_if_frozen};
-use canister_api_macros::update;
-use canister_tracing_macros::trace;
-use community_canister::c2c_flag_message::*;
+use community_canister::FlagMessage as Args;
 use constants::OPENCHAT_BOT_USER_ID;
 use oc_error_codes::OCErrorCode;
 use types::{Caller, ModerationCategories, OCResult};
 
-#[update(guard = "caller_is_user_index", msgpack = true)]
-#[trace]
-fn c2c_flag_message(args: Args) -> Response {
-    execute_update_even_if_frozen(|state| c2c_flag_message_impl(args, state)).into()
-}
-
-fn c2c_flag_message_impl(args: Args, state: &mut RuntimeState) -> OCResult {
+pub(crate) fn c2c_flag_message_impl(args: Args, state: &mut RuntimeState) -> OCResult {
     let categories = ModerationCategories::from_bits(args.flags).ok_or(OCErrorCode::InvalidRequest)?;
     let channel = state
         .data
@@ -46,12 +37,11 @@ fn c2c_flag_message_impl(args: Args, state: &mut RuntimeState) -> OCResult {
             vec![args.message_id],
             true,
             now,
-            &state.data.migrated_user_ids,
         )?;
         results
             .into_iter()
             .filter_map(|(_, result)| result.ok())
-            .map(|r| r.bot_notification)
+            .flat_map(|r| r.bot_notifications)
             .collect()
     } else {
         Vec::new()

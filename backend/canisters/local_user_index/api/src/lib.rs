@@ -1,18 +1,19 @@
 use candid::{CandidType, Principal};
 use event_store_types::Event;
-use oc_error_codes::OCError;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::cmp::max;
 use std::collections::HashMap;
 use types::nns::CryptoAmount;
 use types::{
-    AutonomousConfig, BotCommandDefinition, BotDataEncoding, BotDefinition, BotDefinitionUpdate, BotInstallationLocation,
-    BotSubscriptions, BuildVersion, CanisterId, ChannelLatestMessageIndex, ChannelUserNotificationPayload, ChatId,
-    ClassifyMessageRequest, CommunityId, CyclesTopUp, DiamondMembershipPlanDuration, GroupChatUserNotificationPayload,
-    MessageContentInitial, MessageId, MessageIndex, Notification, NotifyChit, PhoneNumber, ReferralType, SuspensionDuration,
-    TimestampMillis, UniquePersonProof, User, UserCanisterStreakInsuranceClaim, UserCanisterStreakInsurancePayment, UserId,
-    UserNotificationPayload, UserType, is_default,
+    AutonomousConfig, BlobReference, BotCommandDefinition, BotDataEncoding, BotDefinition, BotDefinitionUpdate,
+    BotInstallationLocation, BotSubscriptions, BridgePlatform, BridgedUserId, BuildVersion, CanisterId, ChannelId,
+    ChannelLatestMessageIndex, ChannelUserNotificationPayload, ChatId, ClassifyMessageRequest, CommunityId, CyclesTopUp,
+    DiamondMembershipPlanDuration, GroupChatUserNotificationPayload, MediaScanMatch, MessageContentInitial, MessageId,
+    MessageIndex, Milliseconds, MiniAppDefinition, Notification, NotifyChit, PhoneNumber, PublicCommunityActivity,
+    PublicGroupActivity, ReferralType, SuspensionDuration, TimestampMillis, UniquePersonProof, User,
+    UserCanisterStreakInsuranceClaim, UserCanisterStreakInsurancePayment, UserId, UserNotificationPayload, UserType, icrc1,
+    is_default,
 };
 
 mod lifecycle;
@@ -38,8 +39,6 @@ pub enum UserIndexEvent {
     BotUpdateInstallation(BotInstallationLocation, BotDefinitionUpdate),
     PlatformOperatorStatusChanged(PlatformOperatorStatusChanged),
     PlatformModeratorStatusChanged(PlatformModeratorStatusChanged),
-    MaxConcurrentCanisterUpgradesChanged(MaxConcurrentCanisterUpgradesChanged),
-    UserUpgradeConcurrencyChanged(UserUpgradeConcurrencyChanged),
     UserSuspended(UserSuspended),
     UserJoinedGroup(UserJoinedGroup),
     UserJoinedCommunityOrChannel(UserJoinedCommunityOrChannel),
@@ -60,23 +59,16 @@ pub enum UserIndexEvent {
     SetOpenAIApiKey(SetOpenAIApiKey),
     SetModerationReferralConfig(SetModerationReferralConfig),
     SetMediaScanConfig(types::MediaScanConfig),
-    SetMultiUserCanistersEnabled(bool),
     SetCallPushEnabled(bool),
     SetDailyPuzzleCanisterId(CanisterId),
-    RefundDeletedUserCycles(Vec<CanisterId>),
+    SetBridgeBot(SetBridgeBot),
     UserIdMigrated(UserIdMigrated),
-    StartUserMigration(StartUserMigration),
-    ImportUser(ImportUser),
-    EventForMigratedUser(Box<EventForMigratedUser>),
-}
-
-// An event which another LocalUserIndex had queued for a user's old canister, for a user who has since
-// been migrated to a MultiUser canister held by this one, passed on by the UserIndex
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct EventForMigratedUser {
-    pub user_id: UserId,
-    // A msgpack serialized `user_canister::LocalUserIndexEvent`
-    pub event: serde_bytes::ByteBuf,
+    SetAlchemyApiKey(SetAlchemyApiKey),
+    BridgedUserLinked(BridgedUserLinked),
+    SetMiniAppServicePrincipal(Principal),
+    // No longer sent, now the daily prize claim limit has gone. Kept so that any still queued or in
+    // flight when the canisters are upgraded can be read. Remove once released.
+    PrizeClaimLimitReached(UserId, TimestampMillis),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -88,6 +80,8 @@ pub enum GroupIndexEvent {
     CommunityModerationFlagsChanged(ModerationFlagsChanged),
     GroupModerationFlagsChanged(ModerationFlagsChanged),
     NotifyOfUserDeleted(CanisterId, UserId),
+    DeleteGroup(ChatId),
+    DeleteCommunity(CommunityId),
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -99,10 +93,101 @@ pub enum GroupOrCommunityEvent<T = UserNotificationPayload> {
     Notification(Box<Notification<T>>),
     MessageClassifyRequest(Box<ClassifyMessageRequest>),
     MediaScanRequest(Box<types::MediaScanRequest>),
+    // Relayed to the GroupIndex with the sender's id
+    GroupActive(GroupActive),
+    CommunityActive(CommunityActive),
+    GroupImportComplete(Box<GroupImportComplete>),
+    // Relayed to the UserIndex with the sender's id
+    CsamDetected(Box<CsamDetected>),
+    ModerationReferral(Box<ModerationReferral>),
+    // The sender is queued to be upgraded to the latest wasm
+    TriggerUpgrade,
+    // Relayed to the UserIndex with the sender's id
+    BridgedUserDeposit(Box<BridgedUserDeposit>),
 }
 
 pub type GroupEvent = GroupOrCommunityEvent<GroupChatUserNotificationPayload>;
 pub type CommunityEvent = GroupOrCommunityEvent<ChannelUserNotificationPayload>;
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct GroupActive {
+    pub duration: Milliseconds,
+    pub public_group_activity: Option<PublicGroupActivity>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct CommunityActive {
+    pub duration: Milliseconds,
+    pub public_community_activity: Option<PublicCommunityActivity>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct GroupImportComplete {
+    pub community_name: String,
+    pub channel: ChannelLatestMessageIndex,
+    pub group_id: ChatId,
+    pub group_name: String,
+    pub members: Vec<UserId>,
+    pub other_public_channels: Vec<ChannelLatestMessageIndex>,
+    pub mark_active_duration: Milliseconds,
+    pub public_community_activity: Option<PublicCommunityActivity>,
+}
+
+// Funds sent to an account on another platform which no one had linked, eg. a tip on a message
+// relayed from it, which the group or community paid into the account's subaccount of the
+// UserIndex (see `BridgedUserId::subaccount`)
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct BridgedUserDeposit {
+    // Set by a community canister, identifying the channel within it
+    pub channel_id: Option<ChannelId>,
+    pub thread_root_message_index: Option<MessageIndex>,
+    pub message_id: MessageId,
+    pub account: BridgedUserId,
+    // Who sent the funds
+    pub sender: UserId,
+    // The account the funds came from, where they're refunded to if no one claims them
+    pub refund_to: icrc1::Account,
+    pub ledger: CanisterId,
+    pub token_symbol: String,
+    // What arrived in the account's subaccount. The sender paid the fee on top.
+    pub amount: u128,
+    // The ledger's fee when the funds were sent, which a payout of them is less
+    pub fee: u128,
+    // The token's, so a payout's amount can be shown
+    pub decimals: u8,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct CsamDetected {
+    // Set by a community canister, identifying the channel within it
+    pub channel_id: Option<ChannelId>,
+    pub thread_root_message_index: Option<MessageIndex>,
+    pub message_index: MessageIndex,
+    pub message_id: MessageId,
+    pub sender: UserId,
+    pub flags: u32,
+    pub content_excerpt: Option<String>,
+    // The message's media attachments, so the evidence vault can quarantine them
+    pub blob_references: Vec<BlobReference>,
+    // Present when the detection was a media hash match rather than the text classifier
+    pub media_matches: Vec<MediaScanMatch>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct ModerationReferral {
+    // Set by a community canister, identifying the channel within it
+    pub channel_id: Option<ChannelId>,
+    pub thread_root_message_index: Option<MessageIndex>,
+    pub message_index: MessageIndex,
+    pub message_id: MessageId,
+    pub sender: UserId,
+    // The categories which scored above the referral threshold
+    pub flags: u32,
+    pub content_excerpt: Option<String>,
+    // The message's media attachments, retained on the report in case the human verdict is
+    // UpheldAsCsam (which quarantines them)
+    pub blob_references: Vec<BlobReference>,
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct NameChanged {
@@ -157,6 +242,9 @@ pub struct UserRegistered {
     pub username: String,
     pub user_type: UserType,
     pub referred_by: Option<UserId>,
+    // 0 from a UserIndex which didn't yet send it
+    #[serde(default)]
+    pub date_created: TimestampMillis,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -171,6 +259,8 @@ pub struct BotRegistered {
     pub permitted_install_location: Option<BotInstallationLocation>,
     pub default_subscriptions: Option<BotSubscriptions>,
     pub data_encoding: BotDataEncoding,
+    #[serde(default)]
+    pub mini_apps: Vec<MiniAppDefinition>,
     pub notification_canister: CanisterId,
 }
 
@@ -185,6 +275,22 @@ pub struct BotUpdated {
     pub owner_id: UserId,
     pub endpoint: String,
     pub definition: BotDefinition,
+    #[serde(default)]
+    pub principal: Option<Principal>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct SetBridgeBot {
+    pub platform: BridgePlatform,
+    pub bot_id: Option<UserId>,
+}
+
+// The OpenChat user an account on another platform is now linked to, or None once it's unlinked, eg.
+// so a group can pay the tips given to the account's relayed messages to them
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct BridgedUserLinked {
+    pub user: BridgedUserId,
+    pub linked_user_id: Option<UserId>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -203,16 +309,6 @@ pub struct PlatformOperatorStatusChanged {
 pub struct PlatformModeratorStatusChanged {
     pub user_id: UserId,
     pub is_platform_moderator: bool,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct MaxConcurrentCanisterUpgradesChanged {
-    pub value: u32,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct UserUpgradeConcurrencyChanged {
-    pub value: u32,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -271,54 +367,13 @@ pub struct ReferralCodeAdded {
     pub expiry: Option<TimestampMillis>,
 }
 
-// A user has been migrated to a MultiUser canister, which gave them a new id
+// A user who was migrated to a MultiUser canister, which gave them a new id
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct UserIdMigrated {
     #[serde(rename = "o")]
     pub old_user_id: UserId,
     #[serde(rename = "n")]
     pub new_user_id: UserId,
-    // The groups and communities the user is in, each of which the LocalUserIndex controlling it
-    // tells of the user's new id. Empty when sent to a LocalUserIndex added after the migration.
-    #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
-    pub canisters_to_notify: Vec<CanisterId>,
-    // The users the migrated user has blocked, whose blocked-user pairs with the user's old id are
-    // moved onto the new one, since the LocalUserIndex could only find them by scanning every pair
-    #[serde(rename = "b", default, skip_serializing_if = "Vec::is_empty")]
-    pub blocked_users: Vec<UserId>,
-    // The users held by this LocalUserIndex who are told of the user's new id: those the user has,
-    // or had, a direct chat with, those who have blocked them and those they have blocked
-    #[serde(rename = "u", default, skip_serializing_if = "Vec::is_empty")]
-    pub users_to_notify: Vec<UserId>,
-    // Only sent to the LocalUserIndex holding the user's new id: those the user has, or had, a direct
-    // chat with, or has blocked, who were migrated before them, by their old and new ids. The user is
-    // told of each, since they may not have been when it happened, eg. if they were being migrated
-    // themselves at the time.
-    #[serde(rename = "e", default, skip_serializing_if = "Vec::is_empty")]
-    pub migrated_earlier: Vec<(UserId, UserId)>,
-}
-
-// Tells the LocalUserIndex controlling a user's canister to start migrating the user to the given
-// MultiUser canister, first upgrading the user's canister to the latest wasm if it is behind
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct StartUserMigration {
-    #[serde(rename = "u")]
-    pub user_id: UserId,
-    #[serde(rename = "m")]
-    pub multi_user_canister_id: CanisterId,
-}
-
-// Tells the LocalUserIndex controlling a MultiUser canister to have it import the user, whose
-// canister has started migrating them to it
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct ImportUser {
-    #[serde(rename = "u")]
-    pub user_id: UserId,
-    #[serde(rename = "m")]
-    pub multi_user_canister_id: CanisterId,
-    // The hash of the user as serialized when their migration started, which identifies it
-    #[serde(rename = "h")]
-    pub user_hash: types::Hash,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -342,6 +397,9 @@ pub struct GlobalUser {
     pub user_type: UserType,
     #[serde(default)]
     pub chit: ChitBalance,
+    // When the user registered, if this LocalUserIndex knows
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_created: Option<TimestampMillis>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -382,6 +440,8 @@ pub struct UserDetailsFull {
     pub diamond_membership_expires_at: Option<TimestampMillis>,
     #[serde(rename = "u", skip_serializing_if = "Option::is_none")]
     pub unique_person_proof: Option<UniquePersonProof>,
+    #[serde(rename = "dc", default, skip_serializing_if = "is_default")]
+    pub date_created: TimestampMillis,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -393,37 +453,14 @@ pub enum UserEvent<T = UserNotificationPayload> {
     UserBlocked(UserId),
     UserUnblocked(UserId),
     UserSetProfileBackground(Option<u128>),
+    UserSetAvatar(Option<u128>),
     SetMaxStreak(u16),
     EventStoreEvent(Event),
     Notification(Box<Notification<T>>),
-    // From a MultiUser canister, naming the user's new id: the user who was being migrated from a
-    // canister of their own has been imported
-    UserImported(UserImported),
-    // From a MultiUser canister, naming the id the user was assigned: the user couldn't be imported
-    UserImportFailed(UserImportFailed),
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct UserImportFailed {
-    pub old_user_id: UserId,
-    // The hash identifying the migration whose import failed
-    pub user_hash: types::Hash,
-    pub error: OCError,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct UserImported {
-    pub old_user_id: UserId,
-    // The groups and communities the user is in, each of which is told of the user's new id
-    pub canisters_to_notify: Vec<CanisterId>,
-    // The users the user has, or had, a direct chat with, each of whom is told of the user's new id
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub users_to_notify: Vec<UserId>,
-}
-
-// An event along with the user it is from, as taken by `c2c_user_canister_v2`. A User canister
-// names itself, while a MultiUser canister, which hosts many users, names whichever of its users
-// the event is from
+// An event along with the user it is from, as taken by `c2c_user`. A MultiUser canister
+// hosts many users, so names whichever of its users the event is from
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(bound = "T: Serialize + DeserializeOwned")]
 pub struct UserEventWithUserId<T = UserNotificationPayload> {
@@ -435,6 +472,8 @@ pub struct UserEventWithUserId<T = UserNotificationPayload> {
 
 #[derive(CandidType, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ChildCanisterType {
+    // No longer used, but kept until the User canister wasm has been dropped from the stored wasms
+    #[deprecated]
     User,
     Group,
     Community,
@@ -542,7 +581,29 @@ pub struct SetOpenAIApiKey {
     pub api_key: Option<String>,
 }
 
+#[derive(Serialize, Deserialize, Clone)]
+pub struct SetAlchemyApiKey {
+    pub api_key: Option<String>,
+}
+
+// Written by hand so that `#[trace]` doesn't record the key
+impl std::fmt::Debug for SetAlchemyApiKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SetAlchemyApiKey")
+            .field("api_key_set", &self.api_key.is_some())
+            .finish()
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct SetModerationReferralConfig {
     pub config: Option<types::ModerationReferralConfig>,
+}
+
+// What the DailyPuzzle canister tells a LocalUserIndex, at `c2c_daily_puzzle`. New variants go at
+// the end.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub enum DailyPuzzleEvent {
+    // The full set for the current day, one per game, replacing whatever is held
+    Puzzles(Vec<types::DailyPuzzle>),
 }

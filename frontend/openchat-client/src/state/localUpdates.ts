@@ -32,7 +32,10 @@ import {
     type OptionalChatPermissions,
     type OptionUpdate,
     type P2PSwapStatus,
+    type QueuedSendExtras,
+    type RehydratedMessagePreview,
     type SenderContext,
+    type StoredFailedMessage,
     type StreakInsurance,
     type Tally,
     type ThreadSummary,
@@ -43,10 +46,15 @@ import {
     type WalletConfig,
     type WebhookDetails,
 } from "@shared";
-import { writable } from "../utils/stores";
+import { closeGap, type RemovedPlace } from "../utils/localMessageIndexes";
+import { withPausedStores, writable } from "../utils/stores";
 import { revokeObjectUrls } from "../utils/url";
 import { chatDetailsLocalUpdates } from "./chat/detailsUpdates";
-import { chatSummaryLocalUpdates, ChatSummaryUpdates } from "./chat/summaryUpdates";
+import {
+    chatSummaryLocalUpdates,
+    ChatSummaryUpdates,
+    type ThreadFollow,
+} from "./chat/summaryUpdates";
 import { communityLocalUpdates } from "./community/detailUpdates";
 import { communitySummaryLocalUpdates, CommunitySummaryUpdates } from "./community/summaryUpdates";
 import { createDraftMessagesStore } from "./draft";
@@ -96,6 +104,15 @@ export class GlobalLocalState {
         undefined,
         notEq,
     );
+    // The failed messages which are queued rather than failed: sent without a connection, they're
+    // sent again once the app is back online (`OfflineSendQueue`), and show as sending meanwhile
+    #queuedMessages = writable<MessageContextMap<Set<bigint>>>(
+        new MessageContextMap(),
+        undefined,
+        notEq,
+    );
+    // What each queued message goes with, by its id, kept on the device with it (#10811)
+    #queuedSendExtras = new Map<bigint, QueuedSendExtras>();
     readonly draftMessages = createDraftMessagesStore();
     readonly chats = writable<LocalChatMap<ChatSummary>>(new LocalChatMap(), undefined, notEq);
     readonly communities = writable<LocalCommunityMap<CommunitySummary>>(
@@ -128,6 +145,8 @@ export class GlobalLocalState {
     clearAll() {
         this.#blockedDirectUsers.set(new LocalSet());
         this.#failedMessages.set(new MessageContextMap());
+        this.#queuedMessages.set(new MessageContextMap());
+        this.#queuedSendExtras.clear();
         this.#recentlySentMessages.set(new SafeMap());
         this.#ephemeral.set(new MessageContextMap());
         this.#unconfirmed.set(new MessageContextMap());
@@ -164,8 +183,107 @@ export class GlobalLocalState {
         return this.#unconfirmed;
     }
 
-    initialiseFailedMessages(messages: MessageContextMap<FailedMessageState>) {
-        this.#failedMessages.set(messages);
+    /**
+     * The failed messages kept on the device, as the session starts. With `queueing` (the new UIs)
+     * the queued ones are queued again, with what they go with; the old UIs show them failed, with
+     * Retry, as they always have.
+     */
+    initialiseFailedMessages(
+        stored: MessageContextMap<Record<string, StoredFailedMessage>>,
+        queueing: boolean,
+    ) {
+        const queued = new MessageContextMap<Set<bigint>>();
+        const extras = new Map<bigint, QueuedSendExtras>();
+        const failed = stored.map((context, rec) => {
+            const messages = new Map<bigint, EventWrapper<Message>>();
+            for (const [k, { queued: storedQueued, ...event }] of Object.entries(rec)) {
+                const messageId = BigInt(k);
+                messages.set(messageId, event);
+                if (queueing && storedQueued !== undefined) {
+                    const ids = queued.get(context) ?? new Set<bigint>();
+                    ids.add(messageId);
+                    queued.set(context, ids);
+                    // kept by a version that didn't keep them: without mentions, nor rules
+                    extras.set(
+                        messageId,
+                        storedQueued === true
+                            ? { mentioned: [], acceptedRules: undefined }
+                            : storedQueued,
+                    );
+                }
+            }
+            return messages;
+        });
+        this.#failedMessages.set(failed);
+        this.#queuedMessages.set(queued);
+        this.#queuedSendExtras = extras;
+    }
+
+    /**
+     * A message sent without a connection: kept with the failed ones, but queued, not failed, with
+     * what it goes with. It leaves the unconfirmed ones, keeping its pictures' object URLs, which it
+     * goes on showing.
+     */
+    addQueuedMessage(
+        key: MessageContext,
+        message: EventWrapper<Message>,
+        extras: QueuedSendExtras,
+    ) {
+        const messageId = message.event.messageId;
+        this.#queuedSendExtras.set(messageId, extras);
+        withPausedStores(() => {
+            if (this.isUnconfirmed(key, messageId)) {
+                this.#unconfirmed.update((map) => {
+                    map.get(key)?.delete(messageId);
+                    return map;
+                });
+            }
+            this.addFailedMessage(key, message);
+            this.#queuedMessages.update((map) => {
+                const ids = map.get(key) ?? new Set<bigint>();
+                ids.add(messageId);
+                map.set(key, ids);
+                return map;
+            });
+        });
+    }
+
+    isQueued(key: MessageContext, messageId: bigint): boolean {
+        return this.#queuedMessages.value.get(key)?.has(messageId) ?? false;
+    }
+
+    get queuedMessages() {
+        return this.#queuedMessages;
+    }
+
+    /** What a queued message goes with; undefined if it isn't queued. */
+    queuedSendExtras(key: MessageContext, messageId: bigint): QueuedSendExtras | undefined {
+        return this.isQueued(key, messageId) ? this.#queuedSendExtras.get(messageId) : undefined;
+    }
+
+    /** The queued messages, each with where it is. */
+    allQueuedMessages(): { context: MessageContext; event: EventWrapper<Message> }[] {
+        const queued: { context: MessageContext; event: EventWrapper<Message> }[] = [];
+        for (const [context, ids] of this.#queuedMessages.value.entries()) {
+            const failed = this.#failedMessages.value.get(context);
+            for (const id of ids) {
+                const event = failed?.get(id);
+                if (event !== undefined) queued.push({ context, event });
+            }
+        }
+        return queued;
+    }
+
+    /** A queued message which is to show as failed instead, with Retry. */
+    unqueue(key: MessageContext, messageId: bigint) {
+        if (!this.isQueued(key, messageId)) return;
+        this.#queuedSendExtras.delete(messageId);
+        this.#queuedMessages.update((map) => {
+            const ids = map.get(key);
+            ids?.delete(messageId);
+            if (ids !== undefined && ids.size === 0) map.delete(key);
+            return map;
+        });
     }
 
     addFailedMessage(key: MessageContext, message: EventWrapper<Message>) {
@@ -194,39 +312,76 @@ export class GlobalLocalState {
         return state ? [...state.values()] : [];
     }
 
-    // Moves the failed messages held for `from` onto `to`, for a direct chat moved onto the other
-    // user's new id after they were migrated to a MultiUser canister, as the worker moves those it
-    // has cached. One already held under `to` is kept, as the worker keeps one it has cached there.
-    moveFailedMessages(from: DirectChatIdentifier, to: DirectChatIdentifier) {
-        const messages = this.#failedMessages.value.get({ chatId: from });
-        if (messages === undefined) return;
-
-        this.#failedMessages.update((map) => {
-            map.delete({ chatId: from });
-            map.set({ chatId: to }, new Map([...messages, ...(map.get({ chatId: to }) ?? [])]));
-            return map;
+    /**
+     * Moves the local messages (failed, queued and unconfirmed) after a deleted one down into its
+     * place (`closeGap`), so that they go on showing. Returns the failed ones that moved, to be
+     * kept on the device where they are now.
+     */
+    /**
+     * Puts these failed (or queued) messages in place of the copies held, where they're held. A
+     * recently sent one's local time, which orders it against messages still on their way, moves
+     * with it.
+     */
+    replaceFailedMessages(key: MessageContext, messages: EventWrapper<Message>[]) {
+        if (messages.length === 0) return;
+        withPausedStores(() => {
+            this.#failedMessages.update((map) => {
+                const state = map.get(key);
+                for (const m of messages) {
+                    if (state?.has(m.event.messageId)) state.set(m.event.messageId, m);
+                }
+                return map;
+            });
+            this.#recentlySentMessages.update((map) => {
+                for (const m of messages) {
+                    if (map.has(m.event.messageId)) map.set(m.event.messageId, m.timestamp);
+                }
+                return map;
+            });
         });
     }
 
-    // Moves the messages still being sent in `from` onto `to`, as for failed messages in
-    // `moveFailedMessages`, so that they're still shown in the chat, and found there once sent
-    moveUnconfirmed(from: DirectChatIdentifier, to: DirectChatIdentifier) {
-        const messages = this.#unconfirmed.value.get({ chatId: from });
-        if (messages === undefined) return;
-
-        this.#unconfirmed.update((map) => {
-            map.delete({ chatId: from });
-            map.set({ chatId: to }, new Map([...messages, ...(map.get({ chatId: to }) ?? [])]));
-            return map;
+    closeLocalGap(key: MessageContext, removed: RemovedPlace): EventWrapper<Message>[] {
+        const moved: EventWrapper<Message>[] = [];
+        withPausedStores(() => {
+            this.#failedMessages.update((map) => {
+                const state = map.get(key);
+                for (const [id, msg] of state ?? []) {
+                    const now = closeGap(msg, removed);
+                    if (now !== msg) {
+                        state!.set(id, now);
+                        moved.push(now);
+                    }
+                }
+                return map;
+            });
+            this.#unconfirmed.update((map) => {
+                const state = map.get(key);
+                for (const [id, msg] of state ?? []) {
+                    const now = closeGap(msg, removed);
+                    if (now !== msg) state!.set(id, now);
+                }
+                return map;
+            });
         });
+        return moved;
     }
 
-    deleteFailedMessage(key: MessageContext, messageId: bigint) {
+    /**
+     * `objectUrls`: "keep" when the message is being sent again, its copy on its way showing the
+     * same pictures, which are revoked once that copy goes (#10811)
+     */
+    deleteFailedMessage(
+        key: MessageContext,
+        messageId: bigint,
+        objectUrls: "revoke" | "keep" = "revoke",
+    ) {
+        this.unqueue(key, messageId);
         let deleted = false;
         this.#failedMessages.update((map) => {
             const state = map.get(key);
             if (state !== undefined) {
-                deleted = this.#deleteLocalMessage(state, messageId);
+                deleted = this.#deleteLocalMessage(state, messageId, objectUrls);
             }
             return map;
         });
@@ -260,10 +415,14 @@ export class GlobalLocalState {
         return state ? [...state.values()] : [];
     }
 
-    #deleteLocalMessage<T extends EventWrapper<Message>>(state: Map<bigint, T>, messageId: bigint) {
+    #deleteLocalMessage<T extends EventWrapper<Message>>(
+        state: Map<bigint, T>,
+        messageId: bigint,
+        objectUrls: "revoke" | "keep" = "revoke",
+    ) {
         const msg = state.get(messageId);
         if (msg !== undefined) {
-            revokeObjectUrls(msg);
+            if (objectUrls === "revoke") revokeObjectUrls(msg);
             state.delete(messageId);
             return true;
         }
@@ -388,8 +547,26 @@ export class GlobalLocalState {
     addGroupPreview(chat: MultiUserChat) {
         // if we recently left the chat it *might* still be in the removed chats local updates
         // so we should remove it from there if it is in there
-        modifyWritable((d) => d.undoRemove(chat.id), this.chats, "never");
+        this.undoRemoveChat(chat.id);
         return addToWritableMap(chat.id, chat, this.#groupChatPreviews, "never");
+    }
+
+    // Updates the preview wherever it's held, its own or among its previewed community's channels.
+    // One that's no longer held (joined or closed, say) isn't brought back
+    updateGroupPreview(chat: MultiUserChat): void {
+        if (this.#groupChatPreviews.value.has(chat.id)) this.addGroupPreview(chat);
+        if (chat.kind !== "channel") return;
+        const community = this.getPreviewingCommunity({
+            kind: "community",
+            communityId: chat.id.communityId,
+        });
+        if (community === undefined) return;
+        this.addCommunityPreview({
+            ...community,
+            channels: community.channels.map((c) =>
+                c.id.channelId === chat.id.channelId ? chat : c,
+            ),
+        });
     }
 
     removeGroupPreview(chatId: ChatIdentifier) {
@@ -397,6 +574,8 @@ export class GlobalLocalState {
     }
 
     addUninitialisedDirectChat(chatId: DirectChatIdentifier) {
+        // opened again soon after it was removed, its removal mustn't hide it
+        this.undoRemoveChat(chatId);
         this.#uninitialisedDirectChats.update((data) => {
             return data.set(chatId, {
                 kind: "direct_chat",
@@ -456,8 +635,12 @@ export class GlobalLocalState {
         return addToWritableMap(val.id, val, this.previewCommunities, "never");
     }
 
-    removeChat(chatId: ChatIdentifier) {
-        return removeFromWritableLocalMap(chatId, this.chats);
+    removeChat(chatId: ChatIdentifier, timeout?: "never") {
+        return removeFromWritableLocalMap(chatId, this.chats, timeout);
+    }
+
+    undoRemoveChat(chatId: ChatIdentifier): void {
+        modifyWritable((d) => d.undoRemove(chatId), this.chats, "never");
     }
 
     addChat(chat: ChatSummary) {
@@ -472,10 +655,11 @@ export class GlobalLocalState {
     addCommunity(val: CommunitySummary) {
         this.removeCommunityPreview(val.id);
         addToWritableLocalMap(val.id, val, this.communities);
-        this.chats.update((map) => {
-            val.channels.forEach((c) => map.addOrUpdate(c.id, c));
-            return map;
-        });
+        // undone in time, as the community is: a channel left would be back once its removal is
+        modifyWritable((map) => {
+            const undos = val.channels.map((c) => map.addOrUpdate(c.id, c));
+            return () => undos.forEach((undo) => undo());
+        }, this.chats);
     }
 
     get messageActivityFeedReadUpTo() {
@@ -605,6 +789,20 @@ export class GlobalLocalState {
         }
     }
 
+    updateCommunityFrozen(id: CommunityIdentifier, frozen: boolean): UndoLocalUpdate {
+        return this.#modifyCommunitySummaryUpdates(
+            id,
+            (upd) => {
+                upd.frozen = frozen;
+                return (upd) => {
+                    upd.frozen = undefined;
+                    return upd;
+                };
+            },
+            "updateCommunityFrozen",
+        );
+    }
+
     updateCommunityIndex(id: CommunityIdentifier, index: number): UndoLocalUpdate {
         return this.#modifyCommunitySummaryUpdates(
             id,
@@ -714,7 +912,7 @@ export class GlobalLocalState {
     #modifyMessageUpdates(
         messageId: bigint,
         fn: (val: MessageLocalUpdates) => (v: MessageLocalUpdates) => MessageLocalUpdates,
-        functionName: string,
+        functionName: string | undefined,
         timeout?: number,
     ): UndoLocalUpdate {
         return modifyWritableMap(
@@ -722,7 +920,7 @@ export class GlobalLocalState {
             fn,
             messageLocalUpdates,
             () => new MessageLocalUpdates(),
-            `${functionName}_${messageId}`,
+            functionName && `${functionName}_${messageId}`,
             timeout,
             (upd) => upd.isEmpty(),
         );
@@ -750,37 +948,47 @@ export class GlobalLocalState {
     #modifyChatSummaryUpdates(
         id: ChatIdentifier,
         fn: (val: ChatSummaryUpdates) => (v: ChatSummaryUpdates) => ChatSummaryUpdates,
-        functionName: string,
+        functionName: string | undefined,
     ): UndoLocalUpdate {
         return modifyWritableMap(
             id,
             fn,
             chatSummaryLocalUpdates,
             () => new ChatSummaryUpdates(),
-            `${functionName}_${chatIdentifierToString(id)}`,
+            functionName && `${functionName}_${chatIdentifierToString(id)}`,
             undefined,
             (upd) => upd.isEmpty(),
         );
     }
 
+    /**
+     * A field passed as `undefined` is left as it is. Each field is written, deduped and undone
+     * on its own, so a mute of a chat and one of its @everyone can be pending together.
+     */
     updateNotificationsMuted(
         id: ChatIdentifier,
         muted: boolean | undefined,
         atEveryoneMuted: boolean | undefined,
     ): UndoLocalUpdate {
-        return this.#modifyChatSummaryUpdates(
-            id,
-            (upd) => {
-                upd.notificationsMuted = muted;
-                upd.atEveryoneMuted = atEveryoneMuted;
-                return (upd) => {
-                    upd.notificationsMuted = undefined;
-                    upd.atEveryoneMuted = undefined;
-                    return upd;
-                };
-            },
-            "updateNotificationsMuted",
-        );
+        const set = (
+            field: "notificationsMuted" | "atEveryoneMuted",
+            value: boolean,
+        ): UndoLocalUpdate =>
+            this.#modifyChatSummaryUpdates(
+                id,
+                (upd) => {
+                    upd[field] = value;
+                    return (upd) => {
+                        upd[field] = undefined;
+                        return upd;
+                    };
+                },
+                `updateNotificationsMuted_${field}`,
+            );
+        const undos: UndoLocalUpdate[] = [];
+        if (muted !== undefined) undos.push(set("notificationsMuted", muted));
+        if (atEveryoneMuted !== undefined) undos.push(set("atEveryoneMuted", atEveryoneMuted));
+        return () => undos.forEach((undo) => undo());
     }
 
     updateArchived(id: ChatIdentifier, archived: boolean): UndoLocalUpdate {
@@ -939,6 +1147,14 @@ export class GlobalLocalState {
         return this.#markMessageDeletedUndeleted(messageId, undefined, undefined, content);
     }
 
+    /**
+     * A revealed deleted message hidden again (the new UIs' Hide): the revealed content dropped,
+     * and the message shown deleted (`deleted`, who deleted it and when) until the server says so.
+     */
+    markMessageContentHidden(messageId: bigint, deleted: MessageDeleted | undefined) {
+        return this.#markMessageDeletedUndeleted(messageId, deleted, undefined, undefined);
+    }
+
     markBlockedMessageRevealed(messageId: bigint) {
         return this.#modifyMessageUpdates(
             messageId,
@@ -981,7 +1197,35 @@ export class GlobalLocalState {
         );
     }
 
-    setUnconfirmedOgPreviews(key: MessageContext, messageId: bigint, ogPreviews: OgPreview[]) {
+    // The content of an edit to the message that hasn't yet been refused or expired
+    editedContent(messageId: bigint): MessageContent | undefined {
+        return messageLocalUpdates.value.get(messageId)?.editedContent;
+    }
+
+    setEditedMessagePreviews(
+        messageId: bigint,
+        messagePreviews: RehydratedMessagePreview[],
+    ): UndoLocalUpdate {
+        return this.#modifyMessageUpdates(
+            messageId,
+            (upd) => {
+                upd.messagePreviews = messagePreviews;
+                return (upd) => {
+                    upd.messagePreviews = undefined;
+                    return upd;
+                };
+            },
+            "setEditedMessagePreviews",
+        );
+    }
+
+    // The og previews and the message previews are each looked up when a message is sent, and
+    // arrive separately
+    setUnconfirmedPreviews(
+        key: MessageContext,
+        messageId: bigint,
+        previews: { ogPreviews: OgPreview[] } | { messagePreviews: RehydratedMessagePreview[] },
+    ) {
         this.#unconfirmed.update((map) => {
             const state = map.get(key);
             if (state) {
@@ -989,7 +1233,7 @@ export class GlobalLocalState {
                 if (msg) {
                     state.set(messageId, {
                         ...msg,
-                        event: { ...msg.event, ogPreviews },
+                        event: { ...msg.event, ...previews },
                     });
                     map.set(key, state);
                 }
@@ -1114,6 +1358,50 @@ export class GlobalLocalState {
             },
             "markThreadSummaryUpdated",
         );
+    }
+
+    /**
+     * A thread followed or unfollowed: its root says so, and one that's unfollowed leaves its
+     * chat's followed threads. One that's followed joins them with the next sync.
+     */
+    updateThreadFollowed(
+        id: ChatIdentifier,
+        { messageId, messageIndex }: Pick<Message, "messageId" | "messageIndex">,
+        followed: boolean,
+    ): UndoLocalUpdate {
+        const change: ThreadFollow = { messageIndex, followed };
+        const add = <T extends { threadFollows: ThreadFollow[] }>(upd: T) => {
+            upd.threadFollows = [...upd.threadFollows, change];
+            return (upd: T) => {
+                upd.threadFollows = upd.threadFollows.filter((f) => f !== change);
+                return upd;
+            };
+        };
+        // each is undone on its own, whatever came after it, so they aren't deduped
+        const undoRoot = this.#modifyMessageUpdates(messageId, add, undefined);
+        const undoChat = this.#modifyChatSummaryUpdates(id, add, undefined);
+        return () => {
+            undoRoot();
+            undoChat();
+        };
+    }
+
+    /**
+     * A sync brought the chat: the unfollowed threads it no longer lists needn't be hidden any
+     * more, so that one followed again (by a mention, or a reply) shows.
+     */
+    unfollowedThreadsSynced(chat: ChatSummary) {
+        const follows = chatSummaryLocalUpdates.value.get(chat.id)?.threadFollows ?? [];
+        if (follows.length === 0) return;
+        const listed = new Set(chat.membership.latestThreads.map((t) => t.threadRootMessageIndex));
+        const left = follows.filter((f) => f.followed || listed.has(f.messageIndex));
+        if (left.length === follows.length) return;
+        chatSummaryLocalUpdates.update((map) => {
+            const upd = map.get(chat.id);
+            // left there even if it's empty now: the undo still to come drops it
+            if (upd !== undefined) upd.threadFollows = left;
+            return map;
+        });
     }
 
     #markMessageDeletedUndeleted(

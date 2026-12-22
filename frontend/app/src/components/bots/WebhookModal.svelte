@@ -7,6 +7,9 @@
         mobileWidth,
         OpenChat,
         validBotComponentName,
+        WEBHOOK_NAME_MAX_LENGTH,
+        WEBHOOK_NAME_MIN_LENGTH,
+        webhookFailure,
         type FullWebhookDetails,
         type MultiUserChatIdentifier,
     } from "@client";
@@ -19,7 +22,7 @@
     import EditableAvatar from "../EditableAvatar.svelte";
     import Legend from "../Legend.svelte";
     import ModalContent from "../ModalContent.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
     import ValidatingInput from "./ValidatingInput.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -36,7 +39,7 @@
     let busyUpdate = $state(false);
     let step = $state(mode.kind as string);
 
-    let webhook = $state({
+    const webhook = $state({
         original: mode.kind === "update" ? mode.webhook : emptyWebhookInstance(),
         current: mode.kind === "update" ? { ...mode.webhook } : emptyWebhookInstance(),
     });
@@ -44,7 +47,7 @@
     let nameDirty = $derived(webhook.original.name !== webhook.current.name);
     let avatarDirty = $derived(webhook.original.avatarUrl !== webhook.current.avatarUrl);
     let dirty = $derived(nameDirty || avatarDirty);
-    let name_errors = $derived(validBotComponentName(webhook.current.name, 3));
+    let name_errors = $derived(validBotComponentName(webhook.current.name, WEBHOOK_NAME_MIN_LENGTH));
     let valid = $derived(name_errors.length === 0);
     let url = $derived(client.webhookUrl(webhook.current, chatId));
 
@@ -61,16 +64,16 @@
         if (valid && dirty) {
             busy = true;
             client
-                .registerWebhook(chatId, webhook.current.name, webhook.current.avatarUrl)
-                .then((success) => {
-                    if (success === undefined) {
-                        toastStore.showFailureToast(i18nKey("Unable to register webhook"));
-                    } else {
+                .saveWebhook(chatId, undefined, webhook.current.name, webhook.current.avatarUrl)
+                .then((outcome) => {
+                    if (outcome.kind === "failed") {
+                        toastStore.showFailureToast(outcome.message);
+                    } else if (outcome.kind === "registered") {
                         webhook.current = {
-                            id: success.id,
+                            id: outcome.webhook.id,
                             name: webhook.current.name,
-                            secret: success.secret,
-                            avatarUrl: success.avatarUrl,
+                            secret: outcome.webhook.secret,
+                            avatarUrl: outcome.webhook.avatarUrl,
                         };
                         webhook.original = { ...webhook.current };
                         step = "registered";
@@ -84,19 +87,15 @@
         busyUpdate = true;
         if (valid && dirty) {
             client
-                .updateWebhook(
+                .saveWebhook(
                     chatId,
-                    webhook.current,
-                    nameDirty ? webhook.current.name : undefined,
-                    avatarDirty
-                        ? webhook.current.avatarUrl !== undefined
-                            ? { value: webhook.current.avatarUrl }
-                            : "set_to_none"
-                        : undefined,
+                    webhook.original,
+                    webhook.current.name,
+                    webhook.current.avatarUrl,
                 )
-                .then((success) => {
-                    if (!success) {
-                        toastStore.showFailureToast(i18nKey("Unable to update webhook details"));
+                .then((outcome) => {
+                    if (outcome.kind === "failed") {
+                        toastStore.showFailureToast(outcome.message);
                     } else {
                         webhook.original = { ...webhook.current };
                     }
@@ -111,7 +110,7 @@
             .regenerateWebhook(chatId, webhook.original.id)
             .then((success) => {
                 if (success === undefined) {
-                    toastStore.showFailureToast(i18nKey("Unable to regenerate webhook"));
+                    toastStore.showFailureToast(webhookFailure("regenerate"));
                 } else {
                     webhook.current.secret = success;
                     webhook.original.secret = success;
@@ -167,8 +166,8 @@
                     rules={step !== "registered" ? i18nKey("webhook.nameRules") : undefined}
                 ></Legend>
                 <ValidatingInput
-                    minlength={3}
-                    maxlength={15}
+                    minlength={WEBHOOK_NAME_MIN_LENGTH}
+                    maxlength={WEBHOOK_NAME_MAX_LENGTH}
                     disabled={step === "registered"}
                     invalid={name_errors.length > 0}
                     placeholder={i18nKey("webhook.namePlaceholder")}

@@ -4,33 +4,21 @@
     import "@i18n/i18n";
     import { localeLoadFailed } from "@i18n/i18n";
     import Reload from "@shared_components/Reload.svelte";
-    import { invoke } from "@tauri-apps/api/core";
     import { trackedEffect } from "@src/utils/effects.svelte";
     import { detectNeedsSafeInset, setupKeyboardTracking } from "@src/utils/safe_area";
     import {
         setStatusAndNavBarSizesForNativeApp,
         updateAndroidInterfaceSizes,
     } from "@stores/androidInterfaceSizes";
-    import { rtlStore } from "@stores/rtl";
     import { snowing } from "@stores/snow";
-    import { activeVideoCall, incomingVideoCall } from "@stores/video";
-    import { broadcastLoggedInUser } from "@stores/xframe";
-    import "@utils/markdown";
+    import { incomingVideoCall } from "@stores/video";
+    import { followWindowInsets } from "@utils/native/notification_channels";
+    import { followThemeInSystemBars } from "@utils/native/systemBarsStyle";
     import {
-        expectDeepLinks,
-        expectNewFcmToken,
-        expectNotificationTap,
-        expectPushNotifications,
-        expectWindowInsetChange,
-    } from "@utils/native/notification_channels";
-    import {
-        expectCallActions,
-        expectCallControls,
-        notifyCallJoined,
-        runCallAction,
-        setCallConfig,
-    } from "@utils/native/call_bridge";
-    import { expectShareTarget, handleShareTarget } from "@utils/native/share_target";
+        clearChatShortcutsOnLogout,
+        setupNativeApp,
+        startAgain,
+    } from "@utils/native/nativeApp";
     import { portalState } from "component-lib";
     import {
         type ChatIdentifier,
@@ -40,29 +28,23 @@
         chatListScopeStore,
         fontSize,
         identityStateStore,
-        inititaliseLogger,
-        requiresLogout,
         routeForChatIdentifier,
         routeForScope,
         subscribe,
     } from "@client";
-    import {
-        eventToError,
-        isIdbConnectionClosingError,
-        recordError,
-    } from "@utils/errorPostmortem";
     import { navigate } from "@utils/navigation";
-    import { warmRichTextEditor } from "@shared_components/richTextEditorLoader";
+    import { warmRichTextEditor } from "@src/core/richText/richTextEditorLoader";
+    import {
+        boundaryErrorHandler,
+        followDocumentDirection,
+        initialiseAppLogger,
+        subscribeToSessionEvents,
+    } from "@utils/appRoot.svelte";
+    import { createOpenChatClient, videoBridgeUrl } from "@utils/openchatClient";
+    import { handleUnhandledError } from "@utils/unhandledError";
     import { onMount, setContext } from "svelte";
     import { overrideItemIdKeyNameBeforeInitialisingDndZones } from "svelte-dnd-action";
     import { _, isLoading, locale } from "svelte-i18n";
-    import {
-        clearAllNotifications,
-        deleteFcmToken,
-        getFcmToken,
-        svelteReady,
-    } from "tauri-plugin-oc-api";
-    import { clearChatShortcuts, startChatShortcutPusher } from "@stores/chatShortcuts";
     import Head from "./Head.svelte";
     import NotificationsBar from "./home/NotificationsBar.svelte";
     import ActiveCall from "./home/video/ActiveCall.svelte";
@@ -70,71 +52,20 @@
     import VideoCallAccessRequests from "./home/video/VideoCallAccessRequests.svelte";
     import Router from "./Router.svelte";
     import UpgradeBanner from "./UpgradeBanner.svelte";
+    import LayoutSwitchBanner from "./LayoutSwitchBanner.svelte";
     import { keyboard } from "@src/stores/keyboard.svelte";
 
     overrideItemIdKeyNameBeforeInitialisingDndZones("_id");
 
-    const logger = inititaliseLogger(
-        import.meta.env.OC_ROLLBAR_ACCESS_TOKEN!,
-        import.meta.env.OC_WEBSITE_VERSION!,
-        import.meta.env.OC_BUILD_ENV!,
-    );
+    const logger = initialiseAppLogger();
 
-    function createOpenChatClient(): OpenChat {
-        const client = new OpenChat({
-            mobileLayout: import.meta.env.OC_MOBILE_LAYOUT,
-            icUrl: import.meta.env.OC_IC_URL,
-            webAuthnOrigin: import.meta.env.OC_WEBAUTHN_ORIGIN,
-            iiDerivationOrigin: import.meta.env.OC_II_DERIVATION_ORIGIN,
-            openStorageIndexCanister: import.meta.env.OC_STORAGE_INDEX_CANISTER!,
-            groupIndexCanister: import.meta.env.OC_GROUP_INDEX_CANISTER!,
-            notificationsCanister: import.meta.env.OC_NOTIFICATIONS_CANISTER!,
-            identityCanister: import.meta.env.OC_IDENTITY_CANISTER!,
-            onlineCanister: import.meta.env.OC_ONLINE_CANISTER!,
-            dailyPuzzleCanister: import.meta.env.OC_DAILY_PUZZLE_CANISTER ?? "",
-            userIndexCanister: import.meta.env.OC_USER_INDEX_CANISTER!,
-            translationsCanister: import.meta.env.OC_TRANSLATIONS_CANISTER!,
-            registryCanister: import.meta.env.OC_REGISTRY_CANISTER!,
-            internetIdentityUrl: import.meta.env.OC_INTERNET_IDENTITY_URL!,
-            nfidUrl: import.meta.env.OC_NFID_URL!,
-            userGeekApiKey: import.meta.env.OC_USERGEEK_APIKEY!,
-            videoBridgeUrl: import.meta.env.OC_VIDEO_BRIDGE_URL!,
-            translateProxyUrl: import.meta.env.OC_TRANSLATE_PROXY_URL!,
-            meteredApiKey: import.meta.env.OC_METERED_APIKEY!,
-            blobUrlPattern: import.meta.env.OC_BLOB_URL_PATTERN!,
-            canisterUrlPath: import.meta.env.OC_CANISTER_URL_PATH!,
-            proposalBotCanister: import.meta.env.OC_PROPOSALS_BOT_CANISTER!,
-            marketMakerCanister: import.meta.env.OC_MARKET_MAKER_CANISTER!,
-            signInWithEmailCanister: import.meta.env.OC_SIGN_IN_WITH_EMAIL_CANISTER!,
-            signInWithEthereumCanister: import.meta.env.OC_SIGN_IN_WITH_ETHEREUM_CANISTER!,
-            signInWithSolanaCanister: import.meta.env.OC_SIGN_IN_WITH_SOLANA_CANISTER!,
-            oneSecForwarderCanister: import.meta.env.OC_ONESEC_FORWARDER_CANISTER!,
-            oneSecMinterCanister: import.meta.env.OC_ONESEC_MINTER_CANISTER!,
-            i18nFormatter: $_,
-            logger,
-            websiteVersion: import.meta.env.OC_WEBSITE_VERSION!,
-            rollbarApiKey: import.meta.env.OC_ROLLBAR_ACCESS_TOKEN!,
-            env: import.meta.env.OC_BUILD_ENV!,
-            bitcoinMainnetEnabled: import.meta.env.OC_BITCOIN_MAINNET_ENABLED! === "true",
-            vapidPublicKey: import.meta.env.OC_VAPID_PUBLIC_KEY!,
-            accountLinkingCodesEnabled:
-                import.meta.env.OC_ACCOUNT_LINKING_CODES_ENABLED! === "true",
-            baseOrigin: import.meta.env.OC_BASE_ORIGIN!,
-        });
-
-        return client;
-    }
-
-    let client: OpenChat = createOpenChatClient();
+    const client: OpenChat = createOpenChatClient($_, logger);
     setContext<OpenChat>("client", client);
 
     // I can't (yet) find a way to avoid using "any" here. Will try to improve but need to commit this crime for the time being
-    let videoCallElement: any;
+    let videoCallElement: ReturnType<typeof ActiveCall> | undefined;
 
-    trackedEffect("rtl", () => {
-        // subscribe to the rtl store so that we can set the overall page direction at the right time
-        document.dir = $rtlStore ? "rtl" : "ltr";
-    });
+    followDocumentDirection();
 
     trackedEffect("font-size", () => {
         console.log("Setting font size to: ", $fontSize);
@@ -152,23 +83,12 @@
             subscribe("startVideoCall", startVideoCall),
             subscribe("hangup", hangup),
             subscribe("askToSpeak", askToSpeak),
-            subscribe("userLoggedIn", onUserLoggedIn),
-            subscribe("sessionExpired", () => client.logout()),
-            // The current user has been migrated to a new user id, so start again under it
-            subscribe("currentUserIdChanged", () => {
-                if (client.isNativeApp()) {
-                    invoke("plugin:oc|restart_app");
-                } else {
-                    window.location.reload();
-                }
+            subscribeToSessionEvents(client, {
+                onLoggedIn: onUserLoggedIn,
+                onUserIdChanged: () => startAgain(client),
             }),
         ];
-        // Registered rather than called at each logout site: an expired session logs out from
-        // the worker agent now, not just from the handler below, and the previous user's
-        // shortcuts must not survive on the device either way.
-        client.onLogout(async () => {
-            if (client.isNativeApp()) clearChatShortcuts();
-        });
+        clearChatShortcutsOnLogout(client);
         window.addEventListener("orientationchange", calculateHeight);
         window.addEventListener("unhandledrejection", unhandledError);
         // visualViewport.resize fires when the iOS virtual keyboard appears/disappears
@@ -192,8 +112,14 @@
         };
     });
 
+    if (client.isNativeAndroid()) {
+        // the system bars' icons, dark over a light theme (for the app's lifetime)
+        followThemeInSystemBars();
+    }
+
     if (client.isNativeApp()) {
-        expectWindowInsetChange((data) => {
+        // the current insets at once, signed in or not, then each change (followWindowInsets)
+        followWindowInsets((data) => {
             // Setting these values in store should also set the CSS vars!
             // Gated so identical status/nav sizes don't re-write localStorage and
             // CSS vars on every keyboard-animation frame.
@@ -201,13 +127,17 @@
 
             keyboard.visible = data.isKeyboardOpen;
             keyboard.currentHeight = data.keyboardHeightDp;
-            data.isKeyboardOpen
-                ? document.body.classList.add("keyboard-visible")
-                : document.body.classList.remove("keyboard-visible");
+            if (data.isKeyboardOpen) {
+                document.body.classList.add("keyboard-visible");
+            } else {
+                document.body.classList.remove("keyboard-visible");
+            }
 
-            data.isGestureNavigation
-                ? document.body.classList.add("has-gesture-nav")
-                : document.body.classList.remove("has-gesture-nav");
+            if (data.isGestureNavigation) {
+                document.body.classList.add("has-gesture-nav");
+            } else {
+                document.body.classList.remove("has-gesture-nav");
+            }
         }).catch(console.error);
 
         // We need to set the status bar height from the store, in case that
@@ -215,123 +145,14 @@
         setStatusAndNavBarSizesForNativeApp();
     }
 
-    // Guards the one-time native setup (listeners, logout hook, svelteReady)
-    // so it runs once per page session. setupNativeApp() itself runs again on
-    // every userLoggedIn (account switch), but only the FCM token registration
-    // should repeat — re-registering listeners or the logout hook would stack
-    // duplicate handlers (e.g. a single warm tap firing multiple times).
-    let nativeSetupDone = false;
-
-    // Sets up push notifications and FCM token management for native apps
-    function setupNativeApp() {
-        const addFcmToken = (token: string) => {
-            client
-                .addFcmToken(token)
-                .then(() => console.info("FCM token updated successfully"))
-                .catch(console.error);
-        };
-
-        if (!client.isNativeApp()) {
-            return;
-        }
-
-        // Ask for the current FCM token and register it unconditionally on every
-        // login. Registration is last-login-wins on the backend, so this also
-        // reclaims a token still bound to a previous account on this device (a
-        // fcm_token_exists pre-check would wrongly skip that).
-        getFcmToken().then((token) => {
-            if (!token) {
-                // TODO do we handle this somehow? Debounce, try again?
-                console.error("No FCM token received");
-                return;
-            }
-
-            addFcmToken(token);
-        });
-
-        // Everything below registers session-scoped handlers and must run once.
-        if (nativeSetupDone) {
-            return;
-        }
-        nativeSetupDone = true;
-
-        // Register every native event listener BEFORE signalling svelteReady:
-        // the native side flushes its queued events the moment svelteReady
-        // fires, and a flush that beats an in-flight listener registration
-        // silently drops the event (e.g. a cold-start notification tap).
-        const listenersRegistered = Promise.allSettled([
-            // Listen for incoming push notifications from Firebase; also asks
-            // for permission to show notifications if not already granted.
-            expectPushNotifications(),
-
-            // Listen for notifications user has tapped on
-            expectNotificationTap(),
-
-            // Listen for content shared into OpenChat from the system share sheet
-            // (or via a Direct Share chat shortcut). Cold-start shares are queued
-            // by the native side and delivered once svelteReady fires below.
-            expectShareTarget((share) => handleShareTarget(client, share)),
-
-            // Listen for deep links (e.g. https://oc.app/group/xyz tapped from another app).
-            // Cold-start deep links are queued by MainActivity and delivered once svelteReady fires.
-            expectDeepLinks(),
-
-            // Expect FCM token refreshes
-            expectNewFcmToken(addFcmToken),
-
-            // A call answered from the native ring, or a call log redial. Cold-start
-            // actions are parked by the shell and consumed by Router.svelte.
-            expectCallActions(runCallAction),
-
-            // The shell reports a decline from the native ring to the bridge itself. A build
-            // without the URL leaves whatever the shell already holds.
-            import.meta.env.OC_VIDEO_BRIDGE_URL
-                ? setCallConfig(import.meta.env.OC_VIDEO_BRIDGE_URL)
-                : Promise.resolve(),
-
-            // Hang-up, mute and route changes from the phone's own call surfaces
-            expectCallControls(activeVideoCall.applyNativeControl),
-        ]);
-        listenersRegistered.then((results) => {
-            results
-                .filter((r): r is PromiseRejectedResult => r.status === "rejected")
-                .forEach((r) => console.error("Native listener setup failed", r.reason));
-        });
-
-        // Best-effort push hygiene on sign-out, while the identity is
-        // still valid: unbind this device's token from the account,
-        // delete the device token (pushes to it then dead-end at FCM,
-        // and the next login mints + registers a fresh one), and empty
-        // the tray so nothing from this account lingers.
-        client.onLogout(async () => {
-            const token = await getFcmToken().catch(() => null);
-            if (token) {
-                await client.removeFcmToken(token).catch(console.error);
-            }
-            await deleteFcmToken().catch(console.error);
-            await clearAllNotifications().catch(console.error);
-        });
-
-        // Push the top recent chats to the Android Sharing Shortcuts API
-        // so they appear directly in the system share sheet (like
-        // WhatsApp's per-chat tiles).
-        startChatShortcutPusher(client);
-
-        // Inform the native android app that svelte code is ready — but only
-        // once all the listeners above are registered, so the native event
-        // queue flushes into handlers that actually exist.
-        listenersRegistered.then(() => svelteReady());
-    }
-
     if ($identityStateStore.kind === "logged_in") {
-        setupNativeApp();
+        setupNativeApp(client, videoBridgeUrl, () => true);
         warmRichTextEditor();
     }
 
-    function onUserLoggedIn(userId: string) {
-        setupNativeApp();
+    function onUserLoggedIn() {
+        setupNativeApp(client, videoBridgeUrl, () => true);
         warmRichTextEditor();
-        broadcastLoggedInUser(userId);
     }
 
     function calculateHeight() {
@@ -348,38 +169,10 @@
     }
 
     function unhandledError(ev: Event) {
-        if (
-            ev instanceof ErrorEvent &&
-            (ev.message.includes("ResizeObserver loop completed with undelivered notifications") ||
-                ev.message.includes("ResizeObserver loop limit exceeded"))
-        ) {
-            return;
-        }
-
-        const err = eventToError(ev);
-        if (isIdbConnectionClosingError(err)) {
-            ev.preventDefault();
-            return;
-        }
-        recordError("window", err);
-        // Deliberately not reported here. Rollbar's own captureUncaught /
-        // captureUnhandledRejections already reports every event this handler sees, and
-        // installs earlier than this listener, so logging again produced two Rollbar items
-        // per rejection - one titled "Unhandled error: X" and one titled "X" - splitting
-        // every defect in two and doubling the volume. Its `checkIgnore` reads the rejection
-        // reason out of the original arguments, so worker errors - which arrive as plain
-        // objects, not Errors - are still filtered on name and code. This handler keeps the
-        // crash-log record and the logout, which Rollbar's capture does not do.
-        if (ev instanceof PromiseRejectionEvent && requiresLogout(ev.reason)) {
-            client.logout();
-            ev.preventDefault();
-        }
+        handleUnhandledError(ev, () => client.logout());
     }
 
-    function boundaryError(err: unknown) {
-        recordError("boundary", err);
-        logger?.error("Top level boundary error: ", err);
-    }
+    const boundaryError = boundaryErrorHandler(logger);
 
     function resize() {
         portalState.close();
@@ -390,15 +183,14 @@
         chatId: ChatIdentifier;
         callType: VideoCallType;
         join: boolean;
+        answer?: boolean;
     }) {
-        if (payload.join) {
-            // Joining from inside the app: the shell's native ring for this call, if any,
-            // ends as answered here.
-            const messageId = client.lookupChatSummary(payload.chatId)?.videoCallInProgress
-                ?.messageId;
-            if (messageId !== undefined) notifyCallJoined(messageId);
-        }
-        videoCallElement?.startOrJoinVideoCall(payload.chatId, payload.callType, payload.join);
+        videoCallElement?.startOrJoinVideoCall(
+            payload.chatId,
+            payload.callType,
+            payload.join,
+            payload.answer,
+        );
     }
 
     function askToSpeak() {
@@ -448,9 +240,13 @@
         {/if}
     {/if}
 
-    {#if !client.isNativeApp()}
-        <UpgradeBanner />
-    {/if}
+    <!-- the update banner and the layout switch's stack at the top, the update first -->
+    <div class="top-banners">
+        {#if !client.isNativeApp()}
+            <UpgradeBanner />
+        {/if}
+        <LayoutSwitchBanner />
+    </div>
 
     {#if $snowing}
         {#await import("@shared_components/Snow.svelte") then { default: Snow }}
@@ -476,6 +272,14 @@
 <svelte:window onresize={resize} onerror={unhandledError} onorientationchange={resize} />
 
 <style lang="scss">
+    .top-banners {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        @include z-index("upgrade-banner");
+    }
+
     .boundary-failed {
         display: flex;
         flex-direction: column;

@@ -3,6 +3,7 @@ use crate::DeletedByInternal;
 use candid::{CandidType, Principal};
 use constants::{MEMO_PRIZE_FEE, MEMO_PRIZE_REFUND, OPENCHAT_TREASURY_CANISTER_ID, PRIZE_FEE_PERCENT};
 use ledger_utils::{create_pending_transaction, format_crypto_amount};
+use oc_error_codes::{OCError, OCErrorCode};
 use search::simple::Document;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_bytes::ByteBuf;
@@ -15,15 +16,16 @@ use types::{
     FileContentEventPayload, GiphyContent, GiphyImageVariant, GovernanceProposalContentEventPayload, ImageContent,
     ImageOrVideoContentEventPayload, MAX_TEXT_LENGTH, MAX_TEXT_LENGTH_USIZE, MessageContent, MessageContentEventPayload,
     MessageContentInitial, MessageContentType, MessageIndex, MessageReminderContent, MessageReminderContentEventPayload,
-    MessageReminderCreatedContent, MessageReport, Milliseconds, ModerationInput, ModerationReportContent, P2PSwapAccepted,
-    P2PSwapCancelled, P2PSwapCompleted, P2PSwapContent, P2PSwapContentEventPayload, P2PSwapContentInitial, P2PSwapExpired,
-    P2PSwapReserved, P2PSwapStatus, PendingCryptoTransaction, PollConfig, PollContent, PollContentEventPayload, PollVotes,
-    PrizeContent, PrizeContentEventPayload, PrizeContentInitial, PrizeWinnerContent, PrizeWinnerContentEventPayload, Proposal,
-    ProposalContent, RegisterVoteResult, ReportedMessage, ReportedMessageContentEventPayload, TextContent,
-    TextContentEventPayload, ThumbnailData, TimestampMillis, TimestampNanos, TokenInfo, TotalVotes, TransactionHash, UserId,
-    UserIdAndPrincipal, UserType, VideoCallContent, VideoCallPresence, VideoContent, VoteOperation, is_default,
+    MessageReminderCreatedContent, MessageReport, Milliseconds, MiniAppActive, MiniAppContent, MiniAppFinished, MiniAppSize,
+    MiniAppStatus, MiniAppStatusUpdate, ModerationInput, ModerationReportContent, P2PSwapAccepted, P2PSwapCancelled,
+    P2PSwapCompleted, P2PSwapContent, P2PSwapContentEventPayload, P2PSwapContentInitial, P2PSwapExpired, P2PSwapReserved,
+    P2PSwapStatus, PendingCryptoTransaction, PollConfig, PollContent, PollContentEventPayload, PollVotes, PriceChartContent,
+    PriceChartSeries, PriceChartSource, PriceChartToken, PrizeContent, PrizeContentEventPayload, PrizeContentInitial,
+    PrizeWinnerContent, PrizeWinnerContentEventPayload, Proposal, ProposalContent, RegisterVoteResult, ReportedMessage,
+    ReportedMessageContentEventPayload, TextContent, TextContentEventPayload, ThumbnailData, TimestampMillis, TimestampNanos,
+    TokenInfo, TotalVotes, TransactionHash, UserId, UserIdAndPrincipal, UserType, VideoCallContent, VideoCallPresence,
+    VideoContent, VoteOperation, is_default,
 };
-use utils::migrated_user_ids::MigratedUserIds;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub enum MessageContentInternal {
@@ -67,6 +69,10 @@ pub enum MessageContentInternal {
     Encrypted(EncryptedContentInternal),
     #[serde(rename = "cu")]
     Custom(CustomContentInternal),
+    #[serde(rename = "pc")]
+    PriceChart(PriceChartContentInternal),
+    #[serde(rename = "ma")]
+    MiniApp(MiniAppContentInternal),
 }
 
 impl MessageContentInternal {
@@ -83,7 +89,9 @@ impl MessageContentInternal {
             let invalid_type_for_forwarding = contains_crypto_transfer
                 || matches!(
                     &content,
-                    MessageContentInitial::Poll(_) | MessageContentInitial::GovernanceProposal(_)
+                    MessageContentInitial::Poll(_)
+                        | MessageContentInitial::GovernanceProposal(_)
+                        | MessageContentInitial::MiniApp(_)
                 );
 
             if invalid_type_for_forwarding {
@@ -113,6 +121,25 @@ impl MessageContentInternal {
             | MessageContentInitial::MessageReminder(_) => {
                 return ValidateNewMessageContentResult::Error(ContentValidationError::Unauthorized);
             }
+            MessageContentInitial::PriceChart(c) => {
+                // Bots post charts, though anyone can forward one
+                if !sender_user_type.is_bot() && !forwarding {
+                    return ValidateNewMessageContentResult::Error(ContentValidationError::Unauthorized);
+                }
+                if let Err(reason) = c.validate() {
+                    return ValidateNewMessageContentResult::Error(ContentValidationError::InvalidPriceChart(reason));
+                }
+            }
+            MessageContentInitial::MiniApp(c) => {
+                // Only bots installed with the MiniApp permission post them (not the older bots which
+                // are members), and not in direct chats, whose members can't open the bot's app yet
+                if !matches!(sender_user_type, UserType::BotV2) || is_direct_chat {
+                    return ValidateNewMessageContentResult::Error(ContentValidationError::Unauthorized);
+                }
+                if let Err(reason) = c.validate_new() {
+                    return ValidateNewMessageContentResult::Error(ContentValidationError::InvalidMiniApp(reason));
+                }
+            }
             _ => {}
         };
 
@@ -132,7 +159,9 @@ impl MessageContentInternal {
             | MessageContentInitial::MessageReminderCreated(_)
             | MessageContentInitial::MessageReminder(_)
             | MessageContentInitial::P2PSwap(_)
-            | MessageContentInitial::Custom(_) => false,
+            | MessageContentInitial::Custom(_)
+            | MessageContentInitial::PriceChart(_)
+            | MessageContentInitial::MiniApp(_) => false,
         };
 
         if is_empty {
@@ -208,6 +237,8 @@ impl MessageContentInternal {
             MessageContentInternal::VideoCall(c) => MessageContent::VideoCall(c.hydrate()),
             MessageContentInternal::Encrypted(e) => MessageContent::Encrypted(e.hydrate(my_user)),
             MessageContentInternal::Custom(c) => MessageContent::Custom(c.hydrate(my_user)),
+            MessageContentInternal::PriceChart(c) => MessageContent::PriceChart(c.hydrate(my_user)),
+            MessageContentInternal::MiniApp(c) => MessageContent::MiniApp(c.hydrate(my_user)),
         }
     }
 
@@ -226,6 +257,8 @@ impl MessageContentInternal {
             MessageContentInternal::MessageReminderCreated(r) => r.notes.as_deref(),
             MessageContentInternal::MessageReminder(r) => r.notes.as_deref(),
             MessageContentInternal::P2PSwap(p) => p.caption.as_deref(),
+            MessageContentInternal::PriceChart(c) => Some(&c.title),
+            MessageContentInternal::MiniApp(c) => Some(&c.text),
             MessageContentInternal::PrizeWinner(_)
             | MessageContentInternal::Deleted(_)
             | MessageContentInternal::ReportedMessage(_)
@@ -234,6 +267,27 @@ impl MessageContentInternal {
             | MessageContentInternal::Encrypted(_)
             | MessageContentInternal::Custom(_) => None,
         }
+    }
+
+    // A user's edit only changes the text: a text message's text, or the caption of an image, video,
+    // audio, file or gif. Everything else about the message, the image say, stays as it was.
+    pub fn with_text(&self, text: Option<String>) -> Result<MessageContentInternal, OCError> {
+        let text = text.filter(|t| !t.is_empty());
+        if text.as_ref().is_some_and(|t| t.chars().count() > MAX_TEXT_LENGTH_USIZE) {
+            return Err(ContentValidationError::TextTooLong(MAX_TEXT_LENGTH).into());
+        }
+
+        let mut content = self.clone();
+        match &mut content {
+            MessageContentInternal::Text(c) => c.text = text.ok_or(ContentValidationError::Empty)?,
+            MessageContentInternal::Image(c) => c.caption = text,
+            MessageContentInternal::Video(c) => c.caption = text,
+            MessageContentInternal::Audio(c) => c.caption = text,
+            MessageContentInternal::File(c) => c.caption = text,
+            MessageContentInternal::Giphy(c) => c.caption = text,
+            _ => return Err(OCErrorCode::InvalidMessageType.with_message("Only text and captions can be edited")),
+        }
+        Ok(content)
     }
 
     pub fn moderation_input(&self) -> ModerationInput {
@@ -267,6 +321,11 @@ impl MessageContentInternal {
                     text.push_str(&format!("\n- {option}"));
                 }
                 input.text = Some(text);
+            }
+            MessageContentInternal::MiniApp(m) => {
+                if let Some(result) = m.status.result() {
+                    input.text = Some(format!("{}\n{result}", input.text.unwrap_or_default()));
+                }
             }
             _ => {}
         }
@@ -348,6 +407,7 @@ impl MessageContentInternal {
                 }
             }
             MessageContentInternal::Text(_)
+            | MessageContentInternal::MiniApp(_)
             | MessageContentInternal::Poll(_)
             | MessageContentInternal::Crypto(_)
             | MessageContentInternal::Deleted(_)
@@ -362,7 +422,8 @@ impl MessageContentInternal {
             | MessageContentInternal::P2PSwap(_)
             | MessageContentInternal::VideoCall(_)
             | MessageContentInternal::Encrypted(_)
-            | MessageContentInternal::Custom(_) => {}
+            | MessageContentInternal::Custom(_)
+            | MessageContentInternal::PriceChart(_) => {}
         }
 
         references
@@ -420,7 +481,6 @@ impl MessageContentInternal {
                 lifetime_diamond_only: c.lifetime_diamond_only,
                 unique_person_only: c.unique_person_only,
                 streak_only: c.streak_only,
-                requires_captcha: c.requires_captcha,
                 min_chit_earned: c.min_chit_earned,
             }),
             MessageContentInternal::PrizeWinner(c) => MessageContentEventPayload::PrizeWinner(PrizeWinnerContentEventPayload {
@@ -455,9 +515,13 @@ impl MessageContentInternal {
                 content_type: MessageContentType::from(e.content_type.clone()).to_string(),
                 encrypted_length: e.encrypted_data.len() as u32,
             }),
-            MessageContentInternal::Deleted(_) | MessageContentInternal::VideoCall(_) | MessageContentInternal::Custom(_) => {
-                MessageContentEventPayload::Empty
-            }
+            MessageContentInternal::Deleted(_)
+            | MessageContentInternal::VideoCall(_)
+            | MessageContentInternal::Custom(_)
+            | MessageContentInternal::PriceChart(_) => MessageContentEventPayload::Empty,
+            MessageContentInternal::MiniApp(c) => MessageContentEventPayload::Text(TextContentEventPayload {
+                length: c.text.len() as u32,
+            }),
         }
     }
 
@@ -539,6 +603,15 @@ impl From<&MessageContentInternal> for Document {
             }
             MessageContentInternal::Custom(c) => {
                 document.add_field(&c.kind);
+            }
+            MessageContentInternal::PriceChart(c) => {
+                document.add_field(&c.title);
+                for series in &c.series {
+                    document.add_field(&series.symbol);
+                }
+            }
+            MessageContentInternal::MiniApp(c) => {
+                document.add_field(&c.text);
             }
             MessageContentInternal::ModerationReport(_)
             | MessageContentInternal::ReportedMessage(_)
@@ -782,33 +855,6 @@ impl MessageContentInternalSubtype for PollContentInternal {
 }
 
 impl PollContentInternal {
-    // Moves any votes left under a user's earlier ids, from before they were migrated to a MultiUser
-    // canister, over to their current id, so that they count as the user's own
-    pub fn change_voter_ids(&mut self, user_id: UserId, migrated_user_ids: &MigratedUserIds) {
-        if migrated_user_ids.is_empty() {
-            return;
-        }
-        let latest = migrated_user_ids.latest(user_id);
-        let is_earlier_id = |u: &UserId| *u != user_id && migrated_user_ids.latest(*u) == latest;
-
-        // Where only one vote per user is allowed, a vote the user has already cast under their
-        // current id stands, and otherwise their vote under the lowest option index is kept
-        let single_vote = !self.config.allow_multiple_votes_per_user;
-        let mut has_vote = single_vote && self.votes.values().any(|votes| votes.contains(&user_id));
-
-        let mut option_indexes: Vec<_> = self.votes.keys().copied().collect();
-        option_indexes.sort();
-        for option_index in option_indexes {
-            let votes = self.votes.get_mut(&option_index).unwrap();
-            let len = votes.len();
-            votes.retain(|u| !is_earlier_id(u));
-            if votes.len() < len && !has_vote && !votes.contains(&user_id) {
-                votes.push(user_id);
-                has_vote = single_vote;
-            }
-        }
-    }
-
     pub fn register_vote(&mut self, user_id: UserId, option_index: u32, operation: VoteOperation) -> RegisterVoteResult {
         if self.ended {
             RegisterVoteResult::PollEnded
@@ -864,15 +910,14 @@ impl PollContentInternal {
             Vec::new()
         };
 
-        let total_votes: TotalVotes;
         let hide_votes = self.config.end_date.is_some() && !self.ended && !self.config.show_votes_before_end_date;
-        if hide_votes {
-            total_votes = TotalVotes::Hidden(self.votes.values().map(|v| v.len() as u32).sum());
+        let total_votes = if hide_votes {
+            TotalVotes::Hidden(self.votes.values().map(|v| v.len() as u32).sum())
         } else if self.config.anonymous {
-            total_votes = TotalVotes::Anonymous(self.votes.iter().map(|(k, v)| (*k, v.len() as u32)).collect());
+            TotalVotes::Anonymous(self.votes.iter().map(|(k, v)| (*k, v.len() as u32)).collect())
         } else {
-            total_votes = TotalVotes::Visible(self.votes.clone());
-        }
+            TotalVotes::Visible(self.votes.clone())
+        };
 
         PollVotes {
             user: user_votes,
@@ -1561,19 +1606,8 @@ pub struct ProposalContentInternal {
 }
 
 impl ProposalContentInternal {
-    // The user's vote, including one recorded under an earlier id, from before they were migrated
-    // to a MultiUser canister
-    pub fn vote(&self, user_id: UserId, migrated_user_ids: &MigratedUserIds) -> Option<bool> {
-        if let Some(vote) = self.votes.get(&user_id) {
-            return Some(*vote);
-        }
-        if migrated_user_ids.is_empty() {
-            return None;
-        }
-        let latest = migrated_user_ids.latest(user_id);
-        self.votes
-            .iter()
-            .find_map(|(u, vote)| (migrated_user_ids.latest(*u) == latest).then_some(*vote))
+    pub fn vote(&self, user_id: UserId) -> Option<bool> {
+        self.votes.get(&user_id).copied()
     }
 }
 
@@ -1629,14 +1663,20 @@ pub struct PrizeContentInternal {
     pub prizes_paid: u128,
     #[serde(rename = "fp", default, skip_serializing_if = "is_default")]
     pub fee_percent: u8,
-    #[serde(rename = "rc", default, skip_serializing_if = "is_default")]
-    pub requires_captcha: bool,
     #[serde(rename = "mc", default, skip_serializing_if = "is_default")]
     pub min_chit_earned: u32,
+    // How long a claimer must have been registered for, 0 if there's no minimum
+    #[serde(rename = "ma", default, skip_serializing_if = "is_default")]
+    pub min_account_age: Milliseconds,
+    // Users who can't claim the prize. Never returned to any reader, so `hydrate` leaves it out.
+    #[serde(rename = "x", default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub excluded_users: BTreeSet<UserId>,
     // The sender's principal, which along with their user id determines the wallet any refund is
-    // paid to. Recorded when the prize is sent, as the sender may have left the chat by the time
-    // it ends. Anonymous for prizes sent before it was recorded, which is fine as their senders are
-    // all alone in their canisters, so are refunded at their user id.
+    // paid to. Recorded when the prize is sent, as the sender may have left the chat by the time it
+    // ends. Anonymous for prizes sent before it was recorded, whose senders were then all in their own
+    // User canisters, so are refunded at their user id. A sender since migrated to a MultiUser
+    // canister had this set to their User canister's id when their id in the message was replaced, so
+    // only a sender who was never migrated is left with it anonymous.
     #[serde(rename = "pr", default = "Principal::anonymous")]
     pub principal: Principal,
 }
@@ -1658,8 +1698,9 @@ impl PrizeContentInternal {
             ledger_error: false,
             prizes_paid: 0,
             fee_percent: PRIZE_FEE_PERCENT,
-            requires_captcha: content.requires_captcha,
             min_chit_earned: content.min_chit_earned,
+            min_account_age: content.min_account_age.unwrap_or_default(),
+            excluded_users: content.excluded_users.unwrap_or_default().into_iter().collect(),
             // Set by the chat from the sender's member record when the prize is sent
             principal: Principal::anonymous(),
         }
@@ -1733,8 +1774,9 @@ impl MessageContentInternalSubtype for PrizeContentInternal {
             lifetime_diamond_only: self.lifetime_diamond_only,
             unique_person_only: self.unique_person_only,
             streak_only: self.streak_only,
-            requires_captcha: self.requires_captcha,
+            requires_captcha: false,
             min_chit_earned: self.min_chit_earned,
+            min_account_age: (self.min_account_age > 0).then_some(self.min_account_age),
         }
     }
 }
@@ -2165,6 +2207,267 @@ impl MessageContentInternalSubtype for CustomContentInternal {
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct PriceChartContentInternal {
+    #[serde(rename = "t")]
+    pub title: String,
+    #[serde(rename = "s")]
+    pub start: TimestampMillis,
+    #[serde(rename = "e")]
+    pub end: TimestampMillis,
+    #[serde(rename = "l")]
+    pub series: Vec<PriceChartSeriesInternal>,
+    #[serde(rename = "c")]
+    pub sources: Vec<PriceChartSourceInternal>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct PriceChartSeriesInternal {
+    #[serde(rename = "t")]
+    pub token: PriceChartToken,
+    #[serde(rename = "s")]
+    pub symbol: String,
+    #[serde(rename = "n")]
+    pub name: String,
+    #[serde(rename = "p")]
+    pub points: Vec<(TimestampMillis, f64)>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct PriceChartSourceInternal {
+    #[serde(rename = "n")]
+    pub name: String,
+    #[serde(rename = "u")]
+    pub url: String,
+}
+
+impl From<PriceChartContent> for PriceChartContentInternal {
+    fn from(value: PriceChartContent) -> Self {
+        PriceChartContentInternal {
+            title: value.title,
+            start: value.start,
+            end: value.end,
+            series: value
+                .series
+                .into_iter()
+                .map(|s| PriceChartSeriesInternal {
+                    token: s.token,
+                    symbol: s.symbol,
+                    name: s.name,
+                    points: s.points,
+                })
+                .collect(),
+            sources: value
+                .sources
+                .into_iter()
+                .map(|s| PriceChartSourceInternal {
+                    name: s.name,
+                    url: s.url,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl MessageContentInternalSubtype for PriceChartContentInternal {
+    type ContentType = PriceChartContent;
+
+    fn hydrate(self, _my_user: Option<UserIdAndPrincipal>) -> Self::ContentType {
+        PriceChartContent {
+            title: self.title,
+            start: self.start,
+            end: self.end,
+            series: self
+                .series
+                .into_iter()
+                .map(|s| PriceChartSeries {
+                    token: s.token,
+                    symbol: s.symbol,
+                    name: s.name,
+                    points: s.points,
+                })
+                .collect(),
+            sources: self
+                .sources
+                .into_iter()
+                .map(|s| PriceChartSource {
+                    name: s.name,
+                    url: s.url,
+                })
+                .collect(),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct MiniAppContentInternal {
+    #[serde(rename = "t")]
+    pub text: String,
+    #[serde(rename = "n")]
+    pub app: String,
+    #[serde(rename = "m", default, skip_serializing_if = "Option::is_none")]
+    pub max_players: Option<u32>,
+    #[serde(rename = "v", default, skip_serializing_if = "is_default")]
+    pub spectators: bool,
+    #[serde(rename = "a")]
+    pub app_size: MiniAppSizeInternal,
+    #[serde(rename = "s", default, skip_serializing_if = "is_default")]
+    pub status: MiniAppStatusInternal,
+}
+
+// The card's status as it's stored: `MiniAppStatus` with short names, so that what the service writes
+// can change without the stored cards having to carry every old name
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+pub enum MiniAppStatusInternal {
+    #[default]
+    #[serde(rename = "o")]
+    Open,
+    #[serde(rename = "a")]
+    Active(MiniAppActiveInternal),
+    #[serde(rename = "f")]
+    Finished(MiniAppFinishedInternal),
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct MiniAppActiveInternal {
+    #[serde(rename = "p")]
+    pub players: Vec<UserId>,
+    #[serde(rename = "s", default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct MiniAppFinishedInternal {
+    #[serde(rename = "p", default, skip_serializing_if = "Vec::is_empty")]
+    pub players: Vec<UserId>,
+    #[serde(rename = "r", default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<String>,
+    #[serde(rename = "e", default, skip_serializing_if = "Option::is_none")]
+    pub end_state: Option<String>,
+    #[serde(rename = "s", default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<String>,
+}
+
+impl MiniAppStatusInternal {
+    pub fn result(&self) -> Option<&str> {
+        match self {
+            MiniAppStatusInternal::Finished(finished) => finished.result.as_deref(),
+            _ => None,
+        }
+    }
+}
+
+impl From<MiniAppStatus> for MiniAppStatusInternal {
+    fn from(value: MiniAppStatus) -> Self {
+        match value {
+            MiniAppStatus::Open => MiniAppStatusInternal::Open,
+            MiniAppStatus::Active(active) => MiniAppStatusInternal::Active(MiniAppActiveInternal {
+                players: active.players,
+                settings: active.settings,
+            }),
+            MiniAppStatus::Finished(finished) => MiniAppStatusInternal::Finished(MiniAppFinishedInternal {
+                players: finished.players,
+                result: finished.result,
+                end_state: finished.end_state,
+                settings: finished.settings,
+            }),
+        }
+    }
+}
+
+impl From<MiniAppStatusInternal> for MiniAppStatus {
+    fn from(value: MiniAppStatusInternal) -> Self {
+        match value {
+            MiniAppStatusInternal::Open => MiniAppStatus::Open,
+            MiniAppStatusInternal::Active(active) => MiniAppStatus::Active(MiniAppActive {
+                players: active.players,
+                settings: active.settings,
+            }),
+            MiniAppStatusInternal::Finished(finished) => MiniAppStatus::Finished(MiniAppFinished {
+                players: finished.players,
+                result: finished.result,
+                end_state: finished.end_state,
+                settings: finished.settings,
+            }),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug)]
+pub struct MiniAppSizeInternal {
+    #[serde(rename = "w")]
+    pub width: u32,
+    #[serde(rename = "h")]
+    pub height: u32,
+}
+
+impl From<MiniAppSize> for MiniAppSizeInternal {
+    fn from(value: MiniAppSize) -> Self {
+        MiniAppSizeInternal {
+            width: value.width,
+            height: value.height,
+        }
+    }
+}
+
+impl From<MiniAppSizeInternal> for MiniAppSize {
+    fn from(value: MiniAppSizeInternal) -> Self {
+        MiniAppSize {
+            width: value.width,
+            height: value.height,
+        }
+    }
+}
+
+impl From<MiniAppContent> for MiniAppContentInternal {
+    fn from(value: MiniAppContent) -> Self {
+        MiniAppContentInternal {
+            text: value.text,
+            app: value.app,
+            max_players: value.max_players,
+            spectators: value.spectators,
+            app_size: value.app_size.into(),
+            status: value.status.into(),
+        }
+    }
+}
+
+impl MessageContentInternalSubtype for MiniAppContentInternal {
+    type ContentType = MiniAppContent;
+
+    fn hydrate(self, _my_user: Option<UserIdAndPrincipal>) -> Self::ContentType {
+        MiniAppContent {
+            text: self.text,
+            app: self.app,
+            max_players: self.max_players,
+            spectators: self.spectators,
+            app_size: self.app_size.into(),
+            status: self.status.into(),
+        }
+    }
+}
+
+impl MiniAppContentInternal {
+    #[cfg(test)]
+    fn status(&self) -> MiniAppStatus {
+        self.status.clone().into()
+    }
+
+    // Applies the MiniApp service's update, unless the game can't go that way (see
+    // `MiniAppContent::next_status`), or the card it leaves isn't valid
+    pub fn update(&mut self, update: MiniAppStatusUpdate) -> Result<(), OCError> {
+        let mut content = self.clone().hydrate(None);
+        content.status = content
+            .next_status(update)
+            .map_err(|reason| OCErrorCode::InvalidRequest.with_message(reason))?;
+        content
+            .validate()
+            .map_err(|reason| OCError::from(ContentValidationError::InvalidMiniApp(reason)))?;
+        *self = content.into();
+        Ok(())
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct BlobReferenceInternal {
     #[serde(rename = "c", alias = "canister_id")]
     pub canister_id: CanisterId,
@@ -2206,6 +2509,8 @@ impl From<MessageContentInitial> for MessageContentInternal {
             MessageContentInitial::MessageReminder(r) => MessageContentInternal::MessageReminder(r.into()),
             MessageContentInitial::Encrypted(e) => MessageContentInternal::Encrypted(e.into()),
             MessageContentInitial::Custom(c) => MessageContentInternal::Custom(c.into()),
+            MessageContentInitial::PriceChart(c) => MessageContentInternal::PriceChart(c.into()),
+            MessageContentInitial::MiniApp(c) => MessageContentInternal::MiniApp(c.into()),
             MessageContentInitial::Crypto(c) => c
                 .try_into()
                 .map(MessageContentInternal::Crypto)
@@ -2240,6 +2545,8 @@ impl From<&MessageContentInternal> for MessageContentType {
             MessageContentInternal::VideoCall(_) => MessageContentType::VideoCall,
             MessageContentInternal::Encrypted(e) => e.content_type.clone().into(),
             MessageContentInternal::Custom(c) => MessageContentType::Custom(c.kind.clone()),
+            MessageContentInternal::PriceChart(_) => MessageContentType::PriceChart,
+            MessageContentInternal::MiniApp(_) => MessageContentType::MiniApp,
         }
     }
 }
@@ -2370,84 +2677,724 @@ mod p2p_swap_tests {
 }
 
 #[cfg(test)]
-mod poll_tests {
+pub(crate) mod prize_tests {
     use super::*;
-    use types::PollConfig;
 
-    fn user_id(i: u8) -> UserId {
-        Principal::from_slice(&[i]).into()
+    fn principal() -> Principal {
+        Principal::from_slice(&[7])
     }
 
-    fn migrated(old_user_id: UserId, new_user_id: UserId) -> MigratedUserIds {
-        let mut migrated_user_ids = MigratedUserIds::default();
-        migrated_user_ids.insert(old_user_id, new_user_id);
-        migrated_user_ids
+    // One prize of 100, ending at 1_000
+    pub(crate) fn prize(principal: Principal) -> PrizeContentInternal {
+        PrizeContentInternal {
+            prizes_remaining: vec![100],
+            reservations: BTreeSet::new(),
+            winners: BTreeSet::new(),
+            transaction: CompletedCryptoTransactionInternal::ICRC1(icrc1::CompletedCryptoTransactionInternal {
+                ledger: Principal::from_slice(&[5]),
+                token_symbol: "ICP".to_string(),
+                amount: 110,
+                from: icrc1::CryptoAccountInternal::Mint,
+                to: icrc1::CryptoAccountInternal::Mint,
+                fee: 10,
+                memo: None,
+                created: 0,
+                block_index: 0,
+            }),
+            end_date: 1_000,
+            caption: None,
+            diamond_only: false,
+            lifetime_diamond_only: false,
+            unique_person_only: false,
+            streak_only: 0,
+            final_payments_started: false,
+            ledger_error: false,
+            prizes_paid: 0,
+            fee_percent: 0,
+            min_chit_earned: 0,
+            principal,
+            min_account_age: 0,
+            excluded_users: BTreeSet::new(),
+        }
     }
 
-    fn poll(allow_user_to_change_vote: bool) -> PollContentInternal {
-        PollContentInternal {
+    // Invariant: a prize's excluded users never leave the chat, whoever reads it
+    #[test]
+    fn hydrated_prize_never_contains_its_excluded_users() {
+        let excluded = UserId::from(Principal::from_slice(&[9; 29]));
+        let mut prize = prize(principal());
+        prize.excluded_users.insert(excluded);
+        prize.min_account_age = 1;
+
+        for reader in [None, Some(UserIdAndPrincipal::new(excluded, excluded.as_principal()))] {
+            let content = prize.clone().hydrate(reader);
+            assert_eq!(content.min_account_age, Some(1));
+            let msgpack = msgpack::serialize_then_unwrap(&content);
+            let candid = candid::encode_one(&content).unwrap();
+            for bytes in [msgpack, candid] {
+                assert!(
+                    !bytes.windows(29).any(|w| w == [9; 29]),
+                    "excluded user found in hydrated prize"
+                );
+            }
+        }
+    }
+
+    // Invariant: an excluded user receives the prize exactly as any other member does, so nothing
+    // they're sent tells them they were excluded
+    #[test]
+    fn excluded_reader_receives_the_prize_as_any_other_member_does() {
+        let excluded = UserId::from(Principal::from_slice(&[9; 29]));
+        let other = UserId::from(Principal::from_slice(&[8; 29]));
+        let mut prize = prize(principal());
+        prize.excluded_users.insert(excluded);
+        // every optional field filled, so hiding any of them from an excluded reader shows
+        prize.caption = Some("Good luck".to_string());
+        prize.min_account_age = 1;
+
+        let as_read_by = |user: UserId| {
+            candid::encode_one(
+                prize
+                    .clone()
+                    .hydrate(Some(UserIdAndPrincipal::new(user, user.as_principal()))),
+            )
+            .unwrap()
+        };
+        assert_eq!(as_read_by(excluded), as_read_by(other));
+    }
+
+    // The owner of the account the prize's unclaimed remainder is refunded to
+    fn refunded_to(sender: UserId, principal: Principal) -> Principal {
+        let payments = prize(principal).final_payments(sender, 0);
+        let [PendingCryptoTransaction::ICRC1(refund)] = payments.as_slice() else {
+            panic!("Expected a single refund: {payments:?}");
+        };
+        refund.to.owner
+    }
+
+    #[test]
+    fn unclaimed_prizes_are_refunded_to_the_senders_wallet() {
+        let sender = UserId::new_indexed(Principal::from_text("yaxqu-oqaaa-aaaaf-br7ya-cai").unwrap(), 1);
+
+        assert_eq!(refunded_to(sender, principal()), principal());
+    }
+
+    #[test]
+    fn a_prize_from_before_its_senders_principal_was_recorded_is_refunded_to_their_user_id() {
+        let sender: UserId = Principal::from_text("ryjl3-tyaaa-aaaaa-aaaba-cai").unwrap().into();
+
+        assert_eq!(refunded_to(sender, Principal::anonymous()), sender.as_principal());
+    }
+}
+
+#[cfg(test)]
+mod price_chart_tests {
+    use super::*;
+
+    fn chart() -> PriceChartContent {
+        PriceChartContent {
+            title: "ADA · 1 day".to_string(),
+            start: 1_000,
+            end: 3_000,
+            series: vec![PriceChartSeries {
+                token: PriceChartToken::Coin("cardano".to_string()),
+                symbol: "ADA".to_string(),
+                name: "Cardano".to_string(),
+                points: vec![(1_000, 0.5), (2_000, 0.25)],
+            }],
+            sources: vec![PriceChartSource {
+                name: "CoinGecko".to_string(),
+                url: "https://www.coingecko.com".to_string(),
+            }],
+        }
+    }
+
+    fn validate(content: PriceChartContent, sender: UserType, forwarding: bool) -> ValidateNewMessageContentResult {
+        MessageContentInternal::validate_new_message(MessageContentInitial::PriceChart(content), false, sender, forwarding, 0)
+    }
+
+    #[test]
+    fn a_bot_can_post_a_price_chart_and_anyone_can_forward_one() {
+        assert!(matches!(
+            validate(chart(), UserType::BotV2, false),
+            ValidateNewMessageContentResult::Success(MessageContentInternal::PriceChart(_))
+        ));
+        assert!(matches!(
+            validate(chart(), UserType::User, true),
+            ValidateNewMessageContentResult::Success(MessageContentInternal::PriceChart(_))
+        ));
+        assert!(matches!(
+            validate(chart(), UserType::User, false),
+            ValidateNewMessageContentResult::Error(ContentValidationError::Unauthorized)
+        ));
+    }
+
+    #[test]
+    fn an_invalid_price_chart_is_refused_even_from_a_bot() {
+        let mut content = chart();
+        content.sources.clear();
+
+        assert!(matches!(
+            validate(content, UserType::BotV2, false),
+            ValidateNewMessageContentResult::Error(ContentValidationError::InvalidPriceChart(_))
+        ));
+    }
+
+    #[test]
+    fn a_price_chart_is_stored_and_read_back_whole() {
+        let ValidateNewMessageContentResult::Success(internal) = validate(chart(), UserType::BotV2, false) else {
+            panic!("Expected the chart to be valid");
+        };
+        let bytes = msgpack::serialize_then_unwrap(&internal);
+        let read: MessageContentInternal = msgpack::deserialize_then_unwrap(&bytes);
+
+        let MessageContent::PriceChart(content) = read.clone().hydrate(None) else {
+            panic!("Expected a price chart");
+        };
+        assert_eq!(content.title, "ADA · 1 day");
+        assert_eq!((content.start, content.end), (1_000, 3_000));
+        assert!(matches!(&content.series[0].token, PriceChartToken::Coin(id) if id == "cardano"));
+        assert_eq!(content.series[0].points, [(1_000, 0.5), (2_000, 0.25)]);
+        assert_eq!(content.sources[0].url, "https://www.coingecko.com");
+        assert!(matches!(read.content_type(), MessageContentType::PriceChart));
+        assert_eq!(read.text(), Some("ADA · 1 day"));
+    }
+}
+
+#[cfg(test)]
+mod with_text_tests {
+    use super::*;
+
+    fn image(caption: Option<&str>) -> MessageContentInternal {
+        MessageContentInternal::Image(
+            ImageContent {
+                width: 10,
+                height: 20,
+                thumbnail_data: ThumbnailData("thumbnail".to_string()),
+                caption: caption.map(|c| c.to_string()),
+                mime_type: "image/png".to_string(),
+                blob_reference: Some(BlobReference {
+                    canister_id: Principal::from_slice(&[1]),
+                    blob_id: 7,
+                }),
+            }
+            .into(),
+        )
+    }
+
+    fn text(text: &str) -> MessageContentInternal {
+        MessageContentInternal::Text(TextContentInternal { text: text.to_string() })
+    }
+
+    #[test]
+    fn a_text_message_gets_the_new_text() {
+        let edited = text("hello").with_text(Some("goodbye".to_string())).unwrap();
+        assert_eq!(edited.text(), Some("goodbye"));
+    }
+
+    #[test]
+    fn a_text_message_cant_lose_its_text() {
+        assert!(text("hello").with_text(None).is_err());
+        assert!(text("hello").with_text(Some(String::new())).is_err());
+    }
+
+    #[test]
+    fn an_image_keeps_everything_but_its_caption() {
+        let MessageContentInternal::Image(edited) = image(Some("old")).with_text(Some("new".to_string())).unwrap() else {
+            panic!("The image became another type");
+        };
+        assert_eq!(edited.caption.as_deref(), Some("new"));
+        assert_eq!(edited.blob_reference.map(|b| b.blob_id), Some(7));
+        assert_eq!(edited.width, 10);
+
+        let removed = image(Some("old")).with_text(None).unwrap();
+        assert_eq!(removed.text(), None);
+        assert!(matches!(removed, MessageContentInternal::Image(_)));
+    }
+
+    #[test]
+    fn text_over_the_limit_is_refused() {
+        let too_long = "a".repeat(MAX_TEXT_LENGTH_USIZE + 1);
+        assert!(text("hello").with_text(Some(too_long.clone())).is_err());
+        assert!(image(None).with_text(Some(too_long)).is_err());
+        assert!(text("hello").with_text(Some("é".repeat(MAX_TEXT_LENGTH_USIZE))).is_ok());
+    }
+
+    #[test]
+    fn a_poll_cant_be_edited() {
+        let poll = MessageContentInternal::Poll(PollContentInternal {
             config: PollConfig {
-                text: None,
-                options: vec!["a".to_string(), "b".to_string()],
+                text: Some("Which?".to_string()),
+                options: vec!["A".to_string(), "B".to_string()],
                 end_date: None,
                 anonymous: false,
                 show_votes_before_end_date: true,
                 allow_multiple_votes_per_user: false,
-                allow_user_to_change_vote,
+                allow_user_to_change_vote: true,
             }
             .into(),
             votes: HashMap::new(),
             ended: false,
+        });
+        assert!(poll.with_text(Some("Which now?".to_string())).is_err());
+    }
+}
+
+#[cfg(test)]
+mod mini_app_tests {
+    use super::*;
+    use types::{MiniAppActive, MiniAppDefinition, MiniAppEnded, MiniAppFinished, MiniAppSize, MiniAppStarted};
+
+    fn card(text: &str) -> MiniAppContent {
+        MiniAppContent {
+            text: text.to_string(),
+            app: "uno".to_string(),
+            max_players: None,
+            spectators: false,
+            app_size: MiniAppSize { width: 440, height: 740 },
+            status: MiniAppStatus::Open,
+        }
+    }
+
+    fn user(n: u8) -> UserId {
+        Principal::from_slice(&[n]).into()
+    }
+
+    fn users(ns: &[u8]) -> Vec<UserId> {
+        ns.iter().map(|&n| user(n)).collect()
+    }
+
+    fn active(players: &[u8]) -> MiniAppStatus {
+        MiniAppStatus::Active(MiniAppActive {
+            players: users(players),
+            settings: None,
+        })
+    }
+
+    fn finished(players: &[u8], result: Option<&str>) -> MiniAppStatus {
+        MiniAppStatus::Finished(MiniAppFinished {
+            players: users(players),
+            result: result.map(|r| r.to_string()),
+            end_state: None,
+            settings: None,
+        })
+    }
+
+    fn started(players: &[u8]) -> MiniAppStatusUpdate {
+        started_with(players, None)
+    }
+
+    fn started_with(players: &[u8], settings: Option<&str>) -> MiniAppStatusUpdate {
+        MiniAppStatusUpdate::Started(MiniAppStarted {
+            players: users(players),
+            settings: settings.map(|s| s.to_string()),
+        })
+    }
+
+    fn ended(result: Option<&str>) -> MiniAppStatusUpdate {
+        ended_with(result, None)
+    }
+
+    fn ended_with(result: Option<&str>, end_state: Option<&str>) -> MiniAppStatusUpdate {
+        MiniAppStatusUpdate::Ended(MiniAppEnded {
+            result: result.map(|r| r.to_string()),
+            end_state: end_state.map(|s| s.to_string()),
+        })
+    }
+
+    fn invalid(card: MiniAppContent) -> bool {
+        matches!(
+            validate(card, false, UserType::BotV2, false),
+            ValidateNewMessageContentResult::Error(ContentValidationError::InvalidMiniApp(_))
+        )
+    }
+
+    fn validate(
+        content: MiniAppContent,
+        is_direct_chat: bool,
+        sender: UserType,
+        forwarding: bool,
+    ) -> ValidateNewMessageContentResult {
+        MessageContentInternal::validate_new_message(
+            MessageContentInitial::MiniApp(content),
+            is_direct_chat,
+            sender,
+            forwarding,
+            0,
+        )
+    }
+
+    #[test]
+    fn a_bot_can_post_a_card() {
+        assert!(matches!(
+            validate(card("**Uno** · 2 to 4 players"), false, UserType::BotV2, false),
+            ValidateNewMessageContentResult::Success(MessageContentInternal::MiniApp(_))
+        ));
+    }
+
+    #[test]
+    fn only_bots_installed_in_a_chat_post_cards_and_not_in_direct_chats() {
+        for (is_direct_chat, sender) in [
+            (false, UserType::User),
+            (false, UserType::Bot),
+            (false, UserType::OcControlledBot),
+            (true, UserType::BotV2),
+        ] {
+            assert!(
+                matches!(
+                    validate(card("Uno"), is_direct_chat, sender, false),
+                    ValidateNewMessageContentResult::Error(ContentValidationError::Unauthorized)
+                ),
+                "{sender:?} in a direct chat: {is_direct_chat}"
+            );
         }
     }
 
     #[test]
-    fn vote_under_an_earlier_id_counts_as_the_users_own() {
-        let old_user_id = user_id(1);
-        let new_user_id = user_id(2);
-
-        let mut poll = poll(false);
-        poll.register_vote(old_user_id, 0, VoteOperation::RegisterVote);
-
-        poll.change_voter_ids(new_user_id, &migrated(old_user_id, new_user_id));
-
-        assert_eq!(poll.votes.get(&0), Some(&vec![new_user_id]));
-        // The user already voted, so can't vote again for another option
+    fn a_card_cant_be_forwarded() {
         assert!(matches!(
-            poll.register_vote(new_user_id, 1, VoteOperation::RegisterVote),
-            RegisterVoteResult::UserCannotChangeVote
-        ));
-        assert!(matches!(
-            poll.register_vote(new_user_id, 0, VoteOperation::RegisterVote),
-            RegisterVoteResult::SuccessNoChange
+            validate(card("Uno"), false, UserType::User, true),
+            ValidateNewMessageContentResult::Error(ContentValidationError::InvalidTypeForForwarding)
         ));
     }
 
     #[test]
-    fn vote_under_the_current_id_stands_where_only_one_is_allowed() {
-        let old_user_id = user_id(1);
-        let new_user_id = user_id(2);
+    fn a_card_has_1_to_2000_characters() {
+        for text in [
+            String::new(),
+            "  ".to_string(),
+            "é".repeat(MiniAppContent::MAX_TEXT_CHARS + 1),
+        ] {
+            assert!(invalid(card(&text)));
+        }
+        assert!(!invalid(card(&"é".repeat(MiniAppContent::MAX_TEXT_CHARS))));
+    }
 
-        let mut poll = poll(true);
-        poll.votes.insert(0, vec![old_user_id]);
-        poll.votes.insert(1, vec![new_user_id]);
-
-        poll.change_voter_ids(new_user_id, &migrated(old_user_id, new_user_id));
-
-        assert_eq!(poll.votes.get(&0), Some(&Vec::new()));
-        assert_eq!(poll.votes.get(&1), Some(&vec![new_user_id]));
+    // The name of one of the bot's apps in its definition, which the LocalUserIndex checks it is: 1 to
+    // 50 lowercase letters, digits, hyphens or underscores
+    #[test]
+    fn a_card_names_an_app_by_a_slug() {
+        for app in [
+            String::new(),
+            "  ".to_string(),
+            "Uno".to_string(),
+            "my game".to_string(),
+            "a/b".to_string(),
+            "é".to_string(),
+            "x".repeat(MiniAppDefinition::MAX_NAME_CHARS + 1),
+        ] {
+            assert!(
+                matches!(
+                    validate(MiniAppContent { app: app.clone(), ..card("Uno") }, false, UserType::BotV2, false),
+                    ValidateNewMessageContentResult::Error(ContentValidationError::InvalidMiniApp(reason))
+                        if reason == "The app's name must be 1 to 50 lowercase letters, digits, hyphens or underscores"
+                ),
+                "{app:?}"
+            );
+        }
+        for app in [
+            "chess".to_string(),
+            "2048".to_string(),
+            "press_counter".to_string(),
+            "a-b".to_string(),
+            "x".repeat(MiniAppDefinition::MAX_NAME_CHARS),
+        ] {
+            assert!(
+                !invalid(MiniAppContent {
+                    app: app.clone(),
+                    ..card("Uno")
+                }),
+                "{app:?}"
+            );
+        }
     }
 
     #[test]
-    fn votes_under_both_ids_are_merged() {
-        let old_user_id = user_id(1);
-        let new_user_id = user_id(2);
+    fn a_cards_app_size_is_within_reason() {
+        for (width, height) in [(0, 500), (500, 0), (10_001, 500), (500, 10_001), (100, 301), (301, 100)] {
+            assert!(
+                invalid(MiniAppContent {
+                    app_size: MiniAppSize { width, height },
+                    ..card("Uno")
+                }),
+                "{width} by {height}"
+            );
+        }
+        for (width, height) in [(440, 740), (1, 1), (10_000, 10_000), (100, 300), (300, 100)] {
+            assert!(
+                !invalid(MiniAppContent {
+                    app_size: MiniAppSize { width, height },
+                    ..card("Uno")
+                }),
+                "{width} by {height}"
+            );
+        }
+    }
 
-        let mut poll = poll(true);
-        poll.votes.insert(0, vec![old_user_id, new_user_id, user_id(3)]);
+    // A card's image is the app's, from the bot's definition, so there's nothing of it to scan or delete
+    #[test]
+    fn a_card_has_no_files() {
+        let content = MessageContentInternal::MiniApp(card("Uno").into());
+        assert!(content.scannable_blobs().is_empty());
+        assert!(content.blob_references().is_empty());
+    }
 
-        poll.change_voter_ids(new_user_id, &migrated(old_user_id, new_user_id));
+    #[test]
+    fn a_game_has_1_to_100_players_at_most() {
+        for max_players in [0, MiniAppContent::MAX_PLAYERS as u32 + 1] {
+            assert!(invalid(MiniAppContent {
+                max_players: Some(max_players),
+                ..card("Uno")
+            }));
+        }
+        assert!(!invalid(MiniAppContent {
+            max_players: Some(4),
+            ..card("Uno")
+        }));
+    }
 
-        assert_eq!(poll.votes.get(&0), Some(&vec![new_user_id, user_id(3)]));
+    // Only the MiniApp service writes the status, as players join through it
+    #[test]
+    fn a_game_is_posted_open() {
+        for status in [active(&[1]), finished(&[], Some("Bob won"))] {
+            assert!(invalid(MiniAppContent { status, ..card("Uno") }));
+        }
+    }
+
+    // Whose turn it is in between is only shown live, by the MiniApp service
+    #[test]
+    fn a_game_starts_with_its_players_then_ends_with_them() {
+        let mut stored: MiniAppContentInternal = MiniAppContent {
+            max_players: Some(4),
+            ..card("Uno")
+        }
+        .into();
+
+        stored.update(started(&[1, 2])).unwrap();
+        assert_eq!(stored.status(), active(&[1, 2]));
+        assert_eq!(stored.max_players, Some(4));
+
+        stored.update(ended(Some("Bob won"))).unwrap();
+        assert_eq!(stored.status(), finished(&[1, 2], Some("Bob won")));
+    }
+
+    // Abandoned, or its bot uninstalled
+    #[test]
+    fn a_game_can_end_without_starting_or_a_result() {
+        let mut stored: MiniAppContentInternal = card("Uno").into();
+        stored.update(ended(None)).unwrap();
+        assert_eq!(stored.status(), finished(&[], None));
+    }
+
+    #[test]
+    fn a_game_starts_once_with_distinct_players_within_its_limit() {
+        let mut stored: MiniAppContentInternal = MiniAppContent {
+            max_players: Some(2),
+            ..card("Uno")
+        }
+        .into();
+
+        for update in [started(&[1, 2, 3]), started(&[1, 1])] {
+            assert!(stored.update(update.clone()).is_err(), "{update:?}");
+            assert_eq!(stored.status(), MiniAppStatus::Open);
+        }
+
+        stored.update(started(&[1, 2])).unwrap();
+        assert!(stored.update(started(&[1])).is_err());
+        assert_eq!(stored.status(), active(&[1, 2]));
+    }
+
+    // A finished game's card never changes, but the service can retry the write which started it, or
+    // ended it, having not learned whether it went through
+    #[test]
+    fn a_finished_card_never_changes_but_a_write_can_be_retried() {
+        let mut stored: MiniAppContentInternal = card("Uno").into();
+        stored.update(started(&[1, 2])).unwrap();
+        // A retried start carries the players and settings the card holds, so changes nothing
+        stored.update(started(&[1, 2])).unwrap();
+        assert_eq!(stored.status(), active(&[1, 2]));
+
+        stored.update(ended(Some("Bob won"))).unwrap();
+        for update in [started(&[1, 2]), ended(Some("Alice won")), ended(None)] {
+            assert!(stored.update(update.clone()).is_err(), "{update:?}");
+        }
+        stored.update(ended(Some("Bob won"))).unwrap();
+        assert_eq!(stored.status(), finished(&[1, 2], Some("Bob won")));
+    }
+
+    // How the game ended, as JSON the bot chose, which its app shows in the finished card
+    #[test]
+    fn a_game_ends_with_its_end_state() {
+        let mut stored: MiniAppContentInternal = card("Uno").into();
+        stored.update(started(&[1, 2])).unwrap();
+        stored.update(ended_with(Some("Bob won"), Some("{\"fen\":\"8/8\"}"))).unwrap();
+        assert_eq!(
+            stored.status(),
+            MiniAppStatus::Finished(MiniAppFinished {
+                players: users(&[1, 2]),
+                result: Some("Bob won".to_string()),
+                end_state: Some("{\"fen\":\"8/8\"}".to_string()),
+                settings: None,
+            })
+        );
+
+        // A retry carries the same end state; anything else is a change to a finished card
+        stored.update(ended_with(Some("Bob won"), Some("{\"fen\":\"8/8\"}"))).unwrap();
+        for update in [ended(Some("Bob won")), ended_with(Some("Bob won"), Some("{}"))] {
+            assert!(stored.update(update.clone()).is_err(), "{update:?}");
+        }
+        let MiniAppStatus::Finished(finished) = &stored.status() else {
+            panic!("{:?}", stored.status);
+        };
+        assert_eq!(finished.end_state.as_deref(), Some("{\"fen\":\"8/8\"}"));
+    }
+
+    #[test]
+    fn an_end_state_is_at_most_16kb() {
+        let mut stored: MiniAppContentInternal = card("Uno").into();
+        stored.update(started(&[1, 2])).unwrap();
+        let too_long = format!("{{\"moves\":\"{}\"}}", "x".repeat(MiniAppContent::MAX_END_STATE_BYTES));
+        assert!(stored.update(ended_with(Some("Bob won"), Some(&too_long))).is_err());
+        assert_eq!(stored.status(), active(&[1, 2]));
+
+        let longest = "x".repeat(MiniAppContent::MAX_END_STATE_BYTES);
+        stored.update(ended_with(None, Some(&longest))).unwrap();
+        let MiniAppStatus::Finished(finished) = &stored.status() else {
+            panic!("{:?}", stored.status);
+        };
+        assert_eq!(finished.end_state.as_deref(), Some(longest.as_str()));
+    }
+
+    // The game's settings, as JSON the bot chose, are fixed when it starts and kept for the card's life:
+    // into its end, with the end state
+    #[test]
+    fn a_game_starts_with_its_settings_and_keeps_them() {
+        let settings = "{\"target\":2048,\"seconds\":120}";
+        let mut stored: MiniAppContentInternal = card("2048").into();
+        stored.update(started_with(&[1, 2], Some(settings))).unwrap();
+        assert_eq!(
+            stored.status(),
+            MiniAppStatus::Active(MiniAppActive {
+                players: users(&[1, 2]),
+                settings: Some(settings.to_string()),
+            })
+        );
+
+        // A retry carries the same settings; different ones are a change to a started game
+        stored.update(started_with(&[1, 2], Some(settings))).unwrap();
+        assert!(stored.update(started(&[1, 2])).is_err());
+        assert!(stored.update(started_with(&[1, 2], Some("{}"))).is_err());
+        assert_eq!(stored.status().settings(), Some(settings));
+
+        stored.update(ended_with(Some("Bob won"), Some("{\"boards\":[]}"))).unwrap();
+        assert_eq!(
+            stored.status(),
+            MiniAppStatus::Finished(MiniAppFinished {
+                players: users(&[1, 2]),
+                result: Some("Bob won".to_string()),
+                end_state: Some("{\"boards\":[]}".to_string()),
+                settings: Some(settings.to_string()),
+            })
+        );
+    }
+
+    // A game which never started has none
+    #[test]
+    fn a_game_which_ends_without_starting_has_no_settings() {
+        let mut stored: MiniAppContentInternal = card("Uno").into();
+        stored.update(ended(None)).unwrap();
+        assert_eq!(stored.status().settings(), None);
+    }
+
+    #[test]
+    fn settings_are_at_most_4kb() {
+        let mut stored: MiniAppContentInternal = card("Uno").into();
+        let too_long = format!("{{\"seed\":\"{}\"}}", "x".repeat(MiniAppContent::MAX_SETTINGS_BYTES));
+        assert!(stored.update(started_with(&[1, 2], Some(&too_long))).is_err());
+        assert_eq!(stored.status(), MiniAppStatus::Open);
+
+        let longest = "x".repeat(MiniAppContent::MAX_SETTINGS_BYTES);
+        stored.update(started_with(&[1, 2], Some(&longest))).unwrap();
+        assert_eq!(stored.status().settings(), Some(longest.as_str()));
+    }
+
+    #[test]
+    fn a_result_has_1_to_200_characters() {
+        for result in [" ".to_string(), "x".repeat(MiniAppContent::MAX_RESULT_CHARS + 1)] {
+            let mut stored: MiniAppContentInternal = card("Uno").into();
+            assert!(stored.update(ended(Some(&result))).is_err());
+            assert_eq!(stored.status(), MiniAppStatus::Open);
+        }
+    }
+
+    #[test]
+    fn a_card_cant_be_edited() {
+        let content = MessageContentInternal::MiniApp(card("Uno").into());
+        assert!(content.with_text(Some("Ludo".to_string())).is_err());
+    }
+
+    // Stored with short names only, so that the public type's names are free to change, and read
+    // back as it was, in each of a game's states
+    #[test]
+    fn a_card_is_stored_with_short_names_and_read_back_unchanged() {
+        let mut stored: MiniAppContentInternal = MiniAppContent {
+            app: "chess".to_string(),
+            max_players: Some(4),
+            spectators: true,
+            ..card("**Uno**")
+        }
+        .into();
+        let read = round_trip(&stored);
+        assert_eq!(read.text, "**Uno**");
+        assert_eq!(read.app, "chess");
+        assert_eq!(read.max_players, Some(4));
+        assert!(read.spectators);
+        assert_eq!(read.app_size.width, 440);
+        assert_eq!(read.status, MiniAppStatus::Open);
+
+        stored.update(started_with(&[1, 2], Some("{\"minutes\":10}"))).unwrap();
+        assert_eq!(
+            round_trip(&stored).status,
+            MiniAppStatus::Active(MiniAppActive {
+                players: users(&[1, 2]),
+                settings: Some("{\"minutes\":10}".to_string()),
+            })
+        );
+
+        stored.update(ended_with(Some("Bob won"), Some("{\"fen\":\"8/8\"}"))).unwrap();
+        assert_eq!(
+            round_trip(&stored).status,
+            MiniAppStatus::Finished(MiniAppFinished {
+                players: users(&[1, 2]),
+                result: Some("Bob won".to_string()),
+                end_state: Some("{\"fen\":\"8/8\"}".to_string()),
+                settings: Some("{\"minutes\":10}".to_string()),
+            })
+        );
+    }
+
+    fn round_trip(stored: &MiniAppContentInternal) -> MiniAppContent {
+        let content = MessageContentInternal::MiniApp(stored.clone());
+        let bytes = msgpack::serialize_then_unwrap(&content);
+        for name in ["Open", "Active", "Finished", "players", "result", "end_state", "settings"] {
+            assert!(
+                !bytes.windows(name.len()).any(|w| w == name.as_bytes()),
+                "The stored card carries the name {name:?}"
+            );
+        }
+        let read: MessageContentInternal = msgpack::deserialize_then_unwrap(&bytes);
+        let MessageContent::MiniApp(read) = read.clone().hydrate(None) else {
+            panic!("Expected a mini app: {read:?}");
+        };
+        read
+    }
+
+    // A result is moderated with the card's text
+    #[test]
+    fn a_result_is_moderated_with_the_text() {
+        let mut stored: MiniAppContentInternal = card("Uno").into();
+        stored.update(ended(Some("Bob won"))).unwrap();
+        let input = MessageContentInternal::MiniApp(stored).moderation_input();
+        assert_eq!(input.text.as_deref(), Some("Uno\nBob won"));
     }
 }

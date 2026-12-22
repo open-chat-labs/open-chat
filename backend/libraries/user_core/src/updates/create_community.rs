@@ -1,9 +1,9 @@
 use crate::{COMMUNITY_CREATION_LIMIT, User};
 use group_index_canister::c2c_create_community;
+use multi_user_canister::create_community::Args;
 use oc_error_codes::OCErrorCode;
 use std::collections::HashSet;
 use types::{OCResult, TimestampMillis, UserId};
-use user_canister::create_community::Args;
 use utils::document::{validate_avatar, validate_banner};
 use utils::text_validation::{
     NameValidationError, RulesValidationError, validate_channel_name, validate_community_name, validate_description,
@@ -11,8 +11,7 @@ use utils::text_validation::{
 };
 
 // Validates the args and that the user may create the community, returning what to send the
-// GroupIndex. `user_id` is the user the GroupIndex should create the community for, which a User
-// canister leaves unset since it is the user.
+// GroupIndex. `user_id` is the user the GroupIndex should create the community for.
 pub fn prepare(
     user: &User,
     mut args: Args,
@@ -57,7 +56,12 @@ pub fn prepare(
         Err(OCErrorCode::AvatarTooBig.with_json(&error))
     } else if let Err(error) = validate_banner(args.banner.as_ref()) {
         Err(OCErrorCode::BannerTooBig.with_json(&error))
-    } else if args.gate_config.as_ref().map(|g| !g.validate(test_mode)).unwrap_or_default() {
+    } else if args
+        .gate_config
+        .as_ref()
+        .map(|g| !g.validate(None, test_mode))
+        .unwrap_or_default()
+    {
         Err(OCErrorCode::InvalidAccessGate.into())
     } else if !default_channels_valid(&args.default_channels) {
         Err(OCErrorCode::InvalidChannelName.into())
@@ -87,9 +91,5 @@ fn default_channels_valid(default_channels: &[String]) -> bool {
 
     let names: HashSet<String> = default_channels.iter().map(|name| name.to_lowercase()).collect();
 
-    if names.len() != default_channels.len() {
-        return false;
-    }
-
-    true
+    names.len() == default_channels.len()
 }

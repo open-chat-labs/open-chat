@@ -1,6 +1,6 @@
 use crate::guards::caller_is_platform_moderator;
 use crate::model::moderation;
-use crate::timer_job_types::{SetUserSuspendedInCommunity, SetUserSuspendedInGroup, TimerJob, UnsuspendUser};
+use crate::timer_job_types::{TimerJob, UnsuspendUser};
 use crate::{RuntimeState, mutate_state, read_state};
 use canister_api_macros::update;
 use canister_tracing_macros::trace;
@@ -30,12 +30,12 @@ pub(crate) async fn suspend_user_impl(
     downgrade: bool,
     caused_by_report: Option<u64>,
 ) -> Response {
-    let c2c_args = user_canister::c2c_set_user_suspended::Args {
+    let c2c_args = multi_user_canister::c2c_set_user_suspended::Args {
         user_id,
         suspended: true,
     };
-    match user_canister_c2c_client::c2c_set_user_suspended(user_id.canister_id(), &c2c_args).await {
-        Ok(user_canister::c2c_set_user_suspended::Response::Success(result)) => {
+    match multi_user_canister_c2c_client::c2c_set_user_suspended(user_id.canister_id(), &c2c_args).await {
+        Ok(multi_user_canister::c2c_set_user_suspended::Response::Success(result)) => {
             mutate_state(|state| {
                 commit(
                     user_id,
@@ -116,28 +116,22 @@ fn commit(
     }
 
     for group in groups {
-        state.data.timer_jobs.enqueue_job(
-            TimerJob::SetUserSuspendedInGroup(SetUserSuspendedInGroup {
+        state.push_event_to_group(
+            group,
+            group_canister::UserIndexEvent::SetUserSuspended(group_canister::SetUserSuspended {
                 user_id,
-                group,
                 suspended: true,
-                attempt: 0,
             }),
-            now,
-            now,
         );
     }
 
     for community in communities {
-        state.data.timer_jobs.enqueue_job(
-            TimerJob::SetUserSuspendedInCommunity(SetUserSuspendedInCommunity {
+        state.push_event_to_community(
+            community,
+            community_canister::UserIndexEvent::SetUserSuspended(community_canister::SetUserSuspended {
                 user_id,
-                community,
                 suspended: true,
-                attempt: 0,
             }),
-            now,
-            now,
         );
     }
 

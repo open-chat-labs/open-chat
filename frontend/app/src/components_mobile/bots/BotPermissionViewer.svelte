@@ -4,14 +4,14 @@
         botChatPermissionList,
         botCommunityPermissionList,
         type ExternalBotPermissions,
-        messagePermissionsList,
+        botMessagePermissionList,
         type ResourceKey,
     } from "@client";
     import Check from "svelte-material-icons/Check.svelte";
     import Minus from "svelte-material-icons/Minus.svelte";
     import { i18nKey } from "../../i18n/i18n";
     import Tabs from "../Tabs.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     interface Props {
         permissions: ExternalBotPermissions;
@@ -57,7 +57,7 @@
 {/snippet}
 {#snippet messageTab()}
     <Column gap={"sm"}>
-        {#each messagePermissionsList as perm}
+        {#each botMessagePermissionList as perm}
             {@render check(
                 i18nKey(`permissions.messagePermissions.${perm}`),
                 permissions.messagePermissions.includes(perm),

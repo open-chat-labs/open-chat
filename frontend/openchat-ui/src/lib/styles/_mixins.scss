@@ -1,0 +1,171 @@
+// The library's shared mixins. A component that uses them says so in its style block, so it compiles anywhere:
+//   @use '../styles/mixins' as *;                         (a library component, relative)
+//   @use '@openchat/ui/src/lib/styles/mixins' as *;       (src/web; app/svelte.config.js resolves the alias)
+// Mixins only: nothing here may output CSS by itself (scss.spec.ts compiles it to check). Colours, spacing and type stay
+// CSS custom properties (tokens.css), so themes switch at runtime.
+
+/// One line, cut with an ellipsis.
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Room for descenders (g, p, y) and diacritics (ą, ế, Ś) on one line of clipped text (`truncate`) set tighter than
+/// the font's own height (about 1.3): `overflow: hidden` clips at the padding box, which with `line-height: 1` cuts
+/// the ink. The padding grows that box by `$room` each way and the matching negative margin takes it back, so the
+/// element's size in the layout, and where its text sits, don't change. On an element with no vertical padding or
+/// margin of its own.
+@mixin glyph-room($room: 0.25em) {
+  padding-block: $room;
+  margin-block: calc(-1 * #{$room});
+}
+
+/// At most `$lines` lines, the last cut with an ellipsis.
+@mixin line-clamp($lines) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: $lines;
+  line-clamp: $lines;
+  overflow: hidden;
+}
+
+/// Children centred both ways (`$display: inline-flex` for an inline box).
+@mixin flex-center($display: flex) {
+  display: $display;
+  align-items: center;
+  justify-content: center;
+}
+
+/// An icon from icons.css: a `$size` square painted `$colour` through the icon's mask. It doesn't shrink in a flex
+/// row; `$flex: null` leaves `flex` unset.
+@mixin icon($name, $size, $colour: currentColor, $flex: none) {
+  flex: $flex;
+  width: $size;
+  height: $size;
+  background: $colour;
+  mask: var(--icon-#{$name}) center/contain no-repeat;
+}
+
+/// The keyboard focus ring, drawn as a shadow in place of the outline (inside a `:focus-visible` rule).
+@mixin focus-ring {
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+/// A message card's bubble (poll, prize, transfer, file …): 4px in from a `$bg` bubble with the received-message
+/// corners, ringed by a hairline; `.last` (the group's last message) rounds its tail corner.
+@mixin message-shell($bg: var(--msg-bg)) {
+  max-width: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: var(--radius-xs) 22px 22px var(--radius-xs);
+  background: $bg;
+  // a received message's ring and every message's shadow (none, outside the native light chat)
+  box-shadow: var(--bubble-ring), var(--bubble-shadow);
+
+  &.last {
+    border-bottom-left-radius: 22px;
+  }
+
+  // mirrored (your own at the inline end: native), as ChatBubble's: the grouped corners on the
+  // inline-end side, the last one's tail there too
+  &.mirror {
+    border-start-start-radius: 22px;
+    border-start-end-radius: var(--radius-xs);
+    border-end-end-radius: var(--radius-xs);
+    border-end-start-radius: 22px;
+
+    &.last {
+      border-end-end-radius: 22px;
+    }
+  }
+}
+
+/// A link in a message's text: underlined, semibold (600), in `--msg-link`, which the message sets per side (received:
+/// `--accent-bright`; sent: `--bubble-text`, the bubble's own text colour in every theme, so the underline is what marks
+/// it). Hover, focus and visited keep that colour: the page's `a:hover` would put an accent on the accent bubble.
+/// `$colour` for a link that isn't one to the eye (a group mention: `inherit`, the text's colour, as @user mentions).
+@mixin message-link($colour: var(--msg-link)) {
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: $colour;
+
+  &:hover,
+  &:visited,
+  &:focus-visible {
+    color: $colour;
+  }
+}
+
+/// A type size with no `--text-*` token of its own (the native prototype's 15px, 14.5px …), times `--text-scale` as the
+/// tokens are, so it follows the interface size setting too (web and native).
+@function text-size($px) {
+  @return calc(#{$px} * var(--text-scale));
+}
+
+/// Rules for people who asked for less motion (turn an animation or transition off).
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+/// The loading shimmer every skeleton uses (Skeleton, SkeletonText, Avatar's `loading`, DataTable's rows): the
+/// `--skeleton-base` tint with the `--skeleton-sheen` sweeping across it. Under reduced motion, the tint alone, still
+/// (the global rule would otherwise leave the sheen standing at one end of the bar).
+/// `$under`: an opaque colour under the (translucent) tint, for a skeleton over something it should hide (a panel's
+/// picture over its cover).
+@mixin skeleton-shimmer($delay: 0s, $under: null) {
+  @if $under {
+    background: $under;
+    background-image: var(--skeleton-sheen), linear-gradient(var(--skeleton-base), var(--skeleton-base));
+    background-size: 200% 100%, 100% 100%;
+  } @else {
+    background: var(--skeleton-base);
+    background-image: var(--skeleton-sheen);
+    background-size: 200% 100%;
+  }
+  animation: oc-shimmer 1.4s ease-in-out $delay infinite;
+
+  @include reduced-motion {
+    @if $under {
+      background-image: linear-gradient(var(--skeleton-base), var(--skeleton-base));
+    } @else {
+      background-image: none;
+    }
+    animation: none;
+  }
+}
+
+/// A skeleton's shape standing in for a piece of data in a component's real chrome (a dialog's loading state):
+/// the shimmer, invisible for the skeletons' wait (`--skeleton-delay`, as Skeleton's `delay`; or a host's carried
+/// `--skeleton-delay-from` / `--skeleton-fade`), then a short fade in, as Skeleton's rows. Under reduced motion,
+/// the still tint after the same wait. The on-shape form of global.css's `.oc-loading-part` (a wrapper's): the same
+/// keyframe (`oc-loading-in`) and wait, `--skeleton-delay-from`, else `--skeleton-delay`, else 300ms
+/// (SKELETON_DELAY_MS, which hosts may set as `--skeleton-delay` to follow the constant).
+@mixin skeleton-shape {
+  @include skeleton-shimmer;
+  animation:
+    oc-loading-in var(--skeleton-fade, 220ms) ease-out var(--skeleton-delay-from, var(--skeleton-delay, 300ms)) both,
+    oc-shimmer 1.4s ease-in-out infinite;
+
+  @include reduced-motion {
+    animation: oc-loading-in 1ms linear var(--skeleton-delay-from, var(--skeleton-delay, 300ms)) both;
+  }
+}
+
+/// A provider's dark logo (an img inside), readable in both themes: on a white pill.
+@mixin logo-plate {
+  flex: none;
+  display: flex;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+
+  img {
+    display: block;
+    height: 14px;
+  }
+}

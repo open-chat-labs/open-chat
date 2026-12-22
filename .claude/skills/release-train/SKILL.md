@@ -10,6 +10,7 @@ description: OpenChat release train runbook — tagging components, prod-test (i
 - Claude NEVER creates tags, deploys, or submits proposals without an explicit per-action instruction. The developer runs all deploy/proposal commands himself; Claude's job is scope confirmation, exact commands, and metrics verification.
 - Releases are tag-driven. Tags come first, always.
 - Changelogs are cut ([unreleased] → versioned section) in a post-release tidy PR, NOT before the release.
+- Every command handed to the developer that takes a dfx identity names `openchat` explicitly. A proposal script that reads `DFX_IDENTITY` falls back to `default`, which can't upload the wasm chunks, so leaving it off breaks the proposal. Before giving any `scripts/proposals/upgrade_*.sh` command, check it with `grep -c DFX_IDENTITY= scripts/proposals/upgrade_<x>.sh`, and if that's 1, end the command with ` openchat` (see Phase 2).
 
 ## Phase 0 — scope and tags
 
@@ -42,24 +43,31 @@ description: OpenChat release train runbook — tagging components, prod-test (i
 
    A **shell-only release** — native dependency removed, permission dropped, Kotlin fix nothing calls yet — is a **patch**, because no web code behaves differently and there is no compatibility signal to send. Tag `v2.0.NNNN-android` with no matching `-website` tag, and the website's next release takes NNNN+1. Website versions do not have to be contiguous.
 
-   **The trap:** never let a website release reuse a number an Android build has claimed. Apps bundling that version see `server == client` and silently refuse a genuine update, permanently. Before picking a website number, check the android tags too:
-   `git tag --list "v2.0.*-android" | sort -t. -k3 -n | tail -3`
+   **iOS is the same.** Publishing a `v2.0.NNNN-ios` release runs `ios_release.yaml`, which builds the web assets at that version and uploads to TestFlight. `CFBundleVersion` is the workflow run number, so it never needs picking. An iOS build bundling the same web code as an existing `-android` or `-website` tag reuses that number. A shell-only iOS release takes the next free number, like Android.
+
+   **The trap:** never let a website release reuse a number a native build has claimed. Apps bundling that version see `server == client` and silently refuse a genuine update, permanently. Before picking a website number, check the android and ios tags too:
+   `git tag --list "v2.0.*-android" "v2.0.*-ios" | sort -t. -k3 -n | tail -3`
 
 4. Release order is dependency-driven, decided per train. Rule of thumb: a canister must accept a new candid field before anything starts sending it (e.g. video transcode train: storage_bucket → storage_index → website). Website last.
-5. Pushing a tag triggers CI to build and upload wasms to S3 keyed by COMMIT id (`https://openchat-canister-wasms.s3.amazonaws.com/<commit>/<canister>.wasm.gz`). The prod proposal route downloads from there — confirm the CI run finished before prod release.
+5. Every push to master runs the "Push canister wasms" workflow, which builds the wasms and uploads them to S3 keyed by COMMIT id (`https://openchat-canister-wasms.s3.amazonaws.com/<commit>/<canister>.wasm.gz`). The pre-release tests a tag triggers wait for it. Both the prod-test deploys and the prod proposals download from there, so confirm the run finished at the tag commit before prod test.
 
 ## Phase 1 — prod test (ic_test)
 
-Work through components in release order. For each canister, the **double-deploy protocol**: deploy the new wasm twice, first labelled version tag−1, then labelled tag. This exercises the upgrade path twice (catches non-idempotent migrations). "tag−1" = the new tag number minus 1 (NOT the component's previous released tag).
+Work through components in release order. For each canister, the **double-deploy protocol**: deploy the new wasm twice, first labelled version tag−1, then labelled tag. "tag−1" = the new tag number minus 1 (NOT the component's previous released tag).
+
+The point of the second deploy is to give the new `pre_upgrade` code a run through. The first upgrade runs the previous release's `pre_upgrade`, which prod already runs, so only the second exercises the new one. Prod first runs it at the canister's next upgrade, by which time it is too late to fix. The second deploy also runs `post_upgrade` again, which catches one-offs that aren't idempotent.
+
+Always pass the tag commit as the 4th arg (wasm_src), so the wasm is downloaded from S3 at the tagged commit. That is the exact wasm, byte for byte, that the prod proposal will download and install. Without the 4th arg the script builds the wasm locally from the current checkout, which may not match the CI build.
 
 ```bash
-sh ./scripts/upgrade-canister-prod-test.sh openchat <canister> 2.0.<tag-1>
+COMMIT=$(git rev-list -n 1 v2.0.<tag>-<canister>)
+sh ./scripts/upgrade-canister-prod-test.sh openchat <canister> 2.0.<tag-1> $COMMIT
 # check metrics (below), then:
-sh ./scripts/upgrade-canister-prod-test.sh openchat <canister> 2.0.<tag>
+sh ./scripts/upgrade-canister-prod-test.sh openchat <canister> 2.0.<tag> $COMMIT
 # check metrics again
 ```
 
-No 4th arg (wasm_src) → the wasm is BUILT LOCALLY from the current checkout, so the working tree must be at the tag commit (master head, clean). Both deploys therefore carry the new code's git_commit_id — expected.
+Both deploys carry the tag commit's git_commit_id, which is expected.
 
 Website prod test is a single deploy, no double protocol (asset canister, no upgrade path):
 
@@ -82,10 +90,13 @@ The developer MUST review the proposal text before the proposal script is execut
 
 ### Canisters
 
-Per-canister wrapper scripts in `scripts/proposals/` (e.g. `upgrade_storage_buckets.sh`, `upgrade_storage_index.sh`, `upgrade_user_index.sh`...) wrap `make_upgrade_canister_proposal.sh` with the right SNS function id. Args: version, plus an optional dfx identity for the chunked ones:
+Per-canister wrapper scripts in `scripts/proposals/` (e.g. `upgrade_storage_buckets.sh`, `upgrade_storage_index.sh`, `upgrade_user_index.sh`...) wrap `make_upgrade_canister_proposal.sh` with the right SNS function id. Their args are the version, then, for the scripts that upload the wasm in chunks, the dfx identity.
+
+**The identity is not optional for those scripts: always pass `openchat`.** They read it as `DFX_IDENTITY=${2:-default}`, and `default` can't upload the chunks. As of 2026-11-11 they are `upgrade_user_index.sh`, `upgrade_local_user_indexes.sh`, `upgrade_groups.sh`, `upgrade_communities.sh`, `upgrade_group_index.sh`, `upgrade_identity.sh`, `upgrade_multi_users.sh` and `upgrade_notifications_index.sh`. The list changes, so check the script itself (`grep -c DFX_IDENTITY= scripts/proposals/upgrade_<x>.sh`) rather than this list:
 
 ```bash
-sh ./scripts/proposals/upgrade_storage_buckets.sh 2.0.<tag>
+sh ./scripts/proposals/upgrade_user_index.sh 2.0.<tag> openchat     # reads DFX_IDENTITY: pass openchat
+sh ./scripts/proposals/upgrade_storage_buckets.sh 2.0.<tag>         # takes no identity
 ```
 
 The script takes the proposal's changelog from the `[unreleased]` section of `backend/canisters/<canister>/CHANGELOG.md` **as of the tag commit** (so entries merged after tagging are left out), and fails if that section is empty. Before the developer runs it, show them that section as the script will see it:
@@ -121,6 +132,21 @@ That makes a constraint that is otherwise incidental load-bearing: the canisters
 
 For patch and minor bumps none of this applies. OTA delivers them and the Android shell ships whenever convenient.
 
+### Native releases (Android and iOS)
+
+A native release that bundles the same web code as a website release uses the website's number: tag `v2.0.NNNN-android` and `v2.0.NNNN-ios` at the website tag's commit. Pushing the tags builds nothing. The release workflows run when a GitHub release is published for the tag, and the developer's go is needed for that. A published Android release reaches users at once: the APK is attached to the public release, sideloaded apps are told about it, and the release hook announces it. iOS only reaches TestFlight.
+
+Publish Android first, then iOS with `--latest=false`:
+
+```bash
+gh release create v2.0.NNNN-android --verify-tag --title v2.0.NNNN-android --notes ""
+gh release create v2.0.NNNN-ios --verify-tag --title v2.0.NNNN-ios --notes "" --latest=false
+```
+
+Sideloaded Android apps ask GitHub's `releases/latest` whether a newer APK exists (`releasePath` in `app/src/utils/shellUpdate.ts`). If an iOS release becomes Latest, they read a release with no APK and no native-version marker, and stop announcing Android updates. If it happens, mark the Android release Latest again with `gh release edit v2.0.NNNN-android --latest`.
+
+Neither release needs the website live first. An app that bundles a newer version than `oc.app/version` reports itself up to date, and the shell discards an older update it downloaded earlier. The canisters the bundle calls do need to be live.
+
 Before the prod proposal, deploy the website to **web-test**. Web-test runs against the live prod backend, so do this once the backend canisters in the train are released and up to date on prod. It is the final check that the website is safe to deploy:
 
 ```bash
@@ -134,6 +160,8 @@ sh ./scripts/prepare-frontend-assets.sh openchat 2.0.<tag>
 ```
 
 builds and stages assets via `dfx deploy --network ic --by-proposal website`, printing a **batch id** and **evidence hash**. Then write `./local/summary.md` with the proposal text, drawn from the commit history since the last website tag (`frontend/CHANGELOG.md` is no longer maintained), and once the developer has reviewed it:
+
+**The website summary must contain no double quotes (`"`).** `commit_frontend_assets.sh` puts it inside a double-quoted string, so a quote breaks the proposal. Write the text without quotes from the start rather than quoting UI copy, and check with `grep -c '"' local/summary.md` (must print 0) before giving the command.
 
 ```bash
 sh ./scripts/proposals/commit_frontend_assets.sh 2.0.<tag> "<abs path to local/summary.md>" <batch_id> <evidence_hash>

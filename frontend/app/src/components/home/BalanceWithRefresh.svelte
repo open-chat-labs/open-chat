@@ -5,7 +5,7 @@
     import { _ } from "svelte-i18n";
     import Plus from "svelte-material-icons/Plus.svelte";
     import Refresh from "svelte-material-icons/Refresh.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -53,14 +53,11 @@
         return client
             .refreshAccountBalance(ledger, allowCached)
             .then((val) => {
-                onRefreshed?.(val);
-            })
-            .catch((err) => {
-                const errorMessage = $_("unableToRefreshAccountBalance", {
-                    values: { token: symbol },
-                });
-                client.logError(`Failed to refresh ${symbol} account balance`, err);
-                onError?.(errorMessage);
+                if (val !== undefined) {
+                    onRefreshed?.(val);
+                } else {
+                    onError?.($_("unableToRefreshAccountBalance", { values: { token: symbol } }));
+                }
             })
             .finally(() => (refreshing = false));
     }

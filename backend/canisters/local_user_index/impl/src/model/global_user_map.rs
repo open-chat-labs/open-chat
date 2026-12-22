@@ -4,11 +4,12 @@ use principal_to_user_id_map::PrincipalToUserIdMap;
 use serde::{Deserialize, Serialize};
 use stable_memory_map::StableMemoryMap;
 use std::collections::{BTreeSet, HashMap, HashSet};
-use types::{CanisterId, TimestampMillis, UniquePersonProof, UserId, UserType};
+use types::{CanisterId, TimestampMillis, UniquePersonProof, UserId, UserType, is_default};
 
 #[derive(Serialize, Deserialize, Default)]
 pub struct GlobalUserMap {
-    user_id_to_principal: HashMap<UserId, Principal>,
+    #[serde(default)]
+    users: HashMap<UserId, GlobalUserEntry>,
     principal_to_user_id: PrincipalToUserIdMap,
     unique_person_proofs: HashMap<UserId, UniquePersonProof>,
     platform_operators: HashSet<UserId>,
@@ -25,8 +26,10 @@ pub struct GlobalUserMap {
 }
 
 impl GlobalUserMap {
-    pub fn add(&mut self, principal: Principal, user_id: UserId, user_type: UserType) {
-        self.user_id_to_principal.insert(user_id, principal);
+    // A date of 0 (not known) keeps any date the user already has
+    pub fn add(&mut self, principal: Principal, user_id: UserId, user_type: UserType, date_created: TimestampMillis) {
+        let date_created = if date_created > 0 { date_created } else { self.users.get(&user_id).map_or(0, |u| u.date_created) };
+        self.users.insert(user_id, GlobalUserEntry { principal, date_created });
         self.principal_to_user_id.insert(principal, user_id);
 
         // A user in a MultiUser canister carries an index, and is how this LocalUserIndex learns of
@@ -42,6 +45,25 @@ impl GlobalUserMap {
                 self.oc_controlled_bot_users.insert(user_id);
             }
         }
+    }
+
+    // Leaves users this LocalUserIndex doesn't know of untouched
+    pub fn update_principal(&mut self, user_id: UserId, principal: Principal) {
+        if let Some(entry) = self.users.get_mut(&user_id)
+            && entry.principal != principal
+        {
+            self.principal_to_user_id.remove_if(&entry.principal, |u| *u == user_id);
+            self.principal_to_user_id.insert(principal, user_id);
+            entry.principal = principal;
+        }
+    }
+
+    // Users other than bots without a registration date, which should be none
+    pub fn undated_user_count(&self) -> usize {
+        self.users
+            .iter()
+            .filter(|(user_id, entry)| entry.date_created == 0 && !self.legacy_bots.contains(user_id))
+            .count()
     }
 
     pub fn add_multi_user_canister(&mut self, canister_id: CanisterId) {
@@ -76,17 +98,15 @@ impl GlobalUserMap {
     pub fn get_by_principal(&self, principal: &Principal) -> Option<GlobalUser> {
         self.principal_to_user_id
             .get(principal)
-            .map(|user_id| self.hydrate_user(user_id, *principal))
+            .and_then(|user_id| self.get_by_user_id(&user_id))
     }
 
     pub fn get_by_user_id(&self, user_id: &UserId) -> Option<GlobalUser> {
-        self.user_id_to_principal
-            .get(user_id)
-            .map(|principal| self.hydrate_user(*user_id, *principal))
+        self.users.get(user_id).map(|entry| self.hydrate_user(*user_id, entry))
     }
 
     pub fn contains(&self, user_id: &UserId) -> bool {
-        self.user_id_to_principal.contains_key(user_id)
+        self.users.contains_key(user_id)
     }
 
     pub fn diamond_membership_expiry_date(&self, user_id: &UserId) -> Option<TimestampMillis> {
@@ -98,8 +118,8 @@ impl GlobalUserMap {
     }
 
     pub fn remove(&mut self, user_id: &UserId) -> bool {
-        if let Some(principal) = self.user_id_to_principal.remove(user_id) {
-            self.principal_to_user_id.remove_if(&principal, |u| u == user_id);
+        if let Some(entry) = self.users.remove(user_id) {
+            self.principal_to_user_id.remove_if(&entry.principal, |u| u == user_id);
             self.platform_moderators.remove(user_id);
             self.legacy_bots.remove(user_id);
             self.diamond_membership_expiry_dates.remove(user_id);
@@ -107,42 +127,6 @@ impl GlobalUserMap {
         } else {
             false
         }
-    }
-
-    // Moves the user from their old id onto the new one they were given when migrated to a MultiUser
-    // canister, returning their principal. Returns None if the old id isn't known, or the new one
-    // already is.
-    pub fn migrate_user_id(&mut self, old_user_id: UserId, new_user_id: UserId) -> Option<Principal> {
-        if self.user_id_to_principal.contains_key(&new_user_id) {
-            return None;
-        }
-        let principal = self.user_id_to_principal.remove(&old_user_id)?;
-        self.user_id_to_principal.insert(new_user_id, principal);
-        self.principal_to_user_id.insert(principal, new_user_id);
-        if new_user_id.index() != 0 {
-            self.multi_user_canisters.insert(new_user_id.canister_id());
-        }
-
-        for user_ids in [
-            &mut self.platform_operators,
-            &mut self.platform_moderators,
-            &mut self.legacy_bots,
-            &mut self.oc_controlled_bot_users,
-        ] {
-            if user_ids.remove(&old_user_id) {
-                user_ids.insert(new_user_id);
-            }
-        }
-        if let Some(proof) = self.unique_person_proofs.remove(&old_user_id) {
-            self.unique_person_proofs.insert(new_user_id, proof);
-        }
-        if let Some(expires_at) = self.diamond_membership_expiry_dates.remove(&old_user_id) {
-            self.diamond_membership_expiry_dates.insert(new_user_id, expires_at);
-        }
-        if let Some(chit) = self.chit.remove(&old_user_id) {
-            self.chit.insert(new_user_id, chit);
-        }
-        Some(principal)
     }
 
     pub fn insert_unique_person_proof(&mut self, user_id: UserId, proof: UniquePersonProof) {
@@ -158,7 +142,7 @@ impl GlobalUserMap {
     }
 
     pub fn len(&self) -> usize {
-        self.user_id_to_principal.len()
+        self.users.len()
     }
 
     pub fn legacy_bots(&self) -> &HashSet<UserId> {
@@ -181,7 +165,7 @@ impl GlobalUserMap {
         self.diamond_membership_expiry_date(user_id).is_some_and(|t| t > now)
     }
 
-    fn hydrate_user(&self, user_id: UserId, principal: Principal) -> GlobalUser {
+    fn hydrate_user(&self, user_id: UserId, entry: &GlobalUserEntry) -> GlobalUser {
         let user_type = if self.oc_controlled_bot_users.contains(&user_id) {
             UserType::OcControlledBot
         } else if self.legacy_bots.contains(&user_id) {
@@ -192,15 +176,25 @@ impl GlobalUserMap {
 
         GlobalUser {
             user_id,
-            principal,
+            principal: entry.principal,
             is_platform_operator: self.platform_operators.contains(&user_id),
             is_platform_moderator: self.platform_moderators.contains(&user_id),
             diamond_membership_expires_at: self.diamond_membership_expiry_dates.get(&user_id).copied(),
             unique_person_proof: self.unique_person_proofs.get(&user_id).cloned(),
             user_type,
             chit: self.chit.get(&user_id).cloned().unwrap_or_default(),
+            date_created: (entry.date_created > 0).then_some(entry.date_created),
         }
     }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy)]
+struct GlobalUserEntry {
+    #[serde(rename = "p")]
+    principal: Principal,
+    // When the user registered, 0 until it's known
+    #[serde(rename = "d", default, skip_serializing_if = "is_default")]
+    date_created: TimestampMillis,
 }
 
 #[cfg(test)]
@@ -218,51 +212,42 @@ mod tests {
         let multi_user_canister = CanisterId::from_slice(&[0, 0, 0, 0, 0, 0, 0, 2, 1, 1]);
         let mut map = GlobalUserMap::default();
 
-        map.add(Principal::from_slice(&[1]), user_canister.into(), UserType::User);
+        map.add(Principal::from_slice(&[1]), user_canister.into(), UserType::User, 0);
         assert!(map.multi_user_canisters().is_empty());
 
         map.add(
             Principal::from_slice(&[2]),
             UserId::new_indexed(multi_user_canister, 1),
             UserType::User,
+            0,
         );
         map.add(
             Principal::from_slice(&[3]),
             UserId::new_indexed(multi_user_canister, 2),
             UserType::User,
+            0,
         );
         assert_eq!(
             map.multi_user_canisters().iter().copied().collect::<Vec<_>>(),
             vec![multi_user_canister]
         );
     }
-
+    // Invariant: a later sync without a date keeps the date a user has, and the date survives an
+    // upgrade
     #[test]
-    fn migrated_user_is_moved_onto_their_new_id() {
+    fn registration_date_kept_by_a_sync_without_one() {
         let memory = MemoryManager::init(DefaultMemoryImpl::default());
         stable_memory_map::init(memory.get(MemoryId::new(1)));
 
-        let principal = Principal::from_slice(&[1]);
-        let old_user_id: UserId = CanisterId::from_slice(&[0, 0, 0, 0, 0, 0, 0, 1, 1, 1]).into();
-        let multi_user_canister = CanisterId::from_slice(&[0, 0, 0, 0, 0, 0, 0, 2, 1, 1]);
-        let new_user_id = UserId::new_indexed(multi_user_canister, 1);
+        let user_id: UserId = Principal::from_slice(&[1, 1]).into();
+        let principal = Principal::from_slice(&[2]);
         let mut map = GlobalUserMap::default();
+        map.add(principal, user_id, UserType::User, 100);
+        assert_eq!(map.undated_user_count(), 0);
 
-        map.add(principal, old_user_id, UserType::User);
-        map.set_platform_moderator(old_user_id, true);
-        map.set_diamond_membership_expiry_date(old_user_id, 100);
-
-        assert_eq!(map.migrate_user_id(old_user_id, new_user_id), Some(principal));
-
-        assert!(map.get_by_user_id(&old_user_id).is_none());
-        let user = map.get_by_principal(&principal).unwrap();
-        assert_eq!(user.user_id, new_user_id);
-        assert!(user.is_platform_moderator);
-        assert_eq!(user.diamond_membership_expires_at, Some(100));
-        assert!(!map.platform_moderators().contains(&old_user_id));
-        assert!(map.multi_user_canisters().contains(&multi_user_canister));
-        assert_eq!(map.len(), 1);
-
-        assert_eq!(map.migrate_user_id(old_user_id, new_user_id), None);
+        map.add(principal, user_id, UserType::User, 0);
+        let map: GlobalUserMap = msgpack::deserialize_then_unwrap(&msgpack::serialize_then_unwrap(&map));
+        assert_eq!(map.get_by_user_id(&user_id).unwrap().date_created, Some(100));
+        assert_eq!(map.get_by_principal(&principal).unwrap().user_id, user_id);
     }
 }

@@ -5,6 +5,8 @@
         type KlipyObject,
         type KlipySearchResponse,
     } from "@client";
+    import { gifContent, klipyUrl, nextPosition } from "@src/logic/composer/gifs";
+    import { klipyApiKey } from "@src/utils/features";
     import { i18nKey } from "../../i18n/i18n";
     import Button from "../Button.svelte";
     import ButtonGroup from "../ButtonGroup.svelte";
@@ -12,7 +14,7 @@
     import Link from "../Link.svelte";
     import ModalContent from "../ModalContent.svelte";
     import Overlay from "../Overlay.svelte";
-    import Translatable from "../Translatable.svelte";
+    import Translatable from "@shared_components/Translatable.svelte";
 
     type KeyedKlipyObject = KlipyObject & { key: string };
 
@@ -33,20 +35,13 @@
     > = $state({});
     let timer: number | undefined;
     let modalWidth = $state(0);
-    let pageSize = 25;
+    const pageSize = 25;
     let selectedGif: KeyedKlipyObject | undefined = $state();
     let containerElement: HTMLDivElement;
     const gutter = 5;
     let imgWidth = $state(0);
     let pos = "";
     let exhausted = false;
-
-    const TRENDING_API_URL = `https://api.klipy.com/v2/featured?contentfilter=off&media_filter=tinygif,mediumgif,mp4&key=${
-        import.meta.env.OC_KLIPY_APIKEY
-    }&limit=${pageSize}`;
-    const SEARCH_API_URL = `https://api.klipy.com/v2/search?contentfilter=off&media_filter=tinygif,mediumgif,mp4&key=${
-        import.meta.env.OC_KLIPY_APIKEY
-    }&limit=${pageSize}&q=`;
 
     function sumOfHeightsForColumn(
         cache: Record<
@@ -117,15 +112,13 @@
 
     function getMoreGifs() {
         refreshing = true;
-        const url =
-            searchTerm === ""
-                ? `${TRENDING_API_URL}&pos=${pos}`
-                : `${SEARCH_API_URL}${searchTerm}&pos=${pos}`;
+        const url = klipyUrl(klipyApiKey ?? "", searchTerm, pos, pageSize);
         return fetch(url)
             .then((res) => res.json())
             .then((res: KlipySearchResponse) => {
-                pos = `${res.next}`;
-                exhausted = pos === "";
+                const next = nextPosition(res);
+                pos = next ?? "";
+                exhausted = next === undefined;
                 return res.results;
             })
             .then((res) => res.map((result, i) => addKey(i, pos, result)))
@@ -145,24 +138,7 @@
     function send(e: Event) {
         e.preventDefault();
         if (selectedGif !== undefined) {
-            const content: GiphyContent = {
-                kind: "giphy_content",
-                title: selectedGif.title,
-                desktop: {
-                    height: Number(selectedGif.media_formats.mp4.dims[1]),
-                    width: Number(selectedGif.media_formats.mp4.dims[0]),
-                    url: selectedGif.media_formats.mp4.url,
-                    mimeType: "video/mp4",
-                },
-                mobile: {
-                    height: Number(selectedGif.media_formats.tinygif.dims[1]),
-                    width: Number(selectedGif.media_formats.tinygif.dims[0]),
-                    url: selectedGif.media_formats.tinygif.url,
-                    mimeType: "image/gif",
-                },
-                caption: message === "" ? undefined : message,
-            };
-            onSend(content);
+            onSend(gifContent(selectedGif, message));
             open = false;
         }
     }
@@ -203,9 +179,9 @@
               : { ...selectedGif.media_formats.mediumgif },
     );
     $effect(() => {
-        let containerWidth = containerElement?.clientWidth ?? 0;
-        let numCols = $mobileWidth ? 2 : 4;
-        let availWidth = containerWidth - (numCols - 1) * gutter;
+        const containerWidth = containerElement?.clientWidth ?? 0;
+        const numCols = $mobileWidth ? 2 : 4;
+        const availWidth = containerWidth - (numCols - 1) * gutter;
         imgWidth = availWidth / numCols;
         gifCache = gifs.reduce((cache, gif, i) => reduceGifs(numCols, cache, gif, i), {});
     });

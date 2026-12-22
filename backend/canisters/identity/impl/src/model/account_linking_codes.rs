@@ -41,6 +41,11 @@ impl AccountLinkingCodes {
         temp_key: Principal,
         now: TimestampMillis,
     ) -> Result<AccountLinkingCode, ()> {
+        // The temp key identifies who verified the code, which the anonymous principal can't
+        if temp_key == Principal::anonymous() {
+            return Err(());
+        }
+
         let Some(mut linking_code) = self.remove(code) else {
             return Err(());
         };
@@ -60,8 +65,8 @@ impl AccountLinkingCodes {
         Ok(linking_code)
     }
 
-    pub fn get_verified_by_temp_key(&self, temp_key: &Principal) -> Option<&AccountLinkingCode> {
-        self.verified_temp_keys.get(temp_key)
+    pub fn get_verified_by_temp_key(&self, temp_key: &Principal, now: TimestampMillis) -> Option<&AccountLinkingCode> {
+        self.verified_temp_keys.get(temp_key).filter(|code| code.is_valid(now))
     }
 
     /// Get account linking code for a user.
@@ -106,5 +111,41 @@ impl AccountLinkingCodes {
                 return code;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::SeedableRng;
+
+    fn new_code(codes: &mut AccountLinkingCodes) -> String {
+        let user_id = Principal::from_slice(&[1]).into();
+        codes
+            .get_new_linking_code(user_id, "user".to_string(), &mut StdRng::from_seed([0; 32]), 0)
+            .value
+    }
+
+    // Invariant: a linking code can't be verified by the anonymous principal
+    #[test]
+    fn anonymous_principal_cannot_verify_a_code() {
+        let mut codes = AccountLinkingCodes::default();
+        let code = new_code(&mut codes);
+
+        assert!(codes.verify_with_temp_key(code.clone(), Principal::anonymous(), 1).is_err());
+        // Nor does the attempt use up the code
+        assert!(codes.verify_with_temp_key(code, Principal::from_slice(&[2]), 1).is_ok());
+    }
+
+    // Invariant: a verified linking code can't be used once it has expired
+    #[test]
+    fn verified_code_cannot_be_used_once_expired() {
+        let mut codes = AccountLinkingCodes::default();
+        let code = new_code(&mut codes);
+        let temp_key = Principal::from_slice(&[2]);
+        let expires_at = codes.verify_with_temp_key(code, temp_key, 1).unwrap().expires_at;
+
+        assert!(codes.get_verified_by_temp_key(&temp_key, expires_at - 1).is_some());
+        assert!(codes.get_verified_by_temp_key(&temp_key, expires_at + 1).is_none());
     }
 }

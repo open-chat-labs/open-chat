@@ -1,11 +1,11 @@
 <script lang="ts">
     import { shakeElements } from "@src/utils/shake";
-    import { subscribe, type ChitEvent, type OpenChat } from "@client";
+    import { chitEarnedSummary, subscribe, type ChitEvent, type OpenChat } from "@client";
     import { getContext, onMount } from "svelte";
     import { Confetti } from "svelte-confetti";
     import { _ } from "svelte-i18n";
     import { Spring, Tween } from "svelte/motion";
-    import SpinningToken from "../icons/SpinningToken.svelte";
+    import SpinningToken from "@shared_components/icons/SpinningToken.svelte";
 
     const OFF_SCREEN_OPACITY = 0.0;
     const SHOW_DURATION = 3000;
@@ -16,9 +16,9 @@
     const client = getContext<OpenChat>("client");
     let confetti = $state(false);
     let dimensions = getDimension();
-    let ypos = new Spring(dimensions.height + 100, { damping: 0.4, stiffness: 0.2 });
-    let opacity = new Tween(OFF_SCREEN_OPACITY, { duration: TWEEN_DURATION });
-    let msg = new Tween({ scale: 0, opacity: 1 }, { duration: TWEEN_DURATION });
+    const ypos = new Spring(dimensions.height + 100, { damping: 0.4, stiffness: 0.2 });
+    const opacity = new Tween(OFF_SCREEN_OPACITY, { duration: TWEEN_DURATION });
+    const msg = new Tween({ scale: 0, opacity: 1 }, { duration: TWEEN_DURATION });
     let left = $state(dimensions.width / 2);
     let amount = $state(0);
     let labels: string[] = $state([]);
@@ -27,21 +27,13 @@
     let maxStreak = $state(false);
 
     function trigger(events: ChitEvent[]) {
-        maxStreak = false;
-        amount = events.reduce((total, chit) => total + chit.amount, 0);
-        labels = events.reduce((labels, c) => {
-            if (c.reason.kind === "achievement_unlocked") {
-                if (c.reason.type === "streak_365") {
-                    maxStreak = true;
-                    imageUrl = "/assets/max_streak.svg";
-                }
-                labels.push($_(`learnToEarn.${c.reason.type}`));
-            }
-            if (c.reason.kind === "external_achievement_unlocked") {
-                labels.push(c.reason.name);
-            }
-            return labels;
-        }, [] as string[]);
+        const summary = chitEarnedSummary(events);
+        amount = summary.amount;
+        maxStreak = summary.maxStreak;
+        if (maxStreak) imageUrl = "/assets/max_streak.svg";
+        labels = summary.achievements.map((a) =>
+            a.kind === "internal" ? $_(`learnToEarn.${a.id}`) : a.name,
+        );
         const showDuration = maxStreak ? LONG_DURATION : SHOW_DURATION;
         ypos.target = dimensions.height / 2;
         opacity.target = 1;
@@ -223,10 +215,21 @@
         width: 100%;
         overflow: hidden;
         pointer-events: none;
-        transition: backdrop-filter 300ms ease-in-out;
+        // Hidden between coins: a layer over the whole page counts as covering it, even an
+        // invisible one that clicks pass through, and Twitch won't start a player (TwitchPlayer)
+        // that something covers
+        visibility: hidden;
+        // hidden once the backdrop has faded back
+        transition:
+            backdrop-filter 300ms ease-in-out,
+            visibility 0s 300ms;
 
         &.active {
+            visibility: visible;
             backdrop-filter: saturate(0.3);
+            transition:
+                backdrop-filter 300ms ease-in-out,
+                visibility 0s;
         }
     }
 </style>
