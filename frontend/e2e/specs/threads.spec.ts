@@ -45,6 +45,35 @@ test("a reply in a thread reaches the message's author, counted on its replies l
     await expect(a.page.getByText(reply)).toBeVisible();
 });
 
+// v3 mobile has no such button yet (#11248)
+test(
+    "a long thread's button goes back to its first reply",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { a, b, idB } = pair;
+        const root = unique("a long thread");
+        const first = unique("first reply");
+        await openGroup(a, await groupOfTwo(a, b, idB, unique("threads")));
+        await sendText(a, root);
+        await messageAction(a, root, "thread");
+        await sendInThread(a, first);
+        const firstReply = a.page.getByText(first);
+        await expect(firstReply).toBeInViewport();
+        const toTop = a.page.getByRole("button", { name: "Back to top" });
+        await expect(toTop).toBeHidden();
+
+        for (const label of ["second", "third", "fourth"]) {
+            const start = unique(label);
+            await sendInThread(a, `${start} ${"and more of it ".repeat(100)}`);
+            await expect(a.page.getByText(start)).toBeVisible();
+        }
+        await expect(firstReply).not.toBeInViewport();
+
+        await toTop.click();
+        await expect(firstReply).toBeInViewport();
+    },
+);
+
 /** A thread's row in the list of threads, not its chat's, whose last message can be the root too. */
 function threadRow(user: User, root: string) {
     return user.page

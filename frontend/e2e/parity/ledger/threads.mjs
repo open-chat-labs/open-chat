@@ -150,7 +150,7 @@ export const rows = [
             "components_mobile/home/ChatEventList.svelte:113",
             "components_mobile/home/thread/Thread.svelte:329",
         ],
-        desktop: { untested: "built: web/features/conversation/MessageArea.svelte" },
+        desktop: "a long thread's button goes back to its first reply",
         mobile: { missing: "#11248" },
     },
     {
