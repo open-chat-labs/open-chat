@@ -217,12 +217,14 @@
         if (channel !== undefined) navigate(routeForChatIdentifier("community", channel.id));
     }
 
-    // an owner's delete of one they can't read, once its name is typed
+    // an owner's delete of one they can't read, once its name is typed. The channel is kept as the
+    // sheet closes, which it does before it deletes
     let deleting = $state<ChannelMatch>();
+    let deleteOpen = $state(false);
     useOverlay(
         overlays,
-        () => deleting !== undefined,
-        () => (deleting = undefined),
+        () => deleteOpen,
+        () => (deleteOpen = false),
     );
 
     function deleteChannel(channel: ChannelMatch) {
@@ -503,6 +505,7 @@
         }
         if (now.kind === "delete_only") {
             deleting = foundById.get(now.row.key);
+            deleteOpen = deleting !== undefined;
             return;
         }
         const action = communityAction(id);
@@ -676,10 +679,10 @@
 {/snippet}
 
 <DeleteByNameSheet
-    open={deleting !== undefined}
+    open={deleteOpen}
     name={deleting?.name ?? ""}
     message={$_("native.details.deleteMessage")}
-    onClose={() => (deleting = undefined)}
+    onClose={() => (deleteOpen = false)}
     onDelete={() => deleting !== undefined && deleteChannel(deleting)}
 />
 
