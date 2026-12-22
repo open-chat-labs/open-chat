@@ -19727,6 +19727,28 @@
         "doc": "Whether the counts and bars show; defaults to once you've voted or it's closed."
       },
       {
+        "name": "resultsAtEnd",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Nobody sees the results until the poll ends: a chip says so, and the footer gives the number of votes."
+      },
+      {
+        "name": "totalVotes",
+        "type": "number",
+        "default": null,
+        "editor": "int",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Votes in all, for a poll whose options don't carry theirs yet; defaults to their sum."
+      },
+      {
         "name": "side",
         "type": "'received' | 'sent'",
         "default": "received",

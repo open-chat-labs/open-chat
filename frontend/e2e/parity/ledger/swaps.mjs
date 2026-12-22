@@ -287,6 +287,9 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:258",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both({ missing: "#11249" }),
+        ...both({
+            difference: "an offer stays open for one of six lengths, from 1 hour to 90 days",
+            decided: "Julian 2026-12-22",
+        }),
     },
 ];

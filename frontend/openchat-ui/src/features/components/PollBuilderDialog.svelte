@@ -252,6 +252,7 @@
             {publicVotes}
             {canChange}
             endsIn={t(DURATIONS[duration][0])}
+            resultsAtEnd={hideResults}
             time={t('ui.pollBuilderDialog.now')}
           />
         </div>
