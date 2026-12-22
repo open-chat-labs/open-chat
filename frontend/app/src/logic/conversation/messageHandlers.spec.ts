@@ -11,6 +11,8 @@ import type { GroupMessage } from "@openchat/ui/src/lib/types";
 import { describe, expect, test, vi } from "vitest";
 import {
     bodyMarkdown,
+    captionMarkdown,
+    linkedFor,
     quoteFor,
     quoteTarget,
     retryFor,
@@ -317,6 +319,28 @@ describe("a reply's quote, tapped", () => {
         expect(quoteTarget(reply({ kind: "raw_reply_context" }), dm, "chats")).toBeUndefined();
     });
 
+    // #11208: a linked message, tapped, goes to it, as a quote does
+    test("a linked message opens the chat it's in, or is gone to when it's in this one", () => {
+        const go = vi.fn();
+        const linking: Pick<Message, "messagePreviews"> = {
+            messagePreviews: [
+                {
+                    url: "https://oc.app/x",
+                    chatId: channel,
+                    threadRootMessageIndex: undefined,
+                    message: msg({ kind: "text_content", text: "hi" } as MessageContent),
+                },
+            ],
+        };
+        linkedFor(linking, dm, "chats", undefined, go).onOpenLinked?.(0);
+        expect(go).toHaveBeenLastCalledWith({
+            kind: "elsewhere",
+            url: "/community/c1/channel/9/0",
+        });
+        linkedFor(linking, channel, "community", undefined, go).onOpenLinked?.(0);
+        expect(go).toHaveBeenLastCalledWith({ kind: "here", messageIndex: 0 });
+    });
+
     test("is the reply's onQuote, whatever its kind; none without a target", () => {
         const go = vi.fn();
         const target = { kind: "here", messageIndex: 41 } as const;
@@ -344,5 +368,23 @@ describe("a text bubble's markdown", () => {
         expect(
             bodyMarkdown({ kind: "encrypted_content" } as MessageContent, text("x")),
         ).toBeUndefined();
+    });
+});
+
+describe("a caption's markdown", () => {
+    test("is the caption of a photo, video, GIF, file, voice message or transfer; none without one (#11230 invariant 1)", () => {
+        const kinds = [
+            "image_content",
+            "video_content",
+            "giphy_content",
+            "file_content",
+            "audio_content",
+            "crypto_content",
+        ];
+        for (const kind of kinds) {
+            const caption = "**hi** @UserId(a)";
+            expect(captionMarkdown({ kind, caption } as MessageContent), kind).toBe(caption);
+        }
+        expect(captionMarkdown({ kind: "image_content" } as MessageContent)).toBeUndefined();
     });
 });

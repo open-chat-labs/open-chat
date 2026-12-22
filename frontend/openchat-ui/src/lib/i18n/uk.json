@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "Анонімно",
       "canChangeVote": "Голос можна змінити",
+      "cannotChangeVote": "Голос не можна змінити",
       "footClosed": "{count, plural, one {# голос} few {# голоси} many {# голосів} other {# голосу}} · завершено",
       "footHidden": "Проголосуйте, щоб побачити результати · {hasEnd, select, yes {завершується через {endsIn}} other {відкрито}}",
       "footVoted": "{count, plural, one {# голос} few {# голоси} many {# голосів} other {# голосу}} · {hasEnd, select, yes {завершується через {endsIn}} other {відкрито}}",

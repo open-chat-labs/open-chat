@@ -2034,7 +2034,7 @@
         "when": "{day} alle {time}"
     },
     "messageDeleted": "Messaggio eliminato da {username} il {timestamp}",
-    "messageDeletedByOpenChatBot": "Questo messaggio è stato segnalato per la prima volta da un utente OpenChat, quindi inviato a [Modclub]({modclub}) dove è stato deciso che il messaggio violava una [regola della piattaforma]({rules}) e infine eliminato da {username} su {xyz }",
+    "messageDeletedByOpenChatBot": "Questo messaggio è stato rimosso da {username} il {timestamp} per aver violato una [regola della piattaforma]({rules})",
     "messages": "Messaggi",
     "messageUrlCopiedToClipboard": "URL del messaggio copiato negli appunti!",
     "maximumAmount": "Massimo: {amount} {symbol}",
@@ -2329,6 +2329,7 @@
                 "none": "Nessuna GIF trovata",
                 "unavailable": "Impossibile caricare le GIF. Controlla la connessione.",
                 "searchHandle": "Trascina giù per nascondere la tastiera",
+                "searchKlipy": "Cerca su KLIPY",
                 "noMatch": "Nessuna GIF per “{query}”"
             }
         },
@@ -2414,6 +2415,7 @@
                 "forwarded": "Inoltrato",
                 "edited": "Modificato",
                 "reactions": "Reazioni",
+                "tips": "Mance",
                 "sending": "Invio in corso",
                 "sent": "Inviato",
                 "read": "Letto",
@@ -3583,7 +3585,8 @@
             "deleteDigit": "Cancella",
             "pinSend": "Invia {amount} a {name}",
             "pinSendAddress": "Invia {amount} a un indirizzo",
-            "pinSwap": "Scambia {amount} per {symbol}"
+            "pinSwap": "Scambia {amount} per {symbol}",
+            "stepFailed": "Non riuscito"
         },
         "builders": {
             "poll": {
@@ -4179,6 +4182,8 @@
             "recipientSubaccount": "Sottoconto del destinatario",
             "recipientSubaccountRules": "deve essere una stringa esadecimale",
             "selectType": "Seleziona un tipo di proposta",
+            "submitAgain": "Ho controllato, invia di nuovo",
+            "submitAgainWarning": "Se il primo tentativo è riuscito, inviarla di nuovo crea una seconda proposta e preleva altri {cost} {token} dal tuo portafoglio",
             "summary": "Riepilogo",
             "summaryRules": "supporta il ribasso",
             "title": "Titolo",
@@ -4187,6 +4192,7 @@
             "transactionUrlFormat": "Formato dell'URL della transazione",
             "treasury": "Gettone da trasferire dal tesoro",
             "type": "Tipo di proposta",
+            "unconfirmed": "Impossibile confermare se la tua proposta è stata creata. Cercala nel gruppo delle proposte prima di inviarla di nuovo. Può impiegare qualche minuto a comparire",
             "unexpectedError": "Errore imprevisto durante l'invio della proposta",
             "url": "URL",
             "urlRules": "collegamento a dettagli supplementari"

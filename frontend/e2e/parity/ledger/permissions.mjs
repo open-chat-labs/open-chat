@@ -193,7 +193,10 @@ export const rows = [
             "components_mobile/home/communities/details/UserGroupSummary.svelte:53",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#11243" },
+        mobile: {
+            difference: "only those who may edit the community reach New channel and user groups",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "perm-composer-read-only",
@@ -279,7 +282,7 @@ export const rows = [
         id: "perm-video-call",
         capability: "Starting a call offered only with the start-calls permission",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:121",
+            "components/home/CurrentChatMenu.svelte:114",
             "components_mobile/home/CurrentChatHeader.svelte:57",
         ],
         ...both({ untested: "not yet" }),
@@ -297,7 +300,10 @@ export const rows = [
             untested:
                 "built: Manage's Permissions page, read only for someone who can't edit (logic/groupOrCommunity/manage.svelte.ts manageNav)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "a member's details show channels, rules and access gates, not permissions",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "perm-add-members-at-creation",
@@ -306,8 +312,14 @@ export const rows = [
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:208",
             "components/home/GroupPermissionsEditor.svelte:65",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "who may add members is set once the channel exists",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "who may add members is set once the channel exists",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "perm-public-everyone",
@@ -323,7 +335,10 @@ export const rows = [
         id: "perm-public-calls",
         capability: "A new public group starts with starting calls kept to admins",
         legacy: ["components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:141"],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "any member can start a call by default",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",

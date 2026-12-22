@@ -1,6 +1,7 @@
 import {
     chatListScopeStore,
     chatSummariesListStore,
+    i18nKey,
     routeForChatIdentifier,
     routeForScope,
     subscribe,
@@ -9,6 +10,7 @@ import {
     type DirectChatIdentifier,
     type MultiUserChat,
     type OpenChat,
+    type ResourceKey,
 } from "@client";
 import { ringForRemoteCall, stopRingingForRemoteCall } from "@src/stores/video";
 import { invoke } from "@tauri-apps/api/core";
@@ -30,7 +32,9 @@ export type AppEventOutcome =
     | { kind: "show"; dialog: AppEventDialog }
     // join this group or channel (`?autojoin`, once its preview has loaded): each tree passes it to
     // its join flow (logic/join)
-    | { kind: "join"; chat: MultiUserChat };
+    | { kind: "join"; chat: MultiUserChat }
+    // something the client did for the user didn't go through: each tree says so in a toast
+    | { kind: "failed"; message: ResourceKey };
 
 /** Where a DM opens: in the current scope if it's already in the list there, else under chats. */
 export function chatWithRoute(
@@ -79,6 +83,11 @@ export function subscribeAppEvents(
             }
         }),
         subscribe("joinGroup", (chat) => onOutcome({ kind: "join", chat })),
+        // a message that couldn't be sent and can't be retried (a poll, a swap offer) goes from the
+        // chat; one that can be shows as failed there, with Retry
+        subscribe("sendMessageFailed", (alert) => {
+            if (alert) onOutcome({ kind: "failed", message: i18nKey("errorSendingMessage") });
+        }),
         subscribe("notification", (n) => client.notificationReceived(n)),
         subscribe("remoteVideoCallStarted", (ev) => ringForRemoteCall(ev)),
         subscribe("remoteVideoCallEnded", stopRingingForRemoteCall),

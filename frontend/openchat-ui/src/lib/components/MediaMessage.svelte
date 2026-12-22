@@ -1,23 +1,30 @@
 <!-- Image, album, video and GIF messages. Media is inset 4px in the bubble; caption + time below, or time floats on media when there's no caption.
      Natural ratio capped at 360×420 (single; a GIF at 180×315), fixed grids for albums (2, 3, 4, 5+ → "+N"). Clicking a tile calls onOpen(index) → fullscreen viewer.
      `mirror` (native, your own at the inline end) mirrors the corners as ChatBubble's does.
-     items: [{ src?, bg?, w?, h? }] — src is an image URL; bg a CSS background fallback (placeholders).
+     items: [{ src?, fallback?, bg?, w?, h? }] — src is an image URL; fallback the image shown if it fails to load (its blurred
+     thumbnail, by hand, #11230); bg a CSS background fallback (placeholders).
      By hand (2026-11-20): `revealed`, a deleted message's content shown, has a bin in its ticks' place, whose popover
      (DeletedPopover) says who deleted it and when (`deletedBy`, `deletedAt`), as ChatBubble's. By hand (2026-12-03, #10803):
      `edited`, its caption edited: "Edited · " before the time, as ChatBubble's. By hand (2026-12-03, #10804): `held`, low
-     bandwidth's held-back full size: the tile's veil with "Load image" / "Load GIF", which calls onOpen(0) as the tile does. -->
+     bandwidth's held-back full size: the tile's veil with "Load image" / "Load GIF", which calls onOpen(0) as the tile does.
+     By hand (#11211): `credit`, a GIF provider's logo in the bottom left corner. -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import DeletedPopover from './DeletedPopover.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { cssUrl } from '../cssUrl';
+  import type { MediaCredit } from '../types';
   type Status = 'sending' | 'sent' | 'delivered' | 'read';
 
   interface Props {
     kind?: 'image' | 'album' | 'video' | 'gif';
     side?: 'received' | 'sent';
-    items?: { src?: string; bg?: string; w?: number; h?: number }[];
+    items?: { src?: string; fallback?: string; bg?: string; w?: number; h?: number }[];
     caption?: string;
+    /** The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     time: string;
     /** Its caption edited: "Edited · " before the time, as ChatBubble's. */
     edited?: boolean;
@@ -34,6 +41,8 @@
     mirror?: boolean;
     /** A GIF at three quarters (native, by choice): 180 × 315 at most, where it's otherwise as big as a photo. */
     compactGif?: boolean;
+    /** A GIF's provider, as its logo over the media (by hand, #11211). */
+    credit?: MediaCredit;
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
@@ -58,6 +67,7 @@
     side = 'received',
     items = [],
     caption = '',
+    captionBody,
     time,
     edited = false,
     status,
@@ -68,6 +78,7 @@
     lastInGroup = true,
     mirror = false,
     compactGif = false,
+    credit,
     quoteName = '',
     quoteText = '',
     onQuote,
@@ -104,8 +115,12 @@
     return { width: `${W + 8}px`, height: Math.round(Math.min(maxH, (W * h) / w)), cols: '1fr', rows: '1fr' };
   });
 
-  const tileBg = (it: { src?: string; bg?: string }) =>
-    it.src ? `center/cover no-repeat ${cssUrl(it.src)}` : it.bg || 'linear-gradient(170deg,#2b1055,#7597de 55%,#ffb36b)';
+  // the images that failed to load, whose tiles show their `fallback`: a new src is tried
+  const failedSrcs = new SvelteSet<string>();
+  const shownSrc = (it: { src?: string; fallback?: string }) =>
+    it.fallback && (!it.src || failedSrcs.has(it.src)) ? it.fallback : it.src;
+  const tileBg = (it: { src?: string; fallback?: string; bg?: string }) =>
+    shownSrc(it) ? `center/cover no-repeat ${cssUrl(shownSrc(it) ?? '')}` : it.bg || 'linear-gradient(170deg,#2b1055,#7597de 55%,#ffb36b)';
 </script>
 
 <!-- `live`: the stamp shown, whose revealed bin opens its popover (the spacer's copy only keeps its room) -->
@@ -131,6 +146,8 @@
           tabindex="0"
           aria-label={kind === 'video' ? t('ui.mediaMessage.openVideo') : t('ui.mediaMessage.openImage', { index: i + 1, count })}
         >
+          <!-- the tile is a CSS background, which can't say it failed: the same image, unseen, does -->
+          {#if it.src && it.fallback && it.src !== it.fallback}<img class="probe" src={it.src} alt="" onerror={() => it.src && failedSrcs.add(it.src)} />{/if}
           {#if count > 4 && i === 3}<span class="more">+{count - 3}</span>{/if}
         </div>
       {/each}
@@ -142,6 +159,7 @@
         <span class="chip video-meta"><span class="video-icon"></span>{[duration, size].filter(Boolean).join(' · ')}</span>
       {/if}
       {#if kind === 'gif'}<span class="gif">{t('ui.mediaMessage.gif')}</span>{/if}
+      {#if credit}<img class="credit" src={credit.src} alt={credit.alt} />{/if}
       {#if uploading}
         <span class="veil">
           <span class="progress">
@@ -156,7 +174,7 @@
       {#if !caption && !uploading && !failed}<span class="chip on-media">{@render stamp(true)}</span>{/if}
     </div>
     {#if caption}
-      <p class="caption">{caption}<span class="stamp spacer" aria-hidden="true">{@render stamp(false)}</span><span class="stamp corner">{@render stamp(true)}</span></p>
+      <div class="caption" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{caption}{/if}<span class="stamp spacer" aria-hidden="true">{@render stamp(false)}</span><span class="stamp corner">{@render stamp(true)}</span></div>
     {/if}
   </div>
   {#if failed}<span class="failed-line"><span class="failed-icon"></span>{t(failedText)}{#if onDelete} · <span class="delete" onclick={onDelete} role="button" tabindex="0">{t('ui.common.delete')}</span>{/if}</span>{/if}
@@ -249,6 +267,10 @@
     }
   }
 
+  .probe {
+    display: none;
+  }
+
   .more {
     position: absolute;
     inset: 0;
@@ -318,6 +340,16 @@
     font: 700 10px/1 var(--font-sans);
     letter-spacing: 0.04em;
     color: #fff;
+  }
+
+  /* the shadow keeps a pale logo readable over a pale GIF */
+  .credit {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    width: 58px;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+    pointer-events: none;
   }
 
   .veil {
@@ -402,6 +434,7 @@
   }
 
   .caption {
+    @include caption-body;
     position: relative;
     margin: 0;
     padding: 10px 10px 8px;

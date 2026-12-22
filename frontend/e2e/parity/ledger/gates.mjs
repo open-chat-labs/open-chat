@@ -140,7 +140,11 @@ export const rows = [
             "components/home/access/AccessGateControl.svelte:36",
             "components_mobile/home/access_gates/AccessGates.svelte:117",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference:
+                "the note shows when creating, and in editing only before a requirement is set",
+            decided: "Julian 2026-12-22",
+        },
         mobile: NOT_YET,
     },
 
@@ -175,7 +179,7 @@ export const rows = [
         id: "gate-requirements",
         capability: "Review a gate's requirements before joining, met or not, a level at a time",
         legacy: [
-            "components/home/Home.svelte:896",
+            "components/home/Home.svelte:891",
             "components/home/access/AccessGateEvaluator.svelte:129",
             "components_mobile/home/SlidingModals.svelte:924",
         ],
@@ -281,7 +285,7 @@ export const rows = [
             "Join a gated channel of a gated community not yet joined, meeting the community's gates, then the channel's",
         legacy: [
             "../../openchat-client/src/openchat.ts:8592",
-            "components/home/Home.svelte:896",
+            "components/home/Home.svelte:891",
             "components_mobile/home/SlidingModals.svelte:912",
         ],
         ...both(NOT_YET),
@@ -290,7 +294,7 @@ export const rows = [
         id: "gate-refused",
         capability: "Refused by the backend, and told which gates weren't met",
         legacy: [
-            "components/home/Home.svelte:906",
+            "components/home/Home.svelte:901",
             "components_mobile/home/PreviewFooter.svelte:95",
         ],
         ...both({ untested: "not yet" }),
@@ -400,7 +404,10 @@ export const rows = [
             untested:
                 "built: openchat-ui's JoinGateDialog, its Check again (web/features/join/JoinGateDialogScreen.svelte refreshBalances)",
         },
-        mobile: { missing: "#11205" },
+        mobile: {
+            difference: "a token requirement offers to receive the token, with no refresh button",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-join-chit-own",
@@ -410,7 +417,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11205" },
+        mobile: {
+            difference: "a CHIT requirement shows only the CHIT needed",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-join-pay-details",
@@ -424,14 +434,21 @@ export const rows = [
             untested:
                 "built: openchat-ui's JoinGateDialog (You have, and the charge's split: web/features/join/JoinGateDialogScreen.svelte ownerShare)",
         },
-        mobile: { missing: "#11205" },
+        mobile: {
+            difference:
+                "a payment says it is charged on joining, with the 98% and 2% split, and shows the balance only when it is short",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-set-neuron-delay",
         capability: "Set a neuron gate's minimum dissolve delay to any number of days",
         legacy: ["components_mobile/home/access_gates/EditNeuronGate.svelte:41"],
         desktop: { untested: "built: openchat-ui's AccessGates (the days are typed)" },
-        mobile: { missing: "#11205" },
+        mobile: {
+            difference: "the minimum delay is one of four fixed choices",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-recheck-days",
@@ -441,8 +458,14 @@ export const rows = [
             "components/home/access/AccessGateBuilder.svelte:228",
             "components_mobile/home/access_gates/AccessGates.svelte:38",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11205" },
+        desktop: {
+            difference: "the interval is picked from a short list",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the choices are never, weekly, monthly and quarterly",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-preview-which",
@@ -454,8 +477,14 @@ export const rows = [
             "components/home/communities/details/ChannelCard.svelte:83",
             "components_mobile/home/communities/explore/CommunityCard.svelte:127",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11205" },
+        desktop: {
+            difference: "a Gated label or a count shows, with the details after pressing Join",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a lock marks a gated community, and the preview lists its requirements",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-learn-more",
@@ -465,15 +494,24 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11205" },
+        mobile: {
+            difference: "the gates screen has a short introduction and no link",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-link-warning",
         capability:
             "The invite link's screen says anyone with the link joins without meeting the gates, and that a Diamond member earns referral rewards",
         legacy: ["components_mobile/home/membership/Share.svelte:89"],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11205" },
+        desktop: {
+            difference: "the invite link's screen gives no warning",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the link screen says only that anyone with the link can join",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "gate-two-levels-any",
@@ -484,6 +522,9 @@ export const rows = [
             untested:
                 "not yet (the join dialog offers the pick at each level: web/features/join/JoinGateDialogScreen.svelte)",
         },
-        mobile: { missing: "#11205" },
+        mobile: {
+            difference: "joining both together gives no choice of payment",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

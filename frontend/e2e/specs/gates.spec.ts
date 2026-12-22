@@ -85,7 +85,10 @@ test(
 
         await b.page.getByRole("button", { name: "Upgrade to Diamond" }).click();
         // the plans show once the prices are in, all of them at once
-        await expect(b.page.getByRole("button", { name: /^Lifetime/ })).toBeVisible();
+        // (the owner's badge is a button too, "Lifetime Diamond member")
+        await expect(
+            b.page.getByRole("button", { name: /^Lifetime(?! Diamond member)/ }),
+        ).toBeVisible();
         await expect(
             b.page.getByRole("button", { name: /^(One month|Three months|One year)/ }),
         ).toHaveCount(0);

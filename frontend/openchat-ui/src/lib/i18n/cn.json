@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "匿名",
       "canChangeVote": "可更改投票",
+      "cannotChangeVote": "不可更改投票",
       "footClosed": "{count, plural, other {# 票}} · 已结束",
       "footHidden": "投票后查看结果 · {hasEnd, select, yes {{endsIn}后结束} other {进行中}}",
       "footVoted": "{count, plural, other {# 票}} · {hasEnd, select, yes {{endsIn}后结束} other {进行中}}",

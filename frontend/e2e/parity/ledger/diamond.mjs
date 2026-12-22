@@ -141,7 +141,7 @@ export const rows = [
         capability:
             "Others see a Diamond member's badge by their name in messages, members and chats",
         legacy: [
-            "components/home/ChatMessage.svelte:636",
+            "components/home/ChatMessage.svelte:634",
             "components/home/groupdetails/User.svelte:89",
             "components/home/ChatSummary.svelte:336",
             "components_mobile/home/message/MessageBubble.svelte:254",

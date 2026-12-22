@@ -62,6 +62,9 @@
     verified?: boolean;
     /** Overrides the second line ("Online", or "Public · 248 members" for groups and channels): resource key (or literal text). */
     presence?: string;
+    /** The chat's messages disappear after a while: a timer and `label` ("1 day") on the second line, `hint` in full as
+        its tooltip. Resource keys (or literal text). */
+    disappearing?: { label: string; hint: string };
     visibility?: 'Public' | 'Private';
     memberCount?: number;
     openDetails?: () => void;
@@ -120,6 +123,7 @@
     online = false,
     verified = false,
     presence = '',
+    disappearing,
     visibility,
     memberCount = 0,
     openDetails,
@@ -338,6 +342,9 @@
           <span class="lock" class:private={privateChat}></span>
         {/if}
         <span class="presence" class:online={online && user}>{presence ? t(presence) : many ? t('ui.conversationHeader.membersLine', { visibility: visibility ?? 'Public', count: memberCount, n: memberCount }) : online ? t('ui.conversationHeader.online') : ''}</span>
+        {#if disappearing}
+          <span class="timer" title={t(disappearing.hint)}><span class="timer-icon"></span>{t(disappearing.label)}</span>
+        {/if}
       </div>
     </div>
   </div>
@@ -573,6 +580,23 @@
 
   .presence.online {
     color: var(--status-online);
+  }
+
+  .timer {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    font: var(--weight-regular) var(--text-sm) / 1.2 var(--font-sans);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  .timer-icon {
+    width: 13px;
+    height: 13px;
+    background: currentColor;
+    mask: var(--icon-timer) center/contain no-repeat;
   }
 
   // the buttons, and the search drawn over them; the stage takes the room the name leaves once searching

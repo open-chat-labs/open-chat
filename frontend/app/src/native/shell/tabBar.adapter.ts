@@ -1,14 +1,16 @@
+import type { UnreadCounts } from "@client";
 import type { NativeTab } from "@openchat/ui/src/native/types";
+import { chatsUnreadMark } from "@src/logic/chats/unreadMark";
 import { NATIVE_TABS, type NativeTabId } from "../router/locations";
 
-// The tab bar's tabs (TabBar): icon-only, each with its accessible name; the unread count on Chats,
-// a dot on Activity, the user's photo on You when they have one (native design notes §1 Structure 1).
+// The tab bar's tabs (TabBar): icon-only, each with its accessible name; the unread count on Chats
+// (a dot for a mention in a muted chat alone), a dot on Activity, the user's photo on You when they have one (native design notes §1 Structure 1).
 
 export type TabBarData = {
     /** Each tab's name, translated. */
     labels: Record<NativeTabId, string>;
-    /** DMs and groups with unread messages, not muted. */
-    chatsUnread: number;
+    /** The DMs and groups with unread messages, and whether any mentions the user. */
+    chatsUnread: UnreadCounts;
     /** Unread activity. */
     activityUnread: boolean;
     /** The user's photo, if they have one. */
@@ -33,8 +35,8 @@ export function tabBarTabs(data: TabBarData): TabBarTab[] {
         id,
         label: data.labels[id],
         icon: ICONS[id],
-        count: id === "chats" ? data.chatsUnread : undefined,
         dot: id === "activity" ? data.activityUnread : undefined,
+        ...(id === "chats" ? chatsUnreadMark(data.chatsUnread) : {}),
         avatarUrl: id === "you" ? data.photoUrl : undefined,
     }));
 }

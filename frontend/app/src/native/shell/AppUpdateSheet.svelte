@@ -1,6 +1,6 @@
 <!-- The apps' updates (#11198), as a sheet over whatever shows, signed in or out, for the shell's
      life: a new website release downloading and then Reload, an update the app can't go on without
-     (a major bump: off to the store), a failed download, a newer build that can wait, and an
+     (a major bump: off to the store, or to the website on iOS), a failed download, a newer build that can wait, and an
      Android install from before the package rename. The bundle check is VersionChecker's
      (utils/version.svelte.ts), which does nothing in a browser; the notices are logic/appUpdate's,
      the old mobile app's too. Which shows is appUpdate.adapter's. The required and downloading
@@ -28,6 +28,7 @@
     import {
         closable,
         failureStaysClosed,
+        requiredWayOut,
         updateView,
         type UpdateView,
     } from "./appUpdate.adapter";
@@ -71,8 +72,10 @@
     });
 
     // Where a newer build comes from. Android's only: the repo has no App Store link for the iOS
-    // app yet, so there the sheets say what's needed without a button.
+    // app yet (#11277), so there a newer build that can wait has no button, and a required one
+    // opens the website.
     const upgrade = isAndroidTauriApp() ? androidUpgrade(appStoreBuild) : undefined;
+    const wayOut = requiredWayOut(isAndroidTauriApp(), appStoreBuild);
 
     function open(url: string) {
         openUrl({ url }).catch((e) => console.error("Couldn't open the update's page", e));
@@ -125,13 +128,11 @@
             <p class="lead">
                 {$_("nativeUpdate.requiredMessage", { values: { version: shown.version } })}
             </p>
-            {#if upgrade !== undefined}
-                <Button
-                    label={$_(upgrade.label)}
-                    size="lg"
-                    fullWidth
-                    onClick={() => open(upgrade.url)} />
-            {/if}
+            <Button
+                label={$_(wayOut.label)}
+                size="lg"
+                fullWidth
+                onClick={() => open(wayOut.url)} />
         {:else if shown.kind === "downloading"}
             <p class="lead">{$_("nativeUpdate.downloadingMessage")}</p>
             <SettingsGroup>

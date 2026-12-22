@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "गुमनाम",
       "canChangeVote": "वोट बदला जा सकता है",
+      "cannotChangeVote": "वोट बदला नहीं जा सकता",
       "footClosed": "{count, plural, one {# वोट} other {# वोट}} · बंद",
       "footHidden": "नतीजे देखने के लिए वोट करें · {hasEnd, select, yes {{endsIn} में खत्म} other {खुला}}",
       "footVoted": "{count, plural, one {# वोट} other {# वोट}} · {hasEnd, select, yes {{endsIn} में खत्म} other {खुला}}",

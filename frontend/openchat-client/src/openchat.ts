@@ -629,6 +629,7 @@ import {
 } from "./stores/throttling";
 import { isTyping, typing } from "./stores/typing";
 import { unconfirmedReadByThem } from "./stores/unconfirmed";
+import { deletedChannelsStore } from "./stores/deletedChannels";
 import { proposalVotesStore } from "./stores/proposalVotes";
 import { revealedDeletionsStore } from "./stores/revealedDeletions";
 import { undeletingMessagesStore } from "./stores/undeletingMessages";
@@ -796,6 +797,7 @@ import {
     PROPOSAL_EXECUTION_WINDOW,
     proposalFailed,
     proposalFee,
+    proposalUnconfirmed,
     submitProposalResult,
 } from "./utils/proposal";
 import {
@@ -2893,6 +2895,8 @@ export class OpenChat {
      */
     deleteGroup(chatId: MultiUserChatIdentifier, narrow: boolean): Promise<boolean> {
         // TODO we don't use the local updates mechanism here at the moment for some reason. Probably should.
+        const key = chatIdentifierToString(chatId);
+        if (chatId.kind === "channel") deletedChannelsStore.add(key);
         return this.#worker
             .send({ kind: "deleteGroup", chatId })
             .then((resp) => {
@@ -2903,10 +2907,14 @@ export class OpenChat {
                     }
                     return true;
                 } else {
+                    deletedChannelsStore.delete(key);
                     return false;
                 }
             })
-            .catch(() => false);
+            .catch(() => {
+                deletedChannelsStore.delete(key);
+                return false;
+            });
     }
 
     // If the user opened the chat again before its removal failed, `createDirectChat` has put an
@@ -13308,7 +13316,8 @@ export class OpenChat {
      * Makes a proposal to an SNS, prompting for the user's PIN if they have one. The ProposalsBot is
      * approved to take the proposal's fee, and the canister that takes the payment the proposal's
      * execution needs, if any, is approved to take that. Nothing is submitted unless every approval
-     * succeeds.
+     * succeeds. Once it is submitted, not hearing how it went is `unconfirmed`, not a failure: each
+     * call pays again, so making it again without looking for the first could pay for two.
      */
     async makeProposal(
         governanceCanisterId: string,
@@ -13371,8 +13380,9 @@ export class OpenChat {
                 transactionFee: transferFee,
             });
         } catch (err) {
+            // it may have reached the ProposalsBot, which may have taken the fee
             this.logError("Unable to submit proposal", err);
-            return proposalFailed();
+            return proposalUnconfirmed();
         }
         if (resp.kind !== "success" && resp.kind !== "retrying") {
             this.logError("Failed to submit proposal", resp);

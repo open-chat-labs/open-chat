@@ -37,6 +37,8 @@
         walletTokensSorted,
         type EnhancedTokenDetails,
         type NamedAccount,
+        pinNumberFailureStore,
+        type AccountTransaction,
         type OpenChat,
         type ResourceKey,
     } from "@client";
@@ -113,6 +115,10 @@
         type SwapQuote as SwapQuoteView,
         type SwapRequest,
     } from "@openchat/ui/src/features/components/WalletSwap.svelte";
+    import { offeredSwapTargets, offeredTokens } from "@src/logic/wallet/disabledTokens";
+    import { swapPinMessage } from "@src/logic/wallet/swapPin";
+    import { transactionPurpose } from "@src/logic/wallet/transactionPurpose";
+    import { userIdAddressRefusal } from "@src/logic/wallet/userIdAddress";
     import { canPayWith, SWAP_MIN_FEES, SwapForm } from "@src/logic/wallet/swapForm.svelte";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { amountUnits } from "@src/logic/wallet/walletSend";
@@ -248,6 +254,8 @@
             users: $allUsersStore,
             saved: $namedAccountsStore,
             unknown: $_("unknownUser"),
+            purpose: (tx: AccountTransaction) =>
+                transactionPurpose(tx, (key) => interpolateNewUi($_, key)),
         };
         return region.view === "all"
             ? ledgerActivity(allPage.transactions, $cryptoLookup, $exchangeRatesLookupStore, ctx)
@@ -526,6 +534,12 @@
         return addressCheck(address, token);
     }
 
+    // a user's id isn't their wallet: Send says so, and what to do instead
+    function refusal(address: string): string | undefined {
+        const key = userIdAddressRefusal(address, isUserIdAccount);
+        return key === undefined ? undefined : interpolateNewUi($_, key);
+    }
+
     // One send per confirm (WalletSend can't confirm again while this runs): to a person a
     // transfer in their DM, to an address a withdrawal, each through the client's PIN prompt.
     // Resolves `false` when nothing was sent and there's nothing to say; rejects on a failure,
@@ -709,7 +723,7 @@
 
     // pay with a held, swappable token; buy one a DEX has a pool for with it (null while loading)
     const swapPayable = $derived(
-        [...$enhancedCryptoLookup.values()]
+        offeredTokens($enhancedCryptoLookup.values())
             .filter((t) => canPayWith(t, $swappableTokensStore, undefined))
             .map((t) => t.ledger),
     );
@@ -717,7 +731,7 @@
         const form = swapForm;
         if (form === undefined || form.swapsFor !== form.inToken.ledger) return null;
         // never the input itself (6c invariant 5)
-        return Object.keys(form.swaps).filter((ledger) => ledger !== form.inToken.ledger);
+        return offeredSwapTargets(form.swaps, form.inToken.ledger, $cryptoLookup);
     });
 
     // the amount as the user typed it, in the input's units exactly (6c invariant 4), quoted by
@@ -748,7 +762,7 @@
     }
 
     // the swap at the fixed slippage, each step passed on; a dismissed PIN prompt goes
-    // back to the quote, a refusal says why (in Swap's error line)
+    // back to the quote, a refusal says why (under Swap's steps, the one it stopped at marked)
     async function runSwap({
         request,
         onStep,
@@ -771,7 +785,9 @@
             case "not_sent":
                 return false;
             case "failed":
-                throw swapFailure(answer.message);
+                throw swapFailure(
+                    swapPinMessage(form.outcome, pinNumberFailureStore.value) ?? answer.message,
+                );
         }
     }
 
@@ -814,6 +830,7 @@
     btcRoutes={["btc"]}
     sendHostPin
     {checkAddress}
+    addressRefusal={refusal}
     chainRoutes={sendRoutes}
     sendMinimum={(x) => sendLeast(x) ?? 0}
     sendMaximum={sendMost}

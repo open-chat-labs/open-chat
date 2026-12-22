@@ -16,6 +16,8 @@
     /** Resource key (or literal text). */
     description?: string;
     color?: BotColor;
+    /** Its picture, in place of the colour. */
+    avatarUrl?: string;
     /** Permissions the bot asks for: BotPerm keys, or the host's own keys with `permissions`. */
     perms: string[];
     /** `about` is a resource key (or literal text); `needs` lists the permissions each command requires. */
@@ -45,6 +47,7 @@
   import Translate from '../../lib/components/Translate.svelte';
   import { onDestroy } from 'svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
+  import { cssUrl } from '../../lib/cssUrl';
   import { modal } from '../../lib/behaviours/modal';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
@@ -128,6 +131,8 @@
   const name = $derived(bot.name);
   const spec = $derived(bot);
   const color = $derived<Color>(bot.color ?? 'slate');
+  // its picture over its colour, which shows while the picture loads or if it can't
+  const face = $derived(bot.avatarUrl ? `${cssUrl(bot.avatarUrl)} center/cover no-repeat, ${GRADIENTS[color] ?? GRADIENTS.slate}` : (GRADIENTS[color] ?? GRADIENTS.slate));
   const description = $derived(bot.description || 'ui.botDialog.noDescription');
   const viewOnly = $derived(!canManage);
   // without bot rights only the details step exists
@@ -258,7 +263,7 @@
     <div class="body">
       {#if !isConfigure && !isRemove}
         <div class="identity">
-          <span class="bot-face" style:background={GRADIENTS[color] ?? GRADIENTS.slate}></span>
+          <span class="bot-face" style:background={face}></span>
           <div class="identity-text">
             <span class="bot-name">{name}</span>
             <span class="byline"
@@ -304,7 +309,7 @@
       {#if isRemove}
         <div class="remove-head">
           <div class="remove-face">
-            <span class="remove-face-fill" style:background={GRADIENTS[color] ?? GRADIENTS.slate}></span>
+            <span class="remove-face-fill" style:background={face}></span>
             <span class="remove-badge"><span class="remove-badge-icon"></span></span>
           </div>
           <span class="remove-title">{t('ui.botDialog.removeTitle', { name, group })}</span>
@@ -319,7 +324,7 @@
       {#if isConfigure}
         {#if !installed}
           <div class="target">
-            <span class="target-face" style:background={GRADIENTS[color] ?? GRADIENTS.slate}></span>
+            <span class="target-face" style:background={face}></span>
             <span class="target-bot">{name}</span>
             <span class="target-arrow"></span>
             <span class="target-group">{group}</span>
