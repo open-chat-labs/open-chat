@@ -139,7 +139,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11208" },
+        mobile: {
+            difference: "only threads you follow show unread replies",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "thread-scroll-top",
@@ -151,7 +154,7 @@ export const rows = [
             "components_mobile/home/thread/Thread.svelte:329",
         ],
         desktop: { missing: "#11230" },
-        mobile: { missing: "#11248" },
+        mobile: { difference: "a thread has no button to its top", decided: "Julian 2026-12-22" },
     },
     {
         id: "thread-root-message",
@@ -162,6 +165,9 @@ export const rows = [
             "components_mobile/home/thread/Thread.svelte:91",
         ],
         desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        mobile: {
+            difference: "the first message is a compact card pinned above the replies",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

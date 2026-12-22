@@ -225,7 +225,10 @@ export const rows = [
             "components_mobile/home/CryptoSelector.svelte:89",
         ],
         desktop: { missing: "#11237" },
-        mobile: { missing: "#11210" },
+        mobile: {
+            difference: "the tip screen has no refresh button",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "tip-empty-deposit-view",

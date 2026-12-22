@@ -278,6 +278,13 @@ export const rows = [
             "components_mobile/SecureButton.svelte:30",
             "components_mobile/home/PrizeContent.svelte:348",
         ],
-        ...both({ missing: "#11219" }),
+        desktop: {
+            difference: "only a click made by a script is refused",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "only a click made by a script is refused",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

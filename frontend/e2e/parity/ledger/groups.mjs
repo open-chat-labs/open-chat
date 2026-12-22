@@ -197,7 +197,7 @@ export const rows = [
         desktop: { untested: "not yet (needs clipboard permission)" },
         mobile: {
             untested:
-                "not yet (Invite people's link tab, for a public chat's members and those who may invite by link; needs clipboard permission)",
+                "not yet (Invite people's link tab, for a public chat's members and those who may invite by link; the chat menu has no Copy link, as designed; needs clipboard permission)",
         },
     },
     {
@@ -371,8 +371,14 @@ export const rows = [
             "components/home/ChatSummary.svelte:85",
             "components_mobile/home/ChatSummary.svelte:91",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "the list marks verified people only, not groups",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the list marks verified people only, not groups",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-convert-upgrade",
@@ -416,7 +422,10 @@ export const rows = [
         desktop: {
             untested: "built: web/features/group/GroupPanelView.svelte (the owner byline)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "the details say who created the group, and Members lists owners first",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-details-formatted",
@@ -437,8 +446,14 @@ export const rows = [
             "components_mobile/home/membership/BlockedList.svelte:63",
             "components_mobile/home/membership/MemberManagement.svelte:169",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "only those who manage members see the invited, lapsed and blocked lists",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "only those who manage members see the invited, lapsed and blocked lists",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-lapsed-block",
@@ -447,8 +462,8 @@ export const rows = [
             "components/home/groupdetails/LapsedUser.svelte:37",
             "components_mobile/home/membership/LapsedList.svelte:34",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: { difference: "the Lapsed list offers only Remove", decided: "Julian 2026-12-22" },
+        mobile: { difference: "the Lapsed list offers only Remove", decided: "Julian 2026-12-22" },
     },
     {
         id: "group-create-crop",
@@ -458,7 +473,11 @@ export const rows = [
             "components/home/createOrUpdateGroup/GroupDetails.svelte:2",
             "components/home/communities/edit/Details.svelte:2",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference:
+                "the picture is cropped to its centre, and a group's settings can crop it again",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: native/features/groupSettings/GeneralPage.svelte, communitySettings/CommunityGeneralPage.svelte (the crop sheet)",
@@ -473,9 +492,15 @@ export const rows = [
             "components_mobile/EditableImageWrapper.svelte:62",
             "components_mobile/bots/WebhookModal.svelte:196",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "the picture is cropped to its centre",
+            decided: "Julian 2026-12-22",
+        },
         // no picture can be chosen at all there: bots.mjs webhook-picture
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "the app has no way to choose a webhook's picture, so nothing to crop",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-link-menu",
@@ -490,6 +515,9 @@ export const rows = [
             untested:
                 "built: web/features/conversation/conversation.adapter.ts (copyUrl, in a preview's menu too)",
         },
-        mobile: { missing: "#11242" },
+        mobile: {
+            difference: "the chat menu has no Copy link, and sharing goes through Invite people",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

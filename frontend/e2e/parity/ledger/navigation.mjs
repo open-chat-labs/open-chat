@@ -54,14 +54,20 @@ export const rows = [
         id: "navigation-favourite-heart",
         capability: "A favourited chat's row shows a heart outside Favourites",
         legacy: ["components/home/ChatSummary.svelte:367"],
-        desktop: { missing: "#11236" },
+        desktop: {
+            difference: "the list has no heart, and favourites have their own section",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { untested: "built: native/features/chats/chats.adapter.ts (fav)" },
     },
     {
         id: "navigation-blocked-list",
         capability: "A direct chat with someone you've blocked is marked in the chat list",
         legacy: ["components/home/ChatSummary.svelte:108"],
-        desktop: { missing: "#11236" },
+        desktop: {
+            difference: "the list does not mark a blocked person, and the message box says so",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -74,14 +80,23 @@ export const rows = [
             "components/home/CurrentChatHeader.svelte:210",
             "components_mobile/home/CurrentChatHeader.svelte:211",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "the header does not say Blocked, and the message box does",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the header shows last online, and the banner below says blocked",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "navigation-header-username",
         capability: "A direct chat's header shows the person's @username",
         legacy: ["components/home/CurrentChatHeader.svelte:204"],
-        desktop: { missing: "#11236" },
+        desktop: {
+            difference: "the header does not show the username",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -94,8 +109,8 @@ export const rows = [
             "components_mobile/home/CurrentChatHeader.svelte:213",
             "components/home/CurrentChatHeader.svelte:214",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: { difference: "typing shows in the conversation", decided: "Julian 2026-12-22" },
+        mobile: { difference: "typing shows in the conversation", decided: "Julian 2026-12-22" },
     },
     {
         id: "navigation-header-menu-read-only",
@@ -104,8 +119,11 @@ export const rows = [
             "components_mobile/home/CurrentChatHeader.svelte:151",
             "components/home/CurrentChatHeader.svelte:227",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "there is a short menu with Copy link",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "there is a short menu", decided: "Julian 2026-12-22" },
     },
     {
         // a group's or channel's is groups.mjs group-link-menu
@@ -115,8 +133,11 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:434",
             "components_mobile/home/CurrentChatMenu.svelte:163",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11242" },
+        desktop: {
+            difference: "only groups and channels have Copy link",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "the chat menu has no Copy link", decided: "Julian 2026-12-22" },
     },
     {
         id: "navigation-search-group-description",
@@ -125,8 +146,14 @@ export const rows = [
             "components/home/ChatList.svelte:308",
             "components_mobile/home/NewMessage.svelte:121",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "a found group shows its member count",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a found group shows its member count",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "navigation-search-user-badges",
@@ -136,8 +163,8 @@ export const rows = [
             "components/home/ChatList.svelte:272",
             "components_mobile/MatchingUser.svelte:71",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: { difference: "search results show no badges", decided: "Julian 2026-12-22" },
+        mobile: { difference: "search results show no badges", decided: "Julian 2026-12-22" },
     },
     {
         id: "navigation-picker-badges",
@@ -147,14 +174,20 @@ export const rows = [
             "components/SelectChatModal.svelte:270",
             "components_mobile/SelectChatModal.svelte:272",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11215" },
+        desktop: { difference: "a picker row shows no badges", decided: "Julian 2026-12-22" },
+        mobile: {
+            difference: "a picker row shows the picture and name only",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "navigation-search-clears",
         capability: "The chat list's search empties once a result is picked",
         legacy: ["components/home/ChatList.svelte:120"],
-        desktop: { missing: "#11236" },
+        desktop: {
+            difference: "the search text stays after a pick, and a change of scope empties it",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested: "built: native/features/chats/ChatsScreen.svelte (closeSearch on a pick)",
         },
@@ -163,7 +196,10 @@ export const rows = [
         id: "navigation-chat-search-arrows",
         capability: "Arrow keys step through the results of a search in a chat",
         legacy: ["components/home/CurrentChatSearchHeader.svelte:118"],
-        desktop: { missing: "#11236" },
+        desktop: {
+            difference: "Enter and Shift+Enter step through the results",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -178,7 +214,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11248" },
+        mobile: {
+            difference: "only forwarded, sending and failed messages have an icon",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "navigation-row-mute-everyone",
@@ -187,8 +226,11 @@ export const rows = [
             "components/home/ChatSummary.svelte:501",
             "components_mobile/home/ChatSummary.svelte:335",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "Mute @everyone is in the chat header's menu",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "the row menu has no Mute @everyone", decided: "Julian 2026-12-22" },
     },
     {
         id: "navigation-row-mark-read-disabled",
@@ -198,14 +240,23 @@ export const rows = [
             "components_mobile/home/ChatSummary.svelte:391",
             "components/home/ChatSummary.svelte:533",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "Mark as read shows only when something is unread",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "Mark as read shows only when something is unread",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "navigation-preview-row-menu",
         capability: "A previewed group's row has a menu, and a button that takes it off the list",
         legacy: ["components/home/ChatSummary.svelte:612"],
-        desktop: { missing: "#11236" },
+        desktop: {
+            difference: "a previewed group's row has no menu, and Back takes it off the list",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -218,8 +269,8 @@ export const rows = [
             "components/home/activity/ActivityEvent.svelte:119",
             "components_mobile/home/activity/ActivityEvent.svelte:101",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: { difference: "Activity rows are plain text", decided: "Julian 2026-12-22" },
+        mobile: { difference: "Activity rows are plain text", decided: "Julian 2026-12-22" },
     },
     {
         id: "navigation-swipe-forward",
@@ -229,6 +280,9 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11248" },
+        mobile: {
+            difference: "a swipe replies, or edits your own message",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

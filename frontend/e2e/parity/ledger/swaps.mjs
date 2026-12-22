@@ -277,7 +277,11 @@ export const rows = [
                 "a store build never mounts the desktop tree (utils/layout.ts selectLayout)",
             decided: "epic #10363: store builds are the apps",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference:
+                "a store build shows the offer with neither Accept nor Cancel, as epic #10363 says",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-duration-range",

@@ -43,8 +43,15 @@ export const rows = [
             "components/home/RightPanel.svelte:208",
             "components_mobile/home/video/ActiveCallParticipants.svelte:72",
         ],
-        desktop: { missing: "#11234" },
-        mobile: { missing: "#11214" },
+        desktop: {
+            difference: "a call shows a tile for each person and a count, with no list",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference:
+                "a call shows a head count and a tile for each person, with no list of viewers",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "call-thread",
@@ -53,8 +60,11 @@ export const rows = [
             "components/home/video/ActiveCallActions.svelte:41",
             "components_mobile/home/video/ActiveCallActions.svelte:41",
         ],
-        desktop: { missing: "#11234" },
-        mobile: { missing: "#11214" },
+        desktop: {
+            difference: "the call replaces the messages, and minimising it brings them back",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "a call's message opens no thread", decided: "Julian 2026-12-22" },
     },
     {
         id: "call-message-menu",
@@ -64,8 +74,11 @@ export const rows = [
             "components/home/ChatMessage.svelte:806",
             "components_mobile/home/ChatMessage.svelte:569",
         ],
-        desktop: { missing: "#11234" },
-        mobile: { missing: "#11214" },
+        desktop: {
+            difference: "a call shows as a pill with no menu",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "a call shows as a pill with no menu", decided: "Julian 2026-12-22" },
     },
     {
         id: "call-message-people",
@@ -77,8 +90,16 @@ export const rows = [
             "components_mobile/home/VideoCallContent.svelte:71",
             "components_mobile/home/VideoCallContent.svelte:172",
         ],
-        desktop: { missing: "#11234" },
-        mobile: { missing: "#11214" },
+        desktop: {
+            difference:
+                "an ended call shows its type, length and time, and a broadcast reads as a video call",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference:
+                "a call's pill shows its time and head count, and a broadcast reads as a video call",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "call-speaker-view",
@@ -101,7 +122,7 @@ export const rows = [
             untested:
                 "built: openchat-ui ProfileDialog's play button (web/features/profile/ProfileDialogScreen.svelte previewRingtone)",
         },
-        mobile: { missing: "#11214" },
+        mobile: { difference: "a ringtone plays as you choose it", decided: "Julian 2026-12-22" },
     },
     {
         id: "call-minimised",
@@ -113,7 +134,10 @@ export const rows = [
             "components_mobile/home/LeftPanel.svelte:102",
         ],
         desktop: { untested: "built: web/features/call/MiniCallHost.svelte (MiniCall)" },
-        mobile: { missing: "#11214" },
+        mobile: {
+            difference: "a floating call and a green call button in the header, with no strip",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "call-minimised-screen-share",
@@ -122,8 +146,12 @@ export const rows = [
             "components/home/video/ActiveCallSummary.svelte:139",
             "components_mobile/home/video/ActiveCallSummary.svelte:165",
         ],
-        desktop: { missing: "#11234" },
-        mobile: { missing: "#11214" },
+        desktop: {
+            difference:
+                "the minimised call has mute, camera and leave, and the full call has sharing",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "a phone call has no screen share", decided: "Julian 2026-12-22" },
     },
     {
         id: "call-frame-extras",
@@ -133,8 +161,14 @@ export const rows = [
             "components/home/video/ActiveCall.svelte:164",
             "components_mobile/home/video/ActiveCall.svelte:137",
         ],
-        desktop: { missing: "#11234" },
-        mobile: { missing: "#11214" },
+        desktop: {
+            difference: "v3 draws its own call panel, without the frame's extras",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "v3 draws its own call screen, without the frame's extras",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "call-nav-marker",
@@ -144,7 +178,10 @@ export const rows = [
             "components/home/nav/LeftNavItem.svelte:47",
             "components/home/nav/LeftNav.svelte:163",
         ],
-        desktop: { missing: "#11234" },
+        desktop: {
+            difference: "only the chat's own row marks a call",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",

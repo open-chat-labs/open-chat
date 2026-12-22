@@ -115,7 +115,7 @@ export const rows = [
         desktop: DESKTOP,
         mobile: {
             untested:
-                "#10846: the gates page and translate's alert say Explore Diamond; Create community's upsell has no button (to decide: #11218)",
+                "#10846: the gates page and translate's alert say Explore Diamond; Create community's upsell has no button, as decided (Julian 2026-12-22)",
         },
     },
     {
