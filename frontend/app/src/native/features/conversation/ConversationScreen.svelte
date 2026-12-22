@@ -2169,6 +2169,7 @@
                     loadedRange={loaded}
                     maintainScroll={!inThread}
                     visible
+                    followOwnMessages
                     bind:initialised
                     stickyDateElTop={stickyTop}
                     bind:stickyDateTimestamp={stickyDate}
