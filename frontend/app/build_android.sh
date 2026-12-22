@@ -1,5 +1,7 @@
 export NODE_ENV=production
 
+export NODE_OPTIONS="--max-old-space-size=8192"
+
 # pull in the .env file first
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/../.env"
