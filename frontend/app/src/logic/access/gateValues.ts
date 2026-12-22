@@ -100,7 +100,7 @@ export function neuronGateOf(ns: NervousSystemDetails, days: string, stake: stri
 /** A neuron gate's dissolve delay in days and stake in tokens, as its fields show them. */
 export function neuronGateText(
     gate: NeuronGate,
-    lookups: GateLookups,
+    lookups: Pick<GateLookups, "nervousSystems">,
 ): { days: string; stake: string } {
     const decimals = lookups.nervousSystems.get(gate.governanceCanister)?.token.decimals;
     return {

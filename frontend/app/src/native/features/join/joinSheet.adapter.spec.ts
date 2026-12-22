@@ -8,6 +8,7 @@ import {
     type EnhancedTokenDetails,
     type LeafGate,
     type MultiUserChat,
+    type NervousSystemDetails,
 } from "@client";
 import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import { recordGateChoice } from "@src/logic/join/joinGate";
@@ -23,6 +24,10 @@ import {
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
+
+const nervousSystems = new Map([
+    ["gov", { token: { name: "OpenChat", symbol: "CHAT", decimals: 8 } } as NervousSystemDetails],
+]);
 
 function token(ledger: string, symbol: string, balance: bigint): EnhancedTokenDetails {
     return { ledger, symbol, decimals: 8, balance, transferFee: 10_000n } as EnhancedTokenDetails;
@@ -60,7 +65,14 @@ function sheet(
         [icp, token(icp, "ICP", balances.icp ?? 0n)],
         [chat, token(chat, "CHAT", balances.chat ?? 0n)],
     ]);
-    const rows = sheetRows(evaluation.leaves, tokens, evaluation.shortfalls, false, store);
+    const rows = sheetRows(
+        evaluation.leaves,
+        tokens,
+        nervousSystems,
+        evaluation.shortfalls,
+        false,
+        store,
+    );
     const gateNow = evaluation.gate;
     if (gateNow === undefined) throw new Error("no gate");
     const how = pick === undefined ? undefined : { ...pick, picked: pick.picked(rows) };
@@ -116,6 +128,21 @@ describe("the requirements sheet (#10375)", () => {
         const paying = sheet(either, { chat: 10n ** 12n });
         expect(paying.ready).toBe(true);
         expect(paying.payments).toEqual([{ amount: "5.00", symbol: "CHAT" }]);
+    });
+
+    // #11205: the user confirms the neuron by tapping its row, so the row says what that means
+    test("a neuron requirement names its nervous system and says what confirming it means", () => {
+        const { rows } = sheet(
+            { kind: "neuron_gate", governanceCanister: "gov", minStakeE8s: 20_00000000 },
+            {},
+        );
+        expect(rows).toMatchObject([
+            {
+                label: { key: "access.tokenNeuronHolder", params: { token: "OpenChat" } },
+                detail: { key: "access.confirmNeuron.stake", params: { amount: "20.00" } },
+                confirmable: true,
+            },
+        ]);
     });
 
     // #10844 invariant 3 (#8980): on a single-level join, with two payments the user can afford,
@@ -338,7 +365,14 @@ describe("the requirements sheet after a refused join (#10815)", () => {
             [gate],
             "not_diamond",
         );
-        const rows = sheetRows(evaluation.leaves, new Map(), evaluation.shortfalls, false, false);
+        const rows = sheetRows(
+            evaluation.leaves,
+            new Map(),
+            nervousSystems,
+            evaluation.shortfalls,
+            false,
+            false,
+        );
 
         expect(rows.map((r) => [r.icon, r.state])).toEqual([
             ["chit", "met"],

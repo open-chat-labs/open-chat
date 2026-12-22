@@ -52,6 +52,12 @@
         "gate": "Під’їздні ворота",
         "gateCheckFailed": "Ворота доступу не зустрічаються",
         "refusedRequirement": "Не виконано під час спроби приєднатися",
+        "confirmNeuron": {
+            "any": "Я маю нейрон у {name}.",
+            "stake": "Я маю нейрон у {name}, у стейкінгу щонайменше {amount} {symbol}.",
+            "delay": "Я маю нейрон у {name} із затримкою розпуску щонайменше {count, plural, one {# день} few {# дні} many {# днів} other {# дня}}.",
+            "stakeAndDelay": "Я маю нейрон у {name}, у стейкінгу щонайменше {amount} {symbol}, затримка розпуску щонайменше {count, plural, one {# день} few {# дні} many {# днів} other {# дня}}."
+        },
         "gateInvalid": "Ворота доступу недійсні",
         "chitInvalid": "Мінімум CHIT має бути цілим числом, більшим за 0",
         "priceInvalid": "Введіть ціну, більшу за 0",

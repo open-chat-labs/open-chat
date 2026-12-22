@@ -15,6 +15,7 @@
         enhancedCryptoLookup,
         isDiamondStore,
         isLifetimeDiamondStore,
+        nervousSystemLookup,
         PAYMENT_GATE_OWNER_PERCENT,
         i18nKey,
         type OpenChat,
@@ -65,6 +66,7 @@
             evaluation.gate,
             evaluation.leaves,
             $enhancedCryptoLookup,
+            $nervousSystemLookup,
             text,
             evaluation.shortfalls,
         );

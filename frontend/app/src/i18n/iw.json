@@ -52,6 +52,12 @@
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
         "refusedRequirement": "לא התקיים כשניסית להצטרף",
+        "confirmNeuron": {
+            "any": "יש לי נוירון ב-{name}.",
+            "stake": "יש לי נוירון ב-{name} עם לפחות {amount} {symbol} בסטייקינג.",
+            "delay": "יש לי נוירון ב-{name} עם עיכוב פירוק של {count, plural, one {יום אחד} two {יומיים} other {# ימים}} לפחות.",
+            "stakeAndDelay": "יש לי נוירון ב-{name} עם לפחות {amount} {symbol} בסטייקינג ועיכוב פירוק של {count, plural, one {יום אחד} two {יומיים} other {# ימים}} לפחות."
+        },
         "gateInvalid": "שער הגישה אינו חוקי",
         "chitInvalid": "מינימום ה-CHIT חייב להיות מספר שלם גדול מ-0",
         "priceInvalid": "הזינו מחיר גדול מ-0",

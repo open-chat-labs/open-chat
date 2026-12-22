@@ -23,6 +23,7 @@
     import {
         enhancedCryptoLookup,
         isCompositeGate,
+        nervousSystemLookup,
         type EnhancedAccessGate,
         type OpenChat,
         type ResourceKey,
@@ -102,6 +103,7 @@
             rows: sheetRows(
                 evaluation.leaves,
                 $enhancedCryptoLookup,
+                $nervousSystemLookup,
                 evaluation.shortfalls,
                 neuronConfirmed,
                 appStoreBuild,

@@ -52,6 +52,12 @@
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
         "refusedRequirement": "Non soddisfatto quando hai provato a unirti",
+        "confirmNeuron": {
+            "any": "Possiedo un neurone in {name}.",
+            "stake": "Possiedo un neurone in {name} con almeno {amount} {symbol} in stake.",
+            "delay": "Possiedo un neurone in {name} con un ritardo di scioglimento di almeno {count, plural, one {# giorno} other {# giorni}}.",
+            "stakeAndDelay": "Possiedo un neurone in {name} con almeno {amount} {symbol} in stake e un ritardo di scioglimento di almeno {count, plural, one {# giorno} other {# giorni}}."
+        },
         "gateInvalid": "Il cancello di accesso non è valido",
         "chitInvalid": "Il minimo di CHIT deve essere un numero intero maggiore di 0",
         "priceInvalid": "Inserisci un prezzo maggiore di 0",
