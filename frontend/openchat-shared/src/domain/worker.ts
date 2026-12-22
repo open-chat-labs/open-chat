@@ -399,6 +399,7 @@ export type WorkerRequest = Cloneable<
     | GetUpdates
     | SyncSince
     | RefreshChat
+    | ConfirmRemoved
     | GetBots
     | GetDeletedGroupMessage
     | GetDeletedDirectMessage
@@ -1997,6 +1998,13 @@ type SyncSince = {
     since: number;
 };
 
+type ConfirmRemoved = {
+    kind: "confirmRemoved";
+    id: GroupChatIdentifier | CommunityIdentifier;
+    localUserIndex: string;
+    joined: bigint;
+};
+
 type RefreshChat = {
     kind: "refreshChat";
     chatId: GroupChatIdentifier | ChannelIdentifier;
@@ -2733,6 +2741,7 @@ export type WorkerResults = ResultsByKind<{
     getUpdates: SyncSinceResponse | UserNotReached | undefined;
     syncSince: SyncSinceResponse;
     refreshChat: boolean;
+    confirmRemoved: boolean;
     getBots: BotsResponse;
     getDeletedDirectMessage: DeletedDirectMessageResponse;
     getDeletedGroupMessage: DeletedGroupMessageResponse;

@@ -10,6 +10,7 @@ import {
     Lazy,
     spenderSubaccount,
     Stream,
+    type ChatStateFull,
     type CryptocurrencyContent,
     type CryptocurrencyDetails,
     type DexSwapResult,
@@ -30,6 +31,7 @@ import { OneSecMinterClient } from "./oneSecMinter/oneSecMinter.client";
 import { IcpSwapClient } from "./icpSwap/icpSwapClient";
 import { exchangeRateClient, OpenChatAgent } from "./openchatAgent";
 import { PriceServiceClient } from "./priceService/priceServiceClient";
+import { chatRowsToWrite, type SyncTouched } from "../utils/sync";
 
 const ICP_LEDGER = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 // The device's clock while a payment is made, which is also the time on the IC unless a test says
@@ -2627,22 +2629,26 @@ describe("OpenChatAgent streams whose setup fails", () => {
     });
 });
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function testAgent(): any {
+    const canister = ICP_LEDGER;
+    return new OpenChatAgent(new AnonymousIdentity(), "", {
+        icUrl: "http://localhost",
+        logger: { error: vi.fn(), debug: vi.fn(), warn: vi.fn(), log: vi.fn() },
+        onlineCanister: canister,
+        userIndexCanister: canister,
+        groupIndexCanister: canister,
+        notificationsCanister: canister,
+        registryCanister: canister,
+        identityCanister: canister,
+    } as never);
+}
+
 // #11068 invariant 1: the bots a user has are only known for sure once their canister has answered,
 // so a pass that didn't reach it says so
 describe("OpenChatAgent loading the chats when the user's canister may not answer", () => {
     async function finalResult(userClient: object, initialLoad = false): Promise<unknown> {
-        const canister = ICP_LEDGER;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const agent: any = new OpenChatAgent(new AnonymousIdentity(), "", {
-            icUrl: "http://localhost",
-            logger: { error: vi.fn(), debug: vi.fn(), warn: vi.fn(), log: vi.fn() },
-            onlineCanister: canister,
-            userIndexCanister: canister,
-            groupIndexCanister: canister,
-            notificationsCanister: canister,
-            registryCanister: canister,
-            identityCanister: canister,
-        } as never);
+        const agent = testAgent();
         agent._chatsDb = {
             getSyncHead: () => Promise.resolve(1),
             getCachedChats: () =>
@@ -2679,5 +2685,64 @@ describe("OpenChatAgent loading the chats when the user's canister may not answe
     test("says so when the app starts offline, with only its cached chats", async () => {
         vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
         expect(await finalResult({}, true)).toBe("user_not_reached");
+    });
+});
+
+// #11308 invariant 1: the cache holds no row for a chat joined since the last pass, but the UI may
+// hold the chat, so a removal the user's canister reports is still passed on to it
+describe("OpenChatAgent loading the chats after a removal from one the cache never held", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    test("the removal is written for the UI to pull", async () => {
+        const groupId = GROUP.groupId;
+        const communityId = OLD_USER_ID;
+        const written: { kind: string; id: string }[] = [];
+        const agent = testAgent();
+        agent._chatsDb = {
+            getSyncHead: () => Promise.resolve(1),
+            getCachedChats: () =>
+                Promise.resolve({
+                    directChats: [],
+                    groupChats: [],
+                    communities: [],
+                    achievements: new Set(),
+                    chitState: {},
+                    pinnedChannels: [],
+                }),
+            deleteEventsForChatOrCommunity: () => Promise.resolve(),
+            setCachedChats: (state: ChatStateFull, touched: SyncTouched) => {
+                written.push(...chatRowsToWrite(state, touched, new Set(), false).removed);
+                return Promise.resolve(2);
+            },
+        };
+        const none = { added: [], updated: [], removed: [] };
+        agent._userClient = {
+            userId: "me",
+            getUpdates: () =>
+                Promise.resolve({
+                    kind: "success",
+                    timestamp: 10n,
+                    directChats: none,
+                    groupChats: { ...none, removed: [groupId] },
+                    communities: { ...none, removed: [communityId] },
+                    favouriteChats: {},
+                    achievements: [],
+                    referrals: [],
+                    botsAddedOrUpdated: [],
+                    botsRemoved: [],
+                }),
+        };
+
+        await new Promise((resolve, reject) =>
+            (agent.getUpdates(false) as Stream<unknown>).subscribe({
+                onResult: (_, final) => final && resolve(undefined),
+                onError: reject,
+            }),
+        );
+
+        expect(written.map(({ kind, id }) => [kind, id])).toEqual([
+            ["group_chat", groupId],
+            ["community", communityId],
+        ]);
     });
 });
