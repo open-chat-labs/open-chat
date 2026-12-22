@@ -18,6 +18,7 @@
     import ThreadPanel from "@openchat/ui/src/features/components/ThreadPanel.svelte";
     import { dialogOpen } from "@openchat/ui/src/lib/behaviours/modal";
     import { followsThread } from "@src/logic/conversation/threadTimeline";
+    import { closeExpiredThread } from "@src/logic/conversation/threadExpiry.svelte";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { signInFirstOrCancel } from "@src/logic/auth/guestPass";
     import { toastStore } from "@src/stores/toast";
@@ -90,6 +91,9 @@
         closeThread();
         if (modal) closeRightColumn(screen.rightColumn);
     }
+
+    // a thread goes with the disappearing message it's on
+    closeExpiredThread(() => root, close);
 
     // the conversation goes to the root; as a modal the column covers it, so the thread closes
     // for the jump to be seen

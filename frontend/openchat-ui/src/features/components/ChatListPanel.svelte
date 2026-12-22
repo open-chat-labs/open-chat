@@ -285,6 +285,7 @@
     <ChatRow
       liveCall={row.liveCall}
       muted={row.muted}
+      disappearing={row.disappearing}
       title={row.title}
       kind={row.kind}
       preview={row.preview}

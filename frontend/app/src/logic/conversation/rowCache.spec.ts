@@ -78,6 +78,19 @@ describe("the rows kept per event", () => {
         expect(rows.row("k", evt, "sent", { ...ctx })).toBe(first);
     });
 
+    test("#11209, #11231: a disappearing message's row says how long it has left, kept up to date", () => {
+        const rows = new RowCache();
+        const evt = { ...message(), timestamp: 0n, expiresAt: 10 * 60_000 };
+        const at = (now: number) =>
+            rows.row("k", evt, "sent", {
+                ...ctx,
+                now,
+                text: (key) => `${key.key}(${key.params?.time})`,
+            }).message;
+        expect(at(0)).toMatchObject({ time: "ui.swapOffer.timeLeft(10m) · t0" });
+        expect(at(6 * 60_000)).toMatchObject({ time: "ui.swapOffer.timeLeft(4m) · t0" });
+    });
+
     test("are made again for a new event, status or name", () => {
         const rows = new RowCache();
         const evt = message();

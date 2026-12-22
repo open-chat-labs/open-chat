@@ -30,8 +30,8 @@ export const rows = [
         id: "thread-open",
         capability: "Open a message's thread from its replies link (count, faces, last reply)",
         legacy: [
-            "components/home/ChatMessage.svelte:849",
-            "components_mobile/home/ChatMessage.svelte:794",
+            "components/home/ChatMessage.svelte:847",
+            "components_mobile/home/ChatMessage.svelte:792",
         ],
         ...both(THREAD),
     },

@@ -279,6 +279,7 @@
     } from "@src/logic/conversation/messageRow";
     import type { GalleryActions } from "@src/logic/conversation/mediaGallery";
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
+    import { unexpired } from "@src/logic/conversation/disappearing";
     import {
         bodyMarkdown,
         linkedFor,
@@ -414,7 +415,7 @@
     // a proposals chat's cards count down to their deadlines, and stop offering a vote at them; a
     // prize's counts down to its end, and stops offering Claim then, as a swap offer's does Accept:
     // its rows' context is made again on the clock's ticks, and the rows key on the time left
-    const clock = new ConversationClock(() => ({ chat, events }));
+    const clock = new ConversationClock(() => ({ chat, events: allEvents }));
 
     // what a prize's requirements ask of the reader; rows are made again when it changes (joining
     // a previewed chat offers its prizes' Claim)
@@ -1196,9 +1197,14 @@
     const grouper = new TimelineGrouper();
     const flattener = new TimelineFlattener();
     // a thread's: its replies alone, under the panel's card of its root (4c invariant 3)
-    const events = $derived(
+    const allEvents = $derived(
         thread === undefined ? $eventsStore : threadReplyEvents(thread, $threadEventsStore),
     );
+    // a disappearing message goes as its time comes, a tick of the clock
+    const events = $derived.by(() => {
+        void clock.tick;
+        return unexpired(allEvents, Date.now());
+    });
     // a proposals chat's collapsed proposals run together, and each open one stands alone
     // (groupProposals); made again as its filters change (the same object, changed), so the
     // grouper regroups

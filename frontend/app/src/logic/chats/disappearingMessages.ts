@@ -1,3 +1,4 @@
+import type { ChatSummary, MessageFormatter } from "@client";
 import { DISAPPEARING_DURATIONS, durationMs } from "@openchat/ui/src/lib/durations";
 
 // The lengths and their milliseconds are the library's (the web's picker's, TimedToggle), so the
@@ -55,4 +56,39 @@ export function ttlDurationId(ttl: bigint | undefined): string {
     const [unit, size] = UNITS.find(([, size]) => ms % size === 0) ?? UNITS[UNITS.length - 1];
     const n = Math.round(ms / size);
     return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
+/** A duration id ("8 hours") in the app's language; `t` translates a key with its values. */
+export function durationLabel(
+    id: string,
+    t: (key: string, values?: Record<string, string | number>) => string,
+): string {
+    const parts = durationParts(id);
+    return parts === undefined
+        ? id
+        : t(`native.details.duration.${parts.unit}`, { count: parts.count });
+}
+
+/** Whether a chat's messages disappear, which its row in a chat list marks. */
+export function messagesDisappear(chat: Pick<ChatSummary, "eventsTTL">): boolean {
+    return chat.eventsTTL !== undefined && chat.eventsTTL > 0n;
+}
+
+/**
+ * What a chat's header says of its disappearing messages: after how long ("1 day"), and in full
+ * ("Messages will disappear after 1 day"). None while they're off. The length is the chat's own,
+ * whether or not it's one the settings offer.
+ */
+export function disappearingLabel(
+    chat: Pick<ChatSummary, "eventsTTL">,
+    formatter: MessageFormatter,
+): { label: string; hint: string } | undefined {
+    if (!messagesDisappear(chat)) return undefined;
+    const label = durationLabel(ttlDurationId(chat.eventsTTL), (key, values) =>
+        formatter(key, { values }),
+    );
+    return {
+        label,
+        hint: formatter("disappearingMessages.summary", { values: { duration: label } }),
+    };
 }

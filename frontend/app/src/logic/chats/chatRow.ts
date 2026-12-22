@@ -24,6 +24,7 @@ import {
 } from "./latestMessagePreview";
 import { typedMentions, type MentionLookups } from "../conversation/typedMentions";
 import { swatchFor, type Swatch } from "../swatch";
+import { messagesDisappear } from "./disappearingMessages";
 import { withUnsent, type UnsentMessage } from "./unsentMessages";
 import { externalContentOrigin, isEmbeddedChannel } from "@src/utils/externalContent";
 
@@ -66,6 +67,8 @@ export type ChatListRow = {
     /** Unread mentions of the user (a group or channel only). */
     mentions: number;
     muted: boolean;
+    /** The chat's messages disappear after a while (`messagesDisappear`): ChatRow marks it with a timer. */
+    disappearing: boolean;
     pinned: boolean;
     section: "Pinned" | "Chats";
     liveCall: "" | "voice" | "video";
@@ -412,6 +415,7 @@ export function chatRow(
         locked: chat.kind !== "direct_chat" && !chat.public,
         mentions: embedded ? 0 : unreadMentions(chat, ctx, now),
         muted: !embedded && chat.membership.notificationsMuted,
+        disappearing: !embedded && messagesDisappear(chat),
         liveCall: liveCall(chat),
         selected: ctx.selected === entry.id,
         suspended: chat.kind === "direct_chat" && ctx.userSuspended(chat.them.userId),

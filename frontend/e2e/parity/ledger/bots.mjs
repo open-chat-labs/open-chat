@@ -55,8 +55,8 @@ export const rows = [
         id: "bot-profile-from-message",
         capability: "Open a bot's profile, with its commands, from its name on a message",
         legacy: [
-            "components/home/ChatMessage.svelte:502",
-            "components_mobile/home/ChatMessage.svelte:304",
+            "components/home/ChatMessage.svelte:500",
+            "components_mobile/home/ChatMessage.svelte:302",
         ],
         ...both(PROFILE),
     },
@@ -185,8 +185,8 @@ export const rows = [
         id: "bot-command-context",
         capability: "A bot's reply says who used which command, with its arguments",
         legacy: [
-            "components/home/ChatMessage.svelte:560",
-            "components_mobile/home/ChatMessage.svelte:823",
+            "components/home/ChatMessage.svelte:558",
+            "components_mobile/home/ChatMessage.svelte:821",
         ],
         ...both({ missing: "#11013" }),
     },
@@ -194,7 +194,7 @@ export const rows = [
         id: "bot-badge",
         capability: "A bot's messages carry a bot badge",
         legacy: [
-            "components/home/ChatMessage.svelte:642",
+            "components/home/ChatMessage.svelte:640",
             "components_mobile/home/message/MessageBubble.svelte:260",
         ],
         desktop: {
@@ -539,7 +539,7 @@ export const rows = [
         id: "webhook-badge",
         capability: "A webhook's messages carry a webhook mark",
         legacy: [
-            "components/home/ChatMessage.svelte:645",
+            "components/home/ChatMessage.svelte:643",
             "components_mobile/home/message/MessageBubble.svelte:262",
         ],
         desktop: { missing: "#11233" },
