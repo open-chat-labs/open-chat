@@ -25,12 +25,15 @@ export function messageText(
     return messageType === "Poll" ? "Created a poll" : `${messageTypeName(messageType)} message`;
 }
 
-// All the amount's figures, as the app shows an amount sent (formatExactTokens). That is in the client,
-// which this worker doesn't bundle.
+// All the amount's figures, with up to two decimal places kept ("1.50"), as the client's
+// formatExactTokens shows an amount being sent. This worker doesn't bundle the client.
 function formatAmount(amount: bigint, decimals: number): string {
     const digits = amount.toString().padStart(decimals + 1, "0");
     const point = digits.length - decimals;
-    const fraction = digits.slice(point).replace(/0+$/, "");
+    const minDecimalPlaces = Math.max(0, Math.min(2, 6 - point));
+    const fraction =
+        digits.slice(point, point + minDecimalPlaces) +
+        digits.slice(point + minDecimalPlaces).replace(/0+$/, "");
     return digits.slice(0, point) + (fraction.length > 0 ? `.${fraction}` : "");
 }
 

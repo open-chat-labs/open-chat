@@ -270,6 +270,8 @@ function dequeueNotificationClick(clientId: string, path: string | undefined): v
 // happens here, so neither a failure nor a stuck database may hold it up.
 async function tokenDecimals(n: Notification): Promise<number | undefined> {
     if (!isMessageNotification(n) || n.cryptoTransfer === undefined) return undefined;
+    // a message's own text is shown instead of the amount
+    if (n.messageText !== undefined && n.messageText.length > 0) return undefined;
     try {
         return await Promise.race([
             getCachedTokenDecimals(n.cryptoTransfer.ledger),
