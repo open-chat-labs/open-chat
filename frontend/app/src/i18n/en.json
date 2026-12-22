@@ -2222,6 +2222,7 @@
                 "none": "No GIFs found",
                 "unavailable": "GIFs couldn't load. Check your connection.",
                 "searchHandle": "Drag down to hide the keyboard",
+                "searchKlipy": "Search KLIPY",
                 "noMatch": "No GIFs for “{query}”"
             }
         },
@@ -4226,6 +4227,8 @@
             "recipientSubaccount": "Recipient's sub-account",
             "recipientSubaccountRules": "must be a hex string",
             "selectType": "Select a proposal type",
+            "submitAgain": "I've checked, submit again",
+            "submitAgainWarning": "If your first attempt was made, submitting again makes a second proposal and takes another {cost} {token} from your wallet",
             "summary": "Summary",
             "summaryRules": "supports markdown",
             "title": "Title",
@@ -4234,6 +4237,7 @@
             "transactionUrlFormat": "Transaction url format",
             "treasury": "Token to transfer from treasury",
             "type": "Proposal type",
+            "unconfirmed": "Couldn't confirm whether your proposal was made. Look for it in the proposals group before submitting it again. It can take a few minutes to show there",
             "unexpectedError": "Unexpected error submitting proposal",
             "url": "Url",
             "urlRules": "link to supplemental details"

@@ -2329,6 +2329,7 @@
                 "none": "Nie znaleziono GIF-ów",
                 "unavailable": "Nie udało się wczytać GIF-ów. Sprawdź połączenie.",
                 "searchHandle": "Przeciągnij w dół, aby ukryć klawiaturę",
+                "searchKlipy": "Szukaj w KLIPY",
                 "noMatch": "Brak GIF-ów dla „{query}”"
             }
         },
@@ -4179,6 +4180,8 @@
             "recipientSubaccount": "Subkonto odbiorcy",
             "recipientSubaccountRules": "musi być ciągiem szesnastkowym",
             "selectType": "Wybierz typ propozycji",
+            "submitAgain": "Sprawdzono, wyślij ponownie",
+            "submitAgainWarning": "Jeśli pierwsza próba się powiodła, ponowne wysłanie utworzy drugą propozycję i pobierze kolejne {cost} {token} z Twojego portfela",
             "summary": "Streszczenie",
             "summaryRules": "obsługuje przecenę",
             "title": "Tytuł",
@@ -4187,6 +4190,7 @@
             "transactionUrlFormat": "Format adresu URL transakcji",
             "treasury": "Token do przelewu ze skarbca",
             "type": "Typ propozycji",
+            "unconfirmed": "Nie udało się potwierdzić, czy Twoja propozycja została złożona. Poszukaj jej w grupie propozycji, zanim wyślesz ją ponownie. Może się tam pojawić dopiero po kilku minutach",
             "unexpectedError": "Nieoczekiwany błąd podczas przesyłania propozycji",
             "url": "Adres URL",
             "urlRules": "link do dodatkowych szczegółów"

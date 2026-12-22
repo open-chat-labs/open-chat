@@ -8,7 +8,6 @@ import { CommunityMap } from "@client";
 import { muteAll } from "@src/logic/communities/muteAll";
 import { describe, expect, test } from "vitest";
 import {
-    channelsNotJoined,
     communityAction,
     communityKey,
     communityManageRows,
@@ -173,15 +172,13 @@ function match(channelId: number, flags: Partial<ChannelMatch> = {}): ChannelMat
 }
 
 describe("the channels not joined", () => {
-    test("are those found the user isn't in and can read", () => {
-        const joined = { has: (id: ChannelMatch["id"]) => id.channelId === 1 };
-        const found = [
-            match(1),
-            match(2),
-            match(3, { public: false }),
-            match(4, { public: false, invited: true }),
-        ];
-        expect(channelsNotJoined(found, joined).map((c) => c.id.channelId)).toEqual([2, 4]);
+    // #11215: the backend refuses an owner the messages of a private channel they aren't in
+    test("invariant: a private one the user isn't invited to doesn't open to read", () => {
+        const readable = (flags: Partial<ChannelMatch>) =>
+            notJoinedRow(match(3, flags), undefined).readable;
+        expect(readable({ public: false })).toBe(false);
+        expect(readable({ public: false, invited: true })).toBe(true);
+        expect(readable({})).toBe(true);
     });
 
     test("show a lock when private", () => {

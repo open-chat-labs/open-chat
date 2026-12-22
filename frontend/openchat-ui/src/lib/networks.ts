@@ -13,6 +13,13 @@ const TESTS: [AddressNetwork, RegExp][] = [
   ['SOL', /^[1-9A-HJ-NP-Za-km-z]{32,44}$/],
 ];
 
+/** Why an address can't be sent to: the token isn't on its network, or the host refuses it for a reason of its own (the
+ *  user's own wallet, say). Undefined when it can be. */
+export function addressProblem(network: string, tokenNets: string[], accepted: boolean): 'wrong_network' | 'refused' | undefined {
+  if (!tokenNets.includes(network)) return 'wrong_network';
+  return accepted ? undefined : 'refused';
+}
+
 /** null for an empty address, 'unknown' when no network matches. */
 export function detectNetwork(address: string): AddressNetwork | 'unknown' | null {
   const v = (address || '').trim();

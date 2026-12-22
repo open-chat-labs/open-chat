@@ -155,3 +155,17 @@
     animation: oc-loading-in 1ms linear var(--skeleton-delay-from, var(--skeleton-delay, 300ms)) both;
   }
 }
+
+/// A provider's dark logo (an img inside), readable in both themes: on a white pill.
+@mixin logo-plate {
+  flex: none;
+  display: flex;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: #fff;
+
+  img {
+    display: block;
+    height: 14px;
+  }
+}

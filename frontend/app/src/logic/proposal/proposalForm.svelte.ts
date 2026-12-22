@@ -7,6 +7,7 @@ import {
     currentUserStore,
     executionPaymentAmount,
     formatTokens,
+    pinNumberFailureStore,
     proposalFundsRequired,
     routeForChatIdentifier,
     type CandidateProposalAction,
@@ -19,7 +20,7 @@ import {
 } from "@client";
 import { isPrincipalValid, isUrl, random32, type ExternalBot } from "@shared";
 import { i18nKey } from "@src/i18n/i18n";
-import type { ProposalType } from "@src/utils/proposalTypes";
+import { FIELDLESS_PROPOSAL_TYPES, type ProposalType } from "@src/utils/proposalTypes";
 import { reactiveValue } from "@src/utils/reactiveValue";
 import {
     createAddTokenPayload,
@@ -38,6 +39,8 @@ export const MAX_ACHIEVEMENT_NAME_LENGTH = 45;
 export const MIN_CHIT_REWARD = 5000;
 export const MIN_AWARDS = 200;
 export const CANISTER_ID_LENGTH = 27;
+// A press this soon after the warning about paying twice is part of the press that brought it up
+export const RESUBMIT_PAUSE_MS = 1000;
 const ONE_MONTH = 1000 * 60 * 60 * 24 * 30;
 
 const balances = reactiveValue(cryptoBalanceStore);
@@ -58,6 +61,11 @@ const VERIFICATION_TYPES: ProposalType[] = [
     "revoke_community_verification",
     "revoke_group_verification",
 ];
+
+// The governance canisters a proposal may have been made and paid for without this page knowing: a
+// submission still on its way, or one whose outcome was never known. Kept here so that closing the
+// form and opening it again still warns before paying again. Nothing renders it
+export const proposalsInDoubt = new Set<string>();
 
 export class ProposalForm {
     #client: OpenChat;
@@ -89,6 +97,11 @@ export class ProposalForm {
     #refreshingBalance = $state(false);
     #balanceRefreshFailed = $state(false);
     #error = $state<ResourceKey>();
+    // An earlier submission may have been made and paid for (`ask`), so submitting again first warns
+    // that it may pay twice (`warned`)
+    #resubmit = $state<{ kind: "allowed" } | { kind: "ask" } | { kind: "warned"; at: number }>({
+        kind: "allowed",
+    });
 
     #token = $derived.by(() => this.#nervousSystem.token);
     #balance = $derived.by(() => balances().get(this.#token.ledger) ?? 0n);
@@ -173,13 +186,17 @@ export class ProposalForm {
     #canSubmit = $derived(
         this.#step === "action" ||
             (this.#step === "details" &&
-                (this.type === "motion" || this.type === "advance_sns_target_version")),
+                this.type !== undefined &&
+                FIELDLESS_PROPOSAL_TYPES.includes(this.type)),
     );
 
     constructor(client: OpenChat, chat: MultiUserChat, nervousSystem: NervousSystemDetails) {
         this.#client = client;
         this.#chat = chat;
         this.#nervousSystem = nervousSystem;
+        if (proposalsInDoubt.has(nervousSystem.governanceCanisterId)) {
+            this.#resubmit = { kind: "ask" };
+        }
     }
 
     get step(): ProposalStep {
@@ -188,6 +205,11 @@ export class ProposalForm {
 
     get busy(): boolean {
         return this.#busy;
+    }
+
+    // The proposal is on its way: its outcome has to be seen, so nothing closes the form
+    get submitting(): boolean {
+        return this.#busy && this.#step !== "loading";
     }
 
     get refreshingBalance(): boolean {
@@ -206,12 +228,26 @@ export class ProposalForm {
         return this.#token.ledger;
     }
 
-    // Tells the user what making a proposal costs, or that the balance couldn't be checked
+    // What submitting the proposal takes from the wallet, as a number of tokens
+    get cost(): string {
+        return formatTokens(this.#fundsRequired, this.#token.decimals);
+    }
+
+    // Tells the user what making a proposal costs
+    get costMessage(): ResourceKey {
+        return i18nKey("proposal.maker.message", { cost: this.cost, token: this.#token.symbol });
+    }
+
+    // Why the balance couldn't be checked, if it couldn't
+    get balanceError(): ResourceKey | undefined {
+        return this.#balanceRefreshFailed
+            ? i18nKey("unableToRefreshAccountBalance", { token: this.#token.symbol })
+            : undefined;
+    }
+
+    // One or the other, where there is one line for both
     get depositMessage(): ResourceKey {
-        if (this.#balanceRefreshFailed)
-            return i18nKey("unableToRefreshAccountBalance", { token: this.#token.symbol });
-        const cost = formatTokens(this.#fundsRequired, this.#token.decimals);
-        return i18nKey("proposal.maker.message", { cost, token: this.#token.symbol });
+        return this.balanceError ?? this.costMessage;
     }
 
     get depositError(): boolean {
@@ -224,6 +260,26 @@ export class ProposalForm {
 
     get canSubmit(): boolean {
         return this.#canSubmit;
+    }
+
+    // Nothing else can be done until the balance is checked again
+    get needsRefresh(): boolean {
+        return this.#step === "deposit" || (this.#step === "loading" && this.#balanceRefreshFailed);
+    }
+
+    // The main button: refreshes the balance, goes on to the type's fields, or submits
+    get primaryLabel(): ResourceKey {
+        if (this.needsRefresh) return i18nKey("refresh");
+        if (this.#canSubmit && this.#resubmit.kind === "warned") {
+            return i18nKey("proposal.maker.submitAgain");
+        }
+        return i18nKey(this.#canSubmit ? "submit" : "group.next");
+    }
+
+    get primaryEnabled(): boolean {
+        if (this.#busy) return false;
+        if (this.needsRefresh) return !this.#refreshingBalance;
+        return this.type !== undefined && (!this.#canSubmit || this.#valid);
     }
 
     get titleValid(): boolean {
@@ -252,6 +308,11 @@ export class ProposalForm {
 
     get maxAwardsValid(): boolean {
         return this.#maxAwards >= MIN_AWARDS;
+    }
+
+    // The wallet, once checked, doesn't hold what submitting the proposal takes
+    get insufficientFunds(): boolean {
+        return this.#step !== "loading" && this.#insufficientFunds;
     }
 
     // What the proposal's execution takes once it passes, on top of the fee for submitting it
@@ -297,6 +358,17 @@ export class ProposalForm {
 > Submitted by [@${currentUserStore.value.username}](https://oc.app/user/${userId}) on [OpenChat](https://oc.app${chatPath})`;
     }
 
+    // Checks the wallet's balance. A failure is kept in `balanceError`
+    async refreshBalance(): Promise<void> {
+        this.balanceRefreshStarted();
+        const balance = await this.#client.refreshAccountBalance(this.ledger);
+        if (balance === undefined) {
+            this.balanceRefreshFailed();
+        } else {
+            this.balanceRefreshed();
+        }
+    }
+
     balanceRefreshStarted() {
         this.#refreshingBalance = true;
     }
@@ -315,11 +387,16 @@ export class ProposalForm {
     balanceRefreshFailed() {
         this.#refreshingBalance = false;
         this.#balanceRefreshFailed = true;
+        // so it can be tried again
+        if (this.#step === "loading") this.#busy = false;
     }
 
     // Moves on from the details to the fields of the proposal's type
     next() {
-        if (this.#step === "details") this.#step = "action";
+        if (this.#step !== "details") return;
+        this.#step = "action";
+        // Submit shows where Next was, so a double click mustn't confirm paying again
+        if (this.#resubmit.kind === "warned") this.#resubmit = { kind: "ask" };
     }
 
     back() {
@@ -331,18 +408,40 @@ export class ProposalForm {
     }
 
     /**
-     * Makes the proposal. `invalid` means the form isn't complete, so nothing was sent; a failure's
-     * message is also kept in `error`.
+     * Makes the proposal. `invalid` means the form isn't complete, or a proposal is already on its
+     * way, so nothing was sent. A failure's message is also kept in `error`, and the form as it was.
+     *
+     * Once an outcome was `unconfirmed`, the next call only warns in `error` that submitting again may
+     * pay twice (`invalid`, as nothing was sent), and the one after that submits. Until a proposal is
+     * known to be made, that holds for each attempt: a later one failing says nothing of the first.
      */
     async submit(): Promise<MakeProposalOutcome | { kind: "invalid" }> {
-        const action = this.#valid ? this.#action() : undefined;
+        const action = this.#valid && !this.#busy ? this.#action() : undefined;
         if (action === undefined) return { kind: "invalid" };
 
+        if (this.#resubmit.kind === "ask") {
+            this.#resubmit = { kind: "warned", at: Date.now() };
+            this.#error = i18nKey("proposal.maker.submitAgainWarning", {
+                cost: this.cost,
+                token: this.#token.symbol,
+            });
+            // a PIN refused on the last attempt would show in place of the warning
+            pinNumberFailureStore.set(undefined);
+            return { kind: "invalid" };
+        }
+        if (this.#resubmit.kind === "warned") {
+            if (Date.now() - this.#resubmit.at < RESUBMIT_PAUSE_MS) return { kind: "invalid" };
+            this.#resubmit = { kind: "ask" };
+        }
+
+        const governanceCanisterId = this.#nervousSystem.governanceCanisterId;
+        const earlierInDoubt = this.#resubmit.kind === "ask";
+        proposalsInDoubt.add(governanceCanisterId);
         this.#busy = true;
         this.#error = undefined;
         try {
             const outcome = await this.#client.makeProposal(
-                this.#nervousSystem.governanceCanisterId,
+                governanceCanisterId,
                 {
                     title: this.title,
                     url: this.url === "" ? undefined : this.url,
@@ -351,7 +450,14 @@ export class ProposalForm {
                 },
                 this.#executionPayment,
             );
-            if (outcome.kind === "failed") this.#error = outcome.message;
+            if (outcome.kind === "unconfirmed") {
+                this.#resubmit = { kind: "ask" };
+            } else if (outcome.kind === "submitted" || !earlierInDoubt) {
+                proposalsInDoubt.delete(governanceCanisterId);
+            }
+            if (outcome.kind === "failed" || outcome.kind === "unconfirmed") {
+                this.#error = outcome.message;
+            }
             return outcome;
         } finally {
             this.#busy = false;

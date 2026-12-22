@@ -2329,6 +2329,7 @@
                 "none": "No se encontraron GIFs",
                 "unavailable": "No se pudieron cargar los GIFs. Comprueba tu conexión.",
                 "searchHandle": "Arrastra hacia abajo para ocultar el teclado",
+                "searchKlipy": "Buscar en KLIPY",
                 "noMatch": "No hay GIFs para «{query}»"
             }
         },
@@ -4179,6 +4180,8 @@
             "recipientSubaccount": "Subcuenta del destinatario",
             "recipientSubaccountRules": "debe ser una cadena hexadecimal",
             "selectType": "Seleccione un tipo de propuesta",
+            "submitAgain": "Lo he comprobado, enviar de nuevo",
+            "submitAgainWarning": "Si tu primer intento se realizó, enviarla de nuevo crea una segunda propuesta y toma otros {cost} {token} de tu billetera",
             "summary": "Resumen",
             "summaryRules": "admite rebajas",
             "title": "Título",
@@ -4187,6 +4190,7 @@
             "transactionUrlFormat": "Formato de URL de transacción",
             "treasury": "Token para transferir desde tesorería",
             "type": "Tipo de propuesta",
+            "unconfirmed": "No se pudo confirmar si tu propuesta se creó. Búscala en el grupo de propuestas antes de enviarla de nuevo. Puede tardar unos minutos en aparecer allí",
             "unexpectedError": "Error inesperado al enviar la propuesta",
             "url": "URL",
             "urlRules": "enlace a detalles complementarios"

@@ -5,12 +5,14 @@
      By hand (2026-11-20): `revealed`, a deleted message's content shown, has a bin in its ticks' place, whose popover
      (DeletedPopover) says who deleted it and when (`deletedBy`, `deletedAt`), as ChatBubble's. By hand (2026-12-03, #10803):
      `edited`, its caption edited: "Edited · " before the time, as ChatBubble's. By hand (2026-12-03, #10804): `held`, low
-     bandwidth's held-back full size: the tile's veil with "Load image" / "Load GIF", which calls onOpen(0) as the tile does. -->
+     bandwidth's held-back full size: the tile's veil with "Load image" / "Load GIF", which calls onOpen(0) as the tile does.
+     By hand (#11211): `credit`, a GIF provider's logo in the bottom left corner. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import DeletedPopover from './DeletedPopover.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import { cssUrl } from '../cssUrl';
+  import type { MediaCredit } from '../types';
   type Status = 'sending' | 'sent' | 'delivered' | 'read';
 
   interface Props {
@@ -34,6 +36,8 @@
     mirror?: boolean;
     /** A GIF at three quarters (native, by choice): 180 × 315 at most, where it's otherwise as big as a photo. */
     compactGif?: boolean;
+    /** A GIF's provider, as its logo over the media (by hand, #11211). */
+    credit?: MediaCredit;
     /** Reply quote (ReplyQuote, as ChatBubble's): who wrote the quoted message ("You" for your own), at the top of the message. */
     quoteName?: string;
     quoteText?: string;
@@ -68,6 +72,7 @@
     lastInGroup = true,
     mirror = false,
     compactGif = false,
+    credit,
     quoteName = '',
     quoteText = '',
     onQuote,
@@ -142,6 +147,7 @@
         <span class="chip video-meta"><span class="video-icon"></span>{[duration, size].filter(Boolean).join(' · ')}</span>
       {/if}
       {#if kind === 'gif'}<span class="gif">{t('ui.mediaMessage.gif')}</span>{/if}
+      {#if credit}<img class="credit" src={credit.src} alt={credit.alt} />{/if}
       {#if uploading}
         <span class="veil">
           <span class="progress">
@@ -318,6 +324,16 @@
     font: 700 10px/1 var(--font-sans);
     letter-spacing: 0.04em;
     color: #fff;
+  }
+
+  /* the shadow keeps a pale logo readable over a pale GIF */
+  .credit {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    width: 58px;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+    pointer-events: none;
   }
 
   .veil {

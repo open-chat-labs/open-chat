@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "匿名",
       "canChangeVote": "投票の変更可",
+      "cannotChangeVote": "投票の変更不可",
       "footClosed": "{count, plural, other {# 票}} · 終了",
       "footHidden": "投票すると結果が見られます · {hasEnd, select, yes {あと {endsIn}で終了} other {受付中}}",
       "footVoted": "{count, plural, other {# 票}} · {hasEnd, select, yes {あと {endsIn}で終了} other {受付中}}",

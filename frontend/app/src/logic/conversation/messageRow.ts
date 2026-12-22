@@ -38,6 +38,7 @@ import {
     twitchPlayerUrl,
     twitchPoster,
     twitchWatchUrl,
+    totalVotes,
     votesForAnswer,
     waveformLevels,
     type ChatEvent,
@@ -82,7 +83,8 @@ import {
     type WebhookDetails,
 } from "@client";
 import { interpolateNewUi } from "@i18n/i18n";
-import type { GroupMessage } from "@openchat/ui/src/lib/types";
+import type { GroupMessage, MediaCredit } from "@openchat/ui/src/lib/types";
+import { gifCredit } from "@src/logic/composer/gifs";
 import { formatConvertedValue } from "@src/logic/wallet/walletState.svelte";
 import { getProxyAdjustedBlobUrl } from "@src/utils/media";
 import { disableClaimPrizeFeature } from "@src/utils/features";
@@ -375,7 +377,12 @@ export function mediaTile(
     content: MediaContent,
     hidden: boolean,
     url: MediaView["url"],
-): { kind: MediaKind; items: { src?: string; w?: number; h?: number }[]; caption: string } {
+): {
+    kind: MediaKind;
+    items: { src?: string; w?: number; h?: number }[];
+    caption: string;
+    credit?: MediaCredit;
+} {
     switch (content.kind) {
         case "image_content":
             return {
@@ -407,6 +414,7 @@ export function mediaTile(
                     },
                 ],
                 caption: content.caption ?? "",
+                credit: gifCredit(content),
             };
         case "video_content":
             return {
@@ -510,8 +518,23 @@ export function showsSenderName(runStart: boolean, direct: boolean): boolean {
  * Whether a message's sender shows the bot mark by their name: a bot's, not a message a bridge bot
  * relayed from another platform, whose author isn't a bot (the old trees' BotBadge).
  */
-export function sentByBot(msg: Pick<Message, "senderContext">): boolean {
+function sentByBot(msg: Pick<Message, "senderContext">): boolean {
     return msg.senderContext?.kind === "bot" && msg.senderContext.bridgedFrom === undefined;
+}
+
+/**
+ * The mark by a message's sender's name, as MessageGroup takes it: a bot's (`sentByBot`) or a
+ * webhook's, so neither passes for a person (the old trees' BotBadge). None for anyone else.
+ */
+export function senderMark(
+    msg: Pick<Message, "senderContext">,
+    text: (key: string) => string,
+): { botBadge?: string; botBadgeIcon?: "bot" | "webhook" } {
+    if (sentByBot(msg)) return { botBadge: text("bots.badge") };
+    if (msg.senderContext?.kind === "webhook") {
+        return { botBadge: text("ui.memberRow.webhook"), botBadgeIcon: "webhook" };
+    }
+    return {};
 }
 
 /**
@@ -936,6 +959,28 @@ export function threadFields(
 }
 
 /**
+ * The kinds the library leaves to the screen: the moderation channel's report cards, a bot's price
+ * chart and its game (L6c, #10806, #11014, #11201).
+ */
+type ScreenDrawnKind = Extract<
+    MessageContent["kind"],
+    | "moderation_report_content"
+    | "reported_message_content"
+    | "price_chart_content"
+    | "mini_app_content"
+>;
+
+/** MessageGroup's `customContent`, with what draws every one of those kinds. */
+export function screenDrawn<T>(draw: T): Record<ScreenDrawnKind, T> {
+    return {
+        moderation_report_content: draw,
+        reported_message_content: draw,
+        price_chart_content: draw,
+        mini_app_content: draw,
+    };
+}
+
+/**
  * A message of a kind with its own bubble (media, voice, file); undefined for one shown as text.
  * Every kind the reader can send shows its status's tick (a failed upload, media, voice or file,
  * shows its failure instead, with Retry: `retryFor`), and an uploaded kind whether its caption was
@@ -1005,9 +1050,8 @@ function kindMessage(
         case "reported_message_content":
         case "price_chart_content":
         case "mini_app_content":
-            // the moderation channel's report cards, a bot's price chart and its game, which the
-            // screen draws itself (MessageGroup's `customContent`; the web's, L6c and #10806);
-            // where it doesn't (native), its words in a text bubble, as before
+            // drawn by the screen itself (`screenDrawn`), or where it doesn't, its words in a text
+            // bubble
             return {
                 ...kindBase,
                 kind: "custom",
@@ -1138,6 +1182,12 @@ function prizeWinnerMessage(
     };
 }
 
+/** How long a poll has left ("45m"), "" for one with no end. Rows key on it (`RowCache`). */
+export function pollTimeLeft(content: PollContent, now: number): string {
+    const end = content.config.endDate;
+    return end === undefined ? "" : timeLeft(Number(end) - now);
+}
+
 /**
  * A poll's card. It's locked when it can't be voted on (5a invariant 4, `pollView`), and its counts
  * show only when the poll lets the reader see them.
@@ -1168,10 +1218,12 @@ function pollMessage(
         publicVotes: !config.anonymous,
         canChange: allowsVoteChange(config),
         closed: content.ended,
-        endsIn: config.endDate === undefined ? "" : timeLeft(Number(config.endDate) - ctx.now),
+        endsIn: pollTimeLeft(content, ctx.now),
         myVotes: content.votes.user,
         readonly: view.cannotVote,
         showResults: view.showVotes,
+        resultsAtEnd: view.resultsAtEnd,
+        totalVotes: totalVotes(content),
     };
 }
 
@@ -1407,9 +1459,9 @@ export const PROPOSAL_CLOCK_MS = 60_000;
 
 /**
  * How long until a conversation's rows' context is next made again (ms), for its cards' clocks:
- * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its prizes, open swap
- * offers or disappearing messages runs, and sooner when one ends sooner, so Claim or Accept, or the
- * message, goes as it ends; none while nothing counts down.
+ * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its polls, prizes, open
+ * swap offers or disappearing messages runs, and sooner when one ends sooner, so Claim or Accept,
+ * or the message, goes as it ends; none while nothing counts down.
  */
 export function nextClockTick(
     chat: ChatSummary | undefined,
@@ -1428,12 +1480,14 @@ export function nextClockTick(
     return next;
 }
 
-/** When a prize ends, or an open swap offer runs out. */
+/** When a poll or a prize ends, or an open swap offer runs out. */
 function countsDownTo(content: MessageContent): bigint | undefined {
     switch (content.kind) {
         case "prize_content":
         case "prize_content_initial":
             return content.endDate;
+        case "poll_content":
+            return content.ended ? undefined : content.config.endDate;
         case "p2p_swap_content":
             return content.status.kind === "p2p_swap_open" ? content.expiresAt : undefined;
     }

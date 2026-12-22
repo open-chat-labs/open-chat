@@ -9,6 +9,11 @@ const plugin = vi.hoisted(() => ({
     svelteReady: vi.fn(async () => undefined),
 }));
 vi.mock("tauri-plugin-oc-api", () => plugin);
+const tauri = vi.hoisted(() => ({ invoke: vi.fn(async () => undefined) }));
+vi.mock("@tauri-apps/api/core", async (original) => ({
+    ...(await original<typeof import("@tauri-apps/api/core")>()),
+    ...tauri,
+}));
 
 // The token removal is network calls; here it never finishes.
 vi.mock("./push_device", async (original) => ({
@@ -102,4 +107,24 @@ test("invariant 1 (#10834) with push switched off, this device stays unregistere
     push.pushOff.set(false);
     setupNativeApp(client, undefined, push.pushOn);
     expect(push.registerPushDevice).toHaveBeenCalledOnce();
+});
+
+test("#11218 invariant 1: the crash screen's Reload restarts the apps, and reloads a browser", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    try {
+        const { startAgain } = await import("./nativeApp");
+        tauri.invoke.mockClear();
+
+        startAgain({ isNativeApp: () => true } as unknown as OpenChat);
+        expect(tauri.invoke).toHaveBeenCalledExactlyOnceWith("plugin:oc|restart_app");
+        expect(reload).not.toHaveBeenCalled();
+
+        tauri.invoke.mockClear();
+        startAgain({ isNativeApp: () => false } as unknown as OpenChat);
+        expect(reload).toHaveBeenCalledOnce();
+        expect(tauri.invoke).not.toHaveBeenCalled();
+    } finally {
+        vi.unstubAllGlobals();
+    }
 });

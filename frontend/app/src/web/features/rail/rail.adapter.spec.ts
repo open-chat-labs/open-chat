@@ -60,6 +60,17 @@ describe("the rail's pins", () => {
         expect(without.avatarUrl).toBeUndefined();
     });
 
+    // #11235
+    test("invariant: a verified community is marked, and no other is", () => {
+        const verified = { ...community("c1", "First"), verified: true };
+        const pins = pinsFor(
+            [verified, { ...community("c2", "Second"), verified: false }],
+            none,
+            noMenu,
+        );
+        expect(pins.map((p) => p.verified)).toEqual([true, false]);
+    });
+
     test("keep the same fallback colour for a community", () => {
         const colour = (id: string) => pinsFor([community(id, "x")], none, noMenu)[0].color;
         expect(colour("c1")).toBe(colour("c1"));

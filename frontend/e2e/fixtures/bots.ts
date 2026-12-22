@@ -36,3 +36,46 @@ export async function installBot(owner: User, groupId: string, name: string): Pr
     );
     expect(installed, `adding ${name} (the seed's: replica/bots.mjs)`).toBe(true);
 }
+
+/**
+ * Puts a bot's price chart called `title` in a group through a member's client. Only a bot can post
+ * one and the sample bot doesn't, but anyone can forward one, so the member does.
+ */
+export async function forwardPriceChart(
+    member: User,
+    groupId: string,
+    title: string,
+): Promise<void> {
+    const outcome = await member.page.evaluate(
+        async ({ groupId, title }) => {
+            const end = Date.now();
+            const day = 24 * 60 * 60 * 1000;
+            const content = {
+                kind: "price_chart_content",
+                title,
+                start: end - 3 * day,
+                end,
+                series: [
+                    {
+                        token: { kind: "coin", id: "cardano" },
+                        symbol: "ADA",
+                        name: "Cardano",
+                        points: [
+                            { timestamp: end - 3 * day, usd: 0.5 },
+                            { timestamp: end - 2 * day, usd: 0.8 },
+                            { timestamp: end - day, usd: 0.6 },
+                        ],
+                    },
+                ],
+                sources: [{ name: "CoinGecko", url: "https://www.coingecko.com" }],
+            };
+            return window.__ocTest!.client.forwardMessageToChats(
+                [{ kind: "group_chat", groupId }],
+                { content, blockLevelMarkdown: false, ogPreviews: [] },
+                "",
+            );
+        },
+        { groupId, title },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("forwarded");
+}

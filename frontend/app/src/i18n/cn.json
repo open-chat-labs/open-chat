@@ -2329,6 +2329,7 @@
                 "none": "未找到 GIF",
                 "unavailable": "无法加载 GIF。请检查网络连接。",
                 "searchHandle": "向下拖动隐藏键盘",
+                "searchKlipy": "搜索 KLIPY",
                 "noMatch": "没有与“{query}”相关的 GIF"
             }
         },
@@ -4179,6 +4180,8 @@
             "recipientSubaccount": "收款人子账户",
             "recipientSubaccountRules": "必须是十六进制字符串",
             "selectType": "选择提案类型",
+            "submitAgain": "我已查看，再次提交",
+            "submitAgainWarning": "如果第一次提交已成功，再次提交会创建第二个提案，并从您的钱包中再扣除 {cost} {token}",
             "summary": "概括",
             "summaryRules": "支持降价",
             "title": "标题",
@@ -4187,6 +4190,7 @@
             "transactionUrlFormat": "交易url格式",
             "treasury": "从金库转账的代币",
             "type": "提案类型",
+            "unconfirmed": "无法确认您的提案是否已创建。请先在提案群组中查找，再重新提交。提案可能需要几分钟才会显示",
             "unexpectedError": "提交提案时出现意外错误",
             "url": "网址",
             "urlRules": "补充详细信息的链接"
