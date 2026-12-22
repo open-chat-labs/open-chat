@@ -622,10 +622,8 @@ export const rows = [
             "components/home/dailypuzzle/DailyPuzzle.svelte:91",
             "components_mobile/home/dailypuzzle/DailyPuzzle.svelte:97",
         ],
-        desktop: {
-            untested:
-                "built: web/features/chit/PuzzleSession.svelte (the board stays, the solved summary under it)",
-        },
+        // the design's solved view takes the board's place
+        desktop: { missing: "#10654" },
         mobile: {
             difference: "a solved puzzle shows the trophy, time, hints and streak, not the board",
             decided: "Julian 2026-12-22",

@@ -77,6 +77,9 @@ function joinList(items: string[], locale: string): string {
 
 const SERVER_SAVE_INTERVAL = 5000;
 
+// How many moves undo can take back
+const MAX_UNDO = 50;
+
 function localKey(userId: string, number: number): string {
     return `daily_puzzle_${userId}_${number}`;
 }
@@ -172,9 +175,10 @@ export function hintButtonKeys(button: HintButton): ResourceKey[] {
 }
 
 /**
- * The hint button as the native puzzle screen draws it (the prototype's): "Use a hint" with what
- * it costs and what's left beside it, in mono ("100 CHIT · 3 left", each tree joining the parts
- * with " · "); a button that can't hint says why, with nothing beside it.
+ * The hint button as the native puzzle screen and the web's puzzle dialog draw it (the
+ * prototype's): "Use a hint" with what it costs and what's left beside it, in mono ("100 CHIT · 3
+ * left", each tree joining the parts with " · "); a button that can't hint says why, with nothing
+ * beside it.
  */
 export function hintButtonParts(button: HintButton): { label: ResourceKey; meta: ResourceKey[] } {
     switch (button.kind) {
@@ -240,9 +244,12 @@ export class DailyPuzzleGame {
     // Opened on how to play (openTutorial): a puzzle the poll swaps in under way asks for the
     // tutorial again, so the view still teaches. Closing it by hand ends that.
     #tutorialPinned = false;
-    // Skip on the demo before Start (the native tutorial's): the inert board and Start instead,
+    // Skip on the demo before Start (the native and web tutorials'): the inert board and Start instead,
     // until how to play is asked for again
     #demoSkipped = $state(false);
+    // The marks before each of the player's latest moves (a tap, a reset), for undo. Of this
+    // session only: nothing saved holds them
+    #undo = $state.raw<[number, number][][]>([]);
     // the most recent hint step served for this puzzle (a mistake hint is not a step)
     lastHint = $state<ServedHint | undefined>(undefined);
     // The server refused a hint for `max_hints`: it has the last word on which step is next, so
@@ -314,6 +321,7 @@ export class DailyPuzzleGame {
         this.resetArmed = false;
         this.#tutorialRequested = false;
         this.#outOfHints = false;
+        this.#undo = [];
         this.board = this.#resume();
         this.lastHint = this.#lastHintServed();
         this.#tutorialRequested = this.#tutorialPinned && this.canToggleTutorial;
@@ -541,7 +549,29 @@ export class DailyPuzzleGame {
 
     tap(key: number): void {
         if (this.inputDisabled) return;
+        const before = this.board.filled();
         if (!this.board.tap(key)) return;
+        this.#pushUndo(before);
+        this.#afterChange();
+        this.#trimHint();
+    }
+
+    #pushUndo(before: [number, number][]): void {
+        this.#undo = [...this.#undo, before].slice(-MAX_UNDO);
+    }
+
+    /** A move made in this session to take back (the web's puzzle dialog). */
+    get canUndo(): boolean {
+        return !this.inputDisabled && this.#undo.length > 0;
+    }
+
+    /** Takes back the player's last move, a reset included. An edit like any other: it's saved,
+     *  and trims a hint, whose price and count don't change. */
+    undo(): void {
+        const before = this.#undo.at(-1);
+        if (before === undefined || !this.canUndo) return;
+        this.#undo = this.#undo.slice(0, -1);
+        this.board = this.def.newBoard(this.puzzle.description, before);
         this.#afterChange();
         this.#trimHint();
     }
@@ -565,6 +595,7 @@ export class DailyPuzzleGame {
             return;
         }
         this.resetArmed = false;
+        this.#pushUndo(this.board.filled());
         this.board.clear();
         this.focus = new Set();
         this.target = new Set();
@@ -640,6 +671,12 @@ export class DailyPuzzleGame {
         if (!this.started || this.solved !== undefined) return;
         this.#dirty = false;
         this.client.dailyPuzzleSaveGrid(this.puzzle.gameId, this.board.toBytes());
+    }
+
+    /** The board is complete but not recorded as solved (its check failed, or never went): the
+     *  player can send it again (`submit`). */
+    get canCheckAgain(): boolean {
+        return this.board.solved && !this.inputDisabled;
     }
 
     submit(): Promise<void> {

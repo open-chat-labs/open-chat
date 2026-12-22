@@ -1,26 +1,56 @@
-<!-- A play session on today's puzzle, the body of PuzzleDialogScreen's frame once today's puzzles
-     are known: the app's own boards (core/dailyPuzzle), driven by the same flow as the
-     old puzzle screens (DailyPuzzleGame, logic/dailyPuzzle): the board or its demo, the time, hints
-     and streak, the rules or the hint's sentence, and Start / Reset / Hint. Opened on how to play
-     (`how`), the tutorial shows once the game is under way (the demo stands in for the board
-     before it starts, and a solved puzzle shows its result, never the tutorial). A solve slow
-     enough to be carded (`canShare`, as the old screens' Share) offers Share (`onShare`). -->
+<!-- A play session on today's puzzle, the body of the puzzle dialog's frame (PuzzleDialogScreen) once
+     today's puzzles are known. It's laid out as the design's PuzzleDialog, for every game: the app's
+     own boards (core/dailyPuzzle), driven by the same flow as the old puzzle screens
+     (DailyPuzzleGame, logic/dailyPuzzle).
+     - Tutorial: the game's demo (DemoSteps) before Start, or over a game under way: the board, the
+       step's title and text, the dots, Back and Next, and on the last step the way to the puzzle.
+     - Play: the time, hints and streak as chips, the board, and beside it (under it in a narrow
+       window) how far it is (for a game that counts it), the rules, a hint's sentence, Undo, Reset
+       and Use a hint; before the puzzle is started, Start with its fee, which only that button pays.
+     - Solved: the trophy, the time, hints and streak, the CHIT it paid, Share to chat (a solve slow
+       enough to be carded, `canShare`) and Done, over the next puzzle's countdown.
+     Opened on how to play (`how`), the tutorial shows once the game is under way (the demo stands in
+     for the board before it starts, and a solved puzzle shows its result, never the tutorial). -->
+<script lang="ts" module>
+    import type { PublicDailyPuzzle } from "@client";
+
+    /** What the frame shows for the session. */
+    export type PuzzleSessionInfo = {
+        puzzle: PublicDailyPuzzle | undefined;
+        view: "none" | "tutorial" | "play" | "solved";
+        /** The tutorial's step, for the header. */
+        step: { index: number; count: number } | undefined;
+        /** The board beside its rules, in a wide card. */
+        wide: boolean;
+        /** A paid call or the board's check is under way: nothing closes the dialog. */
+        locked: boolean;
+        /** The tutorial's way out: Skip before Start, Back to puzzle over a game under way. */
+        leaveTutorial: { label: string; run: () => void } | undefined;
+        howToPlay: (() => void) | undefined;
+    };
+
+    // the design's: from here up, the board has its rules beside it
+    const WIDE_QUERY = "(min-width: 900px)";
+</script>
+
 <script lang="ts">
     import {
         currentUserIdStore,
+        formatTimeRemaining,
         type OpenChat,
-        type PublicDailyPuzzle,
         type ResourceKey,
     } from "@client";
-    import Button from "@openchat/ui/src/lib/components/Button.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
-    import GameDemo from "@src/core/dailyPuzzle/GameDemo.svelte";
+    import { useT } from "@openchat/ui/src/lib/i18n";
+    import { DemoSteps } from "@src/core/dailyPuzzle/demoSteps.svelte";
     import { toastingPuzzleHost } from "@src/core/dailyPuzzle/puzzleHost";
     import { openDailyPuzzle } from "@src/core/dailyPuzzle/registry";
     import { interpolateNewUi, i18nKey } from "@src/i18n/i18n";
-    import { formatSolveTime, hintButtonKeys } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
+    import { formatSolveTime, hintButtonParts } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
+    import { puzzleHeading } from "@src/logic/dailyPuzzle/puzzleCard";
+    import { ruleSentences } from "@src/logic/dailyPuzzle/ruleSentences";
     import { now500 } from "@src/stores/time";
     import { getContext, onDestroy, untrack } from "svelte";
+    import { MediaQuery } from "svelte/reactivity";
     import { _, locale } from "svelte-i18n";
 
     type Props = {
@@ -28,17 +58,18 @@
         gameId: string | undefined;
         // opened on how to play
         how: boolean;
-        // told the puzzle it plays, for the frame's title
-        onPuzzle: (puzzle: PublicDailyPuzzle | undefined) => void;
+        // told what the frame shows for the session, as it changes
+        onInfo: (info: PuzzleSessionInfo) => void;
         // shares the result of the game played into a chat (#10236)
         onShare: (gameId: string) => void;
-        onClose: () => void;
+        onDone: () => void;
     };
 
-    let { gameId, how, onPuzzle, onShare, onClose }: Props = $props();
+    let { gameId, how, onInfo, onShare, onDone }: Props = $props();
 
     const client = getContext<OpenChat>("client");
     const tr = (key: ResourceKey) => interpolateNewUi($_, key);
+    const t = useT();
 
     // the game the link names, or the first on today's rota; no `game` for a puzzle this build
     // can't draw
@@ -54,30 +85,182 @@
     );
     const { def, game } = opened;
     if (untrack(() => how)) game?.openTutorial();
-    // the session's puzzle, which the poll may have replaced since this opened, told to the frame
-    const current = $derived(game?.puzzle ?? opened.puzzle);
-    $effect.pre(() => onPuzzle(current));
     onDestroy(() => game?.dispose());
 
-    const hintLabel = $derived(
-        game === undefined ? "" : hintButtonKeys(game.hintButton).map(tr).join(" · "),
+    // the demo's steps, back to the first as it's shown again
+    const steps = def?.demo === undefined ? undefined : new DemoSteps(def);
+
+    function howToPlay() {
+        steps?.restart();
+        game?.showHowToPlay();
+    }
+
+    // the session's puzzle, which the poll may have replaced since this opened
+    const current = $derived(game?.puzzle ?? opened.puzzle);
+    const solved = $derived(game?.solved);
+    const view = $derived.by((): PuzzleSessionInfo["view"] => {
+        if (game === undefined || current === undefined) return "none";
+        if (solved !== undefined) return "solved";
+        return game.showsDemo && steps !== undefined ? "tutorial" : "play";
+    });
+    const roomy = new MediaQuery(WIDE_QUERY);
+    const wide = $derived(view === "play" && roomy.current);
+
+    // the tutorial's way out, before Start and over a game under way
+    function leaveTutorial() {
+        if (game?.tutorialOpen) game.toggleTutorial();
+        else game?.skipDemo();
+    }
+    const backToPuzzle = $derived(t("ui.puzzleDialog.backToPuzzle"));
+
+    $effect.pre(() => {
+        const info: PuzzleSessionInfo = {
+            puzzle: current,
+            view,
+            step:
+                view === "tutorial" && steps !== undefined
+                    ? { index: steps.index, count: steps.count }
+                    : undefined,
+            wide,
+            locked: game !== undefined && (game.busy || game.submitting),
+            leaveTutorial:
+                view === "tutorial"
+                    ? {
+                          label: game?.tutorialOpen ? backToPuzzle : t("ui.puzzleDialog.skip"),
+                          run: leaveTutorial,
+                      }
+                    : undefined,
+            howToPlay: view === "play" && game?.offersHowToPlay ? howToPlay : undefined,
+        };
+        untrack(() => onInfo(info));
+    });
+
+    const hint = $derived(game === undefined ? undefined : hintButtonParts(game.hintButton));
+    const rules = $derived(
+        game === undefined ? [] : ruleSentences(tr(game.rulesKey), $locale ?? "en"),
+    );
+    const heading = $derived(puzzleHeading(current, false, tr));
+    const nextIn = $derived(
+        current === undefined
+            ? ""
+            : formatTimeRemaining($now500, Math.max($now500, Number(current.expiresAt)), true),
     );
 </script>
 
-<div class="puzzle">
-    {#if current === undefined}
-        <p class="text">{$_("dailyPuzzle.unavailable")}</p>
-    {:else if game === undefined}
-        <p class="text">{$_("dailyPuzzle.needsNewerApp")}</p>
-    {:else}
-        <div class="board" class:pending={!game.started && def?.demo === undefined}>
-            {#if game.showsDemo && def !== undefined}
-                <!-- before Start the real board is inert and teaches nothing: the game played -->
-                <GameDemo {def} />
-            {:else}
-                {#if game.replaced}
-                    <p class="caption">{$_("dailyPuzzle.replaced")}</p>
+{#if current === undefined}
+    <p class="text">{$_("dailyPuzzle.unavailable")}</p>
+{:else if game === undefined}
+    <p class="text">{$_("dailyPuzzle.needsNewerApp")}</p>
+{:else if view === "solved" && solved !== undefined}
+    {@const time = formatSolveTime(Number(solved.solveTimeMs))}
+    <div class="solved">
+        <span class="trophy" aria-hidden="true"><span class="trophy-icon"></span></span>
+        <div class="solved-heading">
+            <span class="solved-title">{t("ui.puzzleDialog.solvedIn", { time })}</span>
+            <span class="solved-sub">{heading.title} · {heading.sub}</span>
+            <span class="reward">
+                {tr(i18nKey("dailyPuzzle.reward", { reward: solved.reward }))}
+            </span>
+        </div>
+        <div class="results">
+            <span class="result">
+                <span class="result-value">{time}</span>
+                <span class="result-label">{t("ui.puzzleDialog.time")}</span>
+            </span>
+            <span class="result">
+                <span class="result-value">{solved.hintsUsed}</span>
+                <span class="result-label">{t("ui.puzzleDialog.hints")}</span>
+            </span>
+            <span class="result">
+                <span class="result-value chit">{solved.streak}</span>
+                <span class="result-label">{t("ui.puzzleDialog.puzzleStreak")}</span>
+            </span>
+        </div>
+        <div class="row">
+            {#if game.canShare}
+                <button type="button" class="action" onclick={() => onShare(game.puzzle.gameId)}>
+                    <span class="action-icon share"></span>{t("ui.puzzleDialog.share")}
+                </button>
+            {/if}
+            <button type="button" class="action" onclick={onDone}>{t("ui.common.done")}</button>
+        </div>
+        <span class="next">{t("ui.puzzleDialog.nextIn", { countdown: nextIn })}</span>
+    </div>
+{:else if view === "tutorial" && steps?.board !== undefined && steps.frame !== undefined}
+    {@const demoBoard = steps.board}
+    <div class="tutorial">
+        <!-- the buttons below step through it; a click on the board is a shortcut -->
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="board demo" onclick={() => steps.tapBoard()}>
+            <demoBoard.Board
+                board={demoBoard}
+                violations={steps.violations}
+                focus={steps.pointed}
+                target={steps.pointed}
+                disabled
+                onTap={() => {}} />
+        </div>
+        <div class="step" aria-live="polite" aria-atomic="true">
+            <span class="step-title">
+                {tr(i18nKey(`${def?.i18nPrefix}.${steps.frame.title}`))}
+            </span>
+            <span class="step-text">
+                {tr(i18nKey(`${def?.i18nPrefix}.${steps.frame.caption}`))}
+            </span>
+        </div>
+        <div class="step-nav">
+            <span class="dots" aria-hidden="true">
+                {#each { length: steps.count } as _dot, i (i)}
+                    <span
+                        class="dot"
+                        class:current={i === steps.index}
+                        class:passed={i <= steps.index}></span>
+                {/each}
+            </span>
+            {#if !steps.isFirst}
+                <button type="button" class="action nav" onclick={() => steps.prev()}>
+                    {t("ui.common.back")}
+                </button>
+            {/if}
+            <!-- the last step goes to the puzzle, where Start says its fee: the tutorial takes none -->
+            <button
+                type="button"
+                class="action nav primary"
+                onclick={() => (steps.isLast ? leaveTutorial() : steps.next())}>
+                {#if !steps.isLast}
+                    {t("ui.common.next")}
+                {:else if game.tutorialOpen}
+                    {backToPuzzle}
+                {:else}
+                    {t("ui.puzzleDialog.startToday")}
                 {/if}
+            </button>
+        </div>
+    </div>
+{:else}
+    {@const progress = game.board.progress}
+    <div class="play">
+        <div class="stats">
+            <span class="stat" title={t("ui.puzzleDialog.time")}>
+                <span class="stat-icon timer"></span>
+                <span class="mono">{formatSolveTime(game.elapsed($now500))}</span>
+            </span>
+            <span class="stat" title={t("ui.puzzleDialog.hintsUsed")}>
+                <span class="stat-icon spark"></span>
+                {t("ui.puzzleDialog.hintCount", { count: game.hintsUsed })}
+            </span>
+            <span class="stat streak" title={t("ui.puzzleDialog.puzzleStreak")}>
+                <span class="stat-icon flame"></span>
+                {t("ui.puzzleDialog.dayCount", { count: game.streak })}
+            </span>
+            {#if def?.Settings !== undefined}
+                <def.Settings />
+            {/if}
+        </div>
+        <div class="grid" class:wide>
+            <!-- every game's board, whose colours are its own in either theme, on the same card -->
+            <div class="board" class:pending={!game.started} class:checking-board={game.submitting} aria-busy={game.submitting}>
                 <game.board.Board
                     board={game.board}
                     violations={game.violations}
@@ -85,117 +268,107 @@
                     target={game.target}
                     greyed={!game.started}
                     disabled={game.inputDisabled}
-                    onTap={(key: number) => game?.tap(key)} />
-            {/if}
-        </div>
-        <div class="stats">
-            <span class="stat mono">{formatSolveTime(game.elapsed($now500))}</span>
-            <span class="stat"
-                >{tr(i18nKey("dailyPuzzle.hintsUsed", { count: game.hintsUsed }))}</span>
-            <span class="stat"
-                >{tr(i18nKey("dailyPuzzle.streakDays", { streak: game.streak }))}</span>
-            {#if def?.Settings !== undefined}
-                <def.Settings />
-            {/if}
-        </div>
-        {#if game.showsRules}
-            <p class="caption">{tr(game.rulesKey)}</p>
-        {/if}
-        {#if game.solved !== undefined}
-            <div class="solved">
-                <p class="solved-title">{$_("dailyPuzzle.solvedTitle")}</p>
-                <p class="text">
-                    {tr(
-                        i18nKey("dailyPuzzle.solvedSummary", {
-                            time: formatSolveTime(Number(game.solved.solveTimeMs)),
-                            hints: game.solved.hintsUsed,
-                            streak: game.solved.streak,
-                        }),
-                    )}
-                </p>
-                <p class="reward">
-                    {tr(i18nKey("dailyPuzzle.reward", { reward: game.solved.reward }))}
-                </p>
+                    onTap={(key: number) => game.tap(key)} />
             </div>
-        {:else if game.caption !== undefined}
-            <p class="caption" class:mistake={game.mistakes.size > 0}>{tr(game.caption)}</p>
-        {:else if game.submitting}
-            <p class="caption">{$_("dailyPuzzle.submitting")}</p>
-        {/if}
-    {/if}
-
-    <div class="actions">
-        {#if game !== undefined && !game.tutorialOpen}
-            {#if game.busy}<Spinner />{/if}
-            {#if game.solved !== undefined}
-                {#if game.canShare}
-                    <Button
-                        label={$_("dailyPuzzle.share")}
-                        icon="share"
-                        onClick={() => game && onShare(game.puzzle.gameId)} />
+            <div class="side">
+                {#if progress !== undefined && def?.progressLabel !== undefined}
+                    <div class="progress">
+                        <span class="progress-head">
+                            <span>{t(def.progressLabel)}</span>
+                            <span class="mono soft">{progress.done} / {progress.total}</span>
+                        </span>
+                        <span class="progress-track">
+                            <span
+                                class="progress-fill"
+                                style:width="{(progress.done / Math.max(1, progress.total)) * 100}%"
+                            ></span>
+                        </span>
+                    </div>
                 {/if}
-                <Button label={$_("close")} variant="secondary" onClick={onClose} />
-            {:else if !game.started}
-                <Button
-                    label={game.entryFee === 0
-                        ? $_("dailyPuzzle.startFree")
-                        : tr(i18nKey("dailyPuzzle.startFee", { fee: game.entryFee }))}
-                    disabled={!game.canStart}
-                    onClick={() => game?.start()} />
-            {:else}
-                <Button
-                    label={$_(game.resetArmed ? "dailyPuzzle.resetConfirm" : "dailyPuzzle.reset")}
-                    variant={game.resetArmed ? "danger" : "secondary"}
-                    disabled={!game.canReset}
-                    onClick={() => game?.reset()} />
-                <Button
-                    label={hintLabel}
-                    variant="secondary"
-                    disabled={game.hintDisabled}
-                    onClick={() => game?.hint()} />
-            {/if}
-        {:else}
-            <Button label={$_("close")} variant="secondary" onClick={onClose} />
-        {/if}
-    </div>
-    {#if game?.canToggleTutorial}
-        <div class="how">
-            <Button
-                label={$_(game.tutorialOpen ? "dailyPuzzle.backToPuzzle" : "dailyPuzzle.howToPlay")}
-                variant="ghost"
-                onClick={() => game?.toggleTutorial()} />
+                {#if wide || game.showsRules}
+                    <div class="rules">
+                        <span class="rules-title">{t("ui.puzzleDialog.rulesTitle")}</span>
+                        {#each rules as rule, i (i)}
+                            <span class="rule"><span class="rule-n">{i + 1}</span>{rule}</span>
+                        {/each}
+                    </div>
+                {/if}
+                {#if wide}<span class="grow"></span>{/if}
+                {#if game.replaced}
+                    <p class="caption">{$_("dailyPuzzle.replaced")}</p>
+                {/if}
+                {#if game.caption !== undefined}
+                    <p class="caption" class:mistake={game.mistakes.size > 0} role="status">
+                        {tr(game.caption)}
+                    </p>
+                {/if}
+                {#if !game.started}
+                    <button
+                        type="button"
+                        class="action primary"
+                        disabled={!game.canStart}
+                        aria-busy={game.busy}
+                        onclick={() => game.start()}>
+                        {game.entryFee === 0
+                            ? $_("dailyPuzzle.startFree")
+                            : tr(i18nKey("dailyPuzzle.startFee", { fee: game.entryFee }))}
+                    </button>
+                {:else}
+                    <div class="row">
+                        <button
+                            type="button"
+                            class="action"
+                            disabled={!game.canUndo}
+                            onclick={() => game.undo()}>
+                            <span class="action-icon undo"></span>{t("ui.common.undo")}
+                        </button>
+                        <!-- asks again before it clears the board (#9361) -->
+                        <button
+                            type="button"
+                            class="action"
+                            class:danger={game.resetArmed}
+                            disabled={!game.canReset}
+                            onclick={() => game.reset()}>
+                            <span class="action-icon reset"></span>
+                            {game.resetArmed
+                                ? $_("dailyPuzzle.resetConfirm")
+                                : t("ui.puzzleDialog.reset")}
+                        </button>
+                    </div>
+                    {#if game.submitting}
+                        <span class="checking" role="status">{t("ui.puzzleDialog.checking")}</span>
+                    {:else if game.canCheckAgain}
+                        <button type="button" class="action retry" onclick={() => game.submit()}>
+                            <span class="action-icon reset"></span>{t("ui.puzzleDialog.checkAgain")}
+                        </button>
+                    {/if}
+                    <button
+                        type="button"
+                        class="action hint"
+                        disabled={game.hintDisabled}
+                        aria-busy={game.busy}
+                        onclick={() => game.hint()}>
+                        <span class="hint-icon"></span>
+                        {#if hint !== undefined}
+                            {tr(hint.label)}
+                            {#if hint.meta.length > 0}
+                                <span class="hint-meta">{hint.meta.map(tr).join(" · ")}</span>
+                            {/if}
+                        {/if}
+                    </button>
+                {/if}
+            </div>
         </div>
-    {/if}
-</div>
+    </div>
+{/if}
 
 <style lang="scss">
-    .puzzle {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-12);
-        /* the demo's muted text, as the old screens' theme names it */
-        --txt-light: var(--ink-3);
-    }
+    @use "@openchat/ui/src/lib/styles/mixins" as *;
 
-    /* a board as big as a phone's, however wide the dialog */
-    .board {
-        align-self: center;
-        width: min(100%, 380px);
-        display: flex;
-        justify-content: center;
-    }
-
-    .board.pending {
-        opacity: 0.6;
-    }
-
-    .stats {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: var(--space-16);
-        font: var(--weight-medium) var(--text-sm) / 1.4 var(--font-sans);
+    .text {
+        margin: 0;
+        text-align: center;
+        font: var(--weight-regular) var(--text-base) / 1.5 var(--font-sans);
         color: var(--ink-2);
     }
 
@@ -203,38 +376,421 @@
         font-family: var(--font-mono);
     }
 
-    .text,
-    .caption,
-    .solved-title,
-    .reward {
-        margin: 0;
-        text-align: center;
-        font: var(--weight-regular) var(--text-base) / 1.5 var(--font-sans);
+    .soft {
         color: var(--ink-2);
     }
 
-    .caption.mistake {
-        color: var(--status-danger);
-    }
+    // ---- the buttons: the design's quiet one, the accent (`primary`), the hint's
 
-    .solved-title {
-        font-weight: var(--weight-semibold);
+    .action {
+        @include flex-center;
+        gap: 7px;
+        min-height: 42px;
+        padding: 6px var(--space-14);
+        border: 0;
+        border-radius: var(--radius-md);
+        background: var(--overlay-2);
+        font: var(--weight-semibold) var(--text-sm) / 1.2 var(--font-sans);
         color: var(--ink);
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background: var(--overlay-3);
+        }
+
+        &:focus-visible {
+            @include focus-ring;
+        }
+
+        &:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        &.primary {
+            background: var(--accent);
+            color: var(--on-accent);
+            font-weight: var(--weight-bold);
+
+            &:hover:not(:disabled) {
+                background: var(--accent);
+                filter: brightness(1.08);
+            }
+        }
+
+        &.danger {
+            color: var(--status-danger);
+        }
     }
 
-    .reward {
-        color: var(--status-chit);
+    .action-icon {
+        &.undo {
+            @include icon(rotate-back, 15px);
+        }
+
+        &.reset {
+            @include icon(refresh, 15px);
+        }
+
+        &.share {
+            @include icon(share, 15px);
+        }
     }
 
-    .actions {
+    .row {
         display: flex;
-        flex-wrap: wrap;
+        gap: 8px;
+
+        > .action {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    // ---- the board, on its card
+
+    .board {
+        box-sizing: border-box;
+        width: 100%;
+        align-self: start;
+        padding: 10px;
+        border-radius: var(--radius-lg);
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px var(--line-1);
+
+        &.pending {
+            opacity: 0.6;
+        }
+
+        &.checking-board {
+            opacity: 0.7;
+        }
+
+        &.demo {
+            max-width: 420px;
+            align-self: center;
+            cursor: pointer;
+        }
+    }
+
+    // ---- the tutorial
+
+    .tutorial {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-16);
+    }
+
+    .step {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 64px;
+    }
+
+    .step-title {
+        font: var(--weight-bold) var(--text-md) / 1.2 var(--font-sans);
+    }
+
+    .step-text {
+        font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
+        color: var(--ink-2);
+        text-wrap: pretty;
+    }
+
+    .step-nav {
+        display: flex;
         align-items: center;
-        justify-content: center;
         gap: var(--space-10);
     }
 
-    .how {
-        align-self: center;
+    .nav.primary {
+        padding-inline: var(--space-18);
+    }
+
+    .dots {
+        flex: 1;
+        display: flex;
+        gap: 6px;
+    }
+
+    .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--overlay-3);
+        transition:
+            width 200ms var(--ease-out),
+            background 200ms;
+
+        &.passed {
+            background: var(--accent);
+        }
+
+        &.current {
+            width: 22px;
+        }
+    }
+
+    // ---- the board in play, and what's beside it
+
+    .play {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-14);
+    }
+
+    .stats {
+        display: flex;
+        gap: 8px;
+    }
+
+    .stat {
+        flex: 1;
+        min-width: 0;
+        @include flex-center;
+        gap: 7px;
+        height: 34px;
+        border-radius: var(--radius-md);
+        background: var(--surface-2);
+        font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+        white-space: nowrap;
+
+        &.streak {
+            color: var(--status-chit);
+        }
+    }
+
+    .stat-icon {
+        &.timer {
+            @include icon(timer, 14px);
+        }
+
+        &.spark {
+            @include icon(spark, 14px);
+        }
+
+        &.flame {
+            @include icon(flame, 14px);
+        }
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-20, 20px);
+
+        &.wide {
+            grid-template-columns: minmax(0, 1fr) 300px;
+        }
+    }
+
+    .side {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-14);
+        min-width: 0;
+    }
+
+    .grow {
+        flex: 1;
+    }
+
+    .progress {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        background: var(--surface-2);
+    }
+
+    .progress-head {
+        display: flex;
+        justify-content: space-between;
+        font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+    }
+
+    .progress-track {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--overlay-2);
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--accent);
+        transition: width 240ms var(--ease-out);
+    }
+
+    .rules {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
+        color: var(--ink-2);
+    }
+
+    .rules-title {
+        font: var(--weight-semibold) var(--text-xs) / 1 var(--font-sans);
+        color: var(--ink-3);
+    }
+
+    .rule {
+        display: flex;
+        gap: 8px;
+        text-wrap: pretty;
+    }
+
+    .rule-n {
+        flex: none;
+        @include flex-center;
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+        border-radius: 50%;
+        background: var(--overlay-2);
+        // px: a number in a fixed circle
+        font: var(--weight-bold) 10.5px/1 var(--font-mono);
+    }
+
+    .caption {
+        margin: 0;
+        font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
+        color: var(--ink-2);
+        text-wrap: pretty;
+
+        &.mistake {
+            color: var(--status-danger);
+        }
+    }
+
+    .checking {
+        font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-sans);
+        color: var(--ink-3);
+    }
+
+    .retry {
+        align-self: flex-start;
+    }
+
+    .action.hint {
+        gap: 8px;
+        min-height: 44px;
+        background: color-mix(in oklch, var(--status-chit) 16%, var(--surface-2));
+        box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--status-chit) 35%, transparent);
+
+        &:hover:not(:disabled) {
+            background: color-mix(in oklch, var(--status-chit) 16%, var(--surface-2));
+            filter: brightness(1.12);
+        }
+
+        &:focus-visible {
+            @include focus-ring;
+        }
+    }
+
+    .hint-icon {
+        @include icon(spark, 15px, var(--status-chit));
+    }
+
+    .hint-meta {
+        font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
+        color: var(--ink-2);
+    }
+
+    // ---- solved
+
+    .solved {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-16);
+        padding-top: var(--space-6);
+        text-align: center;
+
+        > .row {
+            width: 100%;
+
+            > .action {
+                gap: 8px;
+                min-height: 44px;
+            }
+        }
+    }
+
+    .trophy {
+        @include flex-center;
+        width: 80px;
+        height: 80px;
+        border-radius: 24px;
+        background: var(--accent-soft);
+        animation: oc-pz-pop 420ms var(--ease-out) both;
+
+        @include reduced-motion {
+            animation: none;
+        }
+    }
+
+    .trophy-icon {
+        @include icon(trophy, 38px, var(--accent-bright));
+    }
+
+    .solved-heading {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .solved-title {
+        font: var(--weight-bold) text-size(22px) / 1.1 var(--font-sans);
+        letter-spacing: -0.01em;
+    }
+
+    .solved-sub {
+        font: var(--weight-medium) var(--text-sm) / 1.2 var(--font-sans);
+        color: var(--ink-3);
+    }
+
+    .reward {
+        font: var(--weight-semibold) var(--text-sm) / 1.2 var(--font-sans);
+        color: var(--status-chit);
+    }
+
+    .results {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .result {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 8px;
+        border-radius: var(--radius-md);
+        background: var(--surface-2);
+    }
+
+    .result-value {
+        font: var(--weight-bold) var(--text-xl) / 1 var(--font-mono);
+
+        &.chit {
+            color: var(--status-chit);
+        }
+    }
+
+    .result-label {
+        font: var(--weight-medium) var(--text-xs) / 1.2 var(--font-sans);
+        color: var(--ink-3);
+    }
+
+    .next {
+        font: var(--weight-medium) var(--text-xs) / 1.2 var(--font-mono);
+        color: var(--ink-4);
     }
 </style>

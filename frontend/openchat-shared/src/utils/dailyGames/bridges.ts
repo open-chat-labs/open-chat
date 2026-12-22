@@ -580,6 +580,12 @@ export const bridges: DailyGame<BridgesDescription, BridgesState> = {
         return out;
     },
     hintCaption,
+    progress(desc, state) {
+        const totals = bridgesIslandTotals(desc, state);
+        let done = 0;
+        for (const [cell, total] of totals) if (total === desc.cells[cell]) done++;
+        return { done, total: totals.size };
+    },
 };
 
 /**
