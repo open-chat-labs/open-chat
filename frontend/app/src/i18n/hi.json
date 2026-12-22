@@ -2329,6 +2329,7 @@
                 "none": "कोई GIF नहीं मिला",
                 "unavailable": "GIF लोड नहीं हो सके। अपना कनेक्शन जाँचें।",
                 "searchHandle": "कीबोर्ड छिपाने के लिए नीचे खींचें",
+                "searchKlipy": "KLIPY में खोजें",
                 "noMatch": "“{query}” के लिए कोई GIF नहीं"
             }
         },

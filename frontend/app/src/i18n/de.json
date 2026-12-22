@@ -2329,6 +2329,7 @@
                 "none": "Keine GIFs gefunden",
                 "unavailable": "GIFs konnten nicht geladen werden. Prüfe deine Verbindung.",
                 "searchHandle": "Nach unten ziehen, um die Tastatur auszublenden",
+                "searchKlipy": "KLIPY durchsuchen",
                 "noMatch": "Keine GIFs für „{query}“"
             }
         },

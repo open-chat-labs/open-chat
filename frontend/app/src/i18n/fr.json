@@ -2329,6 +2329,7 @@
                 "none": "Aucun GIF trouvé",
                 "unavailable": "Impossible de charger les GIF. Vérifiez votre connexion.",
                 "searchHandle": "Faites glisser vers le bas pour masquer le clavier",
+                "searchKlipy": "Rechercher sur KLIPY",
                 "noMatch": "Aucun GIF pour « {query} »"
             }
         },

@@ -2329,6 +2329,7 @@
                 "none": "GIF が見つかりません",
                 "unavailable": "GIF を読み込めませんでした。接続を確認してください。",
                 "searchHandle": "下にドラッグしてキーボードを隠す",
+                "searchKlipy": "KLIPY を検索",
                 "noMatch": "「{query}」の GIF はありません"
             }
         },
