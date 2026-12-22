@@ -207,7 +207,7 @@
                 content.kind === "text_content" && textAsMarkdown(content.text)
                     ? ({ ...row.message, body } as GroupMessage)
                     : row.message}
-            <div class="panel">
+            <div class="panel" inert>
                 <MessageGroup
                     compactGifs
                     side={row.side}
@@ -312,12 +312,6 @@
         user-select: none;
         -webkit-user-select: none;
         -webkit-touch-callout: none;
-        // the message is only shown here, but for its mentions, which open their profile
-        pointer-events: none;
-
-        :global(profile-link) {
-            pointer-events: auto;
-        }
     }
 
     .line {

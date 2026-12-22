@@ -74,9 +74,9 @@ export const rows = [
         capability: "Open someone's profile from a message: their avatar, name or an @mention",
         legacy: [
             "components/home/ChatMessage.svelte:580",
-            "components/home/Home.svelte:276",
+            "components/home/Home.svelte:277",
             "components_mobile/home/ChatMessage.svelte:648",
-            "components_mobile/home/Home.svelte:175",
+            "components_mobile/home/Home.svelte:176",
         ],
         desktop: { untested: "not yet" },
         mobile: {
@@ -379,7 +379,7 @@ export const rows = [
             "Verify humanity from your profile (the DecideAI unique person check), and be shown as verified",
         legacy: [
             "components/home/profile/UserProfile.svelte:374",
-            "components/home/Home.svelte:866",
+            "components/home/Home.svelte:871",
             "components_mobile/home/user_profile/Verify.svelte:12",
         ],
         ...both({
@@ -435,7 +435,7 @@ export const rows = [
             "Add or confirm a recovery email when signed in some other way than a passkey, by signing in again that way",
         legacy: [
             "components/home/profile/AddRecoveryEmail.svelte:28",
-            "components/home/Home.svelte:917",
+            "components/home/Home.svelte:922",
             "components_mobile/home/profile/AddRecoveryEmail.svelte:88",
         ],
         desktop: { missing: "#11238" },

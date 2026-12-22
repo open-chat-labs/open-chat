@@ -1,6 +1,6 @@
 import type { SuspensionDetails } from "@client";
 import { describe, expect, test } from "vitest";
-import { SuspendedAtStart, SuspensionReview, suspensionNotice } from "./suspension.svelte";
+import { SuspensionReview, suspensionNotice } from "./suspension.svelte";
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
     let resolve!: (value: T) => void;
@@ -36,16 +36,6 @@ describe("the suspension notice", () => {
             "suspendedNotice.appealDeleted",
         );
     });
-});
-
-// #11206 invariant 5: a suspended user is told as the app starts, once, and nobody else is
-test("the notice at the app's start shows to a suspended user until they close it", () => {
-    const notice = new SuspendedAtStart();
-    expect(notice.shows(false)).toBe(false);
-    // the user can load after the app has started
-    expect(notice.shows(true)).toBe(true);
-    notice.close();
-    expect(notice.shows(true)).toBe(false);
 });
 
 describe("requesting a human review", () => {

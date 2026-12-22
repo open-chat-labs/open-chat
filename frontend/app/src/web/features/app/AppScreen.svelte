@@ -24,6 +24,7 @@
         routeStore,
         selectedCommunitySummaryStore,
         sortedCommunitiesStore,
+        subscribe,
         suspendedUserStore,
         unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
@@ -34,6 +35,7 @@
     import NavRail from "@openchat/ui/src/features/components/NavRail.svelte";
     import { sameFields } from "@openchat/ui/src/lib/keepSame";
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
+    import { i18nKey } from "@i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
     import { addQueryStringParam, withQueryStringFlag } from "@src/utils/urls";
@@ -261,6 +263,13 @@
                     $hideChitIcon,
                 ),
             sameFields,
+        ),
+    );
+
+    // the client couldn't bring an archived chat with unread messages out of the archive
+    $effect(() =>
+        subscribe("unarchiveChatFailed", () =>
+            toastStore.showFailureToast(i18nKey("unarchiveChatFailed")),
         ),
     );
 

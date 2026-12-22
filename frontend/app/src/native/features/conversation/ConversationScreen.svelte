@@ -27,6 +27,7 @@
         botState,
         bridgedUsersStore,
         chatListScopeStore,
+        chatSummariesListStore,
         byContext as typersByContext,
         chatIdentifiersEqual,
         publish,
@@ -95,6 +96,7 @@
         type PollContent,
         pinNumberRequiredStore,
         type ProposalContent,
+        type BlockContext,
         type VideoCallContent,
         proposalTopicsStore,
         proposalVotesStore,
@@ -198,8 +200,12 @@
         voteOnProposal,
         type ProposalVoteProblem,
     } from "@src/logic/conversation/proposalVote";
+    import { clickedBot } from "@src/logic/bots/botProfile";
+    import { profileCardShows } from "@src/logic/profile/profileCard";
+    import { chatWithRoute } from "@src/logic/appEvents/appEvents";
     import {
         profileClickedEvent,
+        type ProfileLinkClickedEvent,
     } from "@src/web-components/profileLink";
     import { SwapOfferFlow, type SwapAsked } from "@src/logic/conversation/swapOffer.svelte";
     import { contentNow, type OpenedMessage } from "@src/logic/conversation/openedMessage";
@@ -275,6 +281,7 @@
     import SwapOfferAlert from "./SwapOfferAlert.svelte";
     import ProposalSummarySheet from "./ProposalSummarySheet.svelte";
     import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
+    import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
     import SuspendSheet from "../details/SuspendSheet.svelte";
     import FreezeSheet, { type FreezeRequest } from "../moderation/FreezeSheet.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
@@ -290,6 +297,7 @@
     } from "@src/logic/moderation/chatModeration";
     import { freezeItem, freezeTarget } from "@src/logic/moderation/freeze";
     import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
+    import { blockFromProfile, memberRemovalKey } from "../details/profileBlock";
     import SearchBar from "./SearchBar.svelte";
     import { onSearchRequest } from "./searchRequests";
     import { hasConversation, onJumpRequest, requestJump } from "./jumpRequests";
@@ -904,8 +912,8 @@
         }
     }
 
-    // ---- a platform moderator's sheets: freezing a group, suspending someone (from the menu),
-    // and a moderation report card's media review, access log and filing
+    // ---- a platform moderator's sheets: freezing a group, suspending someone (from the menu or
+    // a sender's profile), and a moderation report card's media review, access log and filing
 
     let freezing = $state<FreezeRequest>();
     useOverlay(
@@ -1186,6 +1194,60 @@
         const observer = new MutationObserver(update);
         observer.observe(section, { attributes: true, attributeFilter: ["inert"] });
         return () => observer.disconnect();
+    }
+
+    // ---- someone's profile sheet: a sender's name or avatar, or an @mention, tapped (their
+    // `profile-clicked`, as the web's DialogHost listens for it; a bot's opens the bot's screen)
+
+    let profile = $state<ProfilePerson>();
+    useOverlay(
+        overlays,
+        () => profile !== undefined,
+        () => (profile = undefined),
+    );
+
+    function profileClicks(el: HTMLElement) {
+        const opened = (e: Event) => {
+            const userId = (e as CustomEvent<ProfileLinkClickedEvent>).detail.userId;
+            const bot = clickedBot(userId, chat, botState.externalBots);
+            if (bot !== undefined) {
+                context.push({ kind: "bot", ...bot });
+                return;
+            }
+            const user = $allUsersStore.get(userId);
+            if (!profileCardShows(user)) return;
+            profile = { userId, name: client.displayName(user), isMe: userId === me };
+        };
+        el.addEventListener("profile-clicked", opened);
+        return () => el.removeEventListener("profile-clicked", opened);
+    }
+
+    function messageThem(userId: string) {
+        profile = undefined;
+        navigate(
+            chatWithRoute({ kind: "direct_chat", userId }, $chatSummariesListStore, $chatListScopeStore),
+        );
+    }
+
+    // the sheet's Block and Unblock, where it was opened (the group, or a channel's community), with
+    // Undo, as the members list's
+    function blockFromSheet(person: ProfilePerson, blocking: boolean, where: BlockContext) {
+        profile = undefined;
+        if (chat === undefined) return;
+        blockFromProfile(
+            client,
+            context,
+            memberRemovalKey(chatIdentifierToString(chat.id), person.userId),
+            person.userId,
+            blocking,
+            where,
+            $_(
+                blocking
+                    ? "native.conversation.toast.blocked"
+                    : "native.details.members.unblockedRejoin",
+                { values: { name: person.name } },
+            ),
+        );
     }
 
     // a tap on the messages leaves the keyboard (and a panel) as it is: the composer's field, or
@@ -1941,7 +2003,7 @@
 </script>
 
 <!-- data-chat-surface: in native light, the off-white chat with white bubbles (tokens.css) -->
-<div class="conversation" data-chat-surface {@attach followCovered}>
+<div class="conversation" data-chat-surface {@attach followCovered} {@attach profileClicks}>
     {#if missing}
         <!-- no header: the no access page below has its own Back -->
     {:else if inThread}
@@ -2536,6 +2598,21 @@
 <PollVotesSheet votes={pollVotes} onClose={() => (votesOf = undefined)} />
 <ProposalVoteSheet problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />
 <ProposalSummarySheet content={proposalSummary} onClose={() => (proposalSummary = undefined)} />
+
+<ProfileSheet
+    person={profile}
+    onMessage={messageThem}
+    onBlock={blockFromSheet}
+    onSuspend={(person) => {
+        profile = undefined;
+        suspending = person.userId;
+    }}
+    onUnsuspend={(person) => {
+        profile = undefined;
+        liftSuspension(person.userId);
+    }}
+    onClose={() => (profile = undefined)}
+/>
 
 <FreezeSheet request={freezing} {context} onClose={() => (freezing = undefined)} />
 <SuspendSheet userId={suspending} {context} onClose={() => (suspending = undefined)} />

@@ -21,8 +21,7 @@ export async function goToDirectChat(user: User, userId: string): Promise<void> 
     await followLink(user, user.tree === "desktop" ? `/chats/user/${userId}` : `/user/${userId}`);
 }
 
-/** Opens a group by its URL, with `query` on it (`?autojoin`) if given. */
-export async function openGroup(user: User, groupId: string, query = ""): Promise<void> {
-    const path = user.tree === "desktop" ? `/chats/group/${groupId}` : `/group/${groupId}`;
-    await user.page.goto(`${path}${query}`);
+/** Opens a group by its URL. */
+export async function openGroup(user: User, groupId: string): Promise<void> {
+    await user.page.goto(user.tree === "desktop" ? `/chats/group/${groupId}` : `/group/${groupId}`);
 }

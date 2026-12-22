@@ -128,16 +128,14 @@ describe("app events", () => {
         expect(outcomes).toEqual([{ kind: "join", chat }]);
     });
 
-    // #11206 invariants 3 and 6: what the client gave up on is said, and a send the user can retry
-    // (it stays in the chat, as failed) isn't
-    test("a send that can't be retried and a failed unarchive each say so", () => {
+    // #11206 invariant 3: a send the client gave up on is said, and one the user can retry (it
+    // stays in the chat, as failed) isn't
+    test("a send that can't be retried says so", () => {
         publish("sendMessageFailed", false);
         expect(outcomes).toEqual([]);
         publish("sendMessageFailed", true);
-        publish("unarchiveChatFailed");
         expect(outcomes).toMatchObject([
             { kind: "failed", message: { key: "errorSendingMessage" } },
-            { kind: "failed", message: { key: "unarchiveChatFailed" } },
         ]);
     });
 

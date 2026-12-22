@@ -342,18 +342,6 @@ test("someone removed from the group they have open is taken out of it", async (
     await expect(b.page.getByRole("textbox", { name: /message/i })).toHaveCount(0);
 });
 
-// #11206 invariant 4
-test("a link with ?autojoin joins the group without Join being pressed", async ({ pair }) => {
-    const { a, b } = pair;
-    const groupId = await createPublicGroup(a, unique("autojoin"));
-
-    await openGroup(b, groupId, "?autojoin");
-
-    await expect(b.page.getByRole("textbox", { name: /message/i })).toBeVisible({
-        timeout: 60_000,
-    });
-});
-
 // #11223 invariant 1: a member's row opens their profile card
 test("a member clicked in a group's members list opens their profile", async ({ pair }) => {
     const { a, b, idB, nameB } = pair;

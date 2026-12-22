@@ -4,8 +4,7 @@
      the pinned messages as the chat draws them, oldest at the top under each day's chip, the list
      starting at the bottom. Received ones have their sender's avatar and name; your own are on the
      right. Beside each, for those who can pin, its pin button unpins it, with Undo (pinToasts). A
-     tap goes back to the chat, to that message (jumpRequests), but for one on a sender's avatar or name or
-     an @mention, which opens their profile; a long-press offers Go to message and
+     tap goes back to the chat, to that message (jumpRequests); a long-press offers Go to message and
      Unpin. They are the conversation's (its PinnedMessages, through jumpRequests), and hold what
      they showed while the screen slides out. -->
 <script lang="ts">
@@ -70,7 +69,6 @@
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { lowBandwidth } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
-    import { profileClickedEvent } from "@src/web-components/profileLink";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
@@ -229,27 +227,10 @@
     // a tap on a bubble goes to it, a link in it too (its links are dead here: suppressLinks, and
     // .bubble a below); not the release of the long-press that opened its menu
     let menuOpenedAt = 0;
-    function tapped(evt: EventWrapper<Message>, target: EventTarget | null) {
-        if (longPressed() || !(target instanceof Element)) return;
-        // the sender's avatar or name has its own tap (senderTapped)
-        if (target.closest("[data-group-head]") !== null) return;
-        // an @mention opens their profile (ProfileHost), raised here as the text's links are dead
-        const mentioned = target.closest("profile-link")?.getAttribute("user-id");
-        if (mentioned) {
-            target.dispatchEvent(profileClickedEvent(mentioned));
-            return;
-        }
+    function tapped(evt: EventWrapper<Message>) {
+        if (pressed !== undefined && menuOpen) return;
+        if (Date.now() - menuOpenedAt < 700) return;
         goTo(evt);
-    }
-
-    function longPressed(): boolean {
-        return (pressed !== undefined && menuOpen) || Date.now() - menuOpenedAt < 700;
-    }
-
-    // the sender's avatar or name opens their profile, as in the conversation
-    function senderTapped(msg: Message, el: HTMLElement) {
-        if (longPressed()) return;
-        el.dispatchEvent(profileClickedEvent(ctx.relayed(msg.senderContext)?.userId ?? msg.sender));
     }
 
     // ---- unpinning, with Undo: one, or all of them after a confirmation
@@ -389,9 +370,8 @@
                                     class="bubble"
                                     role="button"
                                     tabindex="0"
-                                    onclick={(e) => tapped(evt, e.target)}
-                                    onkeydown={(e) =>
-                                        e.key === "Enter" && !e.defaultPrevented && goTo(evt)}
+                                    onclick={() => tapped(evt)}
+                                    onkeydown={(e) => e.key === "Enter" && goTo(evt)}
                                 >
                                     <MessageGroup
                                         compactGifs
@@ -405,7 +385,6 @@
                                             ? $_("bots.badge")
                                             : undefined}
                                         avatarSize={28}
-                                        onSenderClick={(el) => senderTapped(evt.event, el)}
                                         mirror
                                         hoverBar={false}
                                         pressVibration={false}

@@ -253,6 +253,7 @@
                 modal = { kind: "select_chat", excludeCurrent: false };
             }),
             subscribe("createCommunity", createCommunity),
+            subscribe("unarchiveChatFailed", unarchiveChatFailed),
             subscribe("forward", forwardMessage),
             subscribe("toggleMuteNotifications", toggleMuteNotifications),
             subscribe("newChannel", newChannel),
@@ -398,6 +399,10 @@
     function closeNoAccess() {
         closeModal();
         navigate(dismissedRoute(client));
+    }
+
+    function unarchiveChatFailed() {
+        toastStore.showFailureToast(i18nKey("unarchiveChatFailed"));
     }
 
     function getConfirmMessage(

@@ -71,25 +71,19 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     await expect(suspended.page.getByText("Account suspended").first()).toBeVisible({
         timeout: 60_000,
     });
-    const notice = suspended.page.getByRole("dialog", { name: "Account suspended" });
-    // v3 mobile has told them as it started (#11206); closed, the banner still opens it
-    if (suspended.tree === "mobile") {
-        await expect(notice).toBeVisible();
-        await suspended.page.keyboard.press("Escape");
-        await expect(notice).toHaveCount(0);
-    }
 
     // #10716: the banner opens the notice, with the reason, and a review request gets an answer
     // (a moderator's own suspension has no automated decision to review, so it may be refused)
     await suspended.page.getByRole("button", { name: "See why" }).click();
+    const notice = suspended.page.getByRole("dialog", { name: "Account suspended" });
     await expect(notice.getByText("e2e: spam")).toBeVisible();
     await notice.getByRole("button", { name: "Request human review" }).click();
     await expect(notice.getByText(/Review requested|No reviewable sanction/)).toBeVisible();
 });
 
-// #11206 invariants 1 and 5: the suspension starts the app again, which says so as it opens
+// #11206 invariant 1: a change to the user's own suspension starts the app again
 test(
-    "someone suspended while the app is open is told at once, whatever they have open",
+    "the app starts again when its user is suspended while it's open",
     { tag: "@mobile-only" },
     async ({ users }) => {
         const [moderator, suspended] = await Promise.all([
@@ -108,11 +102,7 @@ test(
         ).toBe(true);
         await restarted;
 
-        const notice = page.getByRole("dialog", { name: "Account suspended" });
-        await expect(notice.getByText("e2e: spam")).toBeVisible({ timeout: 60_000 });
-        await page.keyboard.press("Escape");
-        await expect(notice).toHaveCount(0);
-        await expect(page.getByRole("tab", { name: "Chats" })).toBeVisible();
+        await expect(page.getByRole("tab", { name: "Chats" })).toBeVisible({ timeout: 60_000 });
     },
 );
 

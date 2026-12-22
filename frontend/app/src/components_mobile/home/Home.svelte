@@ -168,6 +168,7 @@
             subscribe("makeProposal", showMakeProposalModal),
             subscribe("leaveGroup", onTriggerConfirm),
             subscribe("deleteGroup", onTriggerConfirm),
+            subscribe("unarchiveChatFailed", unarchiveChatFailed),
             subscribe("toggleMuteNotifications", toggleMuteNotifications),
             subscribe("successfulImport", successfulImport),
             subscribe("clearSelection", () => navigate(routeForScope($chatListScopeStore))),
@@ -240,6 +241,10 @@
     function closeNoAccess() {
         closeModal();
         navigate(dismissedRoute(client));
+    }
+
+    function unarchiveChatFailed() {
+        toastStore.showFailureToast(i18nKey("unarchiveChatFailed"));
     }
 
     function getConfirmMessage(

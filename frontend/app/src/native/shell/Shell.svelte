@@ -37,7 +37,6 @@
         OpenChat,
         pathContextStore,
         routeStore,
-        selectedChatIdStore,
         selectedChatSummaryStore,
         sortedCommunitiesStore,
         identityLoadFailedStore,
@@ -60,7 +59,6 @@
     import CallHost from "../features/call/CallHost.svelte";
     import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import FullScreenRingAlert from "../features/call/FullScreenRingAlert.svelte";
-    import { autoJoin } from "../features/join/autoJoin.svelte";
     import AppShareSheet from "../features/share/AppShareSheet.svelte";
     import { screenModules, type ScreenContext } from "../features/app/screens";
     import { messagesIn, messagesShown } from "../features/conversation/messagesIn";
@@ -120,10 +118,8 @@
     import Toasts from "./Toasts.svelte";
     import AppUpdateSheet from "./AppUpdateSheet.svelte";
     import PinSheet from "./PinSheet.svelte";
-    import ProfileHost from "./ProfileHost.svelte";
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
     import NotificationsPrompt from "./NotificationsPrompt.svelte";
-    import SuspensionNotice from "./SuspensionNotice.svelte";
     import TermsSheet from "./TermsSheet.svelte";
 
     const client = getContext<OpenChat>("client");
@@ -160,7 +156,7 @@
                     if (outcome.dialog.kind === "restricted_content") restricted = true;
                     break;
                 case "join":
-                    autoJoin.request(outcome.chat.id);
+                    // a ?autojoin link opens its chat, and the user presses Join there
                     break;
                 case "failed":
                     toastStore.showFailureToast(outcome.message);
@@ -174,12 +170,6 @@
             }
         }),
     );
-    // a ?autojoin link's join is its own chat's only
-    $effect(() => {
-        const id = $selectedChatIdStore;
-        untrack(() => autoJoin.selected(id));
-    });
-
     // the offline strip across the top, while the app is offline (#10564): its height, 0 while
     // it's closed, goes on the root as --offline-strip, so the screens under it (the stage's
     // --safe-top) and the call's overlays outside the shell keep clear of it
@@ -1047,16 +1037,12 @@
         <!-- a share from another app, for the chat the user picks -->
         <AppShareSheet {overlays} />
         <FullScreenRingAlert {overlays} />
-        <!-- someone's profile, from a name, an avatar or an @mention in any screen -->
-        <ProfileHost context={shared} />
         <!-- the client's PIN prompt, over whatever asked for it (N10b) -->
         <PinSheet {overlays} />
         <!-- the recovery email a sign-up typed, to confirm -->
         <RecoveryEmailPrompt {overlays} />
         <!-- a browser that hasn't been asked is offered notifications, once -->
         <NotificationsPrompt {overlays} />
-        <!-- a suspended user is told so as the app starts -->
-        <SuspensionNotice {overlays} />
         <!-- the terms to accept again once they've changed (#11196): over every tab and sheet, and
              not dismissible -->
         <TermsSheet {overlays} />

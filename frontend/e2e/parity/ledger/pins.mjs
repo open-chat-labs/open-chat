@@ -125,6 +125,9 @@ export const rows = [
             "components_mobile/home/pinned/PinnedMessage.svelte:54",
         ],
         desktop: { missing: "#11240" },
-        mobile: "a sender or an @mention in pinned messages, a message's info or a group's rules opens their profile",
+        mobile: {
+            difference: "a tap anywhere on a pinned message goes to it in the chat",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

@@ -23,7 +23,7 @@
     type Props = {
         /** Whom to suspend; none keeps the sheet closed. */
         userId: string | undefined;
-        context: Pick<ScreenContext, "toast">;
+        context: ScreenContext;
         onClose: () => void;
     };
 

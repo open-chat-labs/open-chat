@@ -52,7 +52,7 @@ export const rows = [
         id: "auth-passkey-no-account",
         capability: "Signing in with a passkey that has no account goes on to making the account",
         legacy: [
-            "components/home/Home.svelte:684",
+            "components/home/Home.svelte:689",
             "components_mobile/onboard/OnboardModal.svelte:60",
         ],
         ...both(NOT_YET),
@@ -178,7 +178,7 @@ export const rows = [
         id: "auth-external-signup",
         capability:
             "Someone new who signs in another way (Internet Identity, a wallet, an emailed link) then makes the account: username, recovery email, referrer",
-        legacy: ["components/home/Home.svelte:684", "components/onboard/OnboardModal.svelte:84"],
+        legacy: ["components/home/Home.svelte:689", "components/onboard/OnboardModal.svelte:84"],
         desktop: II,
         mobile: { missing: "#11015" },
     },
@@ -231,7 +231,7 @@ export const rows = [
         capability:
             "Look around as a guest, and be asked to sign in when something needs an account, carrying on once signed in",
         legacy: [
-            "components/home/Home.svelte:344",
+            "components/home/Home.svelte:345",
             "components_mobile/onboard/OnboardModal.svelte:91",
         ],
         desktop: NOT_YET,

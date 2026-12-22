@@ -22,9 +22,9 @@ export const rows = [
         capability:
             "A signed-in user on older terms must accept the new ones to go on, with the terms and the privacy policy a click away",
         legacy: [
-            "components/home/Home.svelte:909",
+            "components/home/Home.svelte:914",
             "components/TermsUpdatedModal.svelte:48",
-            "components_mobile/home/Home.svelte:523",
+            "components_mobile/home/Home.svelte:528",
             "components_mobile/TermsUpdatedModal.svelte:47",
         ],
         desktop: {
@@ -50,9 +50,12 @@ export const rows = [
     {
         id: "app-suspended-at-start",
         capability: "A suspended user is shown the suspension notice as the app opens",
-        legacy: ["components/home/Home.svelte:281", "components_mobile/home/Home.svelte:180"],
+        legacy: ["components/home/Home.svelte:282", "components_mobile/home/Home.svelte:181"],
         desktop: { missing: "#11238" },
-        mobile: "someone suspended while the app is open is told at once, whatever they have open",
+        mobile: {
+            difference: "the notice opens from the message box, not as the app starts",
+            decided: "Julian 2026-12-22",
+        },
     },
 
     // ── the client's app events ──
@@ -69,7 +72,7 @@ export const rows = [
             untested:
                 "built: web/features/app/AppScreen.svelte (subscribeAppEvents: userSuspensionChanged reloads)",
         },
-        mobile: "someone suspended while the app is open is told at once, whatever they have open",
+        mobile: "the app starts again when its user is suspended while it's open",
     },
     {
         id: "app-removed-from-chat",
@@ -90,8 +93,14 @@ export const rows = [
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
-        desktop: "a link with ?autojoin joins the group without Join being pressed",
-        mobile: "a link with ?autojoin joins the group without Join being pressed",
+        desktop: {
+            untested:
+                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: the join outcome starts logic/join)",
+        },
+        mobile: {
+            difference: "the link opens the chat, and the user presses Join",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-send-failed",
@@ -111,30 +120,36 @@ export const rows = [
         id: "app-unarchive-failed",
         capability: "Told when an archived chat you write in fails to come out of the archive",
         legacy: [
-            "logic/appEvents/appEvents.ts:91",
-            "components/home/Home.svelte:221",
-            "components_mobile/home/Home.svelte:151",
+            "components/home/Home.svelte:256",
+            "components_mobile/home/Home.svelte:171",
+            "components_mobile/home/Home.svelte:246",
         ],
         desktop: {
-            untested:
-                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: a failed unarchive's toast)",
+            untested: "built: web/features/app/AppScreen.svelte (unarchiveChatFailed's toast)",
         },
-        mobile: { untested: "built: native/shell/Shell.svelte (logic/appEvents)" },
+        mobile: {
+            difference:
+                "a chat that fails to come out of the archive as you write in it says nothing",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-mention-profile",
         capability:
             "An @mention opens that person's profile wherever a message shows: pinned messages, message info, details, rules",
         legacy: [
-            "components/home/Home.svelte:278",
-            "components_mobile/home/Home.svelte:177",
-            "components_mobile/home/Home.svelte:343",
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:348",
         ],
         desktop: {
             untested:
                 "built: web/features/app/DialogHost.svelte (profile-clicked, listened for on the body)",
         },
-        mobile: "a sender or an @mention in pinned messages, a message's info or a group's rules opens their profile",
+        mobile: {
+            difference: "an @mention opens a profile in a conversation only",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         // the old modal stack is in the browser's history, so back always acts on what shows
@@ -206,7 +221,7 @@ export const rows = [
         legacy: [
             "components_mobile/LegacyInstallBanner.svelte:17",
             "logic/appUpdate/updateNotices.svelte.ts:146",
-            "components_mobile/home/Home.svelte:466",
+            "components_mobile/home/Home.svelte:471",
         ],
         desktop: APPS,
         mobile: {
@@ -229,7 +244,7 @@ export const rows = [
         id: "app-push-subscribe",
         capability:
             "A signed-in browser that allows notifications is subscribed to push once the chats are in",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
@@ -250,7 +265,7 @@ export const rows = [
     {
         id: "app-push-click",
         capability: "Clicking a notification while a tab is open takes that tab to the chat",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
@@ -258,9 +273,9 @@ export const rows = [
         id: "app-push-refresh",
         capability: "A push that arrives brings the chats up to date at once",
         legacy: [
-            "logic/appEvents/appEvents.ts:94",
-            "components/home/Home.svelte:277",
-            "components_mobile/home/Home.svelte:176",
+            "logic/appEvents/appEvents.ts:91",
+            "components/home/Home.svelte:278",
+            "components_mobile/home/Home.svelte:177",
         ],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: native/shell/Shell.svelte" },
@@ -269,7 +284,7 @@ export const rows = [
         id: "app-service-worker-cache",
         capability:
             "A browser new to OpenChat gets the service worker, which caches the app's assets and its page",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: "a signed-in browser registers the service worker",
         mobile: "a signed-in browser registers the service worker",
     },
@@ -367,9 +382,9 @@ export const rows = [
         capability:
             "Text or a link shared to the installed web app opens a chat picker, and lands in the chosen chat's draft",
         legacy: [
-            "components/home/Home.svelte:365",
+            "components/home/Home.svelte:366",
             "components_mobile/Router.svelte:207",
-            "components_mobile/home/Home.svelte:223",
+            "components_mobile/home/Home.svelte:224",
             "components_mobile/ShareMessageModal.svelte:28",
         ],
         desktop: {
@@ -510,7 +525,7 @@ export const rows = [
         capability: "The /witch command summons a witch, and Halloween hangs a cobweb",
         legacy: [
             "components/App.svelte:300",
-            "components/home/Home.svelte:324",
+            "components/home/Home.svelte:325",
             "components/home/LeftPanel.svelte:62",
             "components_mobile/home/CurrentChatMessages.svelte:289",
             "components_mobile/home/MiddlePanel.svelte:109",

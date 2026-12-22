@@ -88,9 +88,6 @@ export function subscribeAppEvents(
         subscribe("sendMessageFailed", (alert) => {
             if (alert) onOutcome({ kind: "failed", message: i18nKey("errorSendingMessage") });
         }),
-        subscribe("unarchiveChatFailed", () =>
-            onOutcome({ kind: "failed", message: i18nKey("unarchiveChatFailed") }),
-        ),
         subscribe("notification", (n) => client.notificationReceived(n)),
         subscribe("remoteVideoCallStarted", (ev) => ringForRemoteCall(ev)),
         subscribe("remoteVideoCallEnded", stopRingingForRemoteCall),

@@ -127,7 +127,7 @@ describe("what's open over the screens", () => {
         cleanup();
     });
 
-    // #11206 invariant 8: a sheet left open under a screen that came from outside takes no back
+    // #11206 invariant 4: a sheet left open under a screen that came from outside takes no back
     test("passes over what's open on a screen that isn't showing, until it is again", () => {
         const overlays = new Overlays();
         const closed: string[] = [];
