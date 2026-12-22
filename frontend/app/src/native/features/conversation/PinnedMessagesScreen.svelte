@@ -70,7 +70,7 @@
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { lowBandwidth } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
-    import { profileClickedEvent } from "@webcomponents/profileLink";
+    import { profileClickedEvent } from "@src/web-components/profileLink";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
