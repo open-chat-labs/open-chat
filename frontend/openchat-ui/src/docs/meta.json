@@ -20419,6 +20419,17 @@
         "doc": ""
       },
       {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "`note` as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body` (by hand, 2026-12-22)."
+      },
+      {
         "name": "side",
         "type": "'received' | 'sent'",
         "default": "received",
@@ -22882,6 +22893,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": "The offer's message, under the card."
+      },
+      {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body` (by hand, 2026-12-22)."
       },
       {
         "name": "canAct",

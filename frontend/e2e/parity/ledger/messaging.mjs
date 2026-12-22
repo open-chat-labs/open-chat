@@ -321,7 +321,7 @@ export const rows = [
     {
         id: "msg-caption-format",
         capability:
-            "A caption on a photo, video, GIF, file, voice message, transfer or prize shows its markdown, links and mentions",
+            "A caption on a photo, video, GIF, file, voice message, transfer, prize or swap offer shows its markdown, links and mentions",
         legacy: [
             "components/home/ContentCaption.svelte:15",
             "components_mobile/home/ContentCaption.svelte:16",
