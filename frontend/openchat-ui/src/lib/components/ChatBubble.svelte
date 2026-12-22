@@ -279,6 +279,10 @@
     font-style: italic;
     color: var(--ink-4);
 
+    :global(p) {
+      margin: 0;
+    }
+
     :global(a) {
       @include message-link(var(--accent-bright));
     }
