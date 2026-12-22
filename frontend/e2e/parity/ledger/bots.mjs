@@ -360,8 +360,14 @@ export const rows = [
             "components/bots/BotMessageContext.svelte:90",
             "components_mobile/bots/BotMessageContext.svelte:85",
         ],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference: "the dots show only until the reply's first words arrive",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the dots show only until the reply's first words arrive",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "bot-ephemeral-message",
@@ -371,8 +377,14 @@ export const rows = [
             "components/bots/EphemeralMessage.svelte:68",
             "components_mobile/bots/EphemeralMessage.svelte:80",
         ],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference: "a private reply shows as text above the message box for a minute",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a private reply shows as text above the message box for a minute",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "bot-install-commands-greyed",
@@ -394,7 +406,10 @@ export const rows = [
             "components/bots/BotCommands.svelte:40",
             "components_mobile/bots/BotCommands.svelte:40",
         ],
-        desktop: { missing: "#11233" },
+        desktop: {
+            difference: "the dialog lists command names and descriptions only",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11213" },
     },
     {
@@ -409,7 +424,10 @@ export const rows = [
             untested:
                 "built: openchat-ui BotDialog's intro line (the old desktop installer had no link either)",
         },
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "the install screen has labelled switches and no explanation",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "bot-install-permissions-on",
@@ -447,8 +465,16 @@ export const rows = [
             "components_mobile/bots/BotDetailsPage.svelte:203",
             "components_mobile/bots/BotDetailsPage.svelte:285",
         ],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference:
+                "the bot's description is plain text, and nothing says whether it is published",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference:
+                "the bot's description is plain text, and nothing says whether it is published",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "bot-details-picture",
@@ -480,8 +506,14 @@ export const rows = [
             "components/home/InitialChatMessage.svelte:107",
             "components_mobile/home/InitialChatMessage.svelte:106",
         ],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference: "a bot's chat starts with its first messages",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a bot's chat starts with its first messages",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "bot-badge-chat-list",
@@ -491,7 +523,10 @@ export const rows = [
             "components_mobile/home/ChatSummary.svelte:437",
         ],
         desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "a bot's chat looks like any other in the list",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "bot-command-param-hint",
@@ -500,8 +535,16 @@ export const rows = [
             "components/bots/CommandSelector.svelte:165",
             "components_mobile/bots/CommandSelector.svelte:182",
         ],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference:
+                "the command list shows option names only, and the options form describes them",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference:
+                "the command list shows option names only, and the options form describes them",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "bot-config-guide-link",
@@ -511,7 +554,10 @@ export const rows = [
             "components_mobile/home/user_profile/BotConfig.svelte:42",
         ],
         desktop: { untested: "built: openchat-ui ProfileDialog's bots section (botDocsUrl)" },
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "the bot settings have a short explanation and no link",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "webhook-picture",
@@ -526,14 +572,23 @@ export const rows = [
             untested:
                 "built: web/features/group/WebhookDialogScreen.svelte (WebhookDialog's avatar)",
         },
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "a webhook keeps the picture it has, and the app has no way to change it",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "webhook-guide-link",
         capability: "Add webhook links to the bots developer guide",
         legacy: ["components_mobile/bots/WebhookModal.svelte:163"],
-        desktop: { missing: "#11233" },
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference: "Add webhook has a help line and no link, and the profile links the guide",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "Add webhook has a short explanation and no link",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "webhook-badge",

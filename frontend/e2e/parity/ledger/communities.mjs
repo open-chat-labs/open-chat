@@ -452,8 +452,14 @@ export const rows = [
             "components/home/communities/details/ChannelCard.svelte:71",
             "components_mobile/home/communities/ChannelCard.svelte:50",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "the row shows the name, member count, lock and picture",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the row says it is not joined and can be tapped to read",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-channel-browse-more",
@@ -464,7 +470,10 @@ export const rows = [
             "components_mobile/home/communities/OtherChannels.svelte:37",
         ],
         desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "the list stops at the first 100, and search asks the server for the rest",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-user-groups-view",
@@ -475,8 +484,14 @@ export const rows = [
             "components_mobile/home/communities/details/UserGroupRow.svelte:75",
             "components_mobile/home/communities/details/UserGroup.svelte:78",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "only those who manage the user groups see them",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "only owners and admins see the user groups",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-user-groups-search",
@@ -486,7 +501,10 @@ export const rows = [
             untested:
                 "built: openchat-ui's GroupPanel, its user groups search (web/features/group/GroupPanelView.svelte)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "the user groups are a plain list with no search",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-tab-unread",
@@ -496,7 +514,7 @@ export const rows = [
             untested:
                 "built: each community's pin on the rail has its own dot (web/features/rail/rail.adapter.ts pinsFor)",
         },
-        mobile: { missing: "#11215" },
+        mobile: { difference: "the Communities tab has no dot", decided: "Julian 2026-12-22" },
     },
     {
         id: "community-unread-kinds",
@@ -509,8 +527,14 @@ export const rows = [
             "components_mobile/home/communities_sheet/CommunitiesList.svelte:73",
             "components_mobile/home/communities_sheet/CommunitiesSheet.svelte:41",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "the rail shows a dot for unmuted unread messages, leaving out threads",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the switcher shows a plain count of unmuted unread messages",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-threads-unread-muted",
@@ -520,7 +544,10 @@ export const rows = [
         desktop: {
             untested: "built: web/features/chats/ChatsScreen.svelte (unreadCountShown)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "no count while every unread reply is in a muted channel",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-list-arrows",
@@ -534,7 +561,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "the switcher has no arrows, and does not scroll to the current community",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-details-owner",
@@ -544,7 +574,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "the details name no owner, and Members lists owners first",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "explore-scroll-top",
@@ -553,7 +586,10 @@ export const rows = [
         desktop: {
             untested: "built: openchat-ui's ExploreCommunities, its back to top (#10829)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "Explore has no button back to the top",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-channel-create-members",
@@ -563,7 +599,10 @@ export const rows = [
             untested:
                 "built: web/features/group/CreateChannelDialogScreen.svelte (members picked are added)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "people are invited once the channel is made",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-create-upgrade-store",
@@ -575,7 +614,10 @@ export const rows = [
                 "a store build never mounts the desktop tree (utils/layout.ts selectLayout)",
             decided: "epic #10363: store builds are the apps",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "the store build's notice is text with no button",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-display-name-shown",
@@ -597,7 +639,10 @@ export const rows = [
             "components/home/communities/details/CommunityDetails.svelte:119",
             "components/home/profile/ReferredUsersList.svelte:35",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "the details have no list of people you referred",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -608,7 +653,10 @@ export const rows = [
         capability:
             "An Explore community card is a link: it opens in a new tab, and its address can be copied",
         legacy: ["components/home/communities/explore/CommunityCardLink.svelte:10"],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "a card can be clicked but is not a link",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -622,7 +670,10 @@ export const rows = [
             "components_mobile/home/communities/explore/CommunityCard.svelte:117",
         ],
         desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "Explore shows descriptions as plain text",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "community-create-channel-names",
@@ -650,7 +701,10 @@ export const rows = [
         capability:
             "A channel's members panel switches between the channel's members and the community's",
         legacy: ["components/home/ChannelOrCommunityMembers.svelte:1"],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "a link goes from the channel's members to the community's",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
