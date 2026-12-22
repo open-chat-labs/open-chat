@@ -1227,7 +1227,8 @@ describe("proposals", () => {
     });
 
     // Invariant (#10837): Adopt and Reject are offered only where the reader may vote: an open
-    // proposal they haven't voted on, in a chat that isn't read-only (previewed, or suspended)
+    // proposal they haven't voted on, in a chat that isn't read-only (previewed, or suspended).
+    // #11204 invariant 3: none from the deadline on, though the proposal is still marked open
     test("can't be voted on once voted, once voting has ended, or read-only", () => {
         const row = (p: EventWrapper<Message>, c = words) =>
             messageRow(p, "sent", c).message as { canVote: boolean; myVote: string | null };
@@ -1241,6 +1242,7 @@ describe("proposals", () => {
         expect(row(proposal(), { ...words, readonly: true })).toMatchObject({ canVote: false });
     });
 
+    // #11204 invariant 1
     test("decided early, can still be voted on until the deadline, as the NNS allows", () => {
         for (const status of [ProposalDecisionStatus.Adopted, ProposalDecisionStatus.Executed]) {
             expect(messageRow(proposal({ status }), "sent", words).message).toMatchObject({
@@ -1259,6 +1261,19 @@ describe("proposals", () => {
                 words,
             ).message,
         ).toMatchObject({ state: "failed", when: "proposal.votingPeriodEnded", canVote: false });
+    });
+
+    // #11204 invariant 2
+    test("carry the reader's vote once decided and past the deadline", () => {
+        const decided = proposal(
+            { status: ProposalDecisionStatus.Executed, deadline: HOUR },
+            false,
+        );
+        expect(messageRow(decided, "sent", words).message).toMatchObject({
+            state: "executed",
+            myVote: "reject",
+            canVote: false,
+        });
     });
 
     test("count down by the context's time, made again as the screen's clock moves on", () => {

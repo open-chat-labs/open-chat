@@ -120,6 +120,7 @@
     import PinSheet from "./PinSheet.svelte";
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
     import NotificationsPrompt from "./NotificationsPrompt.svelte";
+    import TermsSheet from "./TermsSheet.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -1019,6 +1020,9 @@
         <RecoveryEmailPrompt {overlays} />
         <!-- a browser that hasn't been asked is offered notifications, once -->
         <NotificationsPrompt {overlays} />
+        <!-- the terms to accept again once they've changed (#11196): over every tab and sheet, and
+             not dismissible -->
+        <TermsSheet {overlays} />
     </div>
 {:else if location.area === "signed_out"}
     <div class="outside">

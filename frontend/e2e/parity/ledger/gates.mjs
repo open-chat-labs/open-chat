@@ -377,7 +377,7 @@ export const rows = [
             "components_mobile/home/access/AccessGateEvaluator.svelte:185",
         ],
         desktop: RECURS,
-        mobile: { missing: "#11205" },
+        mobile: RECURS,
     },
     {
         id: "gate-join-neuron-details",

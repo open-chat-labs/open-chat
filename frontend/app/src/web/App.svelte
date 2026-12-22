@@ -38,6 +38,7 @@
     import type { CallSession } from "@src/logic/video/callSession.svelte";
     import LayoutSwitchBanner from "./shell/LayoutSwitchBanner.svelte";
     import NotificationsBanner from "./shell/NotificationsBanner.svelte";
+    import NewVersionBanner from "./shell/NewVersionBanner.svelte";
     import { FULL_SIZE_QUERY, webTextScale } from "./shell/textScale";
     import Toasts from "./shell/Toasts.svelte";
     import Router from "./router/Router.svelte";
@@ -150,6 +151,7 @@
         <Toasts library={libraryToasts} />
         <LayoutSwitchBanner />
         <NotificationsBanner />
+        <NewVersionBanner />
         <CallHost session={call} />
     {/if}
 

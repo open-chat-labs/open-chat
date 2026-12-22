@@ -81,10 +81,14 @@
         switcherCommunities,
         type CommunityAction,
         type CommunityMenuState,
-        type MuteAllAction,
         type SwitcherCommunity,
     } from "./community.adapter";
-    import { allChannelsMuted, muteAll } from "@src/logic/communities/muteAll";
+    import {
+        allChannelsMuted,
+        everyoneMutedInAll,
+        muteAll,
+        type MuteAllAction,
+    } from "@src/logic/communities/muteAll";
     import CommunitySwitcher from "./CommunitySwitcher.svelte";
     import { removeCommunityWithUndo } from "./leaveCommunity";
 
@@ -224,6 +228,7 @@
             canManage: permissions.canEdit,
             canLeave: permissions.canLeave,
             muted: allChannelsMuted(own.values()),
+            everyoneMuted: everyoneMutedInAll(own.values()),
             moderation: $platformModeratorStore ? { frozen: c.frozen } : undefined,
         };
     }
@@ -235,6 +240,10 @@
         mute_everyone: [
             "native.community.toast.mutedEveryone",
             "native.community.toast.muteEveryoneFailed",
+        ],
+        unmute_everyone: [
+            "native.community.toast.unmutedEveryone",
+            "native.community.toast.unmuteEveryoneFailed",
         ],
     };
 
@@ -250,6 +259,8 @@
                 return $_("native.community.menu.unmuteAll");
             case "mute_everyone":
                 return $_("native.community.menu.muteEveryone");
+            case "unmute_everyone":
+                return $_("native.community.menu.unmuteEveryone");
             case "mark_all_read":
                 return $_("markAllRead");
             case "manage":
@@ -295,7 +306,8 @@
                 break;
             case "mute_all":
             case "unmute_all":
-            case "mute_everyone": {
+            case "mute_everyone":
+            case "unmute_everyone": {
                 // said once it has gone through (the client shows the mute meanwhile)
                 const done = await muteAll(client, target.id, action);
                 context.toast($_(MUTE_TOASTS[action][done ? 0 : 1]));

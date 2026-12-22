@@ -1,6 +1,12 @@
 import type { RightPanelContent } from "@client";
 import { describe, expect, test } from "vitest";
-import { columnChange, historyWith, panelCloseAction, rightColumnPanel } from "./rightPanel";
+import {
+    columnChange,
+    historyWith,
+    panelCloseAction,
+    rightColumnPanel,
+    rightColumnShown,
+} from "./rightPanel";
 
 const thread: RightPanelContent = {
     kind: "message_thread_panel",
@@ -60,5 +66,15 @@ describe("panelCloseAction", () => {
     test("a panel opened over another goes back to it; else the column closes", () => {
         expect(panelCloseAction(true)).toBe("back");
         expect(panelCloseAction(false)).toBe("close");
+    });
+});
+
+describe("rightColumnShown", () => {
+    // #11196 invariant 1: nothing that takes the keyboard opens over the changed terms' prompt
+    test("an open column waits as a modal sheet while the user has the changed terms to accept", () => {
+        expect(rightColumnShown(true, "modal", true)).toBe(false);
+        expect(rightColumnShown(true, "modal", false)).toBe(true);
+        expect(rightColumnShown(true, "dock", true)).toBe(true);
+        expect(rightColumnShown(false, "dock", false)).toBe(false);
     });
 });

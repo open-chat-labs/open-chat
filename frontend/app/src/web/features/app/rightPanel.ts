@@ -147,3 +147,16 @@ export function openThreadInColumn(
     }
     navigate(threadOpenPath(scope, chatId, threadRootMessageIndex, location.search));
 }
+
+/**
+ * Whether the shell shows the right column. As a modal sheet (a narrow window) it is a dialog, and
+ * one that opened after the changed terms' prompt (#11196) would take the keyboard from it, so it
+ * waits until they're accepted. The docked column is no dialog and stays.
+ */
+export function rightColumnShown(
+    open: boolean,
+    mode: "dock" | "modal",
+    termsPending: boolean,
+): boolean {
+    return open && !(termsPending && mode === "modal");
+}

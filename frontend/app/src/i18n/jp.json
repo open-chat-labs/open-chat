@@ -3031,6 +3031,8 @@
                 "muteFailed": "チャンネルをミュートできませんでした",
                 "mutedEveryone": "すべてのチャンネルで @everyone をミュートしました",
                 "muteEveryoneFailed": "@everyone をミュートできませんでした",
+                "unmutedEveryone": "すべてのチャンネルで @everyone のミュートを解除しました",
+                "unmuteEveryoneFailed": "@everyone のミュートを解除できませんでした",
                 "left": "{name} から退出しました"
             },
             "switcher": {

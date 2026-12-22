@@ -451,8 +451,10 @@ test(
         await page.getByPlaceholder(`@${suspended.username}`).fill(suspended.username!);
         await page.getByRole("button", { name: "Re-authenticate & delete" }).click();
         await page.getByRole("button", { name: "Sign in with Passkey" }).click();
-        // the client signs out only once the account is gone
-        await expect.poll(() => userIdOf(suspended), { timeout: 90_000 }).toBeUndefined();
+        // the client signs out only once the account is gone, and stops answering as it does
+        await expect
+            .poll(() => userIdOf(suspended).catch(() => undefined), { timeout: 90_000 })
+            .toBeUndefined();
     },
 );
 

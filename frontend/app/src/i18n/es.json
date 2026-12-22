@@ -3031,6 +3031,8 @@
                 "muteFailed": "No se pudieron silenciar los canales",
                 "mutedEveryone": "@everyone silenciado en todos los canales",
                 "muteEveryoneFailed": "No se pudo silenciar @everyone",
+                "unmutedEveryone": "@everyone con sonido en todos los canales",
+                "unmuteEveryoneFailed": "No se pudo quitar el silencio a @everyone",
                 "left": "Has salido de {name}"
             },
             "switcher": {

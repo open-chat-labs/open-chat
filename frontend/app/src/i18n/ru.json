@@ -3031,6 +3031,8 @@
                 "muteFailed": "Не удалось отключить звук каналов",
                 "mutedEveryone": "Звук @everyone отключён во всех каналах",
                 "muteEveryoneFailed": "Не удалось отключить звук @everyone",
+                "unmutedEveryone": "Звук @everyone включён во всех каналах",
+                "unmuteEveryoneFailed": "Не удалось включить звук @everyone",
                 "left": "Вы покинули {name}"
             },
             "switcher": {

@@ -8,7 +8,7 @@ import {
     type ResourceKey,
 } from "@client";
 import type { EvaluatedLeafGate, GateEvaluation } from "../access/gateEvaluation.svelte";
-import { durationParts, ttlDurationId } from "../chats/disappearingMessages";
+import { durationParts, ttlDurationId, type DurationUnit } from "../chats/disappearingMessages";
 
 // The join gate dialog's answer, recorded on the gates' evaluation (GateEvaluation), one level at a
 // time: what the user agreed to pay and confirmed. The amounts approved are the gates' own, never
@@ -147,15 +147,26 @@ export function otherRequirement(leaf: EvaluatedLeafGate | LeafGate): Requiremen
 }
 
 /**
+ * How often `gate` is checked again, as a count and a unit in the largest unit that divides it
+ * (30 days, 1 week, 12 hours), for words in the app's language. Undefined for a gate that never
+ * expires.
+ */
+export function gatePeriod(
+    gate: Pick<EnhancedAccessGate, "expiry">,
+): { unit: DurationUnit; count: number } | undefined {
+    if (gate.expiry === undefined || gate.expiry <= 0n) return undefined;
+    return durationParts(ttlDurationId(gate.expiry));
+}
+
+/**
  * What someone is told before paying to join through `gate`: that the payment recurs, and how
  * often. A gate with an expiry is checked again each time it passes, and a payment is met again
  * only by paying again. It covers a payment that stands alone, or in an "all" or an "any" set.
  * Undefined for a gate that never expires, or that asks for no payment.
  */
 export function recurringPaymentNotice(gate: EnhancedAccessGate): ResourceKey | undefined {
-    if (gate.expiry === undefined || gate.expiry <= 0n) return undefined;
+    const period = gatePeriod(gate);
     const asked = isCompositeGate(gate) ? gate.gates : [gate];
-    if (!asked.some(isPaymentGate)) return undefined;
-    const period = durationParts(ttlDurationId(gate.expiry));
-    return period && i18nKey(`access.recurringPayment.${period.unit}`, { count: period.count });
+    if (period === undefined || !asked.some(isPaymentGate)) return undefined;
+    return i18nKey(`access.recurringPayment.${period.unit}`, { count: period.count });
 }

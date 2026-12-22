@@ -23,24 +23,29 @@ export const rows = [
             "A signed-in user on older terms must accept the new ones to go on, with the terms and the privacy policy a click away",
         legacy: [
             "components/home/Home.svelte:919",
-            "components/TermsUpdatedModal.svelte:25",
+            "components/TermsUpdatedModal.svelte:48",
             "components_mobile/home/Home.svelte:533",
-            "components_mobile/TermsUpdatedModal.svelte:24",
+            "components_mobile/TermsUpdatedModal.svelte:47",
         ],
-        desktop: { missing: "#11196" },
-        mobile: { missing: "#11196" },
+        desktop: {
+            untested: "built: web/features/terms/TermsDialog.svelte (logic/terms/termsPrompt)",
+        },
+        mobile: {
+            untested: "built: native/shell/TermsSheet.svelte (logic/terms/termsPrompt)",
+        },
     },
     {
         id: "app-new-version",
         capability:
             "A browser tab left open across a website release is told, counts down and reloads, with Update now; never during a call",
         legacy: [
-            "components/UpgradeBanner.svelte:42",
+            "logic/version/newVersionNotice.svelte.ts:108",
+            "components/UpgradeBanner.svelte:7",
             "components/App.svelte:323",
             "components_mobile/App.svelte:246",
         ],
-        desktop: { missing: "#11197" },
-        mobile: { missing: "#11197" },
+        desktop: { untested: "built: web/shell/NewVersionBanner.svelte (logic/version)" },
+        mobile: { untested: "built: native/shell/NewVersionBanner.svelte (logic/version)" },
     },
     {
         id: "app-suspended-at-start",
