@@ -69,7 +69,6 @@
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
     import { lowBandwidth } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
-    import { now500 } from "@src/stores/time";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
@@ -196,7 +195,6 @@
             proposalVotes: $proposalVotesStore,
             bridgedUsers: $bridgedUsersStore,
             bridgeAvatarsUrl,
-            clock: () => $now500,
             // a daily puzzle result's card, its numbers checked as the conversation's are; no Play
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),

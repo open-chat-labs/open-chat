@@ -201,7 +201,6 @@
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import {
         proposalPage,
-        proposerPage,
         voteOnProposal,
         type ProposalVoteProblem,
     } from "@src/logic/conversation/proposalVote";
@@ -492,7 +491,6 @@
             // the rows it concerns, as the web's
             proposalFilters: $filteredProposalsStore,
             bridgeAvatarsUrl,
-            clock: () => $now500,
             // a daily puzzle result's card, with Play for today's puzzle of its game while the
             // reader hasn't solved it and CHIT is on (N11, as the web's)
             dailyResult: (content) => ({
@@ -1914,7 +1912,6 @@
         voice,
         voteOnProposal: voteProposal,
         openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
-        openProposer: (content) => window.open(proposerPage(client, content), "_blank", "noopener"),
         proposalSummary: (content) => (proposalSummary = content),
         expandProposal: (msg) => client.toggleProposalFilterMessageExpansion(msg.messageId, true),
         // a result card's Play: today's puzzle of its game, pushed over the conversation (N11)

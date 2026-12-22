@@ -61,7 +61,7 @@ export const rows = [
         capability: "Vote on a proposal until its deadline, even once it has been decided",
         legacy: [
             "components/home/proposals/ProposalContent.svelte:171",
-            "components_mobile/home/proposals/ProposalContent.svelte:99",
+            "components_mobile/home/proposals/ProposalContent.svelte:98",
         ],
         ...both({
             untested:
@@ -85,11 +85,12 @@ export const rows = [
         capability: "A proposal's title links to the proposal's own page",
         legacy: [
             "components/home/proposals/ProposalContent.svelte:196",
-            "components_mobile/home/proposals/ProposalContent.svelte:208",
+            "components_mobile/home/proposals/ProposalContent.svelte:205",
         ],
         ...both({
-            untested:
-                "built: logic/conversation/messageHandlers.ts (onTitle), openchat-ui/src/lib/components/ProposalMessage.svelte",
+            difference:
+                "a proposal card's title is plain text; Proposal details opens its page on the IC dashboard",
+            decided: "Julian 2026-12-22",
         }),
     },
     {
@@ -98,12 +99,13 @@ export const rows = [
         legacy: [
             "components/home/proposals/ProposalContent.svelte:274",
             "components/home/proposals/ProposalContent.svelte:278",
-            "components_mobile/home/proposals/ProposalContent.svelte:379",
-            "components_mobile/home/proposals/ProposalContent.svelte:400",
+            "components_mobile/home/proposals/ProposalContent.svelte:376",
+            "components_mobile/home/proposals/ProposalContent.svelte:397",
         ],
         ...both({
-            untested:
-                "built: logic/conversation/messageRow.ts (number), logic/conversation/proposalVote.ts (proposerPage), openchat-ui/src/lib/components/ProposalMessage.svelte",
+            difference:
+                "a proposal card names its type and proposer as plain text, with no ID; Proposal details opens the page with both",
+            decided: "Julian 2026-12-22",
         }),
     },
     {
@@ -114,20 +116,22 @@ export const rows = [
             "components_mobile/home/proposals/ProposalVotingProgress.svelte:77",
         ],
         ...both({
-            untested: "built: logic/conversation/messageRow.ts (proposalWhen)",
+            difference: "an ended proposal's card says voting has ended, not when",
+            decided: "Julian 2026-12-22",
         }),
     },
     {
         id: "proposal-passing-explained",
         capability: "A proposal explains in words how it passes, at each of its two thresholds",
-        legacy: ["components_mobile/home/proposals/ProposalContent.svelte:434"],
+        legacy: ["components_mobile/home/proposals/ProposalContent.svelte:433"],
         desktop: {
             untested:
                 "built: the kit's ProposalMessage legend names both thresholds (the old desktop card drew two unlabelled marks)",
         },
         mobile: {
-            untested:
-                "built: native/features/conversation/ProposalSummarySheet.svelte (@client proposalPassing)",
+            difference:
+                "the card's legend names both thresholds with their percentages, with no explanation in sentences",
+            decided: "Julian 2026-12-22",
         },
     },
 ];

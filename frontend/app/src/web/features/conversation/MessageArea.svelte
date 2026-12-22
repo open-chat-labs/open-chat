@@ -329,7 +329,6 @@
     import ProposalVoteDialog from "./ProposalVoteDialog.svelte";
     import {
         proposalPage,
-        proposerPage,
         voteOnProposal,
         type ProposalVoteProblem,
     } from "@src/logic/conversation/proposalVote";
@@ -498,7 +497,6 @@
             proposalFilters: $filteredProposalsStore,
             bridgedUsers: $bridgedUsersStore,
             bridgeAvatarsUrl,
-            clock: () => $now500,
             dailyResult: (content) => ({
                 verification: resultVerifier.verification(content),
                 drawable: dailyPuzzleGame(content.gameId) !== undefined,
@@ -1848,7 +1846,6 @@
                 (votesOf = { sender, messageId, content }),
             voteOnProposal: (m, content, adopt) => voteProposal(m, content, adopt),
             openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
-            openProposer: (content) => window.open(proposerPage(client, content), "_blank", "noopener"),
             proposalSummary: (content) => (proposalSummary = content),
             expandProposal: (m) => client.toggleProposalFilterMessageExpansion(m.messageId, true),
             // a result card's Play: today's puzzle of its game (?chit=puzzle:<gameId>)

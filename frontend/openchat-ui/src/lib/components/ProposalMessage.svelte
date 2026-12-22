@@ -10,8 +10,6 @@
      so the reader can read what they're voting on without leaving the app.
      By hand (#11204): voting follows the host's `canVote`, not the state, so a proposal decided before its deadline can
      still be voted on. A decided one you voted on says which way in a pill beside its outcome (`lib/proposalCard.ts`).
-     By hand (#11212): the title opens the proposal's own link (`onTitle`) and the proposer their neuron (`onProposer`),
-     and the byline ends with the proposal's number (`number`), which opens its details. Without a handler each is text.
      By hand (#11278): no Adopt and Reject for a host that passes `myVote` but no `onVote`: they wouldn't vote. -->
 <script lang="ts">
   import { useT } from '../i18n';
@@ -25,8 +23,6 @@
     /** Proposal type, e.g. "Transfer SNS treasury funds". */
     topic: string;
     proposer: string;
-    /** The proposal's number, shown as "#1234" after the proposer; pressed, it opens the details as Proposal details does. */
-    number?: string;
     /** Critical proposals use 20% / 67% thresholds by default. */
     critical?: boolean;
     state?: 'open' | 'rejected' | 'expired' | 'adopted' | 'executed' | 'failed';
@@ -55,10 +51,6 @@
     expandLabel?: string;
     onVote?: (side: Vote) => void;
     onDetails?: () => void;
-    /** The title pressed: open the proposal's own link. None leaves the title as text. */
-    onTitle?: () => void;
-    /** The proposer pressed: open their neuron. None leaves the name as text. */
-    onProposer?: () => void;
     /** Read summary pressed: the host shows the proposal's summary. None leaves the card without it. */
     onSummary?: () => void;
     /** The folded card pressed: open it. */
@@ -69,7 +61,6 @@
     title,
     topic,
     proposer,
-    number,
     critical = false,
     state: status = 'open',
     adopt,
@@ -88,8 +79,6 @@
     expandLabel,
     onVote,
     onDetails,
-    onTitle,
-    onProposer,
     onSummary,
     onExpand,
   }: Props = $props();
@@ -183,10 +172,9 @@
         {#if voteIn === 'pill'}<span class="pill {voteTone}"><span class="pill-icon" style:mask="var(--icon-check) center/contain no-repeat"></span>{t(voteLabel)}</span>{/if}
         {#if critical}<span class="pill critical"><span class="shield"></span>{t('ui.proposalMessage.critical')}</span>{/if}
       </div>
-      {#snippet link(text: string, open: () => void)}<span class="link" onclick={open} onkeydown={keys(open)} role="link" tabindex="0">{text}</span>{/snippet}
-      <span class="title">{#if onTitle}{@render link(title, onTitle)} <span class="external"></span>{:else}{title}{/if}</span>
-      {#snippet proposerName()}<span class="proposer">{#if onProposer}{@render link(proposer, onProposer)}{:else}{proposer}{/if}</span>{/snippet}
-      <span class="byline"><Translate key="ui.proposalMessage.byline" params={{ kind: topic }} proposer={proposerName} />{#if number}{' · '}{#if onDetails}{@render link(`#${number}`, onDetails)}{:else}#{number}{/if}{/if}</span>
+      <span class="title">{title}</span>
+      {#snippet proposerName()}<span class="proposer">{proposer}</span>{/snippet}
+      <span class="byline"><Translate key="ui.proposalMessage.byline" params={{ kind: topic }} proposer={proposerName} /></span>
     </div>
     <div class="tally">
       <ThresholdBar
@@ -350,25 +338,6 @@
     text-wrap: pretty;
   }
 
-  .title .external {
-    display: inline-block;
-    color: var(--ink-3);
-  }
-
-  .link {
-    cursor: pointer;
-
-    &:hover {
-      text-decoration: underline;
-    }
-
-    &:focus-visible {
-      outline: none;
-      border-radius: 2px;
-      @include focus-ring;
-    }
-  }
-
   .byline {
     font: 400 text-size(12px) / 1.4 var(--font-sans);
     color: var(--ink-3);
@@ -447,8 +416,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 500 text-size(12px) / 1.3 var(--font-sans);
-    font-variant-numeric: tabular-nums;
+    font: 500 text-size(12px) / 1 var(--font-sans);
     color: var(--ink-4);
 
     &.open {

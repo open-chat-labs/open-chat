@@ -26,7 +26,7 @@ import {
     mediaHeld,
     messageRow,
     messageStatus,
-    proposalVotingOpen,
+    proposalVoting,
     queuedMessage,
     reactionChips,
     reactorsLabel,
@@ -39,7 +39,6 @@ import {
     type DailyResultView,
     type PlayerProps,
 } from "./messageRow";
-import { withHandlers, type MessageHandlers } from "./messageHandlers";
 import { RowCache } from "./rowCache";
 
 const ctx: ConversationContext = {
@@ -58,7 +57,6 @@ const ctx: ConversationContext = {
     direct: false,
     readonly: false,
     now: 0,
-    clock: () => 0,
     claimant: {
         previewingOrLapsed: false,
         diamond: false,
@@ -1206,7 +1204,6 @@ describe("proposals", () => {
     const words = {
         ...ctx,
         now: 2 * HOUR,
-        clock: () => 2 * HOUR,
         text: (key: ResourceKey) => key.key,
         proposalTopics: new Map([[9, "Transfer treasury funds"]]),
     };
@@ -1223,7 +1220,7 @@ describe("proposals", () => {
             reject: 10,
             softThreshold: 20,
             hardThreshold: 67,
-            when: "proposal.votingPeriodRemaining: 02:00:00:00",
+            when: "proposal.votingPeriodRemaining: 2d",
             myVote: null,
             canVote: true,
         });
@@ -1251,24 +1248,19 @@ describe("proposals", () => {
             expect(messageRow(proposal({ status }), "sent", words).message).toMatchObject({
                 state: status === ProposalDecisionStatus.Adopted ? "adopted" : "executed",
                 canVote: true,
-                when: "proposal.votingPeriodRemaining: 02:00:00:00",
+                when: "proposal.votingPeriodRemaining: 2d",
             });
         }
     });
 
-    // #11212: an ended proposal says when voting ended
-    test("once the deadline passes, say how it was decided and when voting ended", () => {
+    test("once the deadline passes, say how it was decided and that voting has ended", () => {
         expect(
             messageRow(
                 proposal({ status: ProposalDecisionStatus.Failed, deadline: HOUR }),
                 "sent",
                 words,
             ).message,
-        ).toMatchObject({
-            state: "failed",
-            when: `proposal.votingPeriodEnded: D${HOUR}`,
-            canVote: false,
-        });
+        ).toMatchObject({ state: "failed", when: "proposal.votingPeriodEnded", canVote: false });
     });
 
     // #11204 invariant 2
@@ -1284,35 +1276,29 @@ describe("proposals", () => {
         });
     });
 
-    // #11212: the countdown reads dd:hh:mm:ss and ticks as you watch, once the conversation has
-    // given the card its handlers too
-    test("count down by the second without the row being made again", () => {
-        let now = 2 * HOUR;
-        const evt = proposal();
-        const row = messageRow(evt, "sent", { ...words, clock: () => now });
-        const card = withHandlers(row, evt.event, {} as MessageHandlers, new Map()) as {
-            when: string;
-        };
-        expect(card.when).toBe("proposal.votingPeriodRemaining: 02:00:00:00");
-        now += 1000;
-        expect(card.when).toBe("proposal.votingPeriodRemaining: 01:23:59:59");
-        now = 50 * HOUR;
-        expect(card.when).toBe(`proposal.votingPeriodEnded: D${50 * HOUR}`);
-    });
-
-    // #11212: a proposal shows its ID
-    test("carry their number", () => {
-        expect(messageRow(proposal(), "sent", words).message).toMatchObject({ number: "7" });
+    test("count down by the context's time, made again as the screen's clock moves on", () => {
+        const later = { ...words, now: 50 * HOUR - 5 * 60_000 };
+        expect(messageRow(proposal(), "sent", later).message).toMatchObject({
+            when: "proposal.votingPeriodRemaining: 5m",
+            canVote: true,
+        });
+        const after = { ...words, now: 50 * HOUR };
+        expect(messageRow(proposal(), "sent", after).message).toMatchObject({
+            when: "proposal.votingPeriodEnded",
+            canVote: false,
+        });
     });
 });
 
 describe("a proposal's voting", () => {
-    test("is open until the deadline", () => {
-        expect(proposalVotingOpen(60_001, 60_000)).toBe(true);
-        expect(proposalVotingOpen(60_000, 60_000)).toBe(false);
+    test("is open until the deadline, with the time left in its largest unit", () => {
+        expect(proposalVoting(100 * 60_000, 0)).toEqual({ open: true, left: "1h" });
+        expect(proposalVoting(60_001, 60_000)).toEqual({ open: true, left: "1m" });
+        expect(proposalVoting(60_000, 60_000)).toEqual({ open: false, left: "" });
+        expect(proposalVoting(0, 60_000)).toEqual({ open: false, left: "" });
     });
 
-    // #11204 invariant 3: the rows are made again as it ends, so the vote goes with the countdown
+    // #11204 invariant 3: the rows are made again as it ends, so the vote goes at the deadline
     test("ends on a tick of the conversation's clock", () => {
         const evt = message({
             content: {
@@ -1629,7 +1615,6 @@ describe("a conversation's context", () => {
             proposalVotes: new Map(),
             bridgedUsers: new Map(),
             bridgeAvatarsUrl: "",
-            clock: () => 0,
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1683,7 +1668,6 @@ describe("a conversation's context", () => {
             proposalVotes: new Map(),
             bridgedUsers: new Map(),
             bridgeAvatarsUrl: "",
-            clock: () => 0,
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,
@@ -1761,7 +1745,6 @@ describe("a conversation's context", () => {
                 ["telegram:2", telegram("2")],
             ]),
             bridgeAvatarsUrl: "https://avatars",
-            clock: () => 0,
             dailyResult: () => ({
                 verification: { kind: "pending" },
                 drawable: true,

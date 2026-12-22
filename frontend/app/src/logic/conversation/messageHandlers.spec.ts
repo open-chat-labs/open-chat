@@ -119,7 +119,7 @@ describe("a message's controls", () => {
         const content = {
             kind: "proposal_content",
             governanceCanisterId: "gov",
-            proposal: { kind: "nns", id: 5n, url: "" },
+            proposal: { kind: "nns", id: 5n },
         } as ProposalContent;
         const card = withHandlers(
             row({ kind: "proposal", time: "", canVote: true } as GroupMessage),
@@ -141,7 +141,7 @@ describe("a message's controls", () => {
 
     test("a proposal's details go to the conversation; without a vote handler, no buttons", () => {
         const openProposal = vi.fn();
-        const content = { kind: "proposal_content", proposal: { url: "" } } as MessageContent;
+        const content = { kind: "proposal_content" } as MessageContent;
         const base = { kind: "proposal", time: "", canVote: true } as GroupMessage;
         const shown = withHandlers(
             row(base),
@@ -154,28 +154,6 @@ describe("a message's controls", () => {
         expect(withHandlers(row(base), msg(content), handlers(), new Map())).toMatchObject({
             canVote: false,
         });
-    });
-
-    // #11212: the title opens the proposal's own link, and the proposer their neuron
-    test("a proposal's title opens its link, a web page's only, and its proposer their neuron", () => {
-        const card = (url: string, h: MessageHandlers) => {
-            const content = { kind: "proposal_content", proposal: { url } } as MessageContent;
-            return withHandlers(
-                row({ kind: "proposal", time: "" } as GroupMessage),
-                msg(content),
-                h,
-                new Map(),
-            ) as { onTitle?: () => void; onProposer?: () => void };
-        };
-        const h = handlers({ openProposer: vi.fn() });
-        const linked = card("https://forum.dfinity.org/t/1", h);
-        linked.onTitle?.();
-        expect(h.openUrl).toHaveBeenCalledWith("https://forum.dfinity.org/t/1");
-        linked.onProposer?.();
-        expect(h.openProposer).toHaveBeenCalledOnce();
-        expect(card("", h).onTitle).toBeUndefined();
-        expect(card("javascript:alert(1)", h).onTitle).toBeUndefined();
-        expect(card('javascript:alert("https://x")', h).onTitle).toBeUndefined();
     });
 
     test("a swap offer has no button where the conversation takes no swaps", () => {

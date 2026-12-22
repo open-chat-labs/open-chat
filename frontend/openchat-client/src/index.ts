@@ -122,12 +122,10 @@ export {
     neuronLabel,
     proposalDashboardUrl,
     proposalOutcome,
-    proposalPassing,
     proposalTopicLabel,
     proposalVotePercent,
     proposalVoteStatus,
     type ProposalOutcome,
-    type ProposalPassing,
 } from "./utils/proposalCard";
 export {
     achievementList,

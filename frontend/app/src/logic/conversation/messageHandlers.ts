@@ -20,7 +20,6 @@ import { isSingleEmoji } from "@src/utils/emojis";
 import { getProxyAdjustedBlobUrl } from "@src/utils/media";
 import type { Snippet } from "svelte";
 import { isMedia, isWordedKind, withFields, type MessageRow } from "./messageRow";
-import { proposalLink } from "./proposalVote";
 import type { VoicePlayer, VoiceSpeed } from "./voicePlayer.svelte";
 
 // A message row's controls (MessageGroup's cards and players) wired to what the conversation does
@@ -50,8 +49,6 @@ export type MessageHandlers = {
     voteOnProposal?: (msg: Message, content: ProposalContent, adopt: boolean) => void;
     /** A proposal's details: its page on the IC dashboard. */
     openProposal?: (content: ProposalContent) => void;
-    /** A proposal's proposer: their neuron on the IC dashboard. None leaves the name as text. */
-    openProposer?: (content: ProposalContent) => void;
     /** A proposal's Read summary: its summary and payload, in the app. None leaves the card without it. */
     proposalSummary?: (content: ProposalContent) => void;
     /** A collapsed proposal pressed: open it. */
@@ -132,12 +129,10 @@ export function withHandlers(
         case "proposal_content": {
             const vote = handlers.voteOnProposal;
             const open = handlers.openProposal;
-            const proposer = handlers.openProposer;
             const summary = handlers.proposalSummary;
             const expand = handlers.expandProposal;
-            const link = proposalLink(content);
-            // its countdown stays live (withFields)
-            return withFields(row.message, {
+            return {
+                ...row.message,
                 ...(vote === undefined
                     ? { canVote: false }
                     : {
@@ -145,11 +140,9 @@ export function withHandlers(
                               vote(msg, content, side === "adopt"),
                       }),
                 ...(open === undefined ? {} : { onDetails: () => open(content) }),
-                ...(link === undefined ? {} : { onTitle: () => handlers.openUrl(link) }),
-                ...(proposer === undefined ? {} : { onProposer: () => proposer(content) }),
                 ...(summary === undefined ? {} : { onSummary: () => summary(content) }),
                 ...(expand === undefined ? {} : { onExpand: () => expand(msg) }),
-            } as Partial<GroupMessage>);
+            } as GroupMessage;
         }
         case "audio_content": {
             const voice = handlers.voice;

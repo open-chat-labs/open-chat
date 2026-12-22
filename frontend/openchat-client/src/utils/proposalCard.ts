@@ -3,10 +3,8 @@ import {
     type Proposal,
     type ProposalContent,
     type ReadonlyMap,
-    type ResourceKey,
     type Tally,
 } from "@shared";
-import { i18nKey } from "@shared";
 import type { ProposalVoteStatus } from "../stores/proposalVotes";
 
 // How a governance proposal in a proposals chat shows, for the new trees (the old ProposalContents
@@ -53,40 +51,6 @@ const CRITICAL_SNS_ACTIONS: ReadonlySet<number> = new Set([9, 11, 12]);
 /** Whether a proposal is critical (an SNS's treasury, dapp or minting action). */
 export function isCriticalProposal(proposal: Proposal): boolean {
     return proposal.kind === "sns" && CRITICAL_SNS_ACTIONS.has(proposal.action);
-}
-
-/** How a proposal passes, in words: a line above its two conditions, each with what it means. */
-export type ProposalPassing = {
-    title: ResourceKey;
-    conditions: { condition: ResourceKey; notes: ResourceKey[] }[];
-};
-
-/**
- * The two conditions a proposal has to meet: enough of all the voting power voting yes (the bar's
- * first mark), and enough of the votes cast being yes (its second), a critical one needing more.
- */
-export function proposalPassing(proposal: Proposal): ProposalPassing {
-    const level = isCriticalProposal(proposal) ? "critical" : "regular";
-    return {
-        title: i18nKey(`proposal.passing.title.${level}`),
-        conditions: [
-            {
-                condition: i18nKey("proposal.passing.participation.fst", {
-                    pct: `${proposal.minYesPercentageOfTotal}%`,
-                }),
-                notes: [i18nKey("proposal.passing.participation.snd")],
-            },
-            {
-                condition: i18nKey(`proposal.passing.majority.${level}.fst`, {
-                    pct: `${proposal.minYesPercentageOfExercised}%`,
-                }),
-                notes: [
-                    i18nKey(`proposal.passing.majority.${level}.snd`),
-                    i18nKey("proposal.passing.majority.thrd"),
-                ],
-            },
-        ],
-    };
 }
 
 /** A side's share of the voting power, as a percentage to two places (0 with no voting power). */
