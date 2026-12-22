@@ -2034,7 +2034,7 @@
         "when": "{day} في {time}"
     },
     "messageDeleted": "تم حذف الرسالة بواسطة {username} في {timestamp}",
-    "messageDeletedByOpenChatBot": "تم الإبلاغ عن هذه الرسالة أولاً بواسطة مستخدم OpenChat، ثم تم إرسالها إلى [Modclub]({modclub}) حيث تم تحديد أن الرسالة انتهكت [قاعدة النظام الأساسي]({rules})، وأخيرًا تم حذفها بواسطة {username} على {timestamp}",
+    "messageDeletedByOpenChatBot": "أزال {username} هذه الرسالة لمخالفتها [إحدى قواعد المنصة]({rules}) في {timestamp}",
     "messages": "رسائل",
     "messageUrlCopiedToClipboard": "تم نسخ عنوان الرسالة إلى الحافظة!",
     "maximumAmount": "الحد الأقصى: {amount} {symbol}",
@@ -2329,6 +2329,7 @@
                 "none": "لم يتم العثور على صور GIF",
                 "unavailable": "تعذّر تحميل صور GIF. تحقّق من اتصالك.",
                 "searchHandle": "اسحب لأسفل لإخفاء لوحة المفاتيح",
+                "searchKlipy": "ابحث في KLIPY",
                 "noMatch": "لا صور GIF لـ «{query}»"
             }
         },
@@ -2414,6 +2415,7 @@
                 "forwarded": "مُعاد توجيهها",
                 "edited": "معدّلة",
                 "reactions": "التفاعلات",
+                "tips": "الإكراميات",
                 "sending": "جارٍ الإرسال",
                 "sent": "أُرسلت",
                 "read": "مقروءة",
@@ -3583,7 +3585,8 @@
             "deleteDigit": "حذف",
             "pinSend": "إرسال {amount} إلى {name}",
             "pinSendAddress": "إرسال {amount} إلى عنوان",
-            "pinSwap": "مبادلة {amount} مقابل {symbol}"
+            "pinSwap": "مبادلة {amount} مقابل {symbol}",
+            "stepFailed": "فشل"
         },
         "builders": {
             "poll": {
@@ -4179,6 +4182,8 @@
             "recipientSubaccount": "الحساب الفرعي للمستلم",
             "recipientSubaccountRules": "يجب أن تكون سلسلة سداسية",
             "selectType": "حدد نوع الاقتراح",
+            "submitAgain": "لقد تحققت، أرسله مرة أخرى",
+            "submitAgainWarning": "إذا نجحت محاولتك الأولى، فإن الإرسال مرة أخرى ينشئ اقتراحًا ثانيًا ويخصم {cost} {token} أخرى من محفظتك",
             "summary": "ملخص",
             "summaryRules": "يدعم ترميز Markdown",
             "title": "عنوان",
@@ -4187,6 +4192,7 @@
             "transactionUrlFormat": "تنسيق عنوان URL للمعاملة",
             "treasury": "الرمز المراد نقله من الخزانة",
             "type": "نوع الاقتراح",
+            "unconfirmed": "تعذر التأكد من إنشاء اقتراحك. ابحث عنه في مجموعة الاقتراحات قبل إرساله مرة أخرى. قد يستغرق ظهوره هناك بضع دقائق",
             "unexpectedError": "خطأ غير متوقع أثناء إرسال الاقتراح",
             "url": "الرابط",
             "urlRules": "رابط للتفاصيل التكميلية"

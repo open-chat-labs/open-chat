@@ -40,6 +40,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { stagedSwapOffer, swapDepositFees, SWAP_EXPIRIES } from "@src/logic/builders/swap";
+    import { enabledLedgers, payableLedgers, startLedger } from "@src/logic/wallet/disabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { SwapOfferForm, type TypedSwapOffer } from "@src/logic/wallet/swapOfferForm.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
@@ -90,28 +91,23 @@
         ),
     );
 
-    // the tokens held, which can be offered (an edited offer's too, to keep it); any can be asked for
-    const held = $derived(
-        new Set(
-            $walletTokensSorted
-                .filter((t) => t.balance > 0n || t.ledger === staged?.draft.give)
-                .map((t) => t.ledger),
-        ),
-    );
+    // the tokens held, which can be offered (an edited offer's too, to keep it); any can be asked for.
+    // Neither has a disabled one
+    const held = $derived(payableLedgers($walletTokensSorted, staged?.draft.give));
+    const wanted = $derived(enabledLedgers($cryptoTokensSorted));
 
     // a new offer starts from the token last sent, else the first held, asking for the next one
     let give = $state(
         untrack(() => {
             if (staged !== undefined) return staged.draft.give;
-            const first = lastCryptoSent.value ?? LEDGER_CANISTER_ICP;
-            return held.has(first) ? first : ([...held][0] ?? first);
+            return startLedger(held, lastCryptoSent.value ?? LEDGER_CANISTER_ICP);
         }),
     );
     let get = $state(
         untrack(
             () =>
                 staged?.draft.get ??
-                $cryptoTokensSorted.find((t) => t.ledger !== give)?.ledger ??
+                [...wanted].find((ledger) => ledger !== give) ??
                 LEDGER_CANISTER_ICP,
         ),
     );
@@ -494,7 +490,7 @@
     open={sheet !== undefined}
     {figures}
     title={$_(sheet === "get" ? "native.builders.swap.youWant" : "native.builders.swap.youOffer")}
-    offered={sheet === "give" ? (id) => held.has(id) : undefined}
+    offered={(id) => (sheet === "give" ? held : wanted).has(id)}
     selected={sheet === "get" ? get : give}
     onPick={picked}
     onClose={() => (sheet = undefined)}

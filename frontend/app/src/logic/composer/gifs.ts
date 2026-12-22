@@ -1,9 +1,26 @@
 import type { GiphyContent, KlipyObject, KlipySearchResponse } from "@client";
+import type { MediaCredit } from "@openchat/ui/src/lib/types";
 
 // GIFs from Klipy, as every tree's GIF picker has them: the trending ones, or those matching what's
 // typed, a page at a time, and the message content a GIF picked is sent as.
 
 const KLIPY = "https://api.klipy.com/v2";
+
+/** The credit a GIF picker shows, on a light ground. */
+export const POWERED_BY_KLIPY: MediaCredit = {
+    src: "/assets/powered_by_klipy.svg",
+    alt: "Powered by KLIPY",
+};
+
+/**
+ * The credit shown over a GIF, sent or about to be: Klipy's logo on one of theirs, which their
+ * servers hold (static.klipy.com). None on any other, such as a GIF sent before we used Klipy.
+ */
+export function gifCredit(gif: Pick<GiphyContent, "mobile">): MediaCredit | undefined {
+    return /^https:\/\/([\w-]+\.)*klipy\.com\//i.test(gif.mobile.url)
+        ? { src: "/assets/klipy_logo.svg", alt: POWERED_BY_KLIPY.alt }
+        : undefined;
+}
 
 /**
  * A page of GIFs: the trending ones with nothing typed, else those matching `query`; `pos` is

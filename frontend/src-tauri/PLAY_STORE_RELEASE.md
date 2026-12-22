@@ -11,6 +11,26 @@ locally, `ANDROID_UPLOAD_KEYSTORE_BASE64` and friends in CI):
 A device can hold only one of them. They carry different signatures once Play
 re-signs the bundle, so moving between the two channels needs an uninstall.
 
+## v3 mobile for closed testing
+
+Until the cutover (#10383) a tagged `-android` release ships the v2 mobile UI. To
+put v3 mobile on a testing track, run the workflow by hand:
+
+```
+gh workflow run android_release.yaml --ref master -f version=2.0.NNNN -f layout=v3-mobile
+```
+
+Nothing is published. Both files are artifacts of the run; upload the AAB to the
+testing track in the Play Console.
+
+- The version must be at least `https://oc.app/version`. The shell keeps an
+  over-the-air bundle that is newer than itself, and that bundle is the v2 UI.
+- Play takes each version once, so every upload needs a new one. No later website
+  or Android release may use it.
+- The build takes no over-the-air updates. Testers get newer code from the next
+  upload.
+- Do not promote it to production.
+
 ## Blocking: assetlinks after the first upload
 
 Play App Signing is mandatory for new apps. Google re-signs every download with

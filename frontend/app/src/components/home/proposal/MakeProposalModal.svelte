@@ -9,12 +9,14 @@
         type OpenChat,
     } from "@client";
     import { isPrincipalValid } from "@shared";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import EyeIcon from "svelte-material-icons/EyeOutline.svelte";
     import PencilIcon from "svelte-material-icons/PencilOutline.svelte";
     import { i18nKey } from "../../../i18n/i18n";
+    import { proposalTypeLabel, proposalTypesFor } from "../../../utils/proposalTypes";
     import { pinNumberErrorMessageStore } from "../../../stores/pinNumber";
+    import { toastStore } from "../../../stores/toast";
     import {
         CANISTER_ID_LENGTH,
         MAX_ACHIEVEMENT_NAME_LENGTH,
@@ -65,14 +67,21 @@
     let summaryContainerHeight = $state(0);
     let summaryHeight = $state(0);
 
+    let closed = false;
+    onDestroy(() => (closed = true));
+
     async function onClickPrimary(): Promise<void> {
-        if (form.step === "deposit") {
+        if (form.needsRefresh) {
             balanceWithRefresh?.refresh();
         } else if (form.canSubmit) {
             const outcome = await form.submit();
             switch (outcome.kind) {
                 case "submitted":
                     onClose();
+                    break;
+                case "unconfirmed":
+                    // it can be closed while the proposal is on its way
+                    if (closed) toastStore.showFailureToast(outcome.message);
                     break;
                 case "cancelled":
                 case "invalid":
@@ -120,57 +129,10 @@
                             <option value={undefined} disabled selected
                                 ><Translatable
                                     resourceKey={i18nKey("proposal.maker.selectType")} /></option>
-                            <option value={"motion"}>Motion</option>
-                            <option value={"transfer_sns_funds"}>Transfer SNS funds</option>
-                            <option value={"advance_sns_target_version"}
-                                >Advance SNS target version</option>
-                            {#if symbol === "CHAT"}
-                                <option value={"register_external_achievement"}
-                                    >Register external achievement</option>
-                                <option value={"add_token"}>Add token</option>
-                                <option value={"update_token"}>Update token</option>
-                                <option value={"publish_bot"}>Publish a bot</option>
-                                <option value={"remove_bot"}>
-                                    <Translatable resourceKey={i18nKey("bots.manage.remove")}
-                                    ></Translatable>
-                                </option>
-                                <option value={"set_community_verification"}>
-                                    <Translatable
-                                        resourceKey={i18nKey(
-                                            "verified.verify",
-                                            undefined,
-                                            "community",
-                                            true,
-                                        )}></Translatable>
-                                </option>
-                                <option value={"set_group_verification"}>
-                                    <Translatable
-                                        resourceKey={i18nKey(
-                                            "verified.verify",
-                                            undefined,
-                                            "group",
-                                            true,
-                                        )}></Translatable>
-                                </option>
-                                <option value={"revoke_community_verification"}>
-                                    <Translatable
-                                        resourceKey={i18nKey(
-                                            "verified.revoke",
-                                            undefined,
-                                            "community",
-                                            true,
-                                        )}></Translatable>
-                                </option>
-                                <option value={"revoke_group_verification"}>
-                                    <Translatable
-                                        resourceKey={i18nKey(
-                                            "verified.revoke",
-                                            undefined,
-                                            "group",
-                                            true,
-                                        )}></Translatable>
-                                </option>
-                            {/if}
+                            {#each proposalTypesFor(symbol) as type (type)}
+                                <option value={type}
+                                    ><Translatable resourceKey={proposalTypeLabel(type)} /></option>
+                            {/each}
                         </Select>
                     </section>
                     <section>
@@ -451,17 +413,12 @@
                         secondary>{$_("cancel")}</Button>
 
                     <Button
-                        disabled={form.busy ||
-                            (form.canSubmit && !form.valid) ||
-                            form.type === undefined}
+                        disabled={!form.primaryEnabled}
                         loading={form.busy || form.refreshingBalance}
                         small={!$mobileWidth}
                         tiny={$mobileWidth}
                         onClick={onClickPrimary}
-                        ><Translatable
-                            resourceKey={i18nKey(
-                                form.step === "deposit" ? "refresh" : form.canSubmit ? "submit" : "group.next",
-                            )} /></Button>
+                        ><Translatable resourceKey={form.primaryLabel} /></Button>
                 </div>
             </div>
         </span>

@@ -741,6 +741,23 @@ describe("OpenChatAgent paying from the user's wallet", () => {
             },
         );
 
+        // #11249 invariant 1: the end sent moves with the stamp
+        test("a prize runs for the length picked from when it's sent", async () => {
+            setup(MULTI_USER_CANISTER_USER);
+            const attached = prize();
+            const length = 60_000n;
+            const endDate = attached.transfer.createdAtNanos / 1_000_000n + length;
+
+            await send(CHANNEL, { ...attached, endDate });
+
+            const event = callArgs[0].find(
+                (arg) => (arg as EventWrapper<Message> | undefined)?.event?.content !== undefined,
+            ) as EventWrapper<Message>;
+            expect((event.event.content as PrizeContentInitial).endDate).toEqual(
+                icNow / 1_000_000n + length,
+            );
+        });
+
         test.each([
             ["group", GROUP, "groupTipMessage"],
             ["channel", CHANNEL, "communityTipMessage"],

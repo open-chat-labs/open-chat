@@ -4,8 +4,8 @@
      and share (Invite people for the community), Access gates, Rules and Permissions
      (CommunitySettingsEditor, mounted once the community is in, and for Rules its rules; an error
      with Retry shows if those didn't load, and a community that isn't selected, whose rules
-     nothing loads, says to open it), Bots (BotsPage). Stats is still a placeholder
-     (#10373). The community is the user's (communitiesStore) and the selected one, whose rules the
+     nothing loads, says to open it), Bots (BotsPage). Stats is still a placeholder, waiting on
+     #11011. The community is the user's (communitiesStore) and the selected one, whose rules the
      pages read; its rules are held while the screen slides out once it isn't selected. -->
 <script lang="ts">
     import {
@@ -90,10 +90,10 @@
                 {context} />
         {/if}
     {:else if screen.page === "stats"}
-        <!-- not built yet (#10373) -->
+        <!-- waits on #11011 -->
         <Placeholder
             title={communityPageTitle(screen.page, t)}
-            detail="N7 left this page for later (#10373)"
+            detail={t("bridgedAccounts.comingSoon")}
             root={false}
             back={context.back}
             links={[]} />

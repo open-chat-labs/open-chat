@@ -9,6 +9,7 @@
         iconSize,
         type ExternalAchievement,
     } from "@client";
+    import { partnerAchievementUrl } from "@src/logic/chit/achievements";
     import { getContext, onMount } from "svelte";
     import CheckCircle from "svelte-material-icons/CheckCircle.svelte";
     import CheckCircleOutline from "svelte-material-icons/CheckCircleOutline.svelte";
@@ -41,6 +42,7 @@
         });
     });
     let externalAchievements: ExternalAchievement[] = $state([]);
+    let user = $derived({ userId: $currentUserIdStore, username: $currentUserStore.username });
     // the old "Learn to earn" list, and what each pays (achievementList in @client)
     let list = $derived(
         achievementList(achievements, $achievementsStore, externalAchievements, $now),
@@ -185,7 +187,7 @@
                                             alt={achievement.name} />
                                         <ExternalLink
                                             iconColor={"var(--txt)"}
-                                            href={`${achievement.url}?oc_userid=${$currentUserIdStore}&oc_username=${$currentUserStore.username}`}>
+                                            href={partnerAchievementUrl(achievement, user)}>
                                             {achievement.name}
                                         </ExternalLink>
                                         <div class="reward">

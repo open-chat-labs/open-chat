@@ -392,7 +392,7 @@
     const tabs = $derived(
         tabBarTabs({
             labels,
-            chatsUnread: $unreadDirectAndGroupCountsStore.chats.unmuted,
+            chatsUnread: $unreadDirectAndGroupCountsStore.chats,
             activityUnread: $messageActivitySummaryStore.unreadCount > 0,
             photoUrl: ownUserAvatarUrl(user),
             wallet: !disableWalletFeature,
@@ -886,7 +886,6 @@
     onMount(() => {
         // Android's system back reaches the app as a plugin event (systemBack.ts); iOS has none. A
         // browser's back is its history, which the stacks and backEntries follow.
-        if (!client.isNativeApp()) return;
         let stop: (() => void) | undefined;
         let mounted = true;
         void listen();
@@ -896,7 +895,7 @@
         };
 
         async function listen() {
-            const unlisten = await listenForSystemBack(systemBack);
+            const unlisten = await listenForSystemBack(tauriApp(), systemBack);
             if (mounted) stop = unlisten;
             else unlisten();
         }

@@ -54,9 +54,9 @@ export const rows = [
         capability: "See the achievements still to do, those done, and the partners' ones",
         legacy: [
             "components/home/DailyChitModal.svelte:179",
-            "components/home/profile/LearnToEarn.svelte:82",
+            "components/home/profile/LearnToEarn.svelte:84",
             "components_mobile/home/user_profile/ChitSummary.svelte:189",
-            "components_mobile/home/profile/LearnToEarn.svelte:90",
+            "components_mobile/home/profile/LearnToEarn.svelte:92",
         ],
         ...both({ untested: "not yet" }),
     },
@@ -138,11 +138,10 @@ export const rows = [
         capability:
             "Open a partner achievement's page to earn it, your user id and username passed on",
         legacy: [
-            "components/home/profile/LearnToEarn.svelte:188",
-            "components_mobile/home/profile/LearnToEarn.svelte:193",
+            "components/home/profile/LearnToEarn.svelte:190",
+            "components_mobile/home/profile/LearnToEarn.svelte:195",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11245" },
+        ...both("a partner achievement opens the partner's page, told who the user is"),
     },
     {
         id: "chit-insurance-receive",
@@ -152,6 +151,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference:
+                "the short balance shows as a warning and Buy is off; the Wallet has Receive",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

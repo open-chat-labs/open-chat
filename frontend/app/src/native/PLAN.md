@@ -116,7 +116,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   and webhooks, Stats, and a community's settings, which come with the community details they're
   pushed from (N8a; Create community's Settings step is N8b's): the gates and rules pages work on
   a community's draft as they are (`UpdateGroupOrCommunityState`); Edit community and the
-  community's permissions are to build. What it left is in #10373 and #10980, #11011.
+  community's permissions are to build. What it left is in #10980 and #11011.
 - **Built:** N7's community settings, first part
   ([#10373](https://github.com/open-chat-labs/open-chat/issues/10373)), to the plan's 12
   "Community details" on 11's pages: Edit community (from the details' cover: banner, photo,
@@ -126,7 +126,8 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   pages' frame. Then Channels (the user's channels, each to its Edit channel, and New channel:
   Create group's Details for a channel) and User groups (the list, a group's page with its name
   and members picked from the community, Delete). Channels aren't reordered (the backend keeps no
-  order). Left: Bots and webhooks and Stats (a group's too). What it left is in #10373.
+  order). Left: Bots and webhooks (built since, #10976) and Stats (a group's too), which waits
+  on #11011.
 - **Built:** N10a the Wallet tab's root and a token's page
   ([#10377](https://github.com/open-chat-labs/open-chat/issues/10377)), to the plan's 13: the
   total with the display currency and the eye, the "today" pill from snapshots kept on the device,
@@ -170,8 +171,13 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   achievements, the claim calendar), Streak insurance (none in an app store build), the
   Achievements screen, the daily puzzle as its own screen (the "Challenge solved" banner, then the
   solved view, Share to chat), and Play on a result card. On the web's CHIT logic, moved to
-  `logic/chit` and `logic/dailyPuzzle`. What it left: no Undo (the shared game has none), PuzzleDialog's
-  screen layout not ported (#10379), buying with a PIN (#10378), and #11000, #10999, #10986.
+  `logic/chit` and `logic/dailyPuzzle`. Buying with a PIN came later, in the PIN sheet (#11037). An
+  app store build has no way to buy insurance: no row and no screen (`screens.spec.ts`).
+  The design export's `PuzzleDialog` `layout="screen"` (`topInset`, `backIcon`, `backFlip`;
+  `docs/COMPONENT-CHANGES.md`) isn't ported to the library: its dialog plays Bridges only, so
+  neither tree mounts it, and `PuzzlePlay` draws the screen's layout for every game. What it left: no Undo (the shared game has none), the You card's
+  puzzle row (no opt-in yet, #10986), the leaderboard (#10999) and an icon per achievement
+  (#11000).
 - **Built:** N9 the composer's "+" builders
   ([#10376](https://github.com/open-chat-labs/open-chat/issues/10376)), to the plan's 08, one PR
   each (#10922, #10932, #10935, #10938 and Meme fighter's): pushed screens whose pinned button says
@@ -197,8 +203,8 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   Diamond member gets the steps: anyone else gets the upsell, without Get Diamond in an app store
   build. The name isn't checked as it's typed (there's no API for it): a taken one fails the
   create. What it left: Create is only in the switcher, as the prototype draws it, and someone
-  with no community has no switcher.
-- **Next:** N7's Bots and webhooks and Stats, then the cutover (N15).
+  with no community has no switcher. What it left is in #11215, #11296 and #11297.
+- **Next:** the cutover (N15). N7's Stats waits on the backend (#11011).
 
 ## Workstreams
 

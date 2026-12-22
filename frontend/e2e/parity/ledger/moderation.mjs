@@ -138,9 +138,9 @@ export const rows = [
         capability:
             "Suspend the other person from a direct chat's menu, with a reason, or unsuspend",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:723",
+            "components/home/CurrentChatMenu.svelte:716",
             "components/home/SuspendModal.svelte:47",
-            "components_mobile/home/CurrentChatMenu.svelte:233",
+            "components_mobile/home/CurrentChatMenu.svelte:223",
             "components_mobile/home/SuspendModal.svelte:43",
         ],
         desktop: SUSPEND,

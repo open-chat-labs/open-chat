@@ -12,6 +12,9 @@ const MARKDOWN = "markdown in a message reaches the other person formatted";
 const FORWARD = "a forwarded message reaches the chat it was forwarded to, marked as forwarded";
 const MENTION = "someone mentioned in a group sees the mention by their name";
 const PHOTO = "a photo reaches the other person with its caption";
+const DISAPPEARING = "a chat whose messages disappear says after how long in its header";
+const EXPIRY =
+    "a disappearing message counts down, then leaves the open chat and closes its thread";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -91,7 +94,7 @@ export const rows = [
     {
         id: "msg-dblclick",
         capability: "Double-click a message: edit your own, reply to someone else's",
-        legacy: ["components/home/ChatMessage.svelte:295"],
+        legacy: ["components/home/ChatMessage.svelte:293"],
         desktop: { untested: "not yet" },
         mobile: { missing: "#11013" },
     },
@@ -108,8 +111,8 @@ export const rows = [
         id: "msg-react-picker",
         capability: "Pick any emoji to react with",
         legacy: [
-            "components/home/ChatMessage.svelte:514",
-            "components_mobile/home/ChatMessage.svelte:556",
+            "components/home/ChatMessage.svelte:512",
+            "components_mobile/home/ChatMessage.svelte:554",
         ],
         ...both({ untested: "not yet" }),
     },
@@ -324,20 +327,26 @@ export const rows = [
             "components_mobile/home/ContentCaption.svelte:16",
             "components_mobile/home/MessageRenderer.svelte:57",
         ],
-        desktop: { missing: "#11230" },
+        desktop: "a photo's caption shows its links",
         mobile: { missing: "#11208" },
     },
     {
         id: "msg-role-mark",
         capability: "An owner's, admin's or moderator's messages carry a role mark by their name",
         legacy: [
-            "components/home/ChatMessage.svelte:646",
+            "components/home/ChatMessage.svelte:644",
             "components/home/profile/RoleIcon.svelte",
             "components_mobile/home/profile/RoleIcon.svelte:15",
             "components_mobile/home/message/MessageBubble.svelte:263",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: {
+            difference: "roles show on the user card, not beside a sender's name",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "roles show on the user card, not beside a sender's name",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-link-message-open",
@@ -346,11 +355,7 @@ export const rows = [
             "components/home/MessagePreview.svelte:42",
             "components_mobile/home/MessagePreview.svelte:42",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageHandlers.ts linkedFor)",
-        },
-        mobile: { missing: "#11208" },
+        ...both("a linked OpenChat message goes to the message when it's pressed"),
     },
     {
         id: "msg-link-message-content",
@@ -360,8 +365,14 @@ export const rows = [
             "components/home/MessagePreview.svelte:42",
             "components_mobile/home/MessagePreview.svelte:56",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: {
+            difference: "the preview shows the sender's name and a line of text, no pictures",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the preview shows the sender's name and a line of text, no pictures",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-reply-quote-media",
@@ -371,20 +382,28 @@ export const rows = [
             "components_mobile/home/RepliesTo.svelte:73",
             "components_mobile/home/ChatMessageReplyContent.svelte:95",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: {
+            difference: "the quote shows the name and one line of text",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the quote shows the name and one line of text",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-reply-unresolved",
         capability: "A reply whose original can't be loaded still shows that it's a reply",
         legacy: [
-            "components/home/ChatMessage.svelte:685",
+            "components/home/ChatMessage.svelte:683",
             "components/home/UnresolvedReply.svelte:9",
             "components_mobile/home/message/MessageBubble.svelte:294",
             "components_mobile/home/UnresolvedReply.svelte:18",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: { untested: "built: logic/conversation/messageRow.ts replyQuote" },
+        mobile: {
+            untested: "built: logic/conversation/messageRow.ts replyQuote, shared with desktop",
+        },
     },
     {
         id: "msg-video-length",
@@ -403,8 +422,13 @@ export const rows = [
             "components/home/ImageContent.svelte:118",
             "components_mobile/home/ImageContent.svelte:90",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: {
+            untested:
+                "built: logic/conversation/messageRow.ts mediaTile, openchat-ui MediaMessage.svelte",
+        },
+        mobile: {
+            untested: "built: logic/conversation/messageRow.ts mediaTile, shared with desktop",
+        },
     },
     {
         id: "msg-voice-next",
@@ -423,8 +447,14 @@ export const rows = [
             "components/home/DeletedContent.svelte:39",
             "components_mobile/home/DeletedContent.svelte:46",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: {
+            untested:
+                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts platformRemovalText)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/messageRow.ts platformRemovalText)",
+        },
     },
     {
         id: "msg-event-time",
@@ -468,8 +498,7 @@ export const rows = [
             "components/home/PriceChartContent.svelte",
             "components_mobile/home/PriceChartContent.svelte",
         ],
-        desktop: { untested: "built: web/features/cashtag/PriceChartCard.svelte" },
-        mobile: { missing: "#11201" },
+        ...both("a bot's price chart message shows its chart and where its prices are from"),
     },
     {
         id: "msg-mini-app",
@@ -480,7 +509,7 @@ export const rows = [
             "components_mobile/home/MiniAppFrame.svelte",
         ],
         desktop: { untested: "built: web/features/miniApp/MiniAppCard.svelte" },
-        mobile: { missing: "#11201" },
+        mobile: { untested: "built: native/features/miniApp/MiniAppCard.svelte" },
     },
     {
         id: "msg-gif-attribution",
@@ -492,7 +521,14 @@ export const rows = [
             "components_mobile/home/GiphyAttached.svelte:29",
             "components_mobile/home/GiphySelector.svelte:140",
         ],
-        ...both({ missing: "#11211" }),
+        desktop: {
+            untested:
+                "built: logic/composer/gifs.ts gifCredit, web/features/conversation/Composer.svelte",
+        },
+        mobile: {
+            untested:
+                "built: logic/composer/gifs.ts gifCredit, native/features/conversation/EmojiPanel.svelte",
+        },
     },
     {
         id: "msg-low-bandwidth-memes",
@@ -502,8 +538,10 @@ export const rows = [
             "components/home/ChatMessageContent.svelte:178",
             "components_mobile/home/ImageContent.svelte:70",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: { untested: "built: logic/conversation/messageRow.ts mediaHeld" },
+        mobile: {
+            untested: "built: logic/conversation/messageRow.ts mediaHeld, shared with desktop",
+        },
     },
     {
         id: "msg-jump-latest-count",
@@ -513,8 +551,14 @@ export const rows = [
             "components/home/ChatEventList.svelte:138",
             "components_mobile/home/ChatEventList.svelte:137",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "the button shows when scrolled up, with no count",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the button shows when scrolled up, with no count",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-chat-start",
@@ -525,8 +569,15 @@ export const rows = [
             "components/home/CurrentChatMessages.svelte:218",
             "components_mobile/home/InitialChatMessage.svelte:47",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11213" },
+        desktop: {
+            difference:
+                "a group begins with its first messages; the details panel shows the same facts",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a group begins with its first messages; its details show the same facts",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "msg-proposal-countdown",
@@ -535,8 +586,7 @@ export const rows = [
             "components/home/proposals/ProposalVotingProgress.svelte:51",
             "components_mobile/home/proposals/ProposalVotingProgress.svelte:79",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11212" },
+        ...both({ missing: "#11212" }),
     },
     {
         id: "msg-max-streak-mark",
@@ -545,17 +595,23 @@ export const rows = [
         legacy: [
             "components/Avatar.svelte:84",
             "components/home/ChatSummary.svelte:163",
-            "components/home/ChatMessage.svelte:402",
+            "components/home/ChatMessage.svelte:400",
             "components_mobile/home/ChatSummary.svelte:193",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            difference: "badges beside the name show the current streak, not the best one",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11208" },
     },
     {
         id: "msg-hover-bar",
         capability: "The message hover bar offers four quick reactions and a start-thread button",
         legacy: ["components/home/ChatMessageMenu.svelte:284"],
-        desktop: { missing: "#11230" },
+        desktop: {
+            difference: "three recent reactions; a thread is started from the menu",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: native/features/conversation/MessageActions.svelte (the long-press menu's quick reactions and Reply in thread; a phone has no hover)",
@@ -569,7 +625,10 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:581",
             "components_mobile/home/ChatMessageOptions.svelte:720",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            difference: "a revealed deleted message has a short menu",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11208" },
     },
     {
@@ -582,8 +641,7 @@ export const rows = [
             "components_mobile/home/DisappearLabel.svelte:18",
             "components_mobile/home/ChatSubtext.svelte:35",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both(DISAPPEARING),
     },
     {
         id: "msg-disappearing-countdown",
@@ -594,19 +652,17 @@ export const rows = [
             "components_mobile/home/DisappearsAt.svelte:36",
             "components_mobile/home/message/MessageMetadata.svelte:129",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both(EXPIRY),
     },
     {
         id: "msg-disappearing-expiry",
         capability:
             "A disappearing message leaves the open chat when its time is up, closing a thread rooted on it",
         legacy: [
-            "components/home/ChatMessage.svelte:191",
-            "components_mobile/home/ChatMessage.svelte:218",
+            "components/home/ChatMessage.svelte:192",
+            "components_mobile/home/ChatMessage.svelte:219",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11244" },
+        ...both(EXPIRY),
     },
     {
         id: "msg-disappearing-chat-list",
@@ -615,8 +671,10 @@ export const rows = [
             "components/home/ChatSummary.svelte:315",
             "components_mobile/home/ChatSummary.svelte:408",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both({
+            difference: "the chat list has no mark for it, the open chat's header says so",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "msg-disappearing-lengths",
@@ -628,8 +686,10 @@ export const rows = [
             "components/home/groupdetails/DirectChatDetails.svelte:233",
             "components_mobile/home/DisappearingDuration.svelte:26",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both({
+            difference: "eight lengths to choose from, and a chat set to another length shows it",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "msg-gif-caption",
@@ -660,7 +720,7 @@ export const rows = [
         capability: "Choose a skin tone for emoji, kept for the picker and the quick reactions",
         legacy: [
             "components/home/EmojiPicker.svelte:91",
-            "components/home/ChatMessage.svelte:531",
+            "components/home/ChatMessage.svelte:529",
             "components_mobile/home/EmojiPicker.svelte:26",
             "components_mobile/home/EmojiOrGif.svelte:84",
         ],
