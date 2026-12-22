@@ -27,7 +27,7 @@ export function registerPushDevice(client: OpenChat) {
 
     getFcmToken().then((token) => {
         if (!token) {
-            // TODO do we handle this somehow? Debounce, try again?
+            // Firebase gave none. Tried again at the next start, or when push is switched on.
             console.error("No FCM token received");
             return;
         }
@@ -45,13 +45,19 @@ export function pushOn(): boolean {
     return !pushOff.value;
 }
 
+// Unregistering takes a few seconds and ends by deleting the token on Android, so push switched back
+// on before it's done waits for it, rather than register the token about to be deleted
+let unregistering: Promise<void> = Promise.resolve();
+
 /** Switches this device's push on (registering it) or off (unregistering it). */
 export async function switchPush(client: OpenChat, on: boolean): Promise<void> {
     pushOff.set(!on);
     if (on) {
-        registerPushDevice(client);
+        await unregistering;
+        if (pushOn()) registerPushDevice(client);
     } else {
-        await unregisterPushDevice(client);
+        unregistering = unregisterPushDevice(client);
+        await unregistering;
     }
 }
 
