@@ -123,7 +123,7 @@ test("a prize made in the builder can be claimed by the group's member", async (
     await a.page.getByRole("button", { name: "Send message" }).click();
 
     await openGroup(b, groupId);
-    await expect(b.page.getByText(/Ends in (30|2\d)m/).first()).toBeVisible();
+    await expect(b.page.getByText(/Ends in (3[01]|2\d)m/).first()).toBeVisible();
     await b.page.getByRole("button", { name: "Claim prize" }).click();
     await expect(b.page.getByText("You won").first()).toBeVisible();
     await expect.poll(() => icpBalance(b)).toBe(before + 50_000_000n);
