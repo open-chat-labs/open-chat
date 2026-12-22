@@ -47,7 +47,10 @@ describe("Explore (#10375)", () => {
 
     // #11215
     test("invariant: a verified community is marked, and no other is", () => {
-        const rows = exploreRows([{ ...match("a"), verified: true }, match("b")], new Set<string>());
+        const rows = exploreRows(
+            [{ ...match("a"), verified: true }, match("b")],
+            new Set<string>(),
+        );
         expect(rows.map((r) => r.verified)).toEqual([true, false]);
     });
 
