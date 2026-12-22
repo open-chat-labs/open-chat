@@ -116,7 +116,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   and webhooks, Stats, and a community's settings, which come with the community details they're
   pushed from (N8a; Create community's Settings step is N8b's): the gates and rules pages work on
   a community's draft as they are (`UpdateGroupOrCommunityState`); Edit community and the
-  community's permissions are to build. What it left is in #10373 and #10980, #11011.
+  community's permissions are to build. What it left is in #10980 and #11011.
 - **Built:** N7's community settings, first part
   ([#10373](https://github.com/open-chat-labs/open-chat/issues/10373)), to the plan's 12
   "Community details" on 11's pages: Edit community (from the details' cover: banner, photo,
@@ -126,7 +126,8 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   pages' frame. Then Channels (the user's channels, each to its Edit channel, and New channel:
   Create group's Details for a channel) and User groups (the list, a group's page with its name
   and members picked from the community, Delete). Channels aren't reordered (the backend keeps no
-  order). Left: Bots and webhooks and Stats (a group's too). What it left is in #10373.
+  order). Left: Bots and webhooks (built since, #10976) and Stats (a group's too), which waits
+  on #11011.
 - **Built:** N10a the Wallet tab's root and a token's page
   ([#10377](https://github.com/open-chat-labs/open-chat/issues/10377)), to the plan's 13: the
   total with the display currency and the eye, the "today" pill from snapshots kept on the device,
@@ -197,8 +198,8 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   Diamond member gets the steps: anyone else gets the upsell, without Get Diamond in an app store
   build. The name isn't checked as it's typed (there's no API for it): a taken one fails the
   create. What it left: Create is only in the switcher, as the prototype draws it, and someone
-  with no community has no switcher.
-- **Next:** N7's Bots and webhooks and Stats, then the cutover (N15).
+  with no community has no switcher. What it left is in #11215, #11296 and #11297.
+- **Next:** the cutover (N15). N7's Stats waits on the backend (#11011).
 
 ## Workstreams
 
