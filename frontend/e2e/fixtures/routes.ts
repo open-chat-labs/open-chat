@@ -1,4 +1,4 @@
-import type { User } from "./users";
+import { expect, type User } from "./users";
 
 /** Opens the direct chat with `userId`, by its URL. */
 export async function openDirectChat(user: User, userId: string): Promise<void> {
@@ -24,4 +24,25 @@ export async function goToDirectChat(user: User, userId: string): Promise<void> 
 /** Opens a group by its URL. */
 export async function openGroup(user: User, groupId: string): Promise<void> {
     await user.page.goto(user.tree === "desktop" ? `/chats/group/${groupId}` : `/group/${groupId}`);
+}
+
+/**
+ * Closes the dialog or sheet on top with Escape, ready for a page.goto() straight after. On v3
+ * mobile an open sheet has an entry in the history, which the app goes back over just after the
+ * sheet closes (native/shell/backEntries.ts). Chrome aborts a load that's started when that happens
+ * (net::ERR_ABORTED, #11260), and only a script is quick enough to start one. So this waits until
+ * the history is on the entry under the sheet's.
+ */
+export async function escapeSheet(user: User): Promise<void> {
+    const { page, tree } = user;
+    if (tree === "desktop") {
+        await page.keyboard.press("Escape");
+        return;
+    }
+    const layer = () => page.evaluate((): number => history.state?.layer ?? 0);
+    // the entry is pushed just after the sheet opens
+    await expect.poll(layer).toBeGreaterThan(0);
+    const open = await layer();
+    await page.keyboard.press("Escape");
+    await expect.poll(layer).toBe(open - 1);
 }
