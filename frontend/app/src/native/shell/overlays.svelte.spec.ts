@@ -139,6 +139,7 @@ describe("what's open over the screens", () => {
         // a notification tap opens a chat over the list
         top = "chat";
         expect(overlays.any).toBe(false);
+        expect(overlays.count).toBe(0);
         expect(overlays.closeTop()).toBe(false);
         chat.add(() => closed.push("chat's sheet"));
         expect(overlays.closeTop()).toBe(true);

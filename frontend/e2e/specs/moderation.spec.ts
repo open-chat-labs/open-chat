@@ -53,6 +53,11 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     const idSuspended = (await userIdOf(suspended))!;
     await openDirectChat(moderator, idSuspended);
 
+    // v3 mobile starts again by itself once it hears of the suspension (#11206)
+    const restarted =
+        suspended.tree === "mobile"
+            ? suspended.page.waitForEvent("load", { timeout: 120_000 })
+            : undefined;
     await chatMenuItem(moderator, "Suspend user");
     const dialog = moderator.page.getByRole("dialog", { name: /Suspend user/ });
     await dialog.getByPlaceholder("reason for suspension").fill("e2e: spam");
@@ -60,7 +65,8 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     // it closes once they're suspended: a client that loads before then never hears of it
     await expect(dialog).toBeHidden({ timeout: 60_000 });
 
-    await suspended.page.reload();
+    if (restarted === undefined) await suspended.page.reload();
+    else await restarted;
     await openDirectChat(suspended, (await userIdOf(moderator))!);
     await expect(suspended.page.getByText("Account suspended").first()).toBeVisible({
         timeout: 60_000,

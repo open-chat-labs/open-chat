@@ -1,4 +1,10 @@
-import { blockOutcome, type BlockContext, type OpenChat } from "@client";
+import {
+    blockOutcome,
+    chatIdentifierToString,
+    type BlockContext,
+    type ChatIdentifier,
+    type OpenChat,
+} from "@client";
 import { toastStore } from "@src/stores/toast";
 import type { ScreenContext } from "../app/screens";
 import { sendAfterUndo } from "../chats/removeWithUndo";
@@ -12,6 +18,26 @@ import { sendAfterUndo } from "../chats/removeWithUndo";
  */
 export function memberRemovalKey(target: string, userId: string): string {
     return `member:${target}:${userId}`;
+}
+
+/**
+ * The key for a block from a profile sheet opened anywhere: the open chat's, else (a community's
+ * details, with no chat open) the community's or group's it's offered in.
+ */
+export function profileRemovalKey(
+    openChat: ChatIdentifier | undefined,
+    where: BlockContext,
+    userId: string,
+): string {
+    const target =
+        openChat !== undefined
+            ? chatIdentifierToString(openChat)
+            : where.kind === "community"
+              ? `community/${where.id.communityId}`
+              : where.kind === "group_chat"
+                ? chatIdentifierToString(where.id)
+                : userId;
+    return memberRemovalKey(target, userId);
 }
 
 /**

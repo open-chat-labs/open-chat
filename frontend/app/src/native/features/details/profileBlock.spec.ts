@@ -2,7 +2,7 @@ import type { BlockContext } from "@client";
 import type { ToastAction, ToastUndo } from "@openchat/ui/src/native/toastQueue.svelte";
 import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { blockFromProfile } from "./profileBlock";
+import { blockFromProfile, memberRemovalKey, profileRemovalKey } from "./profileBlock";
 
 const UNDO_MS = 4000;
 const where: BlockContext = { kind: "group_chat", id: { kind: "group_chat", groupId: "g" } };
@@ -48,6 +48,17 @@ describe("a block or unblock from the profile sheet", () => {
         vi.advanceTimersByTime(UNDO_MS);
         expect(client.unblockUserInContext).toHaveBeenCalledExactlyOnceWith(where, "alice");
         expect(client.blockUserInContext).not.toHaveBeenCalled();
+    });
+
+    // #11206: a mention in a community's details opens the sheet with no chat open
+    test("a block offered with no chat open is for the community it's offered in", () => {
+        const community: BlockContext = {
+            kind: "community",
+            id: { kind: "community", communityId: "c" },
+        };
+        expect(profileRemovalKey(undefined, community, "alice")).toBe(
+            memberRemovalKey("community/c", "alice"),
+        );
     });
 
     test("Undo sends nothing", () => {

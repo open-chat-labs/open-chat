@@ -120,7 +120,6 @@ test(
         const { a, b, idB, nameB } = pair;
         const label = unique("mentions");
         const groupId = await groupOfTwo(a, b, idB, unique("names"));
-        await setGroupRules(a, groupId, `Ask @UserId(${idB}) first`);
         const sent = await b.page.evaluate(
             ({ groupId, text }) =>
                 window.__ocTest!.client.sendContent(
@@ -129,7 +128,9 @@ test(
                 ),
             { groupId, text: `${label} @UserId(${idB})` },
         );
-        expect(sent.kind).toBe("success");
+        expect(sent.kind).toBe("posted");
+        // after the message: b, asked to accept them, couldn't send it
+        await setGroupRules(a, groupId, `Ask @UserId(${idB}) first`);
 
         const { page } = a;
         // the screen on top is the last one in the page: the conversation stays under it

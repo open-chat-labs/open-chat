@@ -8,7 +8,6 @@
     import {
         allUsersStore,
         botState,
-        chatIdentifierToString,
         chatListScopeStore,
         chatSummariesListStore,
         currentUserIdStore,
@@ -26,7 +25,7 @@
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { ScreenContext } from "../features/app/screens";
-    import { blockFromProfile, memberRemovalKey } from "../features/details/profileBlock";
+    import { blockFromProfile, profileRemovalKey } from "../features/details/profileBlock";
     import ProfileSheet, { type ProfilePerson } from "../features/details/ProfileSheet.svelte";
     import SuspendSheet from "../features/details/SuspendSheet.svelte";
     import { runInPendingToast } from "../features/moderation/moderationToast";
@@ -93,16 +92,14 @@
         );
     }
 
-    // the sheet's Block and Unblock, in the chat that's open (the group, or a channel's community),
-    // with Undo, as the members list's
+    // the sheet's Block and Unblock where it offers them (the open group, a channel's community, or a
+    // community's details with no chat open), with Undo, as the members list's
     function block(person: ProfilePerson, blocking: boolean, where: BlockContext) {
         profile = undefined;
-        const chat = selectedChatSummaryStore.value;
-        if (chat === undefined) return;
         blockFromProfile(
             client,
             context,
-            memberRemovalKey(chatIdentifierToString(chat.id), person.userId),
+            profileRemovalKey(selectedChatSummaryStore.value?.id, where, person.userId),
             person.userId,
             blocking,
             where,
