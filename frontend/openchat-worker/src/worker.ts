@@ -1,4 +1,4 @@
-import { AnonymousIdentity } from "@icp-sdk/core/agent";
+import { AnonymousIdentity, type Identity } from "@icp-sdk/core/agent";
 import {
     DelegationChain,
     DelegationIdentity,
@@ -64,39 +64,69 @@ let authPrincipalString: string | undefined = undefined;
 let logger: Logger = console;
 let agent: OpenChatAgent | undefined = undefined;
 
+// Signing in and logging out each await the network or IndexedDB before they change who the worker
+// acts as, so one can finish after a later one has. Only the latest to start may change `agent`,
+// `identityAgent`, `authPrincipalString` or the stored identity. Making an OpenChat identity is part
+// of the sign-in it follows, so it carries on that change rather than starting one of its own, which
+// would overtake a sign-in started since.
+let latestIdentityChange = 0;
+
+function startIdentityChange(): () => boolean {
+    latestIdentityChange++;
+    return continueIdentityChange();
+}
+
+function continueIdentityChange(): () => boolean {
+    const change = latestIdentityChange;
+    return () => change === latestIdentityChange;
+}
+
+function replaceAgent(identity: Identity, config: AgentConfig): void {
+    agent?.dispose();
+    agent = new OpenChatAgent(identity, authPrincipalString ?? "", config);
+    agent.addEventListener("openchat_event", handleAgentEvent);
+}
+
 async function initializeAuthIdentity(
     authIdentity: JsonnableIdentityKeyAndChain | undefined,
     isIIPrincipal: boolean,
     identityCanister: string,
     icUrl: string,
+    isLatest: () => boolean,
 ): Promise<GetOpenChatIdentityResponse> {
     if (authIdentity === undefined) {
         authPrincipalString = undefined;
+        identityAgent = undefined;
         return { kind: "auth_identity_not_found" };
     }
 
     const identity = await buildIdentityFromJson(authIdentity);
-    authPrincipalString = identity.getPrincipal().toString();
+    const authPrincipal = identity.getPrincipal().toString();
+    const newIdentityAgent = IdentityAgent.create(identity, identityCanister, icUrl, isIIPrincipal);
+    if (isLatest()) {
+        authPrincipalString = authPrincipal;
+        identityAgent = newIdentityAgent;
+    }
 
-    identityAgent = IdentityAgent.create(identity, identityCanister, icUrl, isIIPrincipal);
-
-    const ocIdentity = await ocIdentityStorage.get(authPrincipalString);
+    const ocIdentity = await ocIdentityStorage.get(authPrincipal);
     if (ocIdentity !== undefined) {
         return { kind: "success", identity: ocIdentity };
     }
 
-    const ocIdentityExists = await identityAgent.checkOpenChatIdentityExists();
+    const ocIdentityExists = await newIdentityAgent.checkOpenChatIdentityExists();
     if (ocIdentityExists) {
         const sessionKey = await ECDSAKeyIdentity.generate();
 
-        const getIdentityResult = await identityAgent.getOpenChatIdentity(sessionKey);
+        const getIdentityResult = await newIdentityAgent.getOpenChatIdentity(sessionKey);
 
         if (getIdentityResult !== undefined && typeof getIdentityResult.identity !== "string") {
-            await ocIdentityStorage.set(
-                sessionKey,
-                getIdentityResult.identity.getDelegation(),
-                authPrincipalString,
-            );
+            if (isLatest()) {
+                await ocIdentityStorage.set(
+                    sessionKey,
+                    getIdentityResult.identity.getDelegation(),
+                    authPrincipal,
+                );
+            }
             return { kind: "success", identity: getIdentityResult.identity };
         }
     }
@@ -106,17 +136,25 @@ async function initializeAuthIdentity(
 
 async function createOpenChatIdentity(
     webAuthnCredentialId: Uint8Array | undefined,
+    isLatest: () => boolean,
 ): Promise<DelegationIdentity | CreateOpenChatIdentityError> {
     if (identityAgent === undefined) {
         throw new Error("IdentityAgent not initialized");
     }
 
+    // The ones this started with: a later change may replace them while it waits
+    const currentIdentityAgent = identityAgent;
+    const authPrincipal = authPrincipalString;
+
     const sessionKey = await ECDSAKeyIdentity.generate();
 
-    const response = await identityAgent.createOpenChatIdentity(sessionKey, webAuthnCredentialId);
+    const response = await currentIdentityAgent.createOpenChatIdentity(
+        sessionKey,
+        webAuthnCredentialId,
+    );
 
-    if (typeof response !== "string") {
-        await ocIdentityStorage.set(sessionKey, response.getDelegation(), authPrincipalString);
+    if (typeof response !== "string" && isLatest()) {
+        await ocIdentityStorage.set(sessionKey, response.getDelegation(), authPrincipal);
     }
 
     return response;
@@ -257,11 +295,13 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
 
     try {
         if (kind === "init") {
+            // Before the config is built, or the agent is left with the console and nothing it
+            // logs reaches Rollbar
+            logger = inititaliseLogger(payload.rollbarApiKey, payload.websiteVersion, payload.env);
             agentConfig = {
                 ...payload,
                 logger,
             };
-            logger = inititaliseLogger(payload.rollbarApiKey, payload.websiteVersion, payload.env);
             monitorConnection(payload.icUrl, (unusable) =>
                 sendEvent({ event: { subkind: "connection_unusable", unusable } }),
             );
@@ -290,6 +330,7 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
         }
 
         if (kind === "setAuthIdentity") {
+            const isLatest = startIdentityChange();
             executeThenReply(
                 payload,
                 kind,
@@ -299,6 +340,7 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
                     payload.isIIPrincipal,
                     config.identityCanister,
                     config.icUrl,
+                    isLatest,
                 ).then((resp) => {
                     const id = resp.kind === "success" ? resp.identity : anonymousIdentity;
                     const principal = id.getPrincipal().toString();
@@ -314,10 +356,10 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
 
                     console.debug("anon: init worker", principal, response.kind !== "success");
 
-                    logger.debug("WORKER: constructing agent instance");
-                    agent?.dispose();
-                    agent = new OpenChatAgent(id, authPrincipalString ?? "", config);
-                    agent.addEventListener("openchat_event", handleAgentEvent);
+                    if (isLatest()) {
+                        logger.debug("WORKER: constructing agent instance");
+                        replaceAgent(id, config);
+                    }
                     return response;
                 }),
             );
@@ -325,15 +367,15 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
         }
 
         if (kind === "createOpenChatIdentity") {
+            const isLatest = continueIdentityChange();
             executeThenReply(
                 payload,
                 kind,
                 correlationId,
-                createOpenChatIdentity(payload.webAuthnCredentialId).then((resp) => {
-                    const id = typeof resp !== "string" ? resp : new AnonymousIdentity();
-                    agent?.dispose();
-                    agent = new OpenChatAgent(id, authPrincipalString ?? "", config);
-                    agent.addEventListener("openchat_event", handleAgentEvent);
+                createOpenChatIdentity(payload.webAuthnCredentialId, isLatest).then((resp) => {
+                    if (isLatest()) {
+                        replaceAgent(typeof resp !== "string" ? resp : anonymousIdentity, config);
+                    }
                     return typeof resp !== "string"
                         ? {
                               kind: "success",
@@ -347,13 +389,17 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
         }
 
         if (kind === "logout") {
+            const isLatest = startIdentityChange();
             executeThenReply(
                 payload,
                 kind,
                 correlationId,
                 ocIdentityStorage.remove().then((_) => {
+                    if (!isLatest()) return;
                     agent?.dispose();
                     agent = undefined;
+                    identityAgent = undefined;
+                    authPrincipalString = undefined;
                 }),
             );
             return;
