@@ -128,6 +128,15 @@ export function commandNeeds(
         .map(([u, s, n]) => key(u, s, n));
 }
 
+/** Whether a command works here with what's switched on (`toggles`): it has all it needs. */
+export function commandRuns(
+    permissions: ExternalBotPermissions,
+    location: BotInstallationLocation,
+    toggles: Record<string, boolean>,
+): boolean {
+    return commandNeeds(permissions, location).every((key) => toggles[key]);
+}
+
 /**
  * The permissions to grant from BotDialog's toggles: exactly those of the bot's requested ones
  * (`requested`) that are on. A bot with no autonomous permissions gets none.
