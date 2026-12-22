@@ -19,6 +19,7 @@ declare global {
                     verification: { kind: "no_verification" },
                     newPin: string,
                 ): Promise<{ kind: string }>;
+                getExternalAchievements(): Promise<Record<string, unknown>[]>;
                 diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
                 payForDiamondMembership(
                     ledger: string,

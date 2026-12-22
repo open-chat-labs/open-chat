@@ -16,6 +16,10 @@
     icon?: string;
     /** Resource key (or literal text); defaults to ui.achievementsDialog.achievements.<id>. */
     label?: string;
+    /** Where it's earned (a partner's page): its name links there, in a new tab, until it's done. */
+    href?: string;
+    /** An image before its name in the list (a partner's logo). */
+    logo?: string;
   }
 
   /** The dialog's groups, in order: each one's label (a resource key), icon and colour. Group metadata stays here; the
@@ -68,7 +72,7 @@
 
   const isDone = (label: string, done: boolean) => done || unlocked.includes(label);
 
-  const all = $derived(achievements.map((a) => ({ label: a.id, text: a.label, done: isDone(a.id, a.done), reward: a.reward, band: a.band, icon: a.icon })));
+  const all = $derived(achievements.map((a) => ({ label: a.id, text: a.label, done: isDone(a.id, a.done), reward: a.reward, band: a.band, icon: a.icon, href: a.href })));
   const left = $derived(all.filter((a) => !a.done));
   const doneCount = $derived(all.length - left.length);
   const earned = $derived(all.filter((a) => a.done).reduce((sum, a) => sum + a.reward, 0));
@@ -91,7 +95,7 @@
       const gotten = items.filter((i) => isDone(i.id, i.done)).length;
       // the just-earned row leads; then unfinished first: the list should read as work left, then history
       const rows = items
-        .map((a) => ({ label: a.id, text: a.label, done: isDone(a.id, a.done), reward: a.reward, hl: a.id === highlight }))
+        .map((a) => ({ label: a.id, text: a.label, done: isDone(a.id, a.done), reward: a.reward, href: a.href, logo: a.logo, hl: a.id === highlight }))
         .sort((a, b) => Number(b.hl) - Number(a.hl) || Number(a.done) - Number(b.done));
       return { ...g, items, open, count: `${gotten} / ${items.length}`, pct: items.length ? Math.round((gotten / items.length) * 100) : 0, rows };
     })
@@ -109,6 +113,14 @@
     return () => clearTimeout(timer);
   });
 </script>
+
+{#snippet name(cls: string, item: { label: string; text?: string; href?: string; done: boolean })}
+  {#if item.href && !item.done}
+    <a class="{cls} link" href={item.href} target="_blank" rel="noreferrer">{t(item.text ?? achievement(item.label))}</a>
+  {:else}
+    <span class={cls}>{t(item.text ?? achievement(item.label))}</span>
+  {/if}
+{/snippet}
 
 <div class="layer oc-dialog-layer" data-screen-label="Achievements" role="dialog" aria-modal="true" use:modal={() => onClose?.()}>
   <div class="oc-veil" onclick={() => onClose?.()} aria-hidden="true"></div>
@@ -131,7 +143,7 @@
             {#each next as item, i}
               <div class="next next-{i}">
                 <span class="next-icon" style:mask="var(--icon-{item.icon ?? 'chat'}) center/contain no-repeat"></span>
-                <span class="next-label">{t(item.text ?? achievement(item.label))}</span>
+                {@render name('next-label', item)}
                 <span class="next-reward">{t('ui.achievementsDialog.reward', { amount: fmt(item.reward) })}</span>
               </div>
             {/each}
@@ -157,7 +169,8 @@
                 {#each g.rows as r}
                   <div class="row" class:hl={r.hl} class:done={r.done} data-ach-hl={r.hl ? '1' : '0'}>
                     <span class="mark"><span class="mark-check"></span></span>
-                    <span class="row-label">{t(r.text ?? achievement(r.label))}</span>
+                    {#if r.logo}<img class="row-logo" src={r.logo} alt="" />{/if}
+                    {@render name('row-label', r)}
                     <span class="row-reward">{r.hl ? t('ui.achievementsDialog.justEarned', { amount: fmt(r.reward) }) : r.done ? t('ui.achievementsDialog.earned') : t('ui.achievementsDialog.reward', { amount: fmt(r.reward) })}</span>
                   </div>
                 {/each}
@@ -475,6 +488,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .link {
+    text-decoration: underline;
+  }
+
+  .row-logo {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
   }
 
   .done .row-label {
