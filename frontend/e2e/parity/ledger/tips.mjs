@@ -224,7 +224,10 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:154",
             "components_mobile/home/CryptoSelector.svelte:89",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference: "Refresh and the deposit address show only when the balance is zero",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11210" },
     },
     {
@@ -235,7 +238,11 @@ export const rows = [
             "components/home/AccountInfo.svelte:60",
             "components_mobile/home/TipBuilder.svelte:162",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference:
+                "one Internet Computer address, with Copy and Refresh; the Wallet's Receive has the rest",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: holding nothing, NoTokens' Receive opens native/features/wallet/ReceiveFlow.svelte (QR code, networks)",
@@ -248,7 +255,10 @@ export const rows = [
             "components/home/TipBuilder.svelte:108",
             "components_mobile/home/TipBuilder.svelte:74",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference: "no animation",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11216" },
     },
 ];

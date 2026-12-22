@@ -1,6 +1,11 @@
 // Shared wallet helpers.
 import { parseAmount } from './amount';
-import type { WalletActivity, WalletPanelSettings, WalletToken } from './types';
+import type { WalletActivity, WalletPanelSettings, WalletToken, WalletTokenAction } from './types';
+
+/** Whether a token offers an action: those its host lists (a disabled token isn't received or swapped), any without a list. */
+export function tokenOffers(token: Pick<WalletToken, 'actions'>, action: WalletTokenAction): boolean {
+  return !token.actions || token.actions.includes(action);
+}
 
 /** The transaction id in what a send's host call resolved with ({ id }), or null. WalletSend's receipt and
  *  WalletMain's pending row both read it here, so they agree on which results carry one. */

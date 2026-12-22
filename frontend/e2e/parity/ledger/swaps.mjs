@@ -220,7 +220,8 @@ export const rows = [
             "components/home/profile/SwapProgress.svelte:38",
             "components_mobile/home/wallet/SwapProgress.svelte:59",
         ],
-        desktop: { missing: "#11237" },
+        desktop:
+            "a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only",
         mobile: { missing: "#11216" },
     },
     {
@@ -230,7 +231,10 @@ export const rows = [
             "components/home/profile/SwapQuotes.svelte:21",
             "components_mobile/home/wallet/SwapQuotes.svelte:27",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference: "the best quote shows, with how many exchanges were checked",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11216" },
     },
     {
@@ -240,7 +244,10 @@ export const rows = [
             "components/home/P2PSwapProgress.svelte:29",
             "components_mobile/home/P2PSwapProgress.svelte:41",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference: "the details list the same steps as plain text",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11216" },
     },
     {
@@ -251,7 +258,10 @@ export const rows = [
             "components/home/AcceptP2PSwapModal.svelte:97",
             "components_mobile/home/AcceptP2PSwapModal.svelte:93",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference: "it says the balance is too low, with Accept off; the Wallet has Receive",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11216" },
     },
     {
@@ -261,7 +271,10 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:132",
             "components_mobile/home/P2PSwapContent.svelte:278",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            difference: "the card says finished, and the details name who took it",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11216" },
     },
     {

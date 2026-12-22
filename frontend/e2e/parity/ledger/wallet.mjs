@@ -292,7 +292,8 @@ export const rows = [
             "components/home/profile/SwapCrypto.svelte:73",
             "components_mobile/home/wallet/SwapCrypto.svelte:60",
         ],
-        desktop: { missing: "#11237" },
+        desktop:
+            "a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only",
         mobile: { missing: "#11216" },
     },
     {
@@ -314,7 +315,10 @@ export const rows = [
             "components_mobile/home/wallet/Transactions.svelte:70",
             "logic/wallet/accountTransactions.ts:99",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            untested:
+                "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/transactionPurpose)",
+        },
         mobile: { missing: "#11216" },
     },
     {
@@ -325,7 +329,7 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:187",
             "components_mobile/home/wallet/SendToAddress.svelte:133",
         ],
-        desktop: { missing: "#11237" },
+        desktop: "a user's id is refused as an address to send to, saying why @desktop-only",
         mobile: { missing: "#11216" },
     },
     {
@@ -361,7 +365,10 @@ export const rows = [
             "components/home/CryptoSelector.svelte:23",
             "components_mobile/home/wallet/TokenSelector.svelte:36",
         ],
-        desktop: { missing: "#11237" },
+        desktop: {
+            untested:
+                "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/disabledTokens)",
+        },
         mobile: { missing: "#11216" },
     },
     {
