@@ -52,7 +52,8 @@
       "joinGate": {
         "neuron": "OpenChat neuron",
         "neuronDetail": "Staked for at least 90 days",
-        "neuronConfirm": "I hold an OpenChat neuron staked 90+ days"
+        "neuronConfirm": "I hold an OpenChat neuron staked 90+ days",
+        "recheck": "Members are re-checked every 12 weeks."
       },
       "upgradeBanner": {
         "publicGroups": "Public groups are a Diamond feature."

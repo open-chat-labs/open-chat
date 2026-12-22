@@ -11,12 +11,8 @@ import {
     type ResourceKey,
 } from "@client";
 import { gateLeaves, gateShortfalls } from "@src/logic/access/gateEvaluation.svelte";
-import {
-    recheckNote,
-    sheetRows,
-    type SheetRow,
-    type SheetRowState,
-} from "../join/joinSheet.adapter";
+import { recheckNotice } from "@src/logic/join/joinGate";
+import { sheetRows, type SheetRow, type SheetRowState } from "../join/joinSheet.adapter";
 
 // A community's preview (N8b PR 3, native plan 12 "Preview and join"): the Requirements card, each
 // requirement joining asks for with the user's status. The rows are the requirements sheet's
@@ -65,7 +61,7 @@ export function requirementCard(
             ),
         );
     }
-    const recheck = recheckNote(gate);
+    const recheck = recheckNotice(gate);
     if (recheck !== undefined) notes.push(recheck);
     return { rows, notes };
 }

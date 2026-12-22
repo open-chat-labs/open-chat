@@ -9,7 +9,8 @@
      `title` names what's joined ("Join channel"; "Join community" without it). A gate the host tried to join with and
      was refused for (`refused`, the text saying so) shows not met whatever its other figures say, a payment or balance
      with "Check again" under it. `recurring`, the host's text saying the payments recur and how often, shows with the
-     charges, so it is read before paying whatever the rule; the lead says how often the gates are checked again. -->
+     charges, so it is read before paying whatever the rule. `recheckNotice`, the host's text saying how often the gates are
+     checked again, ends the lead: the host picks the unit and the plural form, so the library holds neither. -->
 <script lang="ts" module>
   export interface Gate {
     kind: 'pay' | 'balance' | 'neuron' | 'diamond' | 'other';
@@ -66,7 +67,8 @@
     depositAddress?: string;
     isDiamond?: boolean;
     isLifetime?: boolean;
-    recheckDays?: number;
+    /** The gates are checked again: the host's sentence saying so and how often (a resource key or literal text), which ends the lead. */
+    recheckNotice?: string;
     /** The join's payments recur: the host's text saying so and how often (a resource key or literal text), shown with the charges. */
     recurring?: string;
     /** Share of payments that goes to the community owner (the rest to the treasury), e.g. 0.98. */
@@ -90,7 +92,7 @@
     depositAddress,
     isDiamond = false,
     isLifetime = false,
-    recheckDays,
+    recheckNotice,
     recurring,
     ownerShare,
     z = 70,
@@ -263,7 +265,7 @@
         </div>
         <span class="rule" class:any>{t(any ? 'ui.joinGateDialog.ruleAny' : 'ui.joinGateDialog.ruleAll', { count: rows.length })}</span>
       </div>
-      <span class="lead">{any ? (recheckDays ? t('ui.joinGateDialog.leadAnyRecheck', { days: recheckDays }) : t('ui.joinGateDialog.leadAny')) : recheckDays ? t('ui.joinGateDialog.leadAllRecheck', { days: recheckDays }) : t('ui.joinGateDialog.leadAll')}</span>
+      <span class="lead">{any ? (recheckNotice ? t('ui.joinGateDialog.leadAnyRecheck', { recheck: t(recheckNotice) }) : t('ui.joinGateDialog.leadAny')) : recheckNotice ? t('ui.joinGateDialog.leadAllRecheck', { recheck: t(recheckNotice) }) : t('ui.joinGateDialog.leadAll')}</span>
       {#if !any}
         <div class="progress">
           <span class="segments">{#each rows as _, i}<span class="segment" class:done={i < nReady}></span>{/each}</span>

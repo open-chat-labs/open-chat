@@ -15,8 +15,8 @@ import {
 } from "@src/logic/access/gateEvaluation.svelte";
 import type { JoinStart } from "@src/logic/join/joinFlow.svelte";
 import {
-    gatePeriod,
     otherRequirement,
+    recheckNotice,
     recurringPaymentNotice,
     type GateChoice,
 } from "@src/logic/join/joinGate";
@@ -285,18 +285,6 @@ export function sheetChoice(
 }
 
 /**
- * How often a gate that expires checks its members again ("Members are re-checked every 30
- * days."), for the join sheet and the community preview's card. Undefined for one that doesn't.
- */
-export function recheckNote(gate: EnhancedAccessGate): ResourceKey | undefined {
-    const period = gatePeriod(gate);
-    return (
-        period &&
-        i18nKey(`native.community.preview.recheck.${period.unit}`, { count: period.count })
-    );
-}
-
-/**
  * The sheet's words around the rows: what to meet (`picking`: which way in is the user's to
  * pick), how often a gate that expires is checked again (`recheck`), Join's label and the note
  * under it. `recurring`: Join pays (`payments`) through a gate that expires, so the payment
@@ -323,7 +311,7 @@ export function sheetCopy(
                   ? "native.join.sheet.introAny"
                   : "native.join.sheet.introAll",
         ),
-        recheck: recheckNote(gate),
+        recheck: recheckNotice(gate),
         recurring: payments.length > 0 ? recurringPaymentNotice(gate) : undefined,
         join:
             payments.length === 1

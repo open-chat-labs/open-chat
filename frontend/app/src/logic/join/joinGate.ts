@@ -170,3 +170,17 @@ export function recurringPaymentNotice(gate: EnhancedAccessGate): ResourceKey | 
     if (period === undefined || !asked.some(isPaymentGate)) return undefined;
     return i18nKey(`access.recurringPayment.${period.unit}`, { count: period.count });
 }
+
+/**
+ * What someone joining through `gate` is told of its expiry: that members are checked again, and
+ * how often, in the unit that fits the period ("Members are re-checked every 30 days."). The web's
+ * join dialog, the native join sheet and its community preview's card say it. Undefined for a gate
+ * that never expires.
+ */
+export function recheckNotice(gate: Pick<EnhancedAccessGate, "expiry">): ResourceKey | undefined {
+    const period = gatePeriod(gate);
+    return (
+        period &&
+        i18nKey(`native.community.preview.recheck.${period.unit}`, { count: period.count })
+    );
+}
