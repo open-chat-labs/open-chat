@@ -1352,7 +1352,8 @@
         "frozen": "外部内容已被平台管理员冻结",
         "initialising": "初始化外部内容",
         "label": "外部内容",
-        "name": "外部内容网址"
+        "name": "外部内容网址",
+        "openInNewTab": "在新标签页中打开"
     },
     "externalWallet": {
         "approving": "请在 {wallet} 中批准付款",

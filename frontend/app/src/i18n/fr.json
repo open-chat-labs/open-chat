@@ -1352,7 +1352,8 @@
         "frozen": "Le contenu externe a été gelé par un modérateur de la plateforme",
         "initialising": "Initialisation du contenu externe",
         "label": "Contenu externe",
-        "name": "URL du contenu externe"
+        "name": "URL du contenu externe",
+        "openInNewTab": "Ouvrir dans un nouvel onglet"
     },
     "externalWallet": {
         "approving": "Approuvez le paiement dans {wallet}",
