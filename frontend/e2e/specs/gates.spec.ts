@@ -12,7 +12,7 @@ import { createPublicGroup } from "../fixtures/groups";
 import { composer, expectMessage, sendText } from "../fixtures/messages";
 import { fundIcp, icpBalance } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
-import { openGroup } from "../fixtures/routes";
+import { escapeSheet, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 
 // Access gates (#10550 phase 3): who a gated group lets in. The backend decides every gate
@@ -213,7 +213,7 @@ test("a token balance gate refuses someone short of it, and admits them once the
     await expect(
         requirements(joiner, name).getByText("Not met when you tried to join"),
     ).toBeVisible();
-    await joiner.page.keyboard.press("Escape");
+    await escapeSheet(joiner);
 
     await fundIcp(joiner, 3);
     await openGroup(joiner, groupId);
@@ -334,7 +334,7 @@ test("a channel whose gate refuses someone joining its community from it leaves 
         name: joiner.tree === "desktop" ? "Join channel" : `Join ${channel}`,
     });
     await expect(refused.getByText("Not met when you tried to join")).toBeVisible();
-    await page.keyboard.press("Escape");
+    await escapeSheet(joiner);
 
     // in the community, from the backend's say too: it isn't previewed any more
     await page.goto(`/community/${communityId}`);
