@@ -117,6 +117,7 @@
     import OfflineStrip from "@openchat/ui/src/lib/components/OfflineStrip.svelte";
     import { ToastFloors } from "./toastFloors.svelte";
     import Toasts from "./Toasts.svelte";
+    import AppUpdateSheet from "./AppUpdateSheet.svelte";
     import PinSheet from "./PinSheet.svelte";
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
     import NotificationsPrompt from "./NotificationsPrompt.svelte";
@@ -1076,6 +1077,9 @@
 <!-- the call, over every tab and screen, for the shell's lifetime: a route that leaves the tabs
      (a marketing page opening in the browser) mustn't end it (N14) -->
 <CallHost {overlays} barShown={location.area === "tabs" && barShown} {offlineStrip} />
+
+<!-- the apps' updates (a download, an update required, a newer build), signed in or out (#11198) -->
+<AppUpdateSheet {overlays} />
 
 <NativeAlert
     open={restricted}

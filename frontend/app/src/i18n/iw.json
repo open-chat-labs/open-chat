@@ -295,7 +295,9 @@
         "reinstallTitle": "נא להתקין מחדש את OpenChat",
         "reinstallMessage": "לא ניתן עוד לעדכן את העותק הזה של OpenChat והוא יפסיק לעבוד בשלב מסוים. הורד את הגרסה הנוכחית כדי להמשיך לקבל עדכונים.",
         "reinstallUninstallOld": "לאחר התקנת הגרסה החדשה, הסר את זו. אם שתיהן מותקנות, כל התראה מגיעה פעמיים.",
-        "reinstallDownload": "הורד את הגרסה הנוכחית"
+        "reinstallDownload": "הורד את הגרסה הנוכחית",
+        "failedTitle": "העדכון נכשל",
+        "failedMessage": "לא ניתן היה להוריד את העדכון. OpenChat ממשיך לפעול כרגיל וינסה שוב בעוד דקה."
     },
     "fullScreenCalls": {
         "title": "שיחות במסך מלא",

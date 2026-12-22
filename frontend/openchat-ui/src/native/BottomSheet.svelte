@@ -5,8 +5,9 @@
      veil or Esc closes it. It's a fixed layer over the native root (the window in the app). Android's system back
      closing it first is the host's. Where the soft keyboard covers the window rather than shrinking it (the host knows:
      `keyboard`), the sheet sits on the keyboard while a field in it has the focus, as tall as it can be under the
-     screen's top. Reduced motion: no slides, fades or spring. Without `onClose` the sheet can't be dismissed: it has
-     no handle and doesn't drag, and the veil and Esc do nothing, so what's in it is the one way on. -->
+     screen's top. Reduced motion: no slides, fades or spring. Without `onClose` the sheet can't be dismissed: it shows
+     no handle and doesn't drag, and the veil and Esc do nothing, so what's in it is the one way on. The handle keeps
+     its room, so a sheet that can be closed at some times and not at others doesn't shift as it changes. -->
 <script lang="ts">
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { useT } from '../lib/i18n';
@@ -137,8 +138,8 @@
     >
       <!-- the drag is a pointer gesture; Esc and the veil close the sheet -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="grab" style:cursor={onClose ? undefined : 'default'} onpointerdown={grab} onpointermove={move} onpointerup={release} onpointercancel={release}>
-        {#if onClose}<div class="handle-row"><span class="handle"></span></div>{/if}
+      <div class="grab" class:no-close={!onClose} onpointerdown={grab} onpointermove={move} onpointerup={release} onpointercancel={release}>
+        <div class="handle-row"><span class="handle"></span></div>
         {#if title || onAction}
           <div class="title-row">
             <span class="title">{t(title)}</span>
@@ -209,6 +210,16 @@
     touch-action: none;
     cursor: grab;
     user-select: none;
+
+    // a sheet that can't be dismissed has nothing to drag by. The handle keeps its room, so a sheet that can be
+    // closed at some times and not at others (an update on its way) doesn't shift as it changes
+    &.no-close {
+      cursor: default;
+
+      .handle {
+        visibility: hidden;
+      }
+    }
   }
 
   .handle-row {
