@@ -1,4 +1,4 @@
-import type { ChatIdentifier, ChatListScope, MessageContext } from "../domain";
+import type { ChatIdentifier, ChatListScope, MessageContext, Notification } from "../domain";
 
 // Kept free of runtime imports: the service worker bundles this module directly
 // (see openchat-service-worker) and must not pull in the rest of the shared package.
@@ -46,5 +46,56 @@ export function routeForChatIdentifier(scope: ChatListScope["kind"], id: ChatIde
                 case "channel":
                     return `/community/${id.communityId}/channel/${id.channelId}`;
             }
+    }
+}
+
+/** Where a browser push goes when it's clicked: a thread's message to its open thread (#11352). */
+export function routeForNotification(n: Notification): string {
+    switch (n.kind) {
+        case "direct_notification":
+            return routeForChatIdentifier("chats", n.chatId);
+
+        case "direct_reaction":
+        case "direct_message_tipped":
+            return routeForMessage("chats", { chatId: n.chatId }, n.messageIndex);
+
+        case "group_notification":
+            return routeForMessageContext(
+                "chats",
+                { chatId: n.chatId, threadRootMessageIndex: n.threadRootMessageIndex },
+                true,
+            );
+
+        case "group_reaction":
+        case "group_message_tipped":
+            return routeForMessage(
+                "chats",
+                {
+                    chatId: n.chatId,
+                    threadRootMessageIndex: n.threadRootMessageIndex,
+                },
+                n.messageIndex,
+            );
+
+        case "channel_notification":
+            return routeForMessageContext(
+                "community",
+                { chatId: n.chatId, threadRootMessageIndex: n.threadRootMessageIndex },
+                true,
+            );
+
+        case "channel_reaction":
+        case "channel_message_tipped":
+            return routeForMessage(
+                "community",
+                {
+                    chatId: n.chatId,
+                    threadRootMessageIndex: n.threadRootMessageIndex,
+                },
+                n.messageIndex,
+            );
+
+        case "added_to_channel_notification":
+            return routeForChatIdentifier("none", n.chatId);
     }
 }
