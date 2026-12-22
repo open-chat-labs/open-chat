@@ -43,6 +43,9 @@
         eventsStore,
         exchangeRatesLookupStore,
         failedMessagesStore,
+        filteredProposalsStore,
+        groupProposals,
+        isCollapsedProposal,
         queuedMessagesStore,
         favouritesStore,
         formatClock,
@@ -183,6 +186,7 @@
     import { messageOffer, type MessageOffer } from "@src/logic/conversation/messageOffer";
     import {
         conversationContext,
+        hasProposals,
         isMedia,
         mediaHeld,
         messageStatus,
@@ -498,6 +502,9 @@
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
             bridgedUsers: $bridgedUsersStore,
+            // read here, so collapsing or expanding a proposal (the same filters, changed) redoes
+            // the rows it concerns, as the web's
+            proposalFilters: $filteredProposalsStore,
             bridgeAvatarsUrl,
             // a daily puzzle result's card, with Play for today's puzzle of its game while the
             // reader hasn't solved it and CHIT is on (N11, as the web's)
@@ -759,6 +766,7 @@
                           isBot,
                       }),
                       disappearing,
+                      proposals: hasProposals(chat),
                       makeProposal: makeProposalTo(client, chat) !== undefined,
                   },
                   menuLabel,
@@ -800,6 +808,8 @@
                 });
             case "disappearing":
                 return $_("native.details.disappearing");
+            case "proposal_filters":
+                return $_("proposal.filter");
             case "make_proposal":
                 return $_("proposal.makeProposal");
             case "bot_permissions":
@@ -829,6 +839,9 @@
                 break;
             case "details":
                 openDetails();
+                break;
+            case "proposal_filters":
+                void context.push({ kind: "proposal_filters" });
                 break;
             case "mute":
             case "unmute": {
@@ -1376,6 +1389,12 @@
             (id) => localUpdates.isFailed(where, id) || localUpdates.isPendingAcceptance(where, id),
         );
     });
+    // a proposals chat's collapsed proposals run together, and each open one stands alone, as the
+    // web's: grouped again as its filters change
+    const groupInner = $derived.by(() => {
+        const filters = $filteredProposalsStore;
+        return !inThread && hasProposals(chat) ? groupProposals(filters) : undefined;
+    });
     const items = $derived.by((): FlatChatItem[] => {
         if (!onScreen || chat === undefined) return heldItems.of(false, []);
         const timeline = grouper.group(
@@ -1383,7 +1402,7 @@
             me,
             chat.kind === "channel" && chat.public,
             $selectedChatExpandedDeletedMessageStore,
-            undefined,
+            groupInner,
             true,
         );
         return heldItems.of(true, flattener.flatten(timeline));
@@ -1561,6 +1580,7 @@
             readonly,
             // the native tree has no guest pass yet (10a is the web's)
             guest: false,
+            collapsed: isCollapsedProposal(evt.event, $filteredProposalsStore),
             // a pin waiting out its unpin's Undo offers Pin again (rather than an Unpin twice)
             pinned: { has: (index) => $selectedChatPinnedMessagesStore.has(index) && !pinHidden(index) },
             translated: $translationsStore,
@@ -1946,6 +1966,7 @@
         voteOnProposal: voteProposal,
         openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
         proposalSummary: (content) => (proposalSummary = content),
+        expandProposal: (msg) => client.toggleProposalFilterMessageExpansion(msg.messageId, true),
         // a result card's Play: today's puzzle of its game, pushed over the conversation (N11)
         playPuzzle: (gameId) => context.push({ kind: "daily_puzzle", gameId }),
     };

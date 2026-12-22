@@ -1330,6 +1330,18 @@ describe("a proposal's voting", () => {
         expect(proposalVoting(60_000, 60_000)).toEqual({ open: false, left: "" });
         expect(proposalVoting(0, 60_000)).toEqual({ open: false, left: "" });
     });
+
+    // #11204 invariant 3: the rows are made again as it ends, so the vote goes at the deadline
+    test("ends on a tick of the conversation's clock", () => {
+        const evt = message({
+            content: {
+                kind: "proposal_content",
+                governanceCanisterId: "gov",
+                proposal: { deadline: 10_000 } as ProposalContent["proposal"],
+            },
+        });
+        expect(nextClockTick(undefined, [evt], 4_000)).toBe(6_000);
+    });
 });
 
 describe("a proposals chat", () => {

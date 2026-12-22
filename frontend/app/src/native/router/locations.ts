@@ -124,6 +124,8 @@ export type LocalScreen =
     | { kind: "message_info"; chatId: ChatIdentifier; messageId: bigint }
     // a group's or channel's pinned messages, from the conversation's pinned strip (plan 04)
     | { kind: "pinned_messages"; chatId: MultiUserChatIdentifier }
+    // a proposals group's filters, from the conversation's menu: the selected chat's
+    | { kind: "proposal_filters" }
     // a group's or channel's members, from its details (N6)
     | { kind: "chat_members"; chatId: MultiUserChatIdentifier }
     // Invite people (plan 10), from a group's or channel's details and its Members screen
