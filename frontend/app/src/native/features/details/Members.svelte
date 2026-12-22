@@ -34,6 +34,7 @@
         memberTabs,
         ROLE_NONE,
         ROLE_OWNER,
+        selectedCommunityMembersStore,
         selectedCommunitySummaryStore,
         usersFromIds,
         ownUserAvatarUrl,
@@ -187,6 +188,15 @@
         badges: BadgeData | null;
     };
 
+    // Named as their messages are: in a community, or a channel of one, by the name they go by there
+    const communityMembers = $derived(
+        target?.kind === "group_chat" ? undefined : $selectedCommunityMembersStore,
+    );
+    function named<T extends { userId: string; displayName?: string }>(user: T): T {
+        const displayName = communityMembers?.get(user.userId)?.displayName;
+        return displayName === undefined ? user : { ...user, displayName };
+    }
+
     // a row that comes out the same isn't rendered again
     const keep = keepSame<Row>();
     const keepBadges = badgeKeeper();
@@ -194,6 +204,7 @@
         if (management === undefined) return [];
         return knownMembers($allUsersStore, management.members.values())
             .filter((m) => !context.removals.has(removalKey(m.userId)))
+            .map(named)
             .filter((m) => memberMatchesSearch(term, m))
             .map((m) =>
                 keep(m.userId, {
@@ -212,9 +223,9 @@
     // the lapsed or the blocked, on their tab
     const listed = $derived(
         tab === "lapsed"
-            ? lapsedAll.filter((u) => memberMatchesSearch(term, u))
+            ? lapsedAll.map(named).filter((u) => memberMatchesSearch(term, u))
             : tab === "blocked"
-              ? blockedAll.filter((u) => memberMatchesSearch(term, u))
+              ? blockedAll.map(named).filter((u) => memberMatchesSearch(term, u))
               : [],
     );
 
