@@ -5,6 +5,7 @@ export function messageText(
     messageText: string | undefined,
     messageType: string,
     cryptoTransfer: CryptoTransferDetails | undefined,
+    tokenDecimals: number | undefined,
 ): string {
     if (messageText !== undefined && messageText.length > 0) {
         return messageText.replace(/@(?:CustomEmoji|CE)\(([^)]+)\)/g, (_, p1) => {
@@ -13,10 +14,22 @@ export function messageText(
     }
 
     if (cryptoTransfer !== undefined) {
-        return `Sent ${Number(cryptoTransfer.amount) / Math.pow(10, 8)} ${cryptoTransfer.symbol}`;
+        const { amount, symbol } = cryptoTransfer;
+        // Without the token's decimals any amount would be a guess, and could be out by a factor
+        // of billions
+        return tokenDecimals !== undefined
+            ? `Sent ${formatAmount(amount, tokenDecimals)} ${symbol}`
+            : `Sent ${symbol}`;
     }
 
     return messageType === "Poll" ? "Created a poll" : `${messageTypeName(messageType)} message`;
+}
+
+function formatAmount(amount: bigint, decimals: number): string {
+    const digits = amount.toString().padStart(decimals + 1, "0");
+    const point = digits.length - decimals;
+    const fraction = digits.slice(point).replace(/0+$/, "");
+    return digits.slice(0, point) + (fraction.length > 0 ? `.${fraction}` : "");
 }
 
 // The backend names a type in PascalCase ("VideoCall", "P2PSwap"), except a custom type, which has
