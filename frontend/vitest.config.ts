@@ -55,6 +55,7 @@ export default defineConfig({
             "openchat-client/src/**/*.{test,spec}.ts",
             "openchat-agent/src/**/*.{test,spec}.ts",
             "openchat-worker/src/**/*.{test,spec}.ts",
+            "openchat-service-worker/src/**/*.{test,spec}.ts",
             "src-tauri/tests/**/*.{test,spec}.ts",
             "eslint-rules/**/*.{test,spec}.ts",
             "e2e/parity/**/*.{test,spec}.ts",
