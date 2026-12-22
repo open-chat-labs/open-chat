@@ -4179,6 +4179,8 @@
             "recipientSubaccount": "受信者のサブアカウント",
             "recipientSubaccountRules": "16 進文字列である必要があります",
             "selectType": "提案タイプを選択",
+            "submitAgain": "確認しました、もう一度提出する",
+            "submitAgainWarning": "最初の提出が完了していた場合、もう一度提出すると 2 つ目の提案が作成され、ウォレットからさらに {cost} {token} が引き落とされます",
             "summary": "まとめ",
             "summaryRules": "マークダウンをサポート",
             "title": "タイトル",
@@ -4187,6 +4189,7 @@
             "transactionUrlFormat": "トランザクションURL形式",
             "treasury": "財務省から送金するトークン",
             "type": "提案型",
+            "unconfirmed": "提案が作成されたか確認できませんでした。もう一度提出する前に、提案グループで提案を探してください。表示されるまで数分かかることがあります",
             "unexpectedError": "プロポーザル送信時の予期しないエラー",
             "url": "URL",
             "urlRules": "補足詳細へのリンク"

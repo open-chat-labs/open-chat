@@ -254,7 +254,7 @@ export const rows = [
         id: "community-channel-leave",
         capability: "Leave a channel, staying in its community",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:636",
+            "components/home/CurrentChatMenu.svelte:629",
             "components_mobile/home/groupdetails/GroupDetails.svelte:426",
         ],
         ...both(NOT_YET),
