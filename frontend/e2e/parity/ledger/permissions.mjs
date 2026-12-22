@@ -279,7 +279,7 @@ export const rows = [
         id: "perm-video-call",
         capability: "Starting a call offered only with the start-calls permission",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:121",
+            "components/home/CurrentChatMenu.svelte:114",
             "components_mobile/home/CurrentChatHeader.svelte:57",
         ],
         ...both({ untested: "not yet" }),

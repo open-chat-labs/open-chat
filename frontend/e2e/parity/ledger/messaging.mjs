@@ -352,11 +352,7 @@ export const rows = [
             "components/home/MessagePreview.svelte:42",
             "components_mobile/home/MessagePreview.svelte:42",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageHandlers.ts linkedFor)",
-        },
-        mobile: { missing: "#11208" },
+        ...both("a linked OpenChat message goes to the message when it's pressed"),
     },
     {
         id: "msg-link-message-content",
@@ -499,8 +495,7 @@ export const rows = [
             "components/home/PriceChartContent.svelte",
             "components_mobile/home/PriceChartContent.svelte",
         ],
-        desktop: { untested: "built: web/features/cashtag/PriceChartCard.svelte" },
-        mobile: { missing: "#11201" },
+        ...both("a bot's price chart message shows its chart and where its prices are from"),
     },
     {
         id: "msg-mini-app",
@@ -511,7 +506,7 @@ export const rows = [
             "components_mobile/home/MiniAppFrame.svelte",
         ],
         desktop: { untested: "built: web/features/miniApp/MiniAppCard.svelte" },
-        mobile: { missing: "#11201" },
+        mobile: { untested: "built: native/features/miniApp/MiniAppCard.svelte" },
     },
     {
         id: "msg-gif-attribution",
@@ -523,7 +518,14 @@ export const rows = [
             "components_mobile/home/GiphyAttached.svelte:29",
             "components_mobile/home/GiphySelector.svelte:140",
         ],
-        ...both({ missing: "#11211" }),
+        desktop: {
+            untested:
+                "built: logic/composer/gifs.ts gifCredit, web/features/conversation/Composer.svelte",
+        },
+        mobile: {
+            untested:
+                "built: logic/composer/gifs.ts gifCredit, native/features/conversation/EmojiPanel.svelte",
+        },
     },
     {
         id: "msg-low-bandwidth-memes",

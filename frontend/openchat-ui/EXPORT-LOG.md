@@ -2048,3 +2048,28 @@
 - `JoinGateDialog`: `recurring` (optional), the host's text saying the join's payments recur and how often, shown under the charges' split. Without it the dialog is as it was. The lead gives the re-check period for an "any" gate too: new copy `ui.joinGateDialog.leadAnyRecheck`, in every locale. `meta.json` updated.
 - Used by the app: the web's join dialog.
 - Not in the design export: to take back to it.
+
+## 2026-12-21 — ProposalMessage: voting follows the host, and a decided proposal shows your vote, by hand (#11204)
+- `ProposalMessage`: Adopt and Reject follow `canVote`, whatever the `state`. A proposal decided before its deadline can still be voted on, and one still open past it can't. `canVote` has no default now: left out, only an open proposal can be voted on, as before. `meta.json`.
+- `ProposalMessage`: a decided proposal the viewer voted on says "You voted to adopt" or "You voted to reject" in a pill beside its outcome (the existing strings). Its outcome pill takes the decision's colour and icon (a cross for Rejected and Failed, a clock for Expired), where it took the vote's colour and a check. An open one is unchanged. A folded card shows the outcome pill only, with the same colour and icon.
+- `lib/proposalCard.ts` (new, spec'd): `offersVote` and `voteShownIn`, the two rules, with the `ProposalVote` and `ProposalState` types. Not exported from the package.
+- Used by the app: both v3 trees' proposal cards, which already pass `canVote` from the deadline (`logic/conversation/messageRow.ts`).
+- Not in the design export: to take back to it.
+
+## 2026-12-21 — JoinGateDialog: the lead's re-check sentence is the host's, by hand (#11265)
+- `JoinGateDialog`: `recheckNotice` (the host's sentence saying the gates are checked again and how often, a resource key or literal text) replaces `recheckDays`. The lead ends with it. The library said "Re-checked every {days} days", which read "every 1 days" for a day and could not say hours or weeks. The host picks the unit and the plural form, so the library holds neither. `meta.json`.
+- Strings: `ui.joinGateDialog.leadAllRecheck` and `leadAnyRecheck` take `{recheck}` in place of `{days}`, in every locale. Each is its plain lead followed by the host's sentence.
+- Docs: the Features page's join gate passes `docs.features.joinGate.recheck` ("Members are re-checked every 12 weeks.").
+- Used by the app: the web's join dialog, with the app's `native.community.preview.recheck.*` copy.
+- Not in the design export: to take back to it.
+
+## 2026-12-21 — A sheet and a dialog that can't be dismissed, by hand (#11196)
+- `BottomSheet`: `onClose` is optional. Without it the sheet can't be dismissed: its handle is hidden, no drag (a drag past 30% used to leave a sheet whose `onClose` did nothing stuck where it was let go), and the veil and Esc do nothing. It stays on the dialog stack, so Esc is still its own and not the page's. Every sheet that passes `onClose` is as it was. `meta.json`.
+- `DialogShell`: `closeButton` (on by default). Off, the header has no close button, for a dialog with no `onClose`, whose backdrop and Esc already did nothing. `meta.json`.
+- Used by the app: the prompt to accept the terms again once they've changed, native's sheet and the web's dialog.
+- Not in the design export: to take back to it.
+
+## 2026-12-21 — BottomSheet: a sheet that can't be dismissed keeps its handle's room, by hand (#11198)
+- `BottomSheet`: without `onClose` (#11196) the handle is hidden, not left out, so the title and content start where any other sheet's do. A sheet that can be closed at some times and not at others no longer shifts 12px as it changes. No new prop. The terms sheet gets the same room.
+- Used by the app: v3 mobile's update sheet, which leaves `onClose` out while an update is required or downloading.
+- Not in the design export: to take back to it.

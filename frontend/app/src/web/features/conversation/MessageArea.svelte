@@ -270,9 +270,10 @@
         messageStatus,
         platformRemovalText,
         queuedMessage,
+        screenDrawn,
         senderColor,
         showsSenderName,
-        sentByBot,
+        senderMark,
         untilNextDay,
         withFields,
         type ConversationContext,
@@ -2260,7 +2261,7 @@
                         ? senderBadges(ctx.relayed(msg.senderContext)?.userId ?? msg.sender)
                         : null}
                     senderBadgesMine={row.side === "sent"}
-                    botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
+                    {...senderMark(msg, $_)}
                     avatarSpace
                     endsRun={item.last}
                     onSenderClick={(el) =>
@@ -2297,12 +2298,7 @@
                         : undefined}
                     messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview, caption, removed === undefined ? undefined : removal)}
                     customContent={row.message.kind === "custom"
-                        ? {
-                              moderation_report_content: customCard,
-                              reported_message_content: customCard,
-                              price_chart_content: customCard,
-                              mini_app_content: customCard,
-                          }
+                        ? screenDrawn(customCard)
                         : undefined}
                 />
             </div>

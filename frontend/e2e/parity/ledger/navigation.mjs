@@ -30,25 +30,26 @@ export const rows = [
     {
         id: "navigation-chats-tab-mention",
         capability: "The Chats tab lights for a mention in a muted chat",
-        legacy: ["components_mobile/home/bottom_bar/BottomBar.svelte:83"],
+        legacy: ["components_mobile/home/bottom_bar/BottomBar.svelte:62"],
         desktop: {
-            untested:
-                "built: web/features/rail/rail.adapter.ts (lit: unmuted unread, or a mention)",
+            untested: "built: web/features/rail/rail.adapter.ts (logic/chats/unreadMark.ts)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            untested: "built: native/shell/tabBar.adapter.ts (logic/chats/unreadMark.ts)",
+        },
     },
     {
         id: "navigation-favourite-community",
         capability:
-            "A favourited channel names its community, on its row in Favourites and in the chat's header, where each part is a link",
+            "A favourited channel names its community, on its row in Favourites and in the chat's header",
         legacy: [
             "components/home/ChatSummary.svelte:330",
             "components/home/CurrentChatHeader.svelte:141",
             "components_mobile/home/ChatSummary.svelte:430",
             "components_mobile/home/CurrentChatHeader.svelte:181",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        desktop: "a channel in Favourites names its community, on its row and in its header",
+        mobile: "a channel in Favourites names its community, on its row and in its header",
     },
     {
         id: "navigation-favourite-heart",
@@ -112,8 +113,8 @@ export const rows = [
         id: "navigation-direct-link",
         capability: "Copy a direct chat's link from its menu",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:434",
-            "components_mobile/home/CurrentChatMenu.svelte:163",
+            "components/home/CurrentChatMenu.svelte:427",
+            "components_mobile/home/CurrentChatMenu.svelte:153",
         ],
         desktop: { missing: "#11236" },
         mobile: { missing: "#11242" },

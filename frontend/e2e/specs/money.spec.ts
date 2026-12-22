@@ -7,6 +7,7 @@ import {
     expectAddress,
     expectNetwork,
     openWalletSend,
+    PIN_INCORRECT,
     pickChain,
     sendToAddress,
     sendWithNoTime,
@@ -509,6 +510,46 @@ test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users
     await expect(page.getByText(/^1\.23456789 SOL → /)).toBeVisible();
 
     expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
+});
+
+// #11237: nothing is sent, the exchange's refusal is a stand-in's
+test("a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("refused");
+    const { page } = user;
+    await stubMinters(user, PIN_INCORRECT);
+    await user.context.route("https://api.ip.sb/geoip", (route) =>
+        route.fulfill({ json: { country_code: "CH" } }),
+    );
+    await openWalletSend(user, "SOL", "Swap");
+    const amount = page.getByRole("textbox", { name: /you pay/i });
+    await amount.fill("1.5");
+    await page.getByRole("button", { name: "Get quote" }).click();
+    // the stand-ins have no dollar price, which is asked about first
+    await page.getByRole("switch", { name: "I understand, swap anyway" }).click();
+    // the form's, after the wallet panel's own Swap
+    await page.getByRole("button", { name: "Swap", exact: true }).last().click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "Pin incorrect" })).toBeVisible();
+    await expect(page.getByText("Stopped at step 1 of 3")).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).last().click();
+    await expect(amount).toHaveValue("1.5");
+    await expect(page.getByRole("button", { name: "Get quote" })).toBeVisible();
+});
+
+// #11237: what's sent to a user's id is lost
+test("a user's id is refused as an address to send to, saying why @desktop-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("sender");
+    const other = await users.signedIn("not a wallet");
+    await stubMinters(user);
+    await openWalletSend(user, "USDC");
+    await sendToAddress(user, (await userIdOf(other))!);
+    await expect(user.page.getByRole("alert")).toContainText(
+        "This address is an OpenChat user's ID rather than their wallet",
+    );
 });
 
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to

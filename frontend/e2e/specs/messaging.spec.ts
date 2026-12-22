@@ -141,6 +141,28 @@ test("someone mentioned in a group sees the mention by their name", async ({ pai
     await expect(message).not.toContainText(idB);
 });
 
+test("a linked OpenChat message goes to the message when it's pressed", async ({
+    pair,
+    baseURL,
+}) => {
+    const { a, b, idA, idB } = pair;
+    const original = unique("over here");
+    const linking = unique("see");
+    const groupId = await groupOfTwo(a, b, idB, unique("linked"));
+    await openGroup(a, groupId);
+    await sendText(a, original);
+    await expectConfirmed(a, original);
+    await openDirectChat(a, idB);
+    // the group's first message
+    await sendText(a, `${linking} ${baseURL}/chats/group/${groupId}/0`);
+
+    await openDirectChat(b, idA);
+    await messageRow(b, linking).getByRole("button").filter({ hasText: original }).click();
+
+    await expect(b.page).toHaveURL(new RegExp(`/group/${groupId}`));
+    await expectMessage(b, original);
+});
+
 test("a photo reaches the other person with its caption", async ({ pair }) => {
     const { a, b, idA, idB } = pair;
     const caption = unique("look");

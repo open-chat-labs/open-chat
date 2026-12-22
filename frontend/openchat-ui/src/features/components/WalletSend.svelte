@@ -65,7 +65,7 @@
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
   import { getI18n, useT } from '../../lib/i18n';
   import { amountText, cleanAmount, floorTo, formatUnits, fromUnits, parseAmount, plain, textUnits, toUnits, usdText } from '../../lib/amount';
-  import { detectNetwork, type AddressNetwork } from '../../lib/networks';
+  import { addressProblem, detectNetwork, type AddressNetwork } from '../../lib/networks';
   import { onDestroy, tick } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { sendingNote, txRefOf } from '../../lib/wallet';
@@ -134,6 +134,9 @@
     /** The host's say on an address for a token (its symbol and id; e.g. not the user's own, on a network the send can
      *  reach); without it, the detected network and the token's `nets` decide. */
     checkAddress?: (address: string, symbol: string, token: string) => boolean;
+    /** Why the host refuses an address (literal text), under it: for one it can explain (e.g. a user's id, not their
+     *  wallet). */
+    addressRefusal?: (address: string) => string | undefined;
     /** The routes the host sends a token (its id) over to an address Send reads as on `chain`, other than Bitcoin's
      *  (`btcRoutes`), for `amount` (in the token): offered in the network picker, the first picked. None: the address's
      *  own network, at the token's fee. */
@@ -152,7 +155,7 @@
     addressMemo?: boolean;
   }
 
-  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcDeducted = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, chainRoutes, minimum, maximum, exactMax, addressMemo = true }: Props = $props();
+  let { tokens, token, address: initialAddress = '', contacts = [], onSearchUsers, btcFees = {}, btcDeducted = {}, btcRoutes, onPickSaved, onScanQr, onClose, onSent, onDone, canOpenChat = false, hostPin = false, checkAddress, addressRefusal, chainRoutes, minimum, maximum, exactMax, addressMemo = true }: Props = $props();
   const t = useT();
   const i18n = getI18n();
 
@@ -236,11 +239,14 @@
   // a token can go to any network it lists in `nets` (CHAT and ckBTC-style sends to an ICP principal, USDT to ETH …);
   // tokens without `nets` are ICP ledger tokens
   const tokenNets = $derived(tk?.nets?.length ? tk.nets : ['icp']);
-  const wrongNet = $derived(
-    !!det && det !== 'unknown' && (!tokenNets.includes(CHAIN_NET[det]) || (!!checkAddress && !!tk && !checkAddress(address.trim(), tk.symbol, idOf(tk)))),
+  const problem = $derived(
+    !det || det === 'unknown'
+      ? undefined
+      : addressProblem(CHAIN_NET[det], tokenNets, !checkAddress || !tk || checkAddress(address.trim(), tk.symbol, idOf(tk))),
   );
-  const badAddress = $derived(det === 'unknown' || wrongNet);
-  const recipOk = $derived(mode === 'user' ? !!person : !!det && det !== 'unknown' && !wrongNet);
+  const badAddress = $derived(det === 'unknown' || !!problem);
+  const refusal = $derived(badAddress ? addressRefusal?.(address.trim()) : undefined);
+  const recipOk = $derived(mode === 'user' ? !!person : !!det && !badAddress);
   const network = $derived(mode === 'user' ? 'openchat' : route ? route.id : det && det !== 'unknown' ? CHAIN_NET[det] : '');
   // the least the host sends, said under the amount: Send can't be confirmed under it
   const target = $derived({ token: tk ? idOf(tk) : '', to: mode === 'user' ? (picked?.userId ?? '') : address.trim(), person: mode === 'user', network });
@@ -595,12 +601,13 @@
               <span class="detect" class:bad={badAddress}
                 ><span class="detect-icon" style:mask={mask(badAddress ? 'close' : 'check')}></span>{det === 'unknown'
                   ? t('ui.walletSend.unrecognised')
-                  : wrongNet
+                  : problem === 'wrong_network'
                     ? t('ui.walletSend.wrongNetwork', { chain: det, symbol: tk.symbol })
                     : t('ui.walletSend.chainAddress', { chain: ADDR_NAME[det] })}</span
               >
             {/if}
           </div>
+          {#if refusal}<span class="send-error" role="alert">{refusal}</span>{/if}
           <div class="tools">
             {#each tools as [source, label, icon]}
               <span class="tool" onclick={() => fill(source)} tabindex="0" role="button"><span class="tool-icon" style:mask={mask(icon)}></span>{t(label)}</span>

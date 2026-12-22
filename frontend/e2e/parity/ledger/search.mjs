@@ -47,8 +47,8 @@ export const rows = [
         id: "search-in-chat",
         capability: "Search a chat's messages and step through the matches",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:333",
-            "components_mobile/home/CurrentChatMenu.svelte:151",
+            "components/home/CurrentChatMenu.svelte:326",
+            "components_mobile/home/CurrentChatMenu.svelte:141",
         ],
         desktop: {
             untested:

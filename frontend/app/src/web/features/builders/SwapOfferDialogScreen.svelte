@@ -31,6 +31,7 @@
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import type { SwapOffer } from "@openchat/ui/src/lib/types";
     import { interpolateNewUi } from "@src/i18n/i18n";
+    import { offeredTokens } from "@src/logic/wallet/disabledTokens";
     import { SwapOfferForm } from "@src/logic/wallet/swapOfferForm.svelte";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
@@ -47,8 +48,15 @@
     const editing = untrack(() => dialog.editing);
     const first = editing?.token0.ledger ?? lastCryptoSent.value ?? LEDGER_CANISTER_ICP;
 
-    // every token: one to offer must be held (the dialog's picker says so), any can be asked for
-    const tokens = $derived(builderTokens($cryptoTokensSorted, $exchangeRatesLookupStore, first));
+    // every enabled token: one to offer must be held (the dialog's picker says so), any can be asked
+    // for (a staged offer's own are kept)
+    const tokens = $derived(
+        builderTokens(
+            offeredTokens($cryptoTokensSorted, [editing?.token0.ledger, editing?.token1.ledger]),
+            $exchangeRatesLookupStore,
+            first,
+        ),
+    );
     // nothing held to offer (a staged offer is still shown, to edit or remove)
     const nothingHeld = $derived(editing === undefined && !tokens.some((t) => t.token.bal > 0n));
 

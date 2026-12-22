@@ -32,7 +32,10 @@ export const rows = [
             untested:
                 "built: web/features/call/CallView.svelte (Demote on a speaker's tile, logic/video/callPeople.ts canDemote)",
         },
-        mobile: { missing: "#11214" },
+        mobile: {
+            untested:
+                "built: native/features/call/CallScreen.svelte (Demote on a speaker's tile, logic/video/callPeople.ts canDemote)",
+        },
     },
     {
         id: "call-participants",

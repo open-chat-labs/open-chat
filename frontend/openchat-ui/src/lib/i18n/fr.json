@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "Anonyme",
       "canChangeVote": "Vote modifiable",
+      "cannotChangeVote": "Vote non modifiable",
       "footClosed": "{count, plural, one {# vote} other {# votes}} · clos",
       "footHidden": "Votez pour voir les résultats · {hasEnd, select, yes {se termine dans {endsIn}} other {ouvert}}",
       "footVoted": "{count, plural, one {# vote} other {# votes}} · {hasEnd, select, yes {se termine dans {endsIn}} other {ouvert}}",
