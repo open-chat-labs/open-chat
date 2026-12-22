@@ -64,13 +64,18 @@ export function refusalNamesRequirement(
  */
 export type DiamondOffer = "every_plan" | "lifetime_accepted" | "lifetime_only";
 
+/** Whether a requirement lets in someone without lifetime Diamond: the backend refuses these two always */
+function otherWayIn({ kind }: LeafGate): boolean {
+    return !["lifetime_diamond_gate", "locked_gate", "credential_gate"].includes(kind);
+}
+
 /** Whether a gate takes lifetime Diamond: not at all, as one of several ways in, or no other way. */
 function lifetimeDiamond(gate: EnhancedAccessGate): "no" | "accepted" | "required" {
     const leaves = gateLeaves(gate);
     const lifetime = leaves.filter((l) => l.kind === "lifetime_diamond_gate");
     if (lifetime.length === 0) return "no";
     const any = isCompositeGate(gate) && gate.operator === "or";
-    return any && lifetime.length < leaves.length ? "accepted" : "required";
+    return any && leaves.some(otherWayIn) ? "accepted" : "required";
 }
 
 /**

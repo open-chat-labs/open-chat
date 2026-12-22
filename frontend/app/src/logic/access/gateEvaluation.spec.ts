@@ -226,6 +226,18 @@ describe("Diamond bought for a join", () => {
         );
         expect(offer(lifetime)).toBe("lifetime_only");
         expect(offer(payment(1n))).toBe("every_plan");
+        // something else that lets nobody in, or that the user isn't shown, is no way in
+        for (const kind of ["locked_gate", "unique_person_gate"] as const) {
+            const gates = [lifetime, { kind }];
+            expect(offer({ kind: "composite_gate", operator: "or", gates })).toBe("lifetime_only");
+        }
+        // the gate showing isn't a later one
+        const showing = enhanced({
+            kind: "composite_gate",
+            operator: "or",
+            gates: [lifetime, diamond],
+        });
+        expect(new GateEvaluation(client, [showing]).diamondOffer(1)).toBe("every_plan");
     });
 });
 
