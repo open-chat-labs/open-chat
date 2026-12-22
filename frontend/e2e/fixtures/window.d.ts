@@ -19,6 +19,7 @@ declare global {
                     verification: { kind: "no_verification" },
                     newPin: string,
                 ): Promise<{ kind: string }>;
+                getExternalAchievements(): Promise<Record<string, unknown>[]>;
                 diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
                 payForDiamondMembership(
                     ledger: string,
@@ -102,7 +103,6 @@ declare global {
                     context: { chatId: GroupId },
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
-                getExternalAchievements(): Promise<Record<string, unknown>[]>;
                 setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
                 setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;
                 createAccountLinkingCode(): Promise<{ value: string } | undefined>;
