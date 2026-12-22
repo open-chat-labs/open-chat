@@ -83,19 +83,18 @@ export const rows = [
             "In a store build there's no Wallet tab and no way to the wallet, its Send, Receive or Swap",
         legacy: [
             "components_mobile/home/bottom_bar/BottomBar.svelte:75",
-            "components_mobile/home/bottom_bar/BottomBar.svelte:207",
+            "components_mobile/home/bottom_bar/BottomBar.svelte:203",
             "components_mobile/home/wallet/BalanceActions.svelte:101",
         ],
         desktop: DESKTOP,
         mobile: WALLET,
     },
     {
-        // native has no Make proposal in any build yet
         id: "store-proposals",
         capability: "In a store build a proposals group offers no Make proposal",
-        legacy: ["components_mobile/home/CurrentChatMenu.svelte:52"],
+        legacy: ["components_mobile/home/CurrentChatMenu.svelte:45"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: { untested: "built: logic/proposal/makeProposalOffer.ts" },
     },
     {
         id: "store-diamond-buy",

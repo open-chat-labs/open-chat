@@ -1,5 +1,5 @@
 <!-- A community in Explore's lists (Design Notes §3.8): its place in the ranking (a shelf's, View all's), the 44px
-     rounded-square avatar, the name, and under it the members (people icon + "12.9k"), its language, a lock if it's
+     rounded-square avatar, the name with a verified one's check, and under it the members (people icon + "12.9k"), its language, a lock if it's
      gated and "· Joined" if the user is in it, then its moderation flags' labels as chips (Adult, Offensive). -->
 <script lang="ts">
     import { interpolateNewUi, supportedLanguagesByCode } from "@i18n/i18n";
@@ -19,7 +19,10 @@
     {#if ranked}<span class="rank">{row.rank}</span>{/if}
     <Avatar size={44} shape="squircle" url={row.avatarUrl} color={row.color} />
     <span class="texts">
-        <span class="name">{row.name}</span>
+        <span class="name-line">
+            <span class="name">{row.name}</span>
+            {#if row.verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
+        </span>
         <span class="meta">
             <span
                 class="members"
@@ -83,7 +86,15 @@
         gap: 5px;
     }
 
+    .name-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
     .name {
+        min-width: 0;
         font: 700 15px/1.2 var(--font-sans);
         @include truncate;
     }

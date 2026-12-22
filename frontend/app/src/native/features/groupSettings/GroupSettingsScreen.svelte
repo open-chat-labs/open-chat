@@ -1,6 +1,6 @@
 <!-- A group's or channel's settings page (native plan 11), pushed from its details without a URL:
      Edit group from the cover, Manage's Access gates, Rules, Permissions and Bots and webhooks
-     (BotsPage; Stats isn't built: #10373), and Edit channel from a community's Channels page. The chat
+     (BotsPage; Stats waits on #11011), and Edit channel from a community's Channels page. The chat
      is the selected one, or for a channel's Edit from its community, one of the user's chats
      (allChatsStore), held while the screen slides out once it isn't; its page is
      GroupSettingsEditor's, mounted once the chat is in (and for Rules, its rules, which only the
@@ -83,10 +83,10 @@
                 {context} />
         {/if}
     {:else if screen.page === "stats"}
-        <!-- not built yet (#10373) -->
+        <!-- waits on #11011 -->
         <Placeholder
             title={pageTitle(screen.page, false, t)}
-            detail="N7 left this page for later (#10373)"
+            detail={t("bridgedAccounts.comingSoon")}
             root={false}
             back={context.back}
             links={[]} />

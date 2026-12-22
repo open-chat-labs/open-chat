@@ -10,7 +10,9 @@ import type {
     LeaveOrDelete,
     Message,
     MessageContext,
+    MultiUserChat,
     MultiUserChatIdentifier,
+    NervousSystemDetails,
     P2PSwapContentInitial,
     PriceSubject,
     PrizeContentInitial,
@@ -203,6 +205,8 @@ export type LocalDialog =
     // (`replaceNeedsConfirm`): Replace goes on with `next`; Cancel, × and the backdrop keep what's
     // staged and close it, with nothing to go back to
     | { kind: "replace_staged"; question: ReplaceQuestion; next: ReplaceNext }
+    // making a proposal to the nervous system a proposals chat is for (#11199)
+    | { kind: "make_proposal"; chat: MultiUserChat; nervousSystem: NervousSystemDetails }
     // a moderation report card's (L6c, platform moderators): its media review, the vault access
     // log and the NCA filing
     | ReportCardDialog;
@@ -345,6 +349,9 @@ export const dialogs: Dialogs = {
 
     // asking before a staged prize, transfer or swap offer is replaced (5c)
     replace_staged: () => import("../conversation/ReplaceStagedDialogScreen.svelte"),
+
+    // making a proposal, from a proposals chat's menu (#11199)
+    make_proposal: () => import("../builders/MakeProposalDialogScreen.svelte"),
 
     // a moderation report card's media review, access log and NCA filing (L6c)
     vault_media: () => import("../moderation/VaultMediaDialogScreen.svelte"),

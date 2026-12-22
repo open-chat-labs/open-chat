@@ -23,6 +23,7 @@ import type {
 } from "@openchat/ui/src/lib/types";
 import { cssUrl } from "@openchat/ui/src/lib/cssUrl";
 import type { GifFeed } from "@src/logic/composer/gifFeed.svelte";
+import { gifCredit } from "@src/logic/composer/gifs";
 import { gameNameKey, tierKey } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
 import {
     isMedia,
@@ -146,7 +147,10 @@ export function composerAttachment(
             };
         case "giphy_content":
             // the desktop rendition is a video; the tray shows the GIF image
-            return { type: "media", items: [{ kind: "image", src: content.mobile.url }] };
+            return {
+                type: "media",
+                items: [{ kind: "image", src: content.mobile.url, credit: gifCredit(content) }],
+            };
         case "video_content":
             // the tray shows the clip's first frame
             return { type: "media", items: [{ kind: "video", src: content.videoData.blobUrl }] };

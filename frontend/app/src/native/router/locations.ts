@@ -8,7 +8,9 @@ import {
     type CommunityIdentifier,
     type ExternalBotLike,
     type MessageContext,
+    type MultiUserChat,
     type MultiUserChatIdentifier,
+    type NervousSystemDetails,
     type RouteParams,
     type WalletRoute,
 } from "@client";
@@ -137,6 +139,9 @@ export type LocalScreen =
     | { kind: "delete_account" }
     // a builder from a conversation's attach panel (a poll, a prize …), for that chat or thread
     | ({ kind: "builder"; builder: ComposerBuilder; messageContext: MessageContext } & BuilderStart)
+    // making a proposal to the nervous system a proposals chat is for, from its menu (#11199);
+    // never in an app store build
+    | { kind: "make_proposal"; chat: MultiUserChat; nervousSystem: NervousSystemDetails }
     // an Explore shelf's View all (N8b)
     | { kind: "explore_list"; shelf: ExploreShelfKey }
     // a community's details, from its page's header and Manage (N8a)

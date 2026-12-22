@@ -3,28 +3,35 @@ import type { User } from "./users";
 
 /**
  * Posts a poll in a group through `author`'s client: the setup for specs about voting. Making a poll
- * in the builder is its own spec. Its votes are visible as they come in, and a vote can be changed.
+ * in the builder is its own spec. Its votes are visible as they come in, and a vote can be changed,
+ * unless `strict`: then a vote is final and nobody sees the results until it ends.
  */
 export async function postPoll(
     author: User,
     groupId: string,
     question: string,
     answers: string[],
+    strict = false,
 ): Promise<void> {
     const outcome = await author.page.evaluate(
-        async ({ groupId, question, answers }) => {
+        async ({ groupId, question, answers, strict }) => {
             const client = window.__ocTest!.client;
             const day = 24 * 60 * 60 * 1000;
             return client.sendContent(
                 { chatId: { kind: "group_chat", groupId } },
                 {
                     kind: "poll_content",
-                    votes: { total: { kind: "visible_poll_votes", votes: {} }, user: [] },
+                    votes: {
+                        total: strict
+                            ? { kind: "hidden_poll_votes", votes: 0 }
+                            : { kind: "visible_poll_votes", votes: {} },
+                        user: [],
+                    },
                     config: {
                         allowMultipleVotesPerUser: false,
-                        allowUserToChangeVote: true,
+                        allowUserToChangeVote: !strict,
                         text: question,
-                        showVotesBeforeEndDate: true,
+                        showVotesBeforeEndDate: !strict,
                         endDate: BigInt(Date.now() + day),
                         anonymous: false,
                         options: answers,
@@ -33,7 +40,7 @@ export async function postPoll(
                 },
             );
         },
-        { groupId, question, answers },
+        { groupId, question, answers, strict },
     );
     expect(outcome.kind).toBe("posted");
 }

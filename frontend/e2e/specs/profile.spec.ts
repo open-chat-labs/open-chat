@@ -8,7 +8,7 @@ import {
 } from "../fixtures/notifications";
 import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
-import { openDirectChat, openGroup } from "../fixtures/routes";
+import { followLink, openDirectChat, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
 
 // Profile and CHIT (#10550 phase 3): what someone changes about themselves is what others see,
@@ -66,6 +66,46 @@ async function claimChit({ page, tree }: User) {
 test("claiming today's CHIT starts a streak", async ({ users }) => {
     // their own person: a claim can't be made twice in a day
     await claimChit(await users.signedIn("chit"));
+});
+
+// #11245 invariants 1 and 2
+test("a partner achievement opens the partner's page, told who the user is", async ({ users }) => {
+    const user = await users.signedIn("partner");
+    const { page, tree } = user;
+    const id = await userIdOf(user);
+    await page.goto("/");
+    // the CHIT button, which each tree shows once it's signed in
+    const chit = page.getByRole("button", {
+        name: tree === "desktop" ? /^Claim today's CHIT/ : /^CHIT/,
+    });
+    await expect(chit).toBeVisible();
+    // only a platform operator can add one, so this client is given one before anything asks for them
+    await page.evaluate(() => {
+        window.__ocTest!.client.getExternalAchievements = async () => [
+            {
+                id: 1,
+                url: "https://partner.example/quest",
+                name: "Partner quest",
+                chitReward: 5000,
+                expires: BigInt(Date.now() + 24 * 60 * 60 * 1000),
+                budgetExhausted: false,
+            },
+        ];
+    });
+    if (tree === "desktop") {
+        await followLink(user, "/chats?chit=earn");
+        await page.getByRole("button", { name: /From partners/ }).click();
+    } else {
+        await chit.click();
+        await page.getByRole("button", { name: "View all", exact: true }).click();
+    }
+    // desktop's "next up" can offer it as well as the list
+    const link = page.getByRole("link", { name: /Partner quest/ }).first();
+    await expect(link).toHaveAttribute(
+        "href",
+        `https://partner.example/quest?oc_userid=${id}&oc_username=${user.username}`,
+    );
+    await expect(link).toHaveAttribute("target", "_blank");
 });
 
 /** Streak insurance, from the app's root. */

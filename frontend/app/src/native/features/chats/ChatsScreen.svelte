@@ -161,6 +161,8 @@
             translations: $translationsStore,
             bridgedUsers: { get: (key) => $bridgedUsersStore.get(key) },
             pinned: $pinnedChatsStore.get(scope.kind) ?? [],
+            scope,
+            communities: { get: (id) => $communitiesStore.get(id) },
             withMentionsAndAvatars: true,
             usersLoading: $usersLoadingStore,
         });

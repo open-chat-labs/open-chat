@@ -45,6 +45,15 @@ describe("Explore (#10375)", () => {
         ]);
     });
 
+    // #11215
+    test("invariant: a verified community is marked, and no other is", () => {
+        const rows = exploreRows(
+            [{ ...match("a"), verified: true }, match("b")],
+            new Set<string>(),
+        );
+        expect(rows.map((r) => r.verified)).toEqual([true, false]);
+    });
+
     test("invariant 5: the languages picked are what's searched, and picking others searches again", () => {
         const query = { text: "", languages: ["fr", "de"] };
         expect(exploreSearch(query, 0, "first", 12)).toMatchObject({ languages: ["fr", "de"] });
