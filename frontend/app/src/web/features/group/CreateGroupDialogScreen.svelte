@@ -20,6 +20,7 @@
         type NameCheck,
     } from "@openchat/ui/src/features/components/CreateGroupDialog.svelte";
     import type { CreateGroupResult } from "@openchat/ui/src/lib/types";
+    import { channelNameProblems } from "@src/logic/communities/channelNames";
     import {
         MAX_NAME_LENGTH as MAX_COMMUNITY_NAME,
         MIN_NAME_LENGTH as MIN_COMMUNITY_NAME,
@@ -171,6 +172,7 @@
     communityDefaults={communityPermissionsValue(newCommunity().permissions).general}
     groupDefaults={defaultPermissionsValue("group")}
     {checkName}
+    checkChannels={channelNameProblems}
     onCreate={create}
     onCancel={onClose}
 />

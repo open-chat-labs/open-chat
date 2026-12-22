@@ -248,7 +248,8 @@ test(
         const owner = await users.signedIn("owner");
         const { page } = owner;
         const name = unique("photo");
-        const groupId = await createPrivateGroup(owner, name, []);
+        // with the permissions the app's own Create starts with
+        const groupId = await createPrivateGroup(owner, name, [], { mentionAllMembers: ADMIN });
         const dialog = page.getByRole("dialog");
         const about = dialog.getByPlaceholder("Tell people what your group is about");
         const removePhoto = dialog.getByRole("button", { name: "Remove photo", exact: true });
@@ -428,6 +429,34 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     // an invite comes as OpenChatBot's message, naming the group
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
+
+    // #11235: only admins can use @everyone in it
+    await expect(a.page).toHaveURL(/\/group\/[^/?]+/);
+    const groupId = /\/group\/([^/?]+)/.exec(a.page.url())![1];
+    const everyone = await a.page.evaluate(
+        (groupId) =>
+            window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })?.permissions
+                ?.mentionAllMembers,
+        groupId,
+    );
+    expect(everyone).toBe(ADMIN);
+});
+
+// #11235 and #11215: the backend converts a group for a Diamond member only, so nobody else is
+// asked to confirm a conversion that can't happen
+test("someone without Diamond who asks to convert a group to a community is offered Diamond", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner");
+    const { page } = owner;
+    const groupId = await createPrivateGroup(owner, unique("to convert"), []);
+    await openGroup(owner, groupId);
+    await openGroupDetails(owner);
+    await page.getByRole("button", { name: "Convert to community" }).click();
+
+    await expect(page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+    // neither tree's confirm step is there
+    await expect(page.getByText(/This is irreversible|This can't be undone/)).toHaveCount(0);
 });
 
 // #11222 invariants 1 to 3: the chat list's own menu marks its chats read, in Chats and in

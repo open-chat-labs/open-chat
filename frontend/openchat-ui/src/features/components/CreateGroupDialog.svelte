@@ -20,6 +20,9 @@
 
   export type NameCheck = 'ok' | 'taken' | 'invalid';
 
+  /** Why a channel can't have its name: its length, or another has it. */
+  export type ChannelProblem = 'length' | 'duplicate';
+
   /** A disappearing-messages length (a TimedToggle id, "12 hours") in milliseconds; null for one that isn't. */
   export function durationMs(label: string): number | null {
     return idMs(label) || null;
@@ -68,6 +71,7 @@
   const NAME_MAX = 40;
   const ABOUT_MAX = 500;
   const RULES_MAX = 1000;
+  const CHAN_MIN = 3;
   const CHAN_MAX = 30;
 
   const TABS: TabKey[] = ['Group', 'Invite', 'Gates', 'Rules', 'Permissions'];
@@ -167,6 +171,9 @@
     onSearchPeople?: (query: string, scope: 'members' | 'invite') => Promise<Person[]>;
     /** Is this name free? Checked as the user types (debounced); a taken or invalid name blocks Create. */
     checkName?: (name: string, kind: 'group' | 'community' | 'channel' | 'embedded') => Promise<NameCheck>;
+    /** Communities: what's wrong with each channel's name, in order. Without it, only exact duplicates are refused; with
+     *  it, a name it refuses can't be added, and a community with no channels can't be created. */
+    checkChannels?: (names: string[]) => (ChannelProblem | undefined)[];
     /** Communities: the languages offered (codes reach the host); each shows a flag (its own, else its code's). */
     languages?: { code: string; label: string; flag?: string }[];
     /** Communities: the language picked at first, e.g. the user's locale. */
@@ -197,6 +204,7 @@
     onUpgrade,
     onSearchPeople,
     checkName,
+    checkChannels,
     languages: languagesProp,
     defaultLanguage = 'en',
     communityDefaults,
@@ -372,6 +380,7 @@
   const current = $derived<TabKey>(K.keys[tab] ?? 'Group');
   const rulesTab = $derived(K.keys.indexOf('Rules'));
   const gatesTab = $derived(K.keys.indexOf('Gates'));
+  const channelsTab = $derived(K.keys.indexOf('Channels'));
 
   // channels: mode 0 adds community members directly, mode 1 invites anyone (they must accept)
   const inviting = $derived(isChan && memberMode === 1);
@@ -417,9 +426,30 @@
   }
 
   // channels tab
-  const draftDup = $derived(!!chanDraft.trim() && channels.includes(chanDraft.trim()));
-  const draftOk = $derived(!!chanDraft.trim() && !draftDup);
-  const editDup = $derived(chanEdit != null && channels.some((c, i) => i !== chanEdit && c === chanEditValue.trim()));
+  // the names in the list are fine already, so a problem is the new one's
+  function channelProblem(names: string[]): ChannelProblem | undefined {
+    if (checkChannels) return checkChannels(names).find((p) => p !== undefined);
+    return new Set(names).size < names.length ? 'duplicate' : undefined;
+  }
+  const draftProblem = $derived(chanDraft.trim() ? channelProblem([...channels, chanDraft.trim()]) : undefined);
+  const draftOk = $derived(!!chanDraft.trim() && !draftProblem);
+  // a duplicate shows as it's typed; a name that's missing or too short once Add is pressed
+  const draftHint = $derived(
+    draftProblem === 'duplicate'
+      ? t(CG + 'channels.duplicate', { name: chanDraft.trim() })
+      : !chanTried
+        ? null
+        : draftProblem === 'length'
+          ? t(CG + 'channels.tooShort', { min: CHAN_MIN })
+          : !chanDraft.trim()
+            ? t(CG + 'channels.needsName')
+            : null,
+  );
+  const editProblem = $derived(
+    chanEdit != null && chanEditValue.trim() ? channelProblem(channels.map((c, i) => (i === chanEdit ? chanEditValue.trim() : c))) : undefined,
+  );
+  const channelsOk = $derived(!isComm || !checkChannels || channels.length > 0);
+  const channelsBad = $derived(!channelsOk && submitted);
 
   function addChannel() {
     if (draftOk) {
@@ -430,7 +460,7 @@
   }
 
   function saveChannelEdit() {
-    if (!chanEditValue.trim() || editDup) return;
+    if (!chanEditValue.trim() || editProblem) return;
     channels = channels.map((c, i) => (i === chanEdit ? chanEditValue.trim() : c));
     chanEdit = null;
   }
@@ -599,6 +629,12 @@
       tab = 0;
       return;
     }
+    // a community with no channels sends the user back to add one
+    if (!channelsOk) {
+      submitted = true;
+      tab = channelsTab;
+      return;
+    }
     // a gate left half set up sends the user back to it
     if (!gatesOk && gatesTab >= 0) {
       submitted = true;
@@ -691,6 +727,7 @@
             selectedIndex={tab}
             dotIndexes={[
               nameBad || urlBad ? 0 : null,
+              channelsBad ? channelsTab : null,
               gatesBad && advancedOpen && gatesTab >= 0 ? gatesTab : null,
               rulesBad && advancedOpen && rulesTab >= 0 ? rulesTab : null,
             ].filter((i): i is number => i !== null)}
@@ -1030,7 +1067,7 @@
             <div class="channel-list">
               {#each channels as channel, i}
                 {@const editing = chanEdit === i}
-                <div class="channel" class:editing class:dup={editing && editDup}>
+                <div class="channel" class:editing class:dup={editing && !!editProblem}>
                   <span class="channel-hash">#</span>
                   {#if editing}
                     <!-- svelte-ignore a11y_autofocus -->
@@ -1064,16 +1101,21 @@
                     <div class="channel-menu"><Menu minWidth="180px" items={channelMenu(i, channel)} /></div>
                   {/if}
                 </div>
+                {#if editing && editProblem}
+                  <span class="hint plain bad" role="alert"
+                    >{editProblem === 'length' ? t(CG + 'channels.tooShort', { min: CHAN_MIN }) : t(CG + 'channels.duplicate', { name: chanEditValue.trim() })}</span
+                  >
+                {/if}
               {/each}
               {#if channels.length === 0}
-                <span class="no-channels">{t(CG + 'channels.empty')}</span>
+                <span class="no-channels" class:bad={channelsBad} role={channelsBad ? 'alert' : undefined}>{t(CG + 'channels.empty')}</span>
               {/if}
             </div>
 
             <div class="field-block">
               <span class="field-label">{t(CG + 'channels.add')}</span>
               <div class="add-row">
-                <div class="add-box" class:bad={draftDup || (chanTried && !chanDraft)} class:filled={!!chanDraft}>
+                <div class="add-box" class:bad={draftHint !== null} class:filled={!!chanDraft}>
                   <span class="hash">#</span>
                   <input
                     value={chanDraft}
@@ -1094,8 +1136,7 @@
                 </div>
                 <span class="add-button" class:ready={draftOk} onclick={addChannel} role="button" tabindex="0"><span class="add-icon"></span>{t('ui.common.add')}</span>
               </div>
-              <span class="hint plain" class:bad={draftDup || (chanTried && !chanDraft)}
-                >{draftDup ? t(CG + 'channels.duplicate', { name: chanDraft }) : chanTried && !chanDraft ? t(CG + 'channels.needsName') : t(CG + 'channels.hint')}</span
+              <span class="hint plain" class:bad={draftHint !== null}>{draftHint ?? t(CG + 'channels.hint')}</span
               >
             </div>
           </div>
@@ -2251,6 +2292,10 @@
     font: var(--weight-regular) var(--text-base) / 1.5 var(--font-sans);
     color: var(--ink-4);
     text-wrap: pretty;
+  }
+
+  .no-channels.bad {
+    color: var(--status-danger);
   }
 
   .add-row {

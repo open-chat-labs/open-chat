@@ -23,6 +23,7 @@
         nervousSystemLookup,
         favouritesStore,
         groupDescription,
+        isDiamondStore,
         knownMembers,
         ownGroupAvatarUrl,
         ROLE_NONE,
@@ -60,7 +61,7 @@
     import { appStoreBuild } from "@src/utils/features";
     import { getContext, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
-    import { afterChatRemoved } from "../../router/locations";
+    import { afterChatRemoved, DIAMOND_SCREEN } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenContext } from "../app/screens";
     import { favouriteWithToast, muteWithToast } from "../chats/chatToasts";
@@ -229,6 +230,12 @@
     // (MoveGroup); with no community of their own there's nothing to import into, as on the web
     let moving = $state<"convert" | "import">();
 
+    // converting is Diamond's: anyone else is offered it first
+    function startConvert() {
+        if ($isDiamondStore) moving = "convert";
+        else context.push(DIAMOND_SCREEN);
+    }
+
     function startImport() {
         if (importTargets($communitiesStore.values()).length === 0) {
             context.toast($_("communities.noOwned"));
@@ -373,7 +380,7 @@
                     <SettingsLink
                         icon="community"
                         label={$_("native.details.manage.convert")}
-                        onClick={() => (moving = "convert")} />
+                        onClick={startConvert} />
                 {/if}
                 {#if permissions.canImport}
                     <SettingsLink

@@ -12656,6 +12656,17 @@
         "doc": "Is this name free? Debounced as the user types; taken or invalid blocks Create."
       },
       {
+        "name": "checkChannels",
+        "type": "(names: string[]) => (ChannelProblem | undefined)[]",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Communities: what's wrong with each channel's name, in order. Without it, only exact duplicates are refused; with it, a name it refuses can't be added, and a community with no channels can't be created."
+      },
+      {
         "name": "languages",
         "type": "{ code: string; label: string; flag?: string }[]",
         "default": null,

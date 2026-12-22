@@ -22,6 +22,11 @@
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import {
+        channelNameProblems,
+        channelNamesValid,
+        channelsToCreate,
+    } from "@src/logic/communities/channelNames";
+    import {
         newCommunity,
         UpdateCommunityState,
     } from "@src/logic/groupOrCommunity/community.svelte";
@@ -57,12 +62,7 @@
         communityDraftSavable,
         communityNameValid,
     } from "./communitySettings.adapter";
-    import {
-        channelNameProblems,
-        channelNamesValid,
-        channelsToCreate,
-        newCommunityOffer,
-    } from "./newCommunity.adapter";
+    import { newCommunityOffer } from "./newCommunity.adapter";
 
     let { context }: ScreenProps<Extract<NativeScreen, { kind: "new_community" }>> = $props();
 
