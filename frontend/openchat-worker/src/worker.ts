@@ -1,10 +1,5 @@
-import { AnonymousIdentity, type Identity } from "@icp-sdk/core/agent";
-import {
-    DelegationChain,
-    DelegationIdentity,
-    ECDSAKeyIdentity,
-    type JsonnableDelegationChain,
-} from "@icp-sdk/core/identity";
+import { AnonymousIdentity, type Identity, type SignIdentity } from "@icp-sdk/core/agent";
+import { ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import { Principal } from "@icp-sdk/core/principal";
 import {
     abortInFlightQueries,
@@ -33,24 +28,27 @@ import {
     SyncHeadMoved,
     UsersLoaded,
     type CorrelatedWorkerRequest,
-    type CreateOpenChatIdentityError,
+    type CreateOpenChatIdentityResponse,
     type FinaliseAccountLinkingResponse,
     type GetOpenChatIdentityResponse,
+    type GetOpenChatIdentitySuccess,
     type JsonnableIdentityKeyAndChain,
     type LinkIdentitiesResponse,
     type Logger,
-    type RemoveIdentityLinkResponse,
     type SetAuthIdentityResponse,
     type VerifyAccountLinkingCodeResponse,
     type WorkerEvent,
     type WebAuthnKey,
-    type WebAuthnKeyFull,
     type WorkerRequest,
     type WorkerResult,
 } from "@shared";
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-//@ts-ignore
+declare global {
+    interface BigInt {
+        toJSON(): string;
+    }
+}
+
 BigInt.prototype.toJSON = function () {
     return this.toString();
 };
@@ -87,11 +85,18 @@ function replaceAgent(identity: Identity, config: AgentConfig): void {
     agent.addEventListener("openchat_event", handleAgentEvent);
 }
 
+function createIdentityAgent(
+    identity: Identity,
+    config: AgentConfig,
+    isIIPrincipal?: boolean,
+): IdentityAgent {
+    return IdentityAgent.create(identity, config.identityCanister, config.icUrl, isIIPrincipal);
+}
+
 async function initializeAuthIdentity(
     authIdentity: JsonnableIdentityKeyAndChain | undefined,
     isIIPrincipal: boolean,
-    identityCanister: string,
-    icUrl: string,
+    config: AgentConfig,
     isLatest: () => boolean,
 ): Promise<GetOpenChatIdentityResponse> {
     if (authIdentity === undefined) {
@@ -102,7 +107,7 @@ async function initializeAuthIdentity(
 
     const identity = await buildIdentityFromJson(authIdentity);
     const authPrincipal = identity.getPrincipal().toString();
-    const newIdentityAgent = IdentityAgent.create(identity, identityCanister, icUrl, isIIPrincipal);
+    const newIdentityAgent = createIdentityAgent(identity, config, isIIPrincipal);
     if (isLatest()) {
         authPrincipalString = authPrincipal;
         identityAgent = newIdentityAgent;
@@ -134,10 +139,28 @@ async function initializeAuthIdentity(
     return { kind: "oc_identity_not_found" };
 }
 
+async function setAuthIdentity(
+    { identity, isIIPrincipal }: RequestOf<"setAuthIdentity">,
+    config: AgentConfig,
+): Promise<SetAuthIdentityResponse> {
+    const isLatest = startIdentityChange();
+    const resp = await initializeAuthIdentity(identity, isIIPrincipal, config, isLatest);
+    const id = resp.kind === "success" ? resp.identity : anonymousIdentity;
+
+    console.debug("anon: init worker", id.getPrincipal().toString(), resp.kind !== "success");
+
+    if (isLatest()) {
+        logger.debug("WORKER: constructing agent instance");
+        replaceAgent(id, config);
+    }
+    return resp.kind === "success" ? openChatIdentitySuccess(resp.identity) : resp;
+}
+
 async function createOpenChatIdentity(
-    webAuthnCredentialId: Uint8Array | undefined,
-    isLatest: () => boolean,
-): Promise<DelegationIdentity | CreateOpenChatIdentityError> {
+    { webAuthnCredentialId }: RequestOf<"createOpenChatIdentity">,
+    config: AgentConfig,
+): Promise<CreateOpenChatIdentityResponse> {
+    const isLatest = continueIdentityChange();
     if (identityAgent === undefined) {
         throw new Error("IdentityAgent not initialized");
     }
@@ -148,16 +171,36 @@ async function createOpenChatIdentity(
 
     const sessionKey = await ECDSAKeyIdentity.generate();
 
-    const response = await currentIdentityAgent.createOpenChatIdentity(
+    const resp = await currentIdentityAgent.createOpenChatIdentity(
         sessionKey,
         webAuthnCredentialId,
     );
 
-    if (typeof response !== "string" && isLatest()) {
-        await ocIdentityStorage.set(sessionKey, response.getDelegation(), authPrincipal);
+    if (typeof resp !== "string" && isLatest()) {
+        await ocIdentityStorage.set(sessionKey, resp.getDelegation(), authPrincipal);
     }
+    if (isLatest()) {
+        replaceAgent(typeof resp !== "string" ? resp : anonymousIdentity, config);
+    }
+    return typeof resp !== "string" ? openChatIdentitySuccess(resp) : resp;
+}
 
-    return response;
+function openChatIdentitySuccess(identity: SignIdentity): GetOpenChatIdentitySuccess {
+    return {
+        kind: "success",
+        ocIdentityPrincipal: identity.getPrincipal().toString(),
+        ocIdentityExpiry: getSessionExpiryMs(identity),
+    };
+}
+
+async function logout(): Promise<void> {
+    const isLatest = startIdentityChange();
+    await ocIdentityStorage.remove();
+    if (!isLatest()) return;
+    agent?.dispose();
+    agent = undefined;
+    identityAgent = undefined;
+    authPrincipalString = undefined;
 }
 
 function handleAgentEvent(ev: Event): void {
@@ -209,14 +252,18 @@ const sendError = (kind: string, correlationId: number, payload?: unknown) => {
         } else {
             logger.debug("WORKER: expected request failure (not reported): ", kind, error);
         }
-        postMessage({
-            kind: "worker_error",
-            requestKind: kind,
-            correlationId,
-            error: serialiseWorkerError(error),
-        });
+        postError(kind, correlationId, error);
     };
 };
+
+function postError(kind: string, correlationId: number, error: unknown): void {
+    postMessage({
+        kind: "worker_error",
+        requestKind: kind,
+        correlationId,
+        error: serialiseWorkerError(error),
+    });
+}
 
 function streamReplies<T extends WorkerResult<WorkerRequest>>(
     payload: WorkerRequest,
@@ -229,9 +276,8 @@ function streamReplies<T extends WorkerResult<WorkerRequest>>(
         onResult: (value, final) => {
             console.debug(
                 `WORKER: sending streamed reply ${Date.now() - start}ms after subscribing`,
+                kind,
                 correlationId,
-                value,
-                Date.now(),
                 final,
             );
             sendResponse(kind, correlationId, value, final);
@@ -314,118 +360,15 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
             throw new Error("Worker not initialised");
         }
 
-        // Needs no agent: the queries belong to whichever agents exist
-        if (kind === "abortInFlightQueries") {
-            const aborted = abortInFlightQueries();
-            connectionMayHaveChanged();
-            logger.debug(`WORKER: aborted ${aborted} in-flight queries after resuming`);
-            sendResponse(kind, correlationId, undefined);
-            return;
-        }
-
-        if (kind === "setAppHidden") {
-            setAppHidden(payload.hidden);
-            sendResponse(kind, correlationId, undefined);
-            return;
-        }
-
-        if (kind === "setAuthIdentity") {
-            const isLatest = startIdentityChange();
-            executeThenReply(
-                payload,
-                kind,
-                correlationId,
-                initializeAuthIdentity(
-                    payload.identity,
-                    payload.isIIPrincipal,
-                    config.identityCanister,
-                    config.icUrl,
-                    isLatest,
-                ).then((resp) => {
-                    const id = resp.kind === "success" ? resp.identity : anonymousIdentity;
-                    const principal = id.getPrincipal().toString();
-
-                    const response: SetAuthIdentityResponse =
-                        resp.kind === "success"
-                            ? {
-                                  kind: "success",
-                                  ocIdentityPrincipal: principal,
-                                  ocIdentityExpiry: getSessionExpiryMs(resp.identity),
-                              }
-                            : resp;
-
-                    console.debug("anon: init worker", principal, response.kind !== "success");
-
-                    if (isLatest()) {
-                        logger.debug("WORKER: constructing agent instance");
-                        replaceAgent(id, config);
-                    }
-                    return response;
-                }),
-            );
-            return;
-        }
-
-        if (kind === "createOpenChatIdentity") {
-            const isLatest = continueIdentityChange();
-            executeThenReply(
-                payload,
-                kind,
-                correlationId,
-                createOpenChatIdentity(payload.webAuthnCredentialId, isLatest).then((resp) => {
-                    if (isLatest()) {
-                        replaceAgent(typeof resp !== "string" ? resp : anonymousIdentity, config);
-                    }
-                    return typeof resp !== "string"
-                        ? {
-                              kind: "success",
-                              ocIdentityPrincipal: resp.getPrincipal().toString(),
-                              ocIdentityExpiry: getSessionExpiryMs(resp),
-                          }
-                        : resp;
-                }),
-            );
-            return;
-        }
-
-        if (kind === "logout") {
-            const isLatest = startIdentityChange();
-            executeThenReply(
-                payload,
-                kind,
-                correlationId,
-                ocIdentityStorage.remove().then((_) => {
-                    if (!isLatest()) return;
-                    agent?.dispose();
-                    agent = undefined;
-                    identityAgent = undefined;
-                    authPrincipalString = undefined;
-                }),
-            );
-            return;
-        }
-
-        if (kind === "setMinLogLevel") {
-            setMinLogLevel(payload.minLogLevel);
-            sendResponse(kind, correlationId, undefined);
-            return;
-        }
-
-        if (!agent) {
+        const action = getAction(payload, config);
+        if (action === undefined) {
             // Reject rather than drop the request, otherwise the caller's promise would never settle.
             // Not routed via sendError since this is expected around login/logout and should not be reported.
-            logger.debug("WORKER: agent does not exist: ", redactSecrets(msg.data));
+            logger.debug("WORKER: agent does not exist: ", redactSecrets(payload));
             const error = new Error(`Worker has no agent to handle request: ${kind}`);
-            postMessage({
-                kind: "worker_error",
-                requestKind: kind,
-                correlationId,
-                error: serialiseWorkerError(error),
-            });
+            postError(kind, correlationId, error);
             return;
         }
-
-        const action = getAction(kind, payload, agent, config);
 
         if (action instanceof Promise) {
             executeThenReply(payload, kind, correlationId, action);
@@ -438,35 +381,73 @@ self.addEventListener("message", (msg: MessageEvent<CorrelatedWorkerRequest>) =>
     }
 });
 
-// The requests handled before an agent exists, in the message listener above
-type HandledBeforeAgent =
-    | "init"
-    | "setAuthIdentity"
-    | "createOpenChatIdentity"
-    | "logout"
-    | "setMinLogLevel"
-    | "abortInFlightQueries"
-    | "setAppHidden";
-
-type AgentRequestKind = Exclude<WorkerRequest["kind"], HandledBeforeAgent>;
-
 type RequestOf<K extends WorkerRequest["kind"]> = Extract<WorkerRequest, { kind: K }>;
 
-type Action<K extends WorkerRequest["kind"]> =
-    | Promise<WorkerResult<RequestOf<K>>>
-    | Stream<WorkerResult<RequestOf<K>>>;
+type Reply<K extends WorkerRequest["kind"]> = Promise<WorkerResult<RequestOf<K>>>;
+
+type Action<K extends WorkerRequest["kind"]> = Reply<K> | Stream<WorkerResult<RequestOf<K>>>;
+
+// The requests which can be handled without an agent, so also before sign-in and after logout. Any
+// request missing from here and from `handlers` fails to compile.
+const agentlessHandlers = {
+    abortInFlightQueries: async () => {
+        // The queries belong to whichever agents exist
+        const aborted = abortInFlightQueries();
+        connectionMayHaveChanged();
+        logger.debug(`WORKER: aborted ${aborted} in-flight queries after resuming`);
+    },
+    setAppHidden: async (payload) => setAppHidden(payload.hidden),
+    setMinLogLevel: async (payload) => setMinLogLevel(payload.minLogLevel),
+    setAuthIdentity,
+    createOpenChatIdentity,
+    logout,
+    currentUserWebAuthnKey: async () => {
+        const res = await identityAgent?.checkAuthPrincipal();
+        return res?.kind === "success" ? res.webAuthnKey : undefined;
+    },
+    lookupWebAuthnPubKey: (payload, config) =>
+        createIdentityAgent(anonymousIdentity, config).lookupWebAuthnPubKey(payload.credentialId),
+    setCachedWebAuthnKey: (payload) => setCachedWebAuthnKey(payload.key),
+    linkIdentities,
+    createAccountLinkingCode: async () => identityAgent?.createAccountLinkingCode(),
+    verifyAccountLinkingCode,
+    finaliseAccountLinkingWithCode,
+    deleteUser,
+    getSignInProof,
+    getBotDefinition: (payload) => getBotDefinition(payload.endpoint),
+    setCommunityReferral: (payload) =>
+        setCommunityReferral(payload.communityId.communityId, payload.referredBy, Date.now()),
+} satisfies {
+    [K in WorkerRequest["kind"]]?: (payload: RequestOf<K>, config: AgentConfig) => Reply<K>;
+};
+
+type AgentlessRequestKind = keyof typeof agentlessHandlers;
+
+type AgentlessHandlers = {
+    [K in AgentlessRequestKind]: (payload: RequestOf<K>, config: AgentConfig) => Reply<K>;
+};
+
+type AgentRequestKind = Exclude<WorkerRequest["kind"], "init" | AgentlessRequestKind>;
 
 // One handler per kind of request, each returning that kind's declared result, so a missing
 // handler or a handler returning the wrong thing fails to compile
 type Handlers = {
-    [K in AgentRequestKind]: (
-        payload: RequestOf<K>,
-        agent: OpenChatAgent,
-        config: AgentConfig,
-    ) => Action<K>;
+    [K in AgentRequestKind]: (payload: RequestOf<K>, agent: OpenChatAgent) => Action<K>;
 };
 
 const handlers: Handlers = {
+    // These two use the sign-in's identity agent, not the agent, but are listed here because without
+    // a sign-in they can only fail: just after logout that is expected, and isn't reported
+    // Rejects rather than guess when there is no sign-in to check, so the caller does nothing
+    authPrincipalLinked: async () => {
+        if (identityAgent === undefined) throw new Error("IdentityAgent not initialized");
+        const res = await identityAgent.checkAuthPrincipal();
+        return res.kind === "success";
+    },
+    removeIdentityLink: async (payload) => {
+        if (identityAgent === undefined) throw new Error("IdentityAgent not initialized");
+        return identityAgent.removeIdentityLink(payload.linked_principal);
+    },
     getCurrentUser: (_payload, agent) => agent.getCurrentUser(),
     getDeletedGroupMessage: (payload, agent) =>
         agent.getDeletedGroupMessage(
@@ -1110,28 +1091,6 @@ const handlers: Handlers = {
         agent.getCkbtcMinterWithdrawalInfo(payload.amount),
     cksolMinterDepositInfo: (_payload, agent) => agent.getCksolMinterDepositInfo(),
     cksolMinterWithdrawalInfo: (_payload, agent) => agent.getCksolMinterWithdrawalInfo(),
-    currentUserWebAuthnKey: (_payload) => {
-        // TODO add type for the `res`
-        return (
-            identityAgent?.checkAuthPrincipal().then((res) => {
-                return res.kind === "success" ? res.webAuthnKey : undefined;
-            }) ?? Promise.resolve(undefined)
-        );
-    },
-    // Rejects rather than guess when there is no sign-in to check, so the caller does nothing
-    authPrincipalLinked: async (_payload) => {
-        if (identityAgent === undefined) throw new Error("IdentityAgent not initialized");
-        const res = await identityAgent.checkAuthPrincipal();
-        return res.kind === "success";
-    },
-    lookupWebAuthnPubKey: (payload, _agent, config) =>
-        IdentityAgent.create(
-            new AnonymousIdentity(),
-            config.identityCanister,
-            config.icUrl,
-            undefined,
-        ).lookupWebAuthnPubKey(payload.credentialId),
-    setCachedWebAuthnKey: (payload) => setCachedWebAuthnKey(payload.key),
     generateMagicLink: (payload, agent) =>
         agent.generateMagicLink(payload.email, payload.sessionKey),
     getSignInWithEmailDelegation: (payload, agent) =>
@@ -1159,43 +1118,18 @@ const handlers: Handlers = {
     markAchievementsSeen: (_payload, agent) => agent.markAchievementsSeen(),
     submitProofOfUniquePersonhood: (payload, agent) =>
         agent.submitProofOfUniquePersonhood(payload.iiPrincipal, payload.credential),
-    linkIdentities: (payload, _agent, config) =>
-        linkIdentities(
-            payload.initiatorKey,
-            payload.initiatorDelegation,
-            payload.initiatorIsIIPrincipal,
-            payload.initiatorWebAuthnKey,
-            payload.approverKey,
-            payload.approverDelegation,
-            payload.approverWebAuthnKey,
-            config.identityCanister,
-            config.icUrl,
-        ),
-    removeIdentityLink: (payload) => removeIdentityLink(payload.linked_principal),
     getAuthenticationPrincipals: (_payload, agent) => agent.getAuthenticationPrincipals(),
     configureWallet: (payload, agent) => agent.configureWallet(payload.config),
     clearCachedData: (_payload, agent) => agent.clearCachedData(),
-    setCommunityReferral: (payload) =>
-        setCommunityReferral(payload.communityId.communityId, payload.referredBy, Date.now()),
     getExternalAchievements: (_payload, agent) => agent.getExternalAchievements(),
     cancelInvites: (payload, agent) => agent.cancelInvites(payload.id, payload.userIds),
     messageActivityFeed: (_payload, agent) => agent.messageActivityFeed(),
     markActivityFeedRead: (payload, agent) => agent.markActivityFeedRead(payload.readUpTo),
-    deleteUser: (payload, _agent, config) =>
-        deleteUser(payload.identityKey, payload.delegation, config.identityCanister, config.icUrl),
-    getSignInProof: (payload, _agent, config) =>
-        getSignInProof(
-            payload.identityKey,
-            payload.delegation,
-            config.identityCanister,
-            config.icUrl,
-        ),
     installBot: (payload, agent) =>
         agent.installBot(payload.id, payload.botId, payload.grantedPermissions),
     updateInstalledBot: (payload, agent) =>
         agent.updateInstalledBot(payload.id, payload.botId, payload.grantedPermissions),
     uninstallBot: (payload, agent) => agent.uninstallBot(payload.id, payload.botId),
-    getBotDefinition: (payload) => getBotDefinition(payload.endpoint),
     callBotCommandEndpoint: (payload, agent) =>
         agent.callBotCommandEndpoint(payload.endpoint, payload.token),
     payForStreakInsurance: (payload, agent) =>
@@ -1203,26 +1137,8 @@ const handlers: Handlers = {
     updateDirectChatSettings: (payload, agent) =>
         agent.updateDirectChatSettings(payload.userId, payload.eventsTtl),
     updateProposalTallies: (payload, agent) => agent.updateProposalTallies(payload.chatId),
-    createAccountLinkingCode: (_payload) =>
-        identityAgent?.createAccountLinkingCode() ?? Promise.resolve(undefined),
     reinstateMissedDailyClaims: (payload, agent) =>
         agent.reinstateMissedDailyClaims(payload.userId, payload.days),
-    verifyAccountLinkingCode: (payload, _agent, config) =>
-        verifyAccountLinkingCode(
-            payload.code,
-            payload.tempKey,
-            config.identityCanister,
-            config.icUrl,
-        ),
-    finaliseAccountLinkingWithCode: (payload, _agent, config) =>
-        finaliseAccountLinkingWithCode(
-            payload.tempKey,
-            payload.principal,
-            payload.publicKey,
-            payload.webAuthnKey,
-            config.identityCanister,
-            config.icUrl,
-        ),
     payForPremiumItem: (payload, agent) => agent.payForPremiumItem(payload.userId, payload.item),
     dailyPuzzleFetch: (payload, agent) => agent.dailyPuzzleFetch(payload.userId),
     dailyPuzzleStart: (payload, agent) =>
@@ -1285,11 +1201,34 @@ const handlers: Handlers = {
         agent.updateBlockedUsernamePatterns(payload.pattern, payload.add),
 };
 
-function getAction<K extends AgentRequestKind>(
+function isAgentless(payload: WorkerRequest): payload is RequestOf<AgentlessRequestKind> {
+    return payload.kind in agentlessHandlers;
+}
+
+// Undefined when the request needs an agent and there isn't one
+function getAction(
+    payload: Exclude<WorkerRequest, { kind: "init" }>,
+    config: AgentConfig,
+): Reply<AgentlessRequestKind> | Action<AgentRequestKind> | undefined {
+    if (isAgentless(payload)) {
+        return callAgentless(payload.kind, payload, config);
+    }
+    return agent !== undefined ? callAgent(payload.kind, payload, agent) : undefined;
+}
+
+function callAgentless<K extends AgentlessRequestKind>(
+    kind: K,
+    payload: RequestOf<K>,
+    config: AgentConfig,
+): Reply<K> {
+    const handler: AgentlessHandlers[K] = agentlessHandlers[kind];
+    return handler(payload, config);
+}
+
+function callAgent<K extends AgentRequestKind>(
     kind: K,
     payload: RequestOf<K>,
     agent: OpenChatAgent,
-    config: AgentConfig,
 ): Action<K> {
     const handler: Handlers[K] | undefined = handlers[kind];
     if (handler === undefined) {
@@ -1297,141 +1236,100 @@ function getAction<K extends AgentRequestKind>(
         logger.debug("WORKER: unknown message kind received: ", kind);
         return Promise.resolve(undefined) as Action<K>;
     }
-    return handler(payload, agent, config);
+    return handler(payload, agent);
 }
 
 async function verifyAccountLinkingCode(
-    code: string,
-    tempKey: CryptoKeyPair,
-    identityCanister: string,
-    icUrl: string,
+    { code, tempKey }: RequestOf<"verifyAccountLinkingCode">,
+    config: AgentConfig,
 ): Promise<VerifyAccountLinkingCodeResponse> {
-    const ecdsaIdentity = await ECDSAKeyIdentity.fromKeyPair(tempKey);
-    const identityAgent = IdentityAgent.create(ecdsaIdentity, identityCanister, icUrl, false);
-
-    return await identityAgent.verifyAccountLinkingCode(code);
+    const identity = await ECDSAKeyIdentity.fromKeyPair(tempKey);
+    return createIdentityAgent(identity, config, false).verifyAccountLinkingCode(code);
 }
 
 async function finaliseAccountLinkingWithCode(
-    tempKey: CryptoKeyPair,
-    principal: string,
-    publicKey: Uint8Array,
-    webAuthnKey: WebAuthnKeyFull | undefined,
-    identityCanister: string,
-    icUrl: string,
+    { tempKey, principal, publicKey, webAuthnKey }: RequestOf<"finaliseAccountLinkingWithCode">,
+    config: AgentConfig,
 ): Promise<FinaliseAccountLinkingResponse> {
-    const ecdsaIdentity = await ECDSAKeyIdentity.fromKeyPair(tempKey);
-    const identityAgent = IdentityAgent.create(ecdsaIdentity, identityCanister, icUrl, false);
+    const identity = await ECDSAKeyIdentity.fromKeyPair(tempKey);
 
-    const delegationIdentity = await identityAgent.finaliseAccountLinkingWithCode(
-        principal,
-        publicKey,
-        ecdsaIdentity,
-        webAuthnKey,
-    );
-
-    const delegationChain = delegationIdentity.getDelegation();
+    const delegationIdentity = await createIdentityAgent(
+        identity,
+        config,
+        false,
+    ).finaliseAccountLinkingWithCode(principal, publicKey, identity, webAuthnKey);
 
     await ocIdentityStorage.set(
-        ecdsaIdentity,
-        delegationChain,
-        ecdsaIdentity.getPrincipal().toString(),
+        identity,
+        delegationIdentity.getDelegation(),
+        identity.getPrincipal().toString(),
     );
 
     return { kind: "success" };
 }
 
 async function linkIdentities(
-    initiatorKey: CryptoKeyPair,
-    initiatorDelegation: JsonnableDelegationChain,
-    initiatorIsIIPrincipal: boolean,
-    initiatorWebAuthnKey: WebAuthnKey | undefined,
-    approverKey: CryptoKeyPair,
-    approverDelegation: JsonnableDelegationChain,
-    approverWebAuthnKey: WebAuthnKey | undefined,
-    identityCanister: string,
-    icUrl: string,
+    payload: RequestOf<"linkIdentities">,
+    config: AgentConfig,
 ): Promise<LinkIdentitiesResponse> {
-    const initiatorIdentity = DelegationIdentity.fromDelegation(
-        await ECDSAKeyIdentity.fromKeyPair(initiatorKey),
-        DelegationChain.fromJSON(initiatorDelegation),
-    );
-    const initiatorAgent = IdentityAgent.create(
+    const initiatorIdentity = await buildIdentityFromJson({
+        key: payload.initiatorKey,
+        delegation: payload.initiatorDelegation,
+    });
+    const initiatorAgent = createIdentityAgent(
         initiatorIdentity,
-        identityCanister,
-        icUrl,
-        initiatorIsIIPrincipal,
+        config,
+        payload.initiatorIsIIPrincipal,
     );
 
-    const approverIdentity = DelegationIdentity.fromDelegation(
-        await ECDSAKeyIdentity.fromKeyPair(approverKey),
-        DelegationChain.fromJSON(approverDelegation),
-    );
-    const approverAgent = IdentityAgent.create(
-        approverIdentity,
-        identityCanister,
-        icUrl,
-        undefined,
-    );
+    const approverIdentity = await buildIdentityFromJson({
+        key: payload.approverKey,
+        delegation: payload.approverDelegation,
+    });
+    const approverAgent = createIdentityAgent(approverIdentity, config);
 
     // a passkey is linked to as itself, whatever key signed the approver's session for it
-    const approver = (
-        approverWebAuthnKey !== undefined
-            ? Principal.selfAuthenticating(approverWebAuthnKey.publicKey)
-            : approverIdentity.getPrincipal()
-    ).toString();
+    const approver = passkeyOrOwnPrincipal(payload.approverWebAuthnKey, approverIdentity);
     const initiateResponse = await initiatorAgent.initiateIdentityLink(
         approver,
-        initiatorWebAuthnKey?.credentialId,
+        payload.initiatorWebAuthnKey?.credentialId,
     );
     if (initiateResponse !== "success") {
         return initiateResponse;
     }
 
-    const initiatorPrincipal =
-        initiatorWebAuthnKey !== undefined
-            ? Principal.selfAuthenticating(initiatorWebAuthnKey.publicKey)
-            : initiatorIdentity.getPrincipal();
-
-    return await approverAgent.approveIdentityLink(initiatorPrincipal.toString());
+    return await approverAgent.approveIdentityLink(
+        passkeyOrOwnPrincipal(payload.initiatorWebAuthnKey, initiatorIdentity),
+    );
 }
 
-async function removeIdentityLink(linked_principal: string): Promise<RemoveIdentityLinkResponse> {
-    if (identityAgent) {
-        return identityAgent.removeIdentityLink(linked_principal);
-    }
-
-    throw new Error("IdentityAgent not initialized");
+function passkeyOrOwnPrincipal(
+    webAuthnKey: WebAuthnKey | undefined,
+    identity: SignIdentity,
+): string {
+    return (
+        webAuthnKey !== undefined
+            ? Principal.selfAuthenticating(webAuthnKey.publicKey)
+            : identity.getPrincipal()
+    ).toString();
 }
 
 async function deleteUser(
-    identityKey: CryptoKeyPair,
-    delegation: JsonnableDelegationChain,
-    identityCanister: string,
-    icUrl: string,
+    { identityKey, delegation }: RequestOf<"deleteUser">,
+    config: AgentConfig,
 ): Promise<boolean> {
-    const identity = DelegationIdentity.fromDelegation(
-        await ECDSAKeyIdentity.fromKeyPair(identityKey),
-        DelegationChain.fromJSON(delegation),
-    );
-    const identityAgent = IdentityAgent.create(identity, identityCanister, icUrl, undefined);
-    const response = await identityAgent.deleteUser();
+    const identity = await buildIdentityFromJson({ key: identityKey, delegation });
+    const response = await createIdentityAgent(identity, config).deleteUser();
     return response.kind === "success";
 }
 
 async function getSignInProof(
-    identityKey: CryptoKeyPair,
-    delegation: JsonnableDelegationChain,
-    identityCanister: string,
-    icUrl: string,
+    { identityKey, delegation }: RequestOf<"getSignInProof">,
+    config: AgentConfig,
 ): Promise<string | undefined> {
-    const identity = DelegationIdentity.fromDelegation(
-        await ECDSAKeyIdentity.fromKeyPair(identityKey),
-        DelegationChain.fromJSON(delegation),
-    );
-    const identityAgent = IdentityAgent.create(identity, identityCanister, icUrl, undefined);
+    const identity = await buildIdentityFromJson({ key: identityKey, delegation });
     const sessionKey = await ECDSAKeyIdentity.generate();
 
-    const getIdentityResult = await identityAgent.getOpenChatIdentity(sessionKey);
-    return getIdentityResult?.signInProofJwt;
+    const result = await createIdentityAgent(identity, config).getOpenChatIdentity(sessionKey);
+    return result?.signInProofJwt;
 }
