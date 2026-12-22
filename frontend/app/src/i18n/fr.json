@@ -4871,6 +4871,7 @@
         "speakerOff": "Haut-parleur désactivé",
         "toggleShare": "Activer le partage de bureau",
         "viewers": "Téléspectateurs ({count})",
+        "noIosBroadcast": "Vous ne pouvez pas encore lancer une diffusion depuis l'application iPhone.",
         "unsupported": "Les appels ne fonctionnent pas dans ce navigateur."
     },
     "viewer": "téléspectateur",

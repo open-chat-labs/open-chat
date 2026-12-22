@@ -4871,6 +4871,7 @@
         "speakerOff": "扬声器已关闭",
         "toggleShare": "切换桌面共享",
         "viewers": "观看者 ({count})",
+        "noIosBroadcast": "目前还不能从 iPhone 应用发起直播。",
         "unsupported": "此浏览器不支持通话。"
     },
     "viewer": "观众",

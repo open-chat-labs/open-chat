@@ -4871,6 +4871,7 @@
         "speakerOff": "スピーカーオフ",
         "toggleShare": "デスクトップ共有の切り替え",
         "viewers": "視聴者 ({count})",
+        "noIosBroadcast": "iPhoneアプリからはまだ配信を開始できません。",
         "unsupported": "このブラウザでは通話できません。"
     },
     "viewer": "ビューア",

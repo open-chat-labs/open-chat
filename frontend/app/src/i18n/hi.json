@@ -4871,6 +4871,7 @@
         "speakerOff": "स्पीकर बंद",
         "toggleShare": "डेस्कटॉप साझाकरण टॉगल करें",
         "viewers": "दर्शक ({count})",
+        "noIosBroadcast": "आप अभी iPhone ऐप से प्रसारण शुरू नहीं कर सकते।",
         "unsupported": "इस ब्राउज़र में कॉल काम नहीं करते।"
     },
     "viewer": "दर्शक",

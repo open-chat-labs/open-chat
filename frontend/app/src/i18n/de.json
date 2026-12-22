@@ -4871,6 +4871,7 @@
         "speakerOff": "Lautsprecher aus",
         "toggleShare": "Desktop-Freigabe umschalten",
         "viewers": "Zuschauer ({count})",
+        "noIosBroadcast": "Du kannst in der iPhone-App noch keine Übertragung starten.",
         "unsupported": "Anrufe funktionieren in diesem Browser nicht."
     },
     "viewer": "Zuschauer",

@@ -4871,6 +4871,7 @@
         "speakerOff": "Altoparlante disattivato",
         "toggleShare": "Attiva/disattiva la condivisione del desktop",
         "viewers": "Spettatori ({count})",
+        "noIosBroadcast": "Non puoi ancora avviare una trasmissione dall'app per iPhone.",
         "unsupported": "Le chiamate non funzionano in questo browser."
     },
     "viewer": "spettatore",

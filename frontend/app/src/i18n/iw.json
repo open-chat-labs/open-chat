@@ -4871,6 +4871,7 @@
         "speakerOff": "רמקול כבוי",
         "toggleShare": "החלף את שיתוף שולחן העבודה",
         "viewers": "צופים ({count})",
+        "noIosBroadcast": "עדיין אי אפשר להתחיל שידור מאפליקציית iPhone.",
         "unsupported": "שיחות לא עובדות בדפדפן הזה."
     },
     "viewer": "צוֹפֶה",

@@ -4871,6 +4871,7 @@
         "speakerOff": "Speaker off",
         "toggleShare": "Toggle desktop sharing",
         "viewers": "Viewers ({count})",
+        "noIosBroadcast": "You can't start a broadcast from the iPhone app yet.",
         "unsupported": "Calls don't work in this browser."
     },
     "viewer": "viewer",

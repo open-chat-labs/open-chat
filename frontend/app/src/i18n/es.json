@@ -4871,6 +4871,7 @@
         "speakerOff": "Altavoz desactivado",
         "toggleShare": "Alternar compartir escritorio",
         "viewers": "Espectadores ({count})",
+        "noIosBroadcast": "Todavía no puedes iniciar una transmisión desde la app de iPhone.",
         "unsupported": "Las llamadas no funcionan en este navegador."
     },
     "viewer": "espectador",

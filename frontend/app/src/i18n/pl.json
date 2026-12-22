@@ -4871,6 +4871,7 @@
         "speakerOff": "Głośnik wyłączony",
         "toggleShare": "Przełącz udostępnianie pulpitu",
         "viewers": "Widzowie ({count})",
+        "noIosBroadcast": "Nie możesz jeszcze rozpocząć transmisji z aplikacji na iPhone'a.",
         "unsupported": "Połączenia nie działają w tej przeglądarce."
     },
     "viewer": "widz",

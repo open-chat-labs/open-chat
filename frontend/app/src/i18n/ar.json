@@ -4871,6 +4871,7 @@
         "speakerOff": "مكبر الصوت مغلق",
         "toggleShare": "تبديل مشاركة سطح المكتب",
         "viewers": "المشاهدون ({count})",
+        "noIosBroadcast": "لا يمكنك بدء بث من تطبيق iPhone بعد.",
         "unsupported": "المكالمات لا تعمل في هذا المتصفح."
     },
     "viewer": "مشاهد",

@@ -4871,6 +4871,7 @@
         "speakerOff": "Loa đang tắt",
         "toggleShare": "Chuyển đổi chia sẻ máy tính để bàn",
         "viewers": "Người xem ({count})",
+        "noIosBroadcast": "Bạn chưa thể bắt đầu phát sóng từ ứng dụng iPhone.",
         "unsupported": "Cuộc gọi không hoạt động trên trình duyệt này."
     },
     "viewer": "người xem",
