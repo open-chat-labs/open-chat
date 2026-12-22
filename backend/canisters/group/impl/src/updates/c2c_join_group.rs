@@ -165,6 +165,11 @@ fn commit(args: Args, payments: Vec<GatePayment>, state: &mut RuntimeState) -> R
         AddResult::AlreadyInGroup => {
             state.data.chat.members.update_lapsed(args.user_id, false, now);
 
+            // A lapsed member pays to pass a payment gate again
+            for payment in payments {
+                state.queue_access_gate_payments(payment);
+            }
+
             let member = state.data.chat.members.get(&args.user_id).unwrap();
             let summary = state.summary(&member);
             Success(Box::new(summary))
