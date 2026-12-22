@@ -593,14 +593,20 @@ export const rows = [
             "components/home/ChatMessage.svelte:402",
             "components_mobile/home/ChatSummary.svelte:193",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            difference: "badges beside the name show the current streak, not the best one",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11208" },
     },
     {
         id: "msg-hover-bar",
         capability: "The message hover bar offers four quick reactions and a start-thread button",
         legacy: ["components/home/ChatMessageMenu.svelte:284"],
-        desktop: { missing: "#11230" },
+        desktop: {
+            difference: "three recent reactions; a thread is started from the menu",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: native/features/conversation/MessageActions.svelte (the long-press menu's quick reactions and Reply in thread; a phone has no hover)",
@@ -614,7 +620,10 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:581",
             "components_mobile/home/ChatMessageOptions.svelte:720",
         ],
-        desktop: { missing: "#11230" },
+        desktop: {
+            difference: "a revealed deleted message has a short menu",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11208" },
     },
     {
