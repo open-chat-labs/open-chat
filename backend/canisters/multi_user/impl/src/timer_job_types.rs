@@ -373,7 +373,11 @@ impl Job for NotifyEscrowCanisterOfDepositJob {
             )
             .await
             {
-                Ok(escrow_canister::notify_deposit::Response::Success(_)) => {}
+                // If the swap has been cancelled, the deposit is refunded
+                Ok(
+                    escrow_canister::notify_deposit::Response::Success(_)
+                    | escrow_canister::notify_deposit::Response::SwapCancelled,
+                ) => {}
                 Ok(escrow_canister::notify_deposit::Response::InternalError(_)) | Err(_) if self.attempt < 20 => {
                     mutate_state(|state| {
                         let now = state.env.now();
