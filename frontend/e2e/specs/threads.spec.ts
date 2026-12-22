@@ -62,15 +62,16 @@ test(
         const toTop = a.page.getByRole("button", { name: "Back to top" });
         await expect(toTop).toBeHidden();
 
+        let start = first;
         for (const label of ["second", "third", "fourth"]) {
-            const start = unique(label);
+            start = unique(label);
             await sendInThread(a, `${start} ${"and more of it ".repeat(100)}`);
             await expect(a.page.getByText(start)).toBeVisible();
         }
         await expect(firstReply).not.toBeInViewport();
 
         // the button shows once the reader scrolls, as go-to-latest does
-        await a.page.getByText("and more of it").last().hover();
+        await a.page.getByText(start).hover();
         await a.page.mouse.wheel(0, -50);
         await toTop.click();
         await expect(firstReply).toBeInViewport();
