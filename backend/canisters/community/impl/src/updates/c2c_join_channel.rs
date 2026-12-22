@@ -323,7 +323,7 @@ fn commit(
                 .summary(Some(user), state.data.is_public.value, &state.data.members)
                 .unwrap();
 
-            // A member who had lapsed from the community but not the channel has still paid
+            // They were added to the channel, or are no longer lapsed, since their payment was started
             for payment in payments {
                 state.queue_access_gate_payments(payment);
             }
