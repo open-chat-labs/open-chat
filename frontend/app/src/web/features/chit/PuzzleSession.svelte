@@ -8,7 +8,10 @@
        window) how far it is (for a game that counts it), the rules, a hint's sentence, Undo, Reset
        and Use a hint; before the puzzle is started, Start with its fee, which only that button pays.
        A press that only landed on Start or the hint because it took the last button's place doesn't
-       pay (PayGuard).
+       pay (PayGuard). And Use a hint never moves while the puzzle is played, or a click too many on
+       Undo or Reset would land on it: what comes and goes (`.message`) has a place of its own above
+       the buttons, the buttons keep their height whatever they say, and the wide card's side takes
+       the board's height, its rules scrolling if they need more.
      - Solved: the trophy, the time, hints and streak, the CHIT it paid, Share to chat (a solve slow
        enough to be carded, `canShare`) and Done, over the next puzzle's countdown.
      Opened on how to play (`how`), the tutorial shows once the game is under way (the demo stands in
@@ -327,36 +330,51 @@
                     onTap={(key: number) => game.tap(key)} />
             </div>
             <div class="side">
-                {#if progress !== undefined && def?.progressLabel !== undefined}
-                    <div class="progress">
-                        <span class="progress-head">
-                            <span>{t(def.progressLabel)}</span>
-                            <span class="mono soft">{progress.done} / {progress.total}</span>
-                        </span>
-                        <span class="progress-track">
-                            <span
-                                class="progress-fill"
-                                style:width="{(progress.done / Math.max(1, progress.total)) * 100}%"
-                            ></span>
-                        </span>
+                {#if wide || progress !== undefined || game.showsRules}
+                    <div class="info">
+                        {#if progress !== undefined && def?.progressLabel !== undefined}
+                            <div class="progress">
+                                <span class="progress-head">
+                                    <span>{t(def.progressLabel)}</span>
+                                    <span class="mono soft">{progress.done} / {progress.total}</span>
+                                </span>
+                                <span class="progress-track">
+                                    <span
+                                        class="progress-fill"
+                                        style:width="{(progress.done / Math.max(1, progress.total)) * 100}%"
+                                    ></span>
+                                </span>
+                            </div>
+                        {/if}
+                        {#if wide || game.showsRules}
+                            <div class="rules">
+                                <span class="rules-title">{t("ui.puzzleDialog.rulesTitle")}</span>
+                                {#each rules as rule, i (i)}
+                                    <span class="rule"><span class="rule-n">{i + 1}</span>{rule}</span>
+                                {/each}
+                            </div>
+                        {/if}
                     </div>
                 {/if}
-                {#if wide || game.showsRules}
-                    <div class="rules">
-                        <span class="rules-title">{t("ui.puzzleDialog.rulesTitle")}</span>
-                        {#each rules as rule, i (i)}
-                            <span class="rule"><span class="rule-n">{i + 1}</span>{rule}</span>
-                        {/each}
+                <!-- one thing at a time. Under the board its room is kept when it's empty -->
+                {#if game.started || game.replaced}
+                    <div class="message">
+                        {#if game.submitting}
+                            <span class="checking" role="status">
+                                {t("ui.puzzleDialog.checking")}
+                            </span>
+                        {:else if game.canCheckAgain}
+                            <button type="button" class="action" onclick={() => game.submit()}>
+                                <span class="action-icon reset"></span>{t("ui.puzzleDialog.checkAgain")}
+                            </button>
+                        {:else if game.caption !== undefined}
+                            <p class="caption" class:mistake={game.mistakes.size > 0} role="status">
+                                {tr(game.caption)}
+                            </p>
+                        {:else if game.replaced}
+                            <p class="caption">{$_("dailyPuzzle.replaced")}</p>
+                        {/if}
                     </div>
-                {/if}
-                {#if wide}<span class="grow"></span>{/if}
-                {#if game.replaced}
-                    <p class="caption">{$_("dailyPuzzle.replaced")}</p>
-                {/if}
-                {#if game.caption !== undefined}
-                    <p class="caption" class:mistake={game.mistakes.size > 0} role="status">
-                        {tr(game.caption)}
-                    </p>
                 {/if}
                 {#if !game.started}
                     <!-- busy, it keeps its look and focus (aria-disabled), with a spinner -->
@@ -394,13 +412,6 @@
                                 : t("ui.puzzleDialog.reset")}
                         </button>
                     </div>
-                    {#if game.submitting}
-                        <span class="checking" role="status">{t("ui.puzzleDialog.checking")}</span>
-                    {:else if game.canCheckAgain}
-                        <button type="button" class="action retry" onclick={() => game.submit()}>
-                            <span class="action-icon reset"></span>{t("ui.puzzleDialog.checkAgain")}
-                        </button>
-                    {/if}
                     <button
                         type="button"
                         class="action hint"
@@ -657,6 +668,8 @@
 
         &.wide {
             grid-template-columns: minmax(0, 1fr) 300px;
+            // room for the rules beside a board that's wider than it's tall
+            grid-template-rows: minmax(420px, auto);
         }
     }
 
@@ -665,10 +678,56 @@
         flex-direction: column;
         gap: var(--space-14);
         min-width: 0;
+
+        // the board's height, whatever it holds
+        .wide & {
+            contain: size;
+        }
+
+        // two lines of a label's room, kept with one: "Reset" asks "Clear the board?"
+        > .action {
+            flex: none;
+            height: max(44px, calc(2.4em + 12px));
+        }
+
+        > .row {
+            flex: none;
+        }
+
+        > .row > .action {
+            height: max(42px, calc(2.4em + 12px));
+        }
     }
 
-    .grow {
-        flex: 1;
+    .info {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-14);
+
+        .wide & {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow-y: auto;
+        }
+    }
+
+    // a hint's sentence, a mistake, the board's check. The 3px is a focus ring's room
+    .message {
+        box-sizing: border-box;
+        flex: none;
+        height: calc(6 * var(--text-sm) + 6px); // four lines
+        margin: -3px;
+        padding: 3px;
+        overflow-y: auto;
+
+        .wide & {
+            height: auto;
+            max-height: 50%;
+
+            &:empty {
+                display: none;
+            }
+        }
     }
 
     .progress {
@@ -683,7 +742,9 @@
     .progress-head {
         display: flex;
         justify-content: space-between;
+        gap: 8px;
         font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+        white-space: nowrap;
     }
 
     .progress-track {
@@ -746,10 +807,6 @@
     .checking {
         font: var(--weight-medium) var(--text-sm) / 1.3 var(--font-sans);
         color: var(--ink-3);
-    }
-
-    .retry {
-        align-self: flex-start;
     }
 
     .action.hint {
