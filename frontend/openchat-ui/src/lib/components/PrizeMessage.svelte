@@ -9,7 +9,7 @@
      the stamp is MessageStamp, with your own's `status` tick and a revealed deleted message's bin (`revealed`, `deletedBy`,
      `deletedAt`). -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
@@ -36,6 +36,8 @@
     /** A claim is on its way: no Claim, "Claiming…" with a spinner in its place. */
     claiming?: boolean;
     note?: string;
+    /** `note` as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     side?: 'received' | 'sent';
     time: string;
     /** Your own's tick (MessageStamp); sent messages default to delivered. */
@@ -70,6 +72,7 @@
     sending = false,
     claiming = false,
     note = '',
+    captionBody,
     side = 'received',
     time,
     // `status` is the prize's state here
@@ -152,7 +155,7 @@
     {/if}
   </div>
   {#if note}
-    <p class="note">{note}<span class="time spacer" aria-hidden="true"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} live={false} /></span><span class="time corner"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} {deletedBy} {deletedAt} /></span></p>
+    <div class="note" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{note}{/if}<span class="time spacer" aria-hidden="true"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} live={false} /></span><span class="time corner"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} {deletedBy} {deletedAt} /></span></div>
   {:else}
     <div class="time foot"><MessageStamp {time} sent={side === 'sent'} status={delivery} {revealed} {deletedBy} {deletedAt} /></div>
   {/if}
@@ -414,6 +417,7 @@
   }
 
   .note {
+    @include caption-body;
     position: relative;
     margin: 0;
     padding: 10px 10px 8px;

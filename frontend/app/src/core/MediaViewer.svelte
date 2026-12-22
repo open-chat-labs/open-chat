@@ -2,7 +2,8 @@
      web and native conversations: the sender and time, Download (saveFile, or onSave), Reply, Forward and
      the quick reactions where the message offers them, and previous / next through the loaded
      events' media (mediaGallery: a held image or GIF isn't among them). Reply and Forward close
-     it. Media opened from outside the loaded events (a thread's root) shows on its own, as it was
+     it, as does what a caption opens in the app (a mention, a cashtag, a link to a chat), whose card
+     would be under it. Media opened from outside the loaded events (a thread's root) shows on its own, as it was
      opened. It closes once a message paged to has left the loaded events. -->
 <script lang="ts">
     import MediaViewer from "@openchat/ui/src/lib/components/MediaViewer.svelte";
@@ -17,6 +18,8 @@
     import type { ConversationContext } from "@src/logic/conversation/messageRow";
     import type { SavableFile } from "@src/utils/native/saveMedia";
     import { untrack } from "svelte";
+    import { captionMarkdown } from "@src/logic/conversation/messageHandlers";
+    import Markdown from "./Markdown.svelte";
 
     interface Props {
         /** The loaded events: the chat's, or a thread's replies. */
@@ -73,15 +76,42 @@
               };
     }
 
+    // what a caption opens: a link to another site opens in a tab of its own, and the viewer stays
+    function closeOnOpening(caption: HTMLElement) {
+        const close = () => onClose();
+        const clicked = (e: MouseEvent) => {
+            const link = e.target instanceof Element ? e.target.closest("a") : null;
+            if (link !== null && link.target !== "_blank") close();
+        };
+        caption.addEventListener("click", clicked);
+        caption.addEventListener("profile-clicked", close);
+        caption.addEventListener("cashtag-clicked", close);
+        return () => {
+            caption.removeEventListener("click", clicked);
+            caption.removeEventListener("profile-clicked", close);
+            caption.removeEventListener("cashtag-clicked", close);
+        };
+    }
+
     function download(i: number) {
         const file = entries[i]?.download;
         if (file !== undefined) onSave(file);
     }
 </script>
 
+{#snippet captionBody(i: number)}
+    {@const msg = entries[i]?.evt.event}
+    {#if msg !== undefined}
+        <div {@attach closeOnOpening}>
+            <Markdown text={captionMarkdown(msg.content) ?? ""} inline={!msg.blockLevelMarkdown} />
+        </div>
+    {/if}
+{/snippet}
+
 {#if index >= 0}
     <MediaViewer
         {items}
+        {captionBody}
         bind:index={() => index, (i) => (showing = entries[i]?.evt.event.messageId ?? showing)}
         recent={$quickReactions}
         onReact={offered.react === undefined

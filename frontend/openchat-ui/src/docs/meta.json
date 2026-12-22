@@ -17956,6 +17956,17 @@
         "doc": ""
       },
       {
+        "name": "captionBody",
+        "type": "Snippet<[number]>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The shown item's caption as the host renders it (markdown, mentions, links), given its index; without it, plain text."
+      },
+      {
         "name": "duration",
         "type": "string",
         "default": "",
@@ -20406,6 +20417,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": ""
+      },
+      {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "`note` as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body` (by hand, 2026-12-22)."
       },
       {
         "name": "side",
@@ -22871,6 +22893,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": "The offer's message, under the card."
+      },
+      {
+        "name": "captionBody",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body` (by hand, 2026-12-22)."
       },
       {
         "name": "canAct",

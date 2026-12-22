@@ -10,9 +10,10 @@
      item carrying its own sender, time, caption and reactions (MediaViewerItem); a button whose callback isn't given
      isn't shown (Close always is), nor are the quick reactions without `onReact`; a video plays from `video` with its
      poster `src`, the design's play button starting it and the video's own controls taking over once it has; a GIF's
-     `video` loops, muted; `fallback` shows where `src` won't load; dots only up to ten items (the counter always). -->
+     `video` loops, muted; `fallback` shows where `src` won't load; dots only up to ten items (the counter always);
+     `captionBody` draws the caption (its markdown), by hand (#11302). -->
 <script lang="ts">
-  import { flushSync, onMount } from 'svelte';
+  import { flushSync, onMount, type Snippet } from 'svelte';
   import { useT } from '../i18n';
   import { modal } from '../behaviours/modal';
   import { ImageFingers, panSpan, ZOOMED_ABOVE, type Point, type View } from '../imageGesture';
@@ -33,6 +34,8 @@
     senderAvatar?: string;
     when?: string;
     caption?: string;
+    /** The shown item's caption as the host renders it (markdown, mentions, links), given its index; without it, plain text. */
+    captionBody?: Snippet<[number]>;
     /** A video's length ("0:42") where its item doesn't say. */
     duration?: string;
     /** The reader's most used reactions, first in the quick row. */
@@ -61,6 +64,7 @@
     senderAvatar,
     when = '',
     caption = '',
+    captionBody,
     duration = '',
     recent = [],
     selected = [],
@@ -637,7 +641,7 @@
 
   <div class="footer">
     <span class="shade" aria-hidden="true"></span>
-    {#if text}<span class="caption">{text}</span>{/if}
+    {#if text}<div class="caption">{#if captionBody}{@render captionBody(idx)}{:else}{text}{/if}</div>{/if}
     {#if n > 1 && !touch}<div class="paging">{@render dots()}</div>{/if}
     <div class="bar" onmouseenter={holdOn} onmouseleave={holdOff} role="presentation">
       {#if onReact}
@@ -997,6 +1001,16 @@
     font: var(--weight-regular) var(--text-md) / 1.45 var(--font-sans);
     color: rgba(244, 244, 248, 0.86);
     text-wrap: pretty;
+    overflow-wrap: anywhere;
+
+    // a hidden caption's links aren't there to tap
+    .idle & {
+      pointer-events: none;
+    }
+
+    :global(a) {
+      @include message-link($ink);
+    }
   }
 
   .bar {
