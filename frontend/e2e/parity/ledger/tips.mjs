@@ -259,6 +259,9 @@ export const rows = [
             difference: "no animation",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "no animation",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

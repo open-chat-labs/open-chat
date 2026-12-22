@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { purposeOf, transactionPurpose } from "./transactionPurpose";
 import { tokenActivity, type ActivityContext } from "./walletTokens";
 
-describe("#11216 invariant 8: a transaction in a token's history says what it was for", () => {
+describe("#11216 invariant 4: a transaction in a token's history says what it was for", () => {
     const tx = (memo: string | undefined): AccountTransaction => ({
         id: 1n,
         timestamp: new Date(0),

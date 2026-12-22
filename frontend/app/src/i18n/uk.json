@@ -3584,7 +3584,6 @@
             "pinSend": "Надіслати {amount}: {name}",
             "pinSendAddress": "Надіслати {amount} на адресу",
             "pinSwap": "Обміняти {amount} на {symbol}",
-            "pasteNotPin": "Це не 6-значний PIN-код.",
             "stepFailed": "Помилка"
         },
         "builders": {

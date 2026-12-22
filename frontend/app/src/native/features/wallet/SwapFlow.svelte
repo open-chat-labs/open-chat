@@ -515,6 +515,7 @@
     open={sheet === "pay"}
     {figures}
     title={$_("native.walletFlows.youPay")}
+    searchable={false}
     offered={(id) => payable.has(id) && id !== getId}
     selected={payId}
     onClose={() => (sheet = undefined)}

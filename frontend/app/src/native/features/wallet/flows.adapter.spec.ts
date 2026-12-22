@@ -9,7 +9,6 @@ import {
     walletApprovalFee,
     type OneSecTransferFees,
 } from "@client";
-import { i18nKey } from "@src/i18n/i18n";
 import { amountUnits, sendPlan } from "@src/logic/wallet/walletSend";
 import { describe, expect, test } from "vitest";
 import {
@@ -31,7 +30,6 @@ import {
     sendRequest,
     sendRoute,
     failedSwap,
-    savedAddressLine,
     showsSwapSteps,
     swapCheck,
     swapRate,
@@ -188,14 +186,11 @@ describe("the recipient sheet", () => {
         { userId: "u2", name: "Lucy", handle: "@lucy" },
     ];
     const saved = [{ id: "a", name: "Cold storage", address: "2vxsx-fae" }];
-    const refusal = (a: string) =>
-        a === "user-id" ? i18nKey("cryptoAccount.sendToUserId") : undefined;
     const takes = (a: string) => a === "2vxsx-fae" || a === "aaaaa-aa";
 
     test("everyone with no search: the saved addresses and the people", () => {
-        expect(recipientSheet("", people, saved, takes, refusal)).toEqual({
+        expect(recipientSheet("", people, saved, takes)).toEqual({
             address: undefined,
-            refused: undefined,
             saved,
             people,
         });
@@ -208,33 +203,19 @@ describe("the recipient sheet", () => {
             name: `Person ${i}`,
             handle: `@person_${i}`,
         }));
-        expect(recipientSheet("", many, [], takes, refusal).people).toHaveLength(50);
-        expect(recipientSheet("person_49", many, [], takes, refusal).people).toEqual([many[49]]);
+        expect(recipientSheet("", many, [], takes).people).toHaveLength(50);
+        expect(recipientSheet("person_49", many, [], takes).people).toEqual([many[49]]);
     });
 
     test("a search narrows both; an address the token takes is offered itself", () => {
-        expect(
-            recipientSheet("@lu", people, saved, takes, refusal).people.map((p) => p.name),
-        ).toEqual(["Lucy"]);
-        expect(recipientSheet("cold", people, saved, takes, refusal).saved).toEqual(saved);
-        const typed = recipientSheet(" aaaaa-aa ", people, saved, takes, refusal);
+        expect(recipientSheet("@lu", people, saved, takes).people.map((p) => p.name)).toEqual([
+            "Lucy",
+        ]);
+        expect(recipientSheet("cold", people, saved, takes).saved).toEqual(saved);
+        const typed = recipientSheet(" aaaaa-aa ", people, saved, takes);
         expect(typed.address).toBe("aaaaa-aa");
         expect(typed.people).toEqual([]);
-        expect(
-            recipientSheet("not-an-address", people, saved, takes, refusal).address,
-        ).toBeUndefined();
-    });
-
-    test("#11216 invariant 7: a user id typed is refused, saying why", () => {
-        const typed = recipientSheet(" user-id ", people, saved, takes, refusal);
-        expect(typed.address).toBeUndefined();
-        expect(typed.refused?.key).toBe("cryptoAccount.sendToUserId");
-    });
-
-    test("#11216 invariant 5: a saved address says which network it's on", () => {
-        const address = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
-        expect(savedAddressLine({ address, networkName: "Bitcoin" })).toMatch(/^Bitcoin · bc1q/);
-        expect(savedAddressLine({ address: "2vxsx-fae" })).toBe("2vxsx-fae");
+        expect(recipientSheet("not-an-address", people, saved, takes).address).toBeUndefined();
     });
 });
 

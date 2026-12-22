@@ -3584,7 +3584,6 @@
             "pinSend": "向 {name} 发送 {amount}",
             "pinSendAddress": "向一个地址发送 {amount}",
             "pinSwap": "用 {amount} 兑换 {symbol}",
-            "pasteNotPin": "这不是 6 位数的 PIN 码。",
             "stepFailed": "失败"
         },
         "builders": {

@@ -279,7 +279,6 @@
     import PollVotesSheet from "./PollVotesSheet.svelte";
     import SwapDetailsSheet from "./SwapDetailsSheet.svelte";
     import SwapOfferAlert from "./SwapOfferAlert.svelte";
-    import SwapShortSheet from "./SwapShortSheet.svelte";
     import ProposalSummarySheet from "./ProposalSummarySheet.svelte";
     import ProposalVoteSheet from "./ProposalVoteSheet.svelte";
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
@@ -1870,7 +1869,6 @@
                   registry: $cryptoLookup,
                   userName: (userId) => client.displayName($allUsersStore.get(userId)),
                   text: (key, values) => $_(key, { values }),
-                  transactionUrl: (txn, ledger) => client.buildTransactionUrl(txn, ledger),
               }),
     );
     useOverlay(
@@ -2592,11 +2590,10 @@
 <RulesSheet shown={selected && context.onTop()} {overlays} />
 
 <SwapOfferAlert
-    question={swapFlow.question?.short ? undefined : swapFlow.question}
+    question={swapFlow.question}
     onConfirm={settleSwap}
     onClose={() => swapFlow.close()}
 />
-<SwapShortSheet flow={swapFlow} {overlays} toast={(message) => context.toast(message)} />
 <SwapDetailsSheet details={swapDetails} onClose={() => (swapDetailsOf = undefined)} />
 <PollVotesSheet votes={pollVotes} onClose={() => (votesOf = undefined)} />
 <ProposalVoteSheet problem={proposalProblem} onClose={() => (proposalProblem = undefined)} />

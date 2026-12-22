@@ -3584,7 +3584,6 @@
             "pinSend": "{amount} an {name} senden",
             "pinSendAddress": "{amount} an eine Adresse senden",
             "pinSwap": "{amount} gegen {symbol} tauschen",
-            "pasteNotPin": "Das ist keine 6-stellige PIN.",
             "stepFailed": "Fehlgeschlagen"
         },
         "builders": {

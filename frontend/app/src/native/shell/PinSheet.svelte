@@ -3,18 +3,15 @@
      the shell's life. No header label: "Enter your PIN", the chip saying what it confirms when the
      screen that started the transfer said (pinAction: "Send **25 ICP** to Julian"), the dots and
      the keypad (the kit's PinPad). The sixth digit answers the request (PinAnswer, the web
-     prompt's), as does a PIN pasted (its Paste, or the keyboard's: six digits and nothing else);
-     closing it (×, the veil, a drag, Android's back) declines it, and the client gives
+     prompt's); closing it (×, the veil, a drag, Android's back) declines it, and the client gives
      the transfer up. A wrong PIN shows on the screen that started the transfer, as on the web.
-     TODO(design): Paste isn't in the design; the linking code's, plain under the pad.
      TODO(design): no "I've forgotten my PIN" (the design has none; #10998). -->
 <script lang="ts">
     import { pinNumberResolverStore } from "@client";
-    import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import PinPad from "@openchat/ui/src/native/PinPad.svelte";
-    import { pastedPin, PIN_LENGTH, PinAnswer } from "@src/logic/composer/sendPrompts";
+    import { PIN_LENGTH, PinAnswer } from "@src/logic/composer/sendPrompts";
     import type { PinNumberResolver } from "@shared";
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -27,14 +24,11 @@
 
     // each request answered once, starting with no digits
     let digits = $state("");
-    // why the last paste wasn't taken, as an i18n key
-    let pasteProblem = $state<string>();
     let answering: { request: PinNumberResolver; answer: PinAnswer } | undefined;
     function answerFor(r: PinNumberResolver): PinAnswer {
         if (answering?.request !== r) {
             answering = { request: r, answer: new PinAnswer(r) };
             digits = "";
-            pasteProblem = undefined;
         }
         return answering.answer;
     }
@@ -61,26 +55,6 @@
         }, 180);
     }
 
-    function pasted(text: string) {
-        if (request === undefined || digits.length >= PIN_LENGTH) return;
-        const pin = pastedPin(text);
-        pasteProblem = pin === undefined ? "native.walletFlows.pasteNotPin" : undefined;
-        if (pin === undefined) return;
-        digits = pin;
-        complete(pin);
-    }
-
-    async function paste() {
-        let text: string;
-        try {
-            text = await navigator.clipboard.readText();
-        } catch {
-            pasteProblem = "native.start.link.pasteFailed";
-            return;
-        }
-        pasted(text);
-    }
-
     function close() {
         clearTimeout(entering);
         if (request !== undefined) answerFor(request).close();
@@ -92,13 +66,6 @@
         close,
     );
 </script>
-
-<svelte:window
-    onpaste={(e) => {
-        if (request === undefined) return;
-        e.preventDefault();
-        pasted(e.clipboardData?.getData("text") ?? "");
-    }} />
 
 <BottomSheet open={request !== undefined} onClose={close} label={$_("native.walletFlows.enterPin")}>
     <div class="pin">
@@ -123,22 +90,8 @@
                 label={$_("native.walletFlows.pin")}
                 deleteLabel={$_("native.walletFlows.deleteDigit")}
                 disabled={digits.length >= PIN_LENGTH}
-                onInput={(v) => {
-                    digits = v;
-                    pasteProblem = undefined;
-                }}
+                onInput={(v) => (digits = v)}
                 onComplete={complete} />
-            <div class="paste">
-                {#if pasteProblem !== undefined}
-                    <span class="problem" role="alert">{$_(pasteProblem)}</span>
-                {/if}
-                <Button
-                    label={$_("native.start.link.paste")}
-                    variant="secondary"
-                    size="lg"
-                    fullWidth
-                    onClick={paste} />
-            </div>
         {/if}
     </div>
 </BottomSheet>
@@ -162,18 +115,6 @@
     .title {
         font: var(--weight-bold) text-size(19px) / 1.2 var(--font-sans);
         color: var(--ink);
-    }
-
-    .paste {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-12);
-    }
-
-    .problem {
-        text-align: center;
-        font: var(--weight-medium) text-size(13px) / 1.4 var(--font-sans);
-        color: var(--status-warning);
     }
 
     .chip {

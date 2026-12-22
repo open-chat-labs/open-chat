@@ -557,29 +557,6 @@ test("a swap that fails says why, and on which step, until it's closed (swap stu
     await expect(page.getByRole("button", { name: "Get quote" })).toBeVisible();
 });
 
-// #11216 invariant 10
-test("the tokens to send, and to pay a swap with, can be searched @mobile-only", async ({
-    users,
-}) => {
-    const user = await users.signedIn("searcher");
-    const { page } = user;
-    await stubMinters(user);
-    for (const [flow, field, title] of [
-        ["Send", /SOL.*Balance/, "Choose a token"],
-        ["Swap", "You pay", "You pay"],
-    ] as const) {
-        await openWalletSend(user, "SOL", flow);
-        await page.getByRole("button", { name: field }).click();
-        const sheet = page.getByRole("dialog", { name: title });
-        await expect(sheet.getByRole("button", { name: /SOL/ })).toBeVisible();
-        await sheet.getByRole("searchbox").fill("usd");
-        await expect(sheet.getByRole("button", { name: /USDC/ })).toBeVisible();
-        await expect(sheet.getByRole("button", { name: /SOL/ })).toHaveCount(0);
-        await page.keyboard.press("Escape");
-        await expect(sheet).toBeHidden();
-    }
-});
-
 // #11237: nothing is sent, the exchange's refusal is a stand-in's
 test("a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only", async ({
     users,
@@ -659,8 +636,8 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
 
     // b has none of the token asked for: told what the accept takes, with nothing to confirm
     await b.page.getByRole("button", { name: "Accept swap" }).click();
-    const accept = b.page.getByRole("dialog", {
-        name: b.tree === "mobile" ? "Insufficient balance" : "Accept",
+    const accept = b.page.getByRole(b.tree === "mobile" ? "alertdialog" : "dialog", {
+        name: "Accept",
     });
     await expect(accept).toContainText(/You need at least 10/);
     const confirm = accept.getByRole("button", { name: "Accept", exact: true });

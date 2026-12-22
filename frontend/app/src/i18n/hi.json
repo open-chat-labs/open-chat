@@ -3584,7 +3584,6 @@
             "pinSend": "{name} को {amount} भेजें",
             "pinSendAddress": "एक पते पर {amount} भेजें",
             "pinSwap": "{amount} को {symbol} से स्वैप करें",
-            "pasteNotPin": "यह 6 अंकों का PIN नहीं है।",
             "stepFailed": "विफल"
         },
         "builders": {

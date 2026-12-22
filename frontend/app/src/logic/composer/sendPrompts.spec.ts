@@ -5,7 +5,6 @@ import {
     declineOnChatChange,
     declinePrompt,
     declinesPrompt,
-    pastedPin,
     PIN_LENGTH,
     PinAnswer,
     waitingPrompt,
@@ -86,14 +85,6 @@ describe("the six-box PIN passes exactly the digits typed to the resolver; cance
             expect(resolve).not.toHaveBeenCalled();
         }
     });
-});
-
-test("#11216 invariant 6: a PIN can be pasted, and only six digits are taken for one", () => {
-    expect(pastedPin("012345")).toBe("012345");
-    expect(pastedPin(" 012 345\n")).toBe("012345");
-    for (const text of ["", "12345", "1234567", "12345a", "PIN 123456", "12.3456"]) {
-        expect(pastedPin(text)).toBeUndefined();
-    }
 });
 
 describe("no PIN prompt shows while the rules prompt is waiting", () => {

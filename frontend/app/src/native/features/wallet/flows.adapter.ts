@@ -2,13 +2,7 @@
 // them: what each pinned button says and whether it can go, the amount's quick picks, the address
 // as Receive splits it. The rules are the web wallet's (logic/wallet: walletSend's routes, costs
 // and minimums; the swap's fees), worked out in ledger units, exactly (6b invariant 1).
-import {
-    LEDGER_CANISTER_CKBTC,
-    type EvmChain,
-    type NamedAccount,
-    type ResourceKey,
-    type SwapQuote,
-} from "@client";
+import { LEDGER_CANISTER_CKBTC, type EvmChain, type NamedAccount, type SwapQuote } from "@client";
 import { checkRecipientAddress } from "@src/logic/wallet/addressBook";
 import {
     amountUnits,
@@ -287,26 +281,18 @@ function minterFee(
 /**
  * The recipient sheet (the prototype's "Send to"): an address typed or pasted in the search that
  * the token can be sent to, then the saved addresses and the people (those already DM'd, latest
- * first: "Recent") that match it; all of them with no search. Something typed that Send refuses by
- * name (a user id: `userIdAddressRefusal`) says why (`refused`).
+ * first: "Recent") that match it; all of them with no search.
  */
 export function recipientSheet(
     query: string,
     contacts: SendContact[],
     saved: Recipient[],
     takesAddress: (address: string) => boolean,
-    refusal: (address: string) => ResourceKey | undefined,
-): {
-    address: string | undefined;
-    refused: ResourceKey | undefined;
-    saved: Recipient[];
-    people: SendContact[];
-} {
+): { address: string | undefined; saved: Recipient[]; people: SendContact[] } {
     const text = query.trim();
     const needle = text.toLowerCase();
     return {
         address: text !== "" && takesAddress(text) ? text : undefined,
-        refused: refusal(text),
         saved:
             needle === ""
                 ? saved
@@ -317,11 +303,6 @@ export function recipientSheet(
                   ),
         people: needle === "" ? contacts : searchContacts(contacts, text),
     };
-}
-
-/** A saved address's second line: the network it's on, as the web's list tags it, then the address. */
-export function savedAddressLine(r: Pick<Recipient, "address" | "networkName">): string {
-    return [r.networkName, shortAddress(r.address)].filter(Boolean).join(" · ");
 }
 
 /** What Send's button says, and so whether it can go (only `send`). */

@@ -304,7 +304,10 @@ export const rows = [
             "components_mobile/pincode/Pincode.svelte:95",
         ],
         desktop: { untested: "built: openchat-ui/src/lib/components/PinBoxes.svelte" },
-        mobile: { untested: "built: native/shell/PinSheet.svelte" },
+        mobile: {
+            difference: "the PIN is typed on the keypad",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-history-purpose",
@@ -330,7 +333,10 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:133",
         ],
         desktop: "a user's id is refused as an address to send to, saying why @desktop-only",
-        mobile: { untested: "built: native/features/wallet/RecipientSheet.svelte" },
+        mobile: {
+            difference: "it is refused as an address the token can't be sent to, with no reason",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-send-saved-network",
@@ -344,8 +350,8 @@ export const rows = [
                 "built: web/features/wallet/SavedAddressPicker.svelte (the network's name, not its icon)",
         },
         mobile: {
-            untested:
-                "built: native/features/wallet/RecipientSheet.svelte (the network's name, not its icon)",
+            difference: "the name and a shortened address show, without the network",
+            decided: "Julian 2026-12-22",
         },
     },
     {
@@ -358,7 +364,10 @@ export const rows = [
         desktop: {
             untested: "built: openchat-ui/src/lib/components/TokenPicker.svelte (Swap's pickers)",
         },
-        mobile: "the tokens to send, and to pay a swap with, can be searched @mobile-only",
+        mobile: {
+            difference: "the lists of held tokens to send or pay with have no search",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-disabled-tokens",
@@ -386,6 +395,9 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "payment forms and pickers still show balances",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

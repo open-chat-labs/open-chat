@@ -11,8 +11,6 @@ import {
 
 export const PIN_LENGTH = 6;
 
-const SIX_DIGITS = new RegExp(`^[0-9]{${PIN_LENGTH}}$`);
-
 export type WaitingPrompt =
     | { kind: "none" }
     | { kind: "rules"; request: RulesAcceptanceResolver }
@@ -75,15 +73,6 @@ export function declineOnChatChange(
 }
 
 /**
- * The PIN in what was pasted: six digits, whatever space is around or between them, and nothing
- * else. A wrong PIN counts against the user's attempts, so one is never made up out of other text.
- */
-export function pastedPin(text: string): string | undefined {
-    const pin = text.replace(/\s/g, "");
-    return SIX_DIGITS.test(pin) ? pin : undefined;
-}
-
-/**
  * One waiting PIN request's answer. Six digits resolve it and closing rejects it (the client then
  * gives the transfer up), whichever comes first: it's answered once.
  */
@@ -97,7 +86,7 @@ export class PinAnswer {
 
     /** Resolves the request with `pin`, if it's six digits and the request is still waiting. */
     enter(pin: string): boolean {
-        if (this.#answered || !SIX_DIGITS.test(pin)) return false;
+        if (this.#answered || !new RegExp(`^[0-9]{${PIN_LENGTH}}$`).test(pin)) return false;
         this.#answered = true;
         this.#request.resolve(pin);
         return true;
