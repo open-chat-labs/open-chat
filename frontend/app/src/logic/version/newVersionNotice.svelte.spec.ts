@@ -133,6 +133,16 @@ describe("the new version notice", () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
+    test("#11279 invariant 1: stopped while it counts down, it never reloads", async () => {
+        const { notice, server, reload } = openTab();
+        server.version = RELEASED;
+        await minutes(1);
+        expect(notice.offer).toBeDefined();
+        notice.stop();
+        await seconds(RELOAD_COUNTDOWN_SECONDS + 1);
+        expect(reload).not.toHaveBeenCalled();
+    });
+
     test("failed checks are reported once, at the tenth in a row", async () => {
         const { server, log, reload } = openTab();
         server.down = true;
