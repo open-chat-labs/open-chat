@@ -411,6 +411,54 @@ describe("app state", () => {
                     expect(client?.membership === server?.membership).toBe(false);
                 });
 
+                describe("a chat's mute and its @everyone mute, both pending", () => {
+                    const mutes = () => {
+                        const membership = get(allChatsStore).get(groupId)?.membership;
+                        return [membership?.notificationsMuted, membership?.atEveryoneMuted];
+                    };
+
+                    // #11266 invariant 1
+                    test("the second one made leaves the first in place", () => {
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true);
+                        expect(mutes()).toEqual([true, true]);
+
+                        localUpdates.clearAll();
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true);
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        expect(mutes()).toEqual([true, true]);
+                    });
+
+                    // #11266 invariant 2
+                    test("undoing one clears it and leaves the other in place", () => {
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true)();
+                        expect(mutes()).toEqual([true, false]);
+
+                        localUpdates.clearAll();
+                        const undoMute = localUpdates.updateNotificationsMuted(
+                            groupId,
+                            true,
+                            undefined,
+                        );
+                        localUpdates.updateNotificationsMuted(groupId, undefined, true);
+                        undoMute();
+                        expect(mutes()).toEqual([false, true]);
+                    });
+
+                    // #11266 invariant 3
+                    test("a late undo of an earlier call leaves a later call's value for the same field", () => {
+                        const undoUnmute = localUpdates.updateNotificationsMuted(
+                            groupId,
+                            false,
+                            undefined,
+                        );
+                        localUpdates.updateNotificationsMuted(groupId, true, undefined);
+                        undoUnmute();
+                        expect(mutes()).toEqual([true, false]);
+                    });
+                });
+
                 test("local updates to permissions and gate do not mutate the server chat", () => {
                     const server = get(allServerChatsStore).get(groupId);
                     localUpdates.updateChatProperties(
