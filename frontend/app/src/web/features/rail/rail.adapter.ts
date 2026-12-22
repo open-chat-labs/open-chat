@@ -33,6 +33,7 @@ export function pinsFor(
             id: community.id.communityId,
             name: community.name,
             avatarUrl: community.avatar.blobUrl,
+            verified: community.verified,
             // its swatch, as in its panel and a profile's communities (swatchFor)
             color: swatchFor(community.id.communityId),
             dot: counts !== undefined && unreadLit(counts.chats),

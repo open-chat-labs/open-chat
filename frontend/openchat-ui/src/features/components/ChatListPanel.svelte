@@ -72,6 +72,8 @@
     headerColor?: HeaderProps['color'];
     /** The community header's picture (ChatListHeader's `avatarUrl`). */
     headerAvatarUrl?: string;
+    /** The community header's verified check (ChatListHeader's `verified`). */
+    headerVerified?: boolean;
     headerMenuItems?: MenuItem[];
     /** Header ⋯ menu pick: the item's id (see ChatListHeader). */
     onHeaderMenu?: (id: string) => void;
@@ -135,6 +137,7 @@
     headerMembers = 0,
     headerColor = 'teal',
     headerAvatarUrl,
+    headerVerified = false,
     headerMenuItems,
     onHeaderMenu,
     headerCanEdit = false,
@@ -415,6 +418,7 @@
         memberCount={headerMembers}
         color={headerColor}
         avatarUrl={headerAvatarUrl}
+        verified={headerVerified}
         menuItems={headerMenuItems}
         canEdit={headerCanEdit}
         canCreateChannel={headerCanCreateChannel}

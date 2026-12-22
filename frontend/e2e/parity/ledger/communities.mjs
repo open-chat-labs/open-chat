@@ -405,8 +405,11 @@ export const rows = [
             "components/home/nav/LeftNavItem.svelte:50",
             "components_mobile/home/communities/SelectedCommunityHeader.svelte:55",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            untested:
+                "built: openchat-ui ChatListHeader and NavRail (verified; web/features/rail/rail.adapter.ts)",
+        },
+        mobile: { untested: "built: native/features/communities/CommunityHome.svelte" },
     },
     {
         id: "explore-verified",
@@ -416,7 +419,9 @@ export const rows = [
             "components_mobile/home/communities/explore/CommunityMatch.svelte:34",
         ],
         desktop: { untested: "built: web/features/explore/explore.adapter.ts (verified)" },
-        mobile: { missing: "#11215" },
+        mobile: {
+            untested: "built: native/features/explore/explore.adapter.ts (verified)",
+        },
     },
     {
         id: "community-channel-private-owner",
@@ -426,8 +431,9 @@ export const rows = [
             "components/home/communities/details/ChannelCard.svelte:36",
             "components_mobile/home/communities/ChannelCard.svelte:35",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop:
+            "a community's owner sees a private channel they aren't in and can delete it, and a member doesn't see it",
+        mobile: "a community's owner sees a private channel they aren't in and can delete it, and a member doesn't see it",
     },
     {
         id: "community-create-first",
@@ -436,7 +442,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/explore/ExploreScreen.svelte (Create, from Explore)",
         },
-        mobile: { missing: "#11215" },
+        mobile: "someone in no community can create one from Explore",
     },
     {
         id: "community-channel-browse-details",

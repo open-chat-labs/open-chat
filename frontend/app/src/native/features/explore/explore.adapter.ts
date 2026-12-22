@@ -11,6 +11,7 @@ import { swatchFor, type Swatch } from "@src/logic/swatch";
 export type ExploreRow = {
     id: string;
     name: string;
+    verified: boolean;
     about: string;
     avatarUrl: string | undefined;
     coverUrl: string | undefined;
@@ -58,6 +59,7 @@ export function exploreRows(
     return matches.map((match, i) => ({
         id: match.id.communityId,
         name: match.name,
+        verified: match.verified,
         about: match.description,
         avatarUrl: match.avatar.blobUrl,
         coverUrl: match.banner.blobUrl,

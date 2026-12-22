@@ -15,6 +15,19 @@ export function newCommunityOffer(isDiamond: boolean, appStoreBuild: boolean): N
     return appStoreBuild ? "upsell_without_purchase" : "upsell";
 }
 
+/**
+ * Whether Explore offers Create community: to someone signed in who is in no community. Anyone in
+ * one has it in the switcher on their community's page, which someone in none doesn't have. Not
+ * before the communities are in, when nobody seems to be in one.
+ */
+export function offersFirstCommunity(user: {
+    signedIn: boolean;
+    loaded: boolean;
+    communities: number;
+}): boolean {
+    return user.signedIn && user.loaded && user.communities === 0;
+}
+
 /** Why a channel's name can't be made: its length (trimmed) or another channel's having it. */
 export type ChannelNameProblem = "length" | "duplicate";
 

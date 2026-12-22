@@ -157,6 +157,7 @@
         <DetailsHead
             title={community.name}
             sub={meta}
+            verified={community.verified}
             coverUrl={community.banner.blobUrl}
             photoUrl={community.avatar.blobUrl}
             color={swatchFor(community.id.communityId)}
