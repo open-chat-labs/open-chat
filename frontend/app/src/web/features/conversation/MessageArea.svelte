@@ -1206,14 +1206,13 @@
     );
     // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
     // (the failed and unconfirmed messages are inputs of the events' stores)
-    const events = $derived.by(() => {
-        void clock.tick;
-        return unexpired(
+    const events = $derived(
+        unexpired(
             allEvents,
-            Date.now(),
+            clock.now,
             (id) => localUpdates.isFailed(context, id) || localUpdates.isPendingAcceptance(context, id),
-        );
-    });
+        ),
+    );
     // a proposals chat's collapsed proposals run together, and each open one stands alone
     // (groupProposals); made again as its filters change (the same object, changed), so the
     // grouper regroups

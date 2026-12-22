@@ -19,9 +19,8 @@ export function closeExpiredThread(
     // the root can be a new object before the thread has gone (its reply count, a reaction)
     let closed: bigint | undefined;
     $effect(() => {
-        void clock.tick;
         const evt = root();
-        if (evt === undefined || !hasExpired(evt, Date.now())) return;
+        if (evt === undefined || !hasExpired(evt, clock.now)) return;
         if (evt.event.messageId === closed) return;
         closed = evt.event.messageId;
         untrack(close);

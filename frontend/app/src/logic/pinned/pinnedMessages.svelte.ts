@@ -62,6 +62,8 @@ export function pinnedKey(
  */
 export class PinnedMessages {
     #messages = $state<PinnedMessagesData>({ kind: "idle" });
+    // the pins the messages held were asked for by
+    #asked = $state.raw<ReadonlySet<number>>(new Set());
     // only whether the details are in: not every other update to them (members, settings…)
     #detailsLoaded = $derived.by(() => this.sources.detailsLoaded());
     // only when the chat changed: not when the summary is replaced with the same timestamp
@@ -91,6 +93,11 @@ export class PinnedMessages {
 
     get messages(): PinnedMessagesData {
         return this.#messages;
+    }
+
+    /** Whether the pin was asked for in the load `messages` holds, found or not. */
+    askedFor(messageIndex: number): boolean {
+        return this.#messages.kind === "success" && this.#asked.has(messageIndex);
     }
 
     /**
@@ -133,6 +140,7 @@ export class PinnedMessages {
     async #load(pinned: ReadonlySet<number>): Promise<boolean> {
         const request = ++this.#request;
         if (pinned.size === 0) {
+            this.#asked = new Set();
             this.#messages = { kind: "success", data: [] };
             return false;
         }
@@ -141,14 +149,14 @@ export class PinnedMessages {
         }
         const chatId = this.chatId();
         try {
-            const resp = await this.client.getMessagesByMessageIndex(chatId, undefined, [
-                ...pinned,
-            ]);
+            const asked = new Set(pinned);
+            const resp = await this.client.getMessagesByMessageIndex(chatId, undefined, [...asked]);
             if (request !== this.#request) return false;
             if (!isSuccessfulEventsResponse(resp)) {
                 this.#messages = { kind: "error", error: "Unable to load pinned messages" };
                 return false;
             }
+            this.#asked = asked;
             this.#messages = {
                 kind: "success",
                 data: this.client.groupMessagesByDate(

@@ -183,6 +183,7 @@
     } from "@src/logic/conversation/firstUnreadMention";
     import { canRemovePreviews, previewLink } from "@src/logic/conversation/linkPreview";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
+    import { UnexpiredPins } from "@src/logic/pinned/unexpiredPins.svelte";
     import { messageOffer, type MessageOffer } from "@src/logic/conversation/messageOffer";
     import {
         conversationContext,
@@ -1087,6 +1088,8 @@
     });
     const pinHidden = (messageIndex: number) =>
         chatKey !== undefined && context.removals.has(unpinKey(chatKey, messageIndex));
+    // a disappearing message goes from the strip as its time comes
+    const unexpiredPins = new UnexpiredPins(pinnedLoader);
     // held while the screen slides out, as the chat is, so the strip doesn't go from under the header
     const heldPins = new HeldWhileLeaving<number[]>([]);
     const pinOrder = $derived(
@@ -1096,7 +1099,7 @@
                 ? []
                 : stripOrder(
                       $selectedChatPinnedMessagesStore,
-                      pinHidden,
+                      (index) => pinHidden(index) || unexpiredPins.gone(index),
                       $selectedChatPinnedMessageDetailsStore,
                   ),
         ),
@@ -1381,14 +1384,13 @@
     );
     // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
     // (the failed and unconfirmed messages are inputs of the events' stores)
-    const events = $derived.by(() => {
-        void clock.tick;
-        return unexpired(
+    const events = $derived(
+        unexpired(
             allEvents,
-            Date.now(),
+            clock.now,
             (id) => localUpdates.isFailed(where, id) || localUpdates.isPendingAcceptance(where, id),
-        );
-    });
+        ),
+    );
     // a proposals chat's collapsed proposals run together, and each open one stands alone, as the
     // web's: grouped again as its filters change
     const groupInner = $derived.by(() => {

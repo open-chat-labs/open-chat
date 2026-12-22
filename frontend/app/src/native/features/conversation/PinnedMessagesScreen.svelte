@@ -67,6 +67,7 @@
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
+    import { UnexpiredPins } from "@src/logic/pinned/unexpiredPins.svelte";
     import { lowBandwidth } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
@@ -130,11 +131,13 @@
     if (shared?.messages.kind === "error") void shared.sync();
 
     const hidden = (messageIndex: number) => context.removals.has(unpinKey(chatKey, messageIndex));
+    // nor a disappearing one whose time is up
+    const unexpiredPins = new UnexpiredPins(pinned);
     const heldDays = new HeldWhileLeaving<EventWrapper<Message>[][]>([]);
     const days = $derived(
         heldDays.of(
             selected && pinned.messages.kind === "success",
-            pinned.messages.kind === "success" ? shownDays(pinned.messages.data, hidden) : [],
+            shownDays(unexpiredPins.days, hidden),
         ),
     );
     const shown = $derived(days.flat());
