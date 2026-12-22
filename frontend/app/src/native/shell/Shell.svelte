@@ -33,6 +33,7 @@
         eventsStore,
         identityStateStore,
         lastSelectedCommunityIdStore,
+        mergeListOfCombinedUnreadCounts,
         messageActivitySummaryStore,
         OpenChat,
         pathContextStore,
@@ -41,6 +42,7 @@
         sortedCommunitiesStore,
         identityLoadFailedStore,
         storageUnavailableStore,
+        unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
         unrestrictedCommunities,
         chatIdentifierToString,
@@ -393,6 +395,9 @@
         tabBarTabs({
             labels,
             chatsUnread: $unreadDirectAndGroupCountsStore.chats,
+            communitiesUnread: mergeListOfCombinedUnreadCounts(
+                Array.from($unreadCommunityChannelCountsStore.values()),
+            ).chats,
             activityUnread: $messageActivitySummaryStore.unreadCount > 0,
             photoUrl: ownUserAvatarUrl(user),
             wallet: !disableWalletFeature,
