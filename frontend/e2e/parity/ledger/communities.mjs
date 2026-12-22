@@ -632,7 +632,10 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageRow.ts communityMemberName, web/features/conversation/MessageArea.svelte",
         },
-        mobile: { missing: "#11246" },
+        mobile: {
+            untested:
+                "built: logic/conversation/messageRow.ts communityMemberName, native/features/conversation/ConversationScreen.svelte",
+        },
     },
     {
         id: "community-referred-members",

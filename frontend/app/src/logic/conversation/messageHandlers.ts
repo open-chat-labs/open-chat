@@ -214,9 +214,9 @@ export function bodyMarkdown(content: MessageContent, message: GroupMessage): st
 }
 
 /**
- * The caption under a photo, video, GIF, file, voice message or transfer, as the markdown it's shown
- * as (links, mentions, custom emoji), as the old trees' ContentCaption shows it. A swap offer's and a
- * prize's stay plain text, as the old desktop's. None without a caption, and for anything else.
+ * The caption under a photo, video, GIF, file, voice message, transfer, prize or swap offer, as the
+ * markdown it's shown as (links, mentions, custom emoji), as the old trees' ContentCaption shows it.
+ * None without a caption, and for anything else.
  */
 export function captionMarkdown(content: MessageContent): string | undefined {
     switch (content.kind) {
@@ -226,6 +226,8 @@ export function captionMarkdown(content: MessageContent): string | undefined {
         case "file_content":
         case "audio_content":
         case "crypto_content":
+        case "prize_content":
+        case "p2p_swap_content":
             return content.caption || undefined;
         default:
             return undefined;

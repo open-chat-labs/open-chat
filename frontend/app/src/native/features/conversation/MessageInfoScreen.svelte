@@ -27,6 +27,7 @@
         ownUserAvatarUrl,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        selectedCommunityMembersStore,
         revealedDeletionsStore,
         serverEventsStore,
         undeletingMessagesStore,
@@ -52,7 +53,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import Markdown from "@src/core/Markdown.svelte";
-    import { textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { captionMarkdown, textAsMarkdown } from "@src/logic/conversation/messageHandlers";
     import {
         conversationContext,
         messageRow,
@@ -119,6 +120,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -181,7 +183,7 @@
             : reactionRows(evt.event.reactions, me, (userId) =>
                   userId === me
                       ? $_("native.conversation.info.you")
-                      : client.displayName($allUsersStore.get(userId)),
+                      : ctx.userName(userId),
               ),
     );
 
@@ -211,10 +213,16 @@
                     <Markdown text={content.text} inline={!evt.event.blockLevelMarkdown} />
                 {/if}
             {/snippet}
+            {@const caption = captionMarkdown(content)}
+            {#snippet captionBody()}
+                <Markdown text={caption ?? ""} inline={!evt.event.blockLevelMarkdown} />
+            {/snippet}
             {@const message =
                 content.kind === "text_content" && textAsMarkdown(content.text)
                     ? ({ ...row.message, body } as GroupMessage)
-                    : row.message}
+                    : caption !== undefined
+                      ? ({ ...row.message, captionBody } as GroupMessage)
+                      : row.message}
             <div class="panel" inert>
                 <MessageGroup
                     compactGifs

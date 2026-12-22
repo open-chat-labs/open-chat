@@ -7,6 +7,7 @@ import {
     callState,
     groupCalls,
     isLiveCall,
+    overCallProps,
     timelineCallState,
     callRequest,
 } from "./callItem";
@@ -56,7 +57,7 @@ describe("an ended or missed call", () => {
     });
 });
 
-describe("a call in the web timeline", () => {
+describe("a call in the v3 timelines", () => {
     test("is live only while it's the chat's call in progress", () => {
         expect(timelineCallState({ ended: undefined, participants: [] }, "me", true)).toBe("live");
         expect(timelineCallState({ ended: 9n, participants: joined }, "me", true)).toBe("ended");
@@ -69,6 +70,21 @@ describe("a call in the web timeline", () => {
         expect(timelineCallState({ ended: undefined, participants: [] }, "me", false)).toBe(
             "missed",
         );
+    });
+
+    // #11208: v3 mobile drew an empty row for one
+    test("over with no end time, shows as a call with no length", () => {
+        const call = { ended: undefined, participants: joined, callType: "default" } as const;
+        const shown = (ended: bigint | undefined) =>
+            overCallProps({ ...call, ended }, "me", { mine: false, name: "Ann" }, 1_000n, "10:00");
+        expect(shown(undefined)).toEqual({
+            state: "ended",
+            media: "video",
+            startedBy: "Ann",
+            duration: "",
+            time: "10:00",
+        });
+        expect(shown(61_000n).duration).toBe("1:00");
     });
 });
 
