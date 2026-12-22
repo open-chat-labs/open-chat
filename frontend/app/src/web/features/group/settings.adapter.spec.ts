@@ -21,6 +21,7 @@ import {
 } from "@openchat/ui/src/lib/groupPermissions";
 import type { CreateGroupResult, GroupSettings } from "@openchat/ui/src/lib/types";
 import { DISAPPEARING_START } from "@src/logic/chats/disappearingMessages";
+import { newChatPermissions } from "@src/logic/groupOrCommunity/newChatPermissions";
 import { describe, expect, test } from "vitest";
 import type { GateLookups } from "../access/gates.adapter";
 import { newCommunity } from "@src/logic/groupOrCommunity/community.svelte";
@@ -248,10 +249,10 @@ describe("group settings adapter", () => {
         expect(settings).toMatchObject({ disappearOn: false, after: DISAPPEARING_START });
     });
 
-    // #10819 invariant 3: a group made in the old UI, with the app's defaults, shows nothing changed
+    // #10819 invariant 3: a group that starts as v3 starts one shows nothing changed
     test("a group whose permissions are the defaults shows none as changed", () => {
         const { permissions } = groupSettings(
-            group({ permissions: defaultChatPermissions() }),
+            group({ permissions: newChatPermissions() }),
             lookups,
         );
         const defaults = defaultPermissionsValue("group");
@@ -511,6 +512,7 @@ describe("a channel created from CreateGroupDialog", () => {
         expect(channel.externalUrl).toBeUndefined();
     });
 
+    // #11235: @everyone is kept to admins in a new group or channel (the old UIs' let every member).
     // #10819 review: Create starts a group or channel at the app's defaults (its `groupDefaults`),
     // the same ones Manage counts against and resets to, so an untouched new one shows 0 changed
     test("an untouched new group or channel starts at the defaults Manage compares against", () => {
@@ -533,7 +535,10 @@ describe("a channel created from CreateGroupDialog", () => {
                 lookups,
             );
 
-            expect(created.permissions).toEqual(defaultChatPermissions());
+            expect(created.permissions).toEqual({
+                ...defaultChatPermissions(),
+                mentionAllMembers: ROLE_ADMIN,
+            });
             const shown = groupSettings(created, lookups).permissions;
             const keys = GENERAL_PERMISSIONS.filter((r) => r.only !== "community").map(
                 (r) => r.key,

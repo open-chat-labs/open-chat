@@ -783,7 +783,8 @@
         "lead": "Każdy, kto dołączy do społeczności, zostanie automatycznie dodany do tych kanałów. Kanały prywatne dodasz, a te edytujesz, gdy społeczność już powstanie.",
         "needsName": "Kanał musi mieć nazwę.",
         "removeAll": "Usuń wszystkie",
-        "title": "Kanały publiczne"
+        "title": "Kanały publiczne",
+        "tooShort": "Ta nazwa jest za krótka. Użyj co najmniej {min} znaków."
       },
       "clearAll": "Wyczyść wszystko",
       "colours": {

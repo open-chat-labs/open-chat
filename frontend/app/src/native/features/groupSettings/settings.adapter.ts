@@ -1,5 +1,4 @@
 import {
-    defaultChatPermissions,
     editableGates,
     groupChanges,
     isCompositeGate,
@@ -27,6 +26,7 @@ import {
     MIN_NAME_LENGTH,
 } from "@src/logic/groupOrCommunity/group.svelte";
 import { MAX_RULES_LENGTH } from "@src/logic/groupOrCommunity/groupOrCommunity.svelte";
+import { newChatPermissions } from "@src/logic/groupOrCommunity/newChatPermissions";
 import { gateLabel } from "@src/utils/access";
 import type { GroupSettingsPage } from "../../router/locations";
 
@@ -563,7 +563,7 @@ export function generalRows(
     addMembers: boolean,
     t: Translate,
 ): PermissionRow[] {
-    const defaults = defaultChatPermissions();
+    const defaults = newChatPermissions();
     const keys = (PERMISSION_CARDS.find((c) => c.card === card)?.permissions ?? []).filter(
         (key) => key !== "addMembers" || addMembers,
     );
@@ -577,7 +577,7 @@ export function generalRows(
 
 /**
  * What a set of message permissions is compared with: the messages' with the defaults
- * (defaultChatPermissions, whose swap offers are for nobody), and threads' of their own with the
+ * (newChatPermissions, whose swap offers are for nobody), and threads' of their own with the
  * chat's messages', which they follow without them. The accent, the count (changedPermissions)
  * and the per-type switches all go by it.
  */
@@ -586,7 +586,7 @@ export function messageBaseline(
     permissions: ChatPermissions,
 ): MessagePermissions {
     return scope === "messagePermissions"
-        ? defaultChatPermissions().messagePermissions
+        ? newChatPermissions().messagePermissions
         : permissions.messagePermissions;
 }
 
@@ -651,7 +651,7 @@ export function withMessages(
 
 /** How many permissions are other than the defaults; threads of their own count as one more. */
 export function changedPermissions(permissions: ChatPermissions): number {
-    const defaults = defaultChatPermissions();
+    const defaults = newChatPermissions();
     const general = PERMISSION_CARDS.flatMap((c) => c.permissions).filter(
         (key) => permissions[key] !== defaults[key],
     ).length;

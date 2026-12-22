@@ -783,7 +783,8 @@
         "lead": "Alle, die der Community beitreten, werden automatisch zu diesen Kanälen hinzugefügt. Sobald die Community existiert, kannst du private Kanäle hinzufügen und diese bearbeiten.",
         "needsName": "Dein Kanal braucht einen Namen.",
         "removeAll": "Alle entfernen",
-        "title": "Öffentliche Kanäle"
+        "title": "Öffentliche Kanäle",
+        "tooShort": "Dieser Name ist zu kurz. Verwende mindestens {min} Zeichen."
       },
       "clearAll": "Alle löschen",
       "colours": {

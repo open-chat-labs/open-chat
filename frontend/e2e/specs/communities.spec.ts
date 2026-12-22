@@ -291,6 +291,32 @@ test(
     },
 );
 
+// #11235: the backend refuses these with only a generic failure once Create is pressed
+test(
+    "a new community's channel names are checked as they're added, and it needs one",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("owner", { diamond: true });
+        await page.goto("/");
+        await page.getByRole("button", { name: "Create a community" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByPlaceholder("Community name").fill(unique("named"));
+        await dialog.getByRole("tab", { name: /^Channels/ }).click();
+        const draft = dialog.getByPlaceholder("channel-name");
+        const add = dialog.getByRole("button", { name: "Add", exact: true });
+        await draft.fill("ab");
+        await add.click();
+        await expect(dialog.getByText(/^That name is too short/)).toBeVisible();
+        await draft.fill("general");
+        await expect(dialog.getByText("#general is already in the list.")).toBeVisible();
+
+        await dialog.getByRole("button", { name: "More options" }).last().click();
+        await page.getByRole("menuitem", { name: "Remove" }).click();
+        await dialog.getByRole("button", { name: "Create community", exact: true }).click();
+        await expect(dialog.getByRole("alert")).toContainText("No public channels");
+    },
+);
+
 // #10375 invariant 12: a community made on a phone has the channels named on its Channels step,
 // the rules set on its Settings step's Rules page, and invites the people picked on its Invite step
 test(
