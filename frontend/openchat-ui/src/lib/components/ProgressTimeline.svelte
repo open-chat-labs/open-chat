@@ -8,12 +8,18 @@
 <script lang="ts" module>
   export type TimelineState = 'done' | 'active' | 'todo' | 'failed';
 
+  /** A piece of a step's label: literal text, a link (opened in a new tab) where it has an `href`. */
+  export interface TimelineLabelPart {
+    text: string;
+    href?: string;
+  }
+
   /** label, hint and error: resource keys (or literal text). */
   export interface TimelineStep {
     label: string;
+    /** The label in pieces, some of them links, drawn in `label`'s place. */
+    labelParts?: TimelineLabelPart[];
     state: TimelineState;
-    /** The label in pieces (literal text), those with an href linked: a transfer to its transaction. Without it, `label`. */
-    parts?: { text: string; href?: string }[];
     /** Shown under the step while it's active (and under a failed one without an error). */
     hint?: string;
     /** Shown under the step when it failed. */
@@ -119,7 +125,10 @@
         </div>
         <div class="body">
           <div class="head">
-            <span class="label">{#if s.parts}{#each s.parts as part}{#if part.href}<a class="link" href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>{:else}{part.text}{/if}{/each}{:else}{t(s.label)}{/if}</span>
+            <span class="label"
+              >{#if s.labelParts}{#each s.labelParts as part}{#if part.href}<a href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a
+                    >{:else}{part.text}{/if}{/each}{:else}{t(s.label)}{/if}</span
+            >
             <span class="meta">{s.state === 'done' ? t(s.meta ?? '') : s.state === 'active' ? t('ui.progressTimeline.now') : ''}</span>
           </div>
           {#if note}<span class="note">{t(note)}</span>{/if}
@@ -330,18 +339,14 @@
     .todo & {
       color: var(--ink-4);
     }
-  }
 
-  .link {
-    color: var(--accent-bright);
-    text-decoration: none;
-
-    &:hover {
+    a {
+      color: var(--accent-bright);
       text-decoration: underline;
-    }
 
-    &:focus-visible {
-      @include focus-ring;
+      &:focus-visible {
+        @include focus-ring;
+      }
     }
   }
 

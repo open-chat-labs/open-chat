@@ -1870,7 +1870,7 @@
                   registry: $cryptoLookup,
                   userName: (userId) => client.displayName($allUsersStore.get(userId)),
                   text: (key, values) => $_(key, { values }),
-                  txnUrl: (txn, ledger) => client.buildTransactionUrl(txn, ledger),
+                  transactionUrl: (txn, ledger) => client.buildTransactionUrl(txn, ledger),
               }),
     );
     useOverlay(

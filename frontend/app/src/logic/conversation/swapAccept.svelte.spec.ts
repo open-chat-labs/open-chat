@@ -40,16 +40,18 @@ describe("accepting a swap offer", () => {
         expect(unknown.canAccept).toBe(true);
     });
 
-    test("#11216 invariant 9: a wallet that's short can be topped up and read again, and is only covered once it is", async () => {
+    // #11237 invariant 6
+    test("a wallet that was short can accept once a refresh finds it covers the cost", async () => {
         const c = client(total - 1n);
         const check = new SwapAcceptCheck(c, ledger, amount, fee);
         await check.fetch();
         expect(check.balance).toBe(total - 1n);
 
-        // the ledger didn't answer: still short, where a first read lets the canister decide
+        // still short, then the ledger doesn't answer: neither lets it through
+        await check.refresh();
+        expect(check.canAccept).toBe(false);
         c.refreshAccountBalance.mockResolvedValueOnce(undefined);
         expect(await check.refresh()).toBe(false);
-        expect(check.funds).toBe("short");
         expect(check.canAccept).toBe(false);
 
         c.refreshAccountBalance.mockResolvedValueOnce(total);

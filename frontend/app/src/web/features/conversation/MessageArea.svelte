@@ -311,6 +311,7 @@
     import { contentNow, type OpenedMessage } from "@src/logic/conversation/openedMessage";
     import { swapOfferDetails } from "@src/logic/conversation/swapProgress";
     import PollVotesDialog from "./PollVotesDialog.svelte";
+    import SwapAcceptTopUp from "./SwapAcceptTopUp.svelte";
     import SwapDetailsDialog from "./SwapDetailsDialog.svelte";
     import {
         FirstUnread,
@@ -1904,6 +1905,7 @@
             registry: $cryptoLookup,
             userName: (userId) => client.displayName($allUsersStore.get(userId)),
             text: (key, values) => $_(key, { values }),
+            transactionUrl: (transaction, ledger) => client.buildTransactionUrl(transaction, ledger),
         });
     }
 
@@ -1932,6 +1934,24 @@
     // old trees) or cancelling your own, once confirmed
     const swapFlow = new SwapOfferFlow(client);
     const swapQuestion = $derived(swapFlow.question);
+    async function refreshSwapFunds() {
+        if (swapShort === undefined) return;
+        const { check, token } = swapShort;
+        if (await check.refresh()) return;
+        toastStore.showFailureToast(
+            i18nKey("unableToRefreshAccountBalance", { token: token.symbol }),
+        );
+    }
+
+    // the accept the wallet can't cover, for its deposit view: the token asked for and the balance
+    const swapShort = $derived.by(() => {
+        const asked = swapFlow.asked;
+        if (asked?.action !== "accept" || !swapQuestion?.short) return undefined;
+        const token = $cryptoLookup.get(asked.token1.ledger);
+        const balance = asked.check.balance;
+        if (token === undefined || balance === undefined) return undefined;
+        return { token, balance, check: asked.check };
+    });
 
     function startSwap(
         context: MessageContext,
@@ -2499,8 +2519,18 @@
         disabled={!swapQuestion.canConfirm}
         onConfirm={settleSwap}
         onClose={() => swapFlow.close()}
+        children={swapShort && swapTopUp}
     />
 {/if}
+{#snippet swapTopUp()}
+    {#if swapShort !== undefined}
+        <SwapAcceptTopUp
+            token={swapShort.token}
+            balance={swapShort.balance}
+            refreshing={swapShort.check.refreshing}
+            onRefresh={refreshSwapFunds} />
+    {/if}
+{/snippet}
 {#if viewing !== undefined}
     <MediaViewer
         {events}

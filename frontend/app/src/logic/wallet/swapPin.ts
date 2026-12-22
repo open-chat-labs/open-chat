@@ -1,16 +1,14 @@
-import type { PinNumberFailures, ResourceKey } from "@shared";
+import type { PinNumberFailures, ResourceKey, SwapOutcome } from "@client";
 import { pinNumberErrorMessage } from "@src/stores/pinNumber";
 
 /**
- * Why a swap from the wallet failed (#9128). The client answers a refused PIN like any other failed
- * swap (`swapResult`) and records why in `pinNumberFailureStore`, so a PIN failure recorded since
- * the swap started is the reason; one from an earlier transfer isn't.
+ * What to say of a swap refused for its PIN: that it was wrong, or that the attempts have run out
+ * and for how long. Undefined for a swap that went any other way, whatever PIN failure is left over
+ * from something else (`failure` is `pinNumberFailureStore`'s).
  */
-export function swapFailureReason(
-    message: ResourceKey | undefined,
-    pinFailureBefore: PinNumberFailures | undefined,
-    pinFailureNow: PinNumberFailures | undefined,
+export function swapPinMessage(
+    outcome: SwapOutcome | undefined,
+    failure: PinNumberFailures | undefined,
 ): ResourceKey | undefined {
-    if (pinFailureNow === undefined || pinFailureNow === pinFailureBefore) return message;
-    return pinNumberErrorMessage(pinFailureNow) ?? message;
+    return outcome?.kind === "pin_failed" ? pinNumberErrorMessage(failure) : undefined;
 }

@@ -20,7 +20,7 @@
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { swatchFor } from "@src/logic/swatch";
-    import { enabledLedgers } from "@src/logic/wallet/enabledTokens";
+    import { enabledLedgers } from "@src/logic/wallet/disabledTokens";
     import { shareText } from "@src/utils/share";
     import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";

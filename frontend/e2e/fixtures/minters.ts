@@ -17,6 +17,9 @@ export const USDC_LEDGER = "53nhb-haaaa-aaaar-qbn5q-cai";
 /** A withdrawal as the app asked its worker for it. The amount is in the ledger's units. */
 export type AskedWithdrawal = Record<string, unknown> & { kind: string; amount?: bigint };
 
+/** The backend's code for a wrong PIN (ErrorCode.PinIncorrect). */
+export const PIN_INCORRECT = 237;
+
 /** Withdrawals' replies, kept back while a test looks at what's shown as one runs. */
 type Held = { __e2eHeld?: (() => void)[] };
 

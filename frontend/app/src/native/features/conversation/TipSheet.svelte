@@ -25,7 +25,7 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { TIP_INCREMENTS, TipForm, tipNote } from "@src/logic/tip/tipForm.svelte";
-    import { payableLedgers, startUnlessDisabled } from "@src/logic/wallet/enabledTokens";
+    import { payableLedgers, startUnlessDisabled } from "@src/logic/wallet/disabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";

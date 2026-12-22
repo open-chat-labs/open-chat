@@ -38,7 +38,7 @@
     import { transferStart } from "@src/logic/builders/transfer";
     import { CryptoTransferForm } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import { swatchFor } from "@src/logic/swatch";
-    import { payableLedgers, startUnlessDisabled } from "@src/logic/wallet/enabledTokens";
+    import { payableLedgers, startUnlessDisabled } from "@src/logic/wallet/disabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
     import { walletCurrency } from "@src/stores/settings";

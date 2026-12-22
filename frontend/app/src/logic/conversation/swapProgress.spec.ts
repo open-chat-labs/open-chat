@@ -1,82 +1,66 @@
 import type { P2PSwapContent } from "@client";
-import { describe, expect, test } from "vitest";
-import { swapOfferDetails } from "./swapProgress";
+import { expect, test } from "vitest";
+import { linkedParts, swapOfferDetails } from "./swapProgress";
 
-const token = (symbol: string) => ({
-    symbol,
-    ledger: symbol.toLowerCase(),
-    decimals: 8,
-    fee: 10_000n,
-});
-
-const content = {
+const token = (symbol: string) => ({ symbol, ledger: `${symbol}-ledger`, decimals: 8, fee: 0n });
+const taken = {
     kind: "p2p_swap_content",
-    token0: token("CHAT"),
-    token1: token("ICP"),
-    token0Amount: 5_000_000_000n,
-    token1Amount: 100_000_000n,
-    expiresAt: 0n,
-    swapId: 1,
+    token0: token("ICP"),
+    token0Amount: 100_000_000n,
     token0TxnIn: 1n,
+    token1: token("CHAT"),
+    token1Amount: 200_000_000n,
     status: {
         kind: "p2p_swap_completed",
-        acceptedBy: "bob",
-        token1TxnIn: 2n,
+        acceptedBy: "taker",
         token0TxnOut: 3n,
+        token1TxnIn: 2n,
         token1TxnOut: 4n,
     },
-} as P2PSwapContent;
+} as unknown as P2PSwapContent;
 
-const registry = new Map(
-    ["CHAT", "ICP"].map((symbol) => [
-        symbol.toLowerCase(),
-        { symbol, decimals: 8, transferFee: 10_000n, enabled: true },
-    ]),
-);
+// each step's words are its values, so what a transfer links to is seen
+const ctx = {
+    registry: new Map(),
+    userName: (id: string) => id,
+    text: (_: string, v: Record<string, string> = {}) =>
+        ["token0TxnIn", "token0TxnOut", "token1TxnIn", "token1TxnOut"]
+            .map((k) => `[${k}](${v[k]})`)
+            .join(" "),
+} as unknown as Parameters<typeof swapOfferDetails>[2];
 
-// the app's words, as en.json has them
-const words: Record<string, string> = {
-    open: "[Transfer of {token0}]({token0TxnIn}) from {user0} to escrow",
-    accepting: "Accepted by {user1}",
-    accepted: "[Transfer of {token1}]({token1TxnIn}) from {user1} to escrow",
-    swapped: "[{token1}]({token1TxnOut}) to {user0} [and {token0}]({token0TxnOut}) to {user1}",
-};
-const text = (key: string, values: Record<string, string> = {}) =>
-    (words[key.split(".").pop() ?? ""] ?? key).replace(/{(\w+)}/g, (_, name) => values[name]);
-
-const details = (
-    txnUrl?: (txn: bigint, ledger: string) => string | undefined,
-    userName = (userId: string) => userId,
-) => swapOfferDetails("alice", content, { registry, userName, text, txnUrl }).steps;
-
-describe("#11216 invariant 4: a swap offer's details link each escrow transfer to its transaction", () => {
-    const url = (txn: bigint, ledger: string) => `https://${ledger}/${txn}`;
-
-    test("each transfer links to its own transaction, on its own token's ledger", () => {
-        const links = details(url).map((s) =>
-            s.parts?.flatMap((p) => (p.href === undefined ? [] : [p.href])),
-        );
-        expect(links).toEqual([
-            ["https://chat/1"],
-            [],
-            ["https://icp/2"],
-            ["https://icp/4", "https://chat/3"],
-            [],
-        ]);
-        expect(details(url)[0].label).toBe("Transfer of CHAT from alice to escrow");
+// #11237 invariant 4
+test("a swap offer's transfers link to their transactions, each on its own token's ledger", () => {
+    const { steps } = swapOfferDetails("offerer", taken, {
+        ...ctx,
+        transactionUrl: (id, ledger) => `https://explorer/${ledger}/${id}`,
     });
+    const links = steps[0].labelParts?.filter((p) => p.href !== undefined);
+    expect(links).toEqual([
+        { text: "token0TxnIn", href: "https://explorer/ICP-ledger/1" },
+        { text: "token0TxnOut", href: "https://explorer/ICP-ledger/3" },
+        { text: "token1TxnIn", href: "https://explorer/CHAT-ledger/2" },
+        { text: "token1TxnOut", href: "https://explorer/CHAT-ledger/4" },
+    ]);
+});
 
-    test("a token with no explorer, or a view that asks for none, has no links", () => {
-        expect(details(() => "")[0]).toEqual({
-            label: "Transfer of CHAT from alice to escrow",
-            state: "done",
-        });
-        expect(details().every((s) => s.parts === undefined)).toBe(true);
-    });
+test("without transaction links the steps are plain words", () => {
+    const [step] = swapOfferDetails("offerer", taken, ctx).steps;
+    expect(step.labelParts).toBeUndefined();
+    expect(step.label).toBe("token0TxnIn token0TxnOut token1TxnIn token1TxnOut");
+});
 
-    test("someone's name can't put a link in it", () => {
-        const step = details(url, () => "[free ICP](https://evil.example)")[1];
-        expect(step.label).toBe("Accepted by free ICP");
-        expect(step.parts?.some((p) => p.href !== undefined)).toBe(false);
-    });
+// #11237 invariant 4: a display name can be written as a link
+test("only the offer's own transactions are links, never one in someone's name", () => {
+    expect(
+        linkedParts(
+            "[free ICP](https://evil.example) [sent](https://explorer/1) 1 ICP",
+            new Set(["https://explorer/1"]),
+        ),
+    ).toEqual([
+        { text: "free ICP" },
+        { text: " " },
+        { text: "sent", href: "https://explorer/1" },
+        { text: " 1 ICP" },
+    ]);
 });

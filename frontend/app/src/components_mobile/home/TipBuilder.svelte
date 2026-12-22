@@ -1,9 +1,7 @@
 <script lang="ts">
     import { Body, BodySmall, Button, ColourVars, Column, Row, Sheet, StatusCard } from "component-lib";
     import type { Message, MessageContext, OpenChat } from "@client";
-    import { getContext, onMount, untrack } from "svelte";
-    import { quadOut } from "svelte/easing";
-    import { Tween } from "svelte/motion";
+    import { getContext, untrack } from "svelte";
     import { fade } from "svelte/transition";
     import { i18nKey } from "../../i18n/i18n";
     import { pinNumberErrorMessageStore } from "../../stores/pinNumber";
@@ -14,6 +12,7 @@
         TipForm,
         type TipIncrement,
     } from "@src/logic/tip/tipForm.svelte";
+    import { bounceMoneyMouth } from "@src/utils/moneyMouth";
     import AccountInfo from "./AccountInfo.svelte";
     import CryptoSelector from "./CryptoSelector.svelte";
     import ExternalWalletApproval from "./ExternalWalletApproval.svelte";
@@ -34,67 +33,24 @@
 
     let { ledger, msg, messageContext, recipient, onClose }: Props = $props();
 
-    const tweenOptions = {
-        duration: 800,
-        easing: quadOut,
-    };
-
     const form = new TipForm(
         client,
         untrack(() => ledger),
         { onRefreshFailed: (failure) => toastStore.showFailureToast(failure) },
     );
     let tokenState = $derived(form.tokenState);
-    let dollar = $state<HTMLElement | undefined>();
-    const dollarTop = new Tween(-1000, tweenOptions);
-    const dollarOpacity = new Tween(0, tweenOptions);
-    const dollarScale = new Tween(0, tweenOptions);
     let showCustomTip = $state(false);
     let validAmount: boolean = $state(false);
     let approval: ExternalWalletApproval | undefined = $state();
     let approving = $state(false);
 
-    onMount(() => {
-        let d = document.getElementById("tip-dollar");
-        if (!d) {
-            d = document.createElement("div");
-            d.id = "tip-dollar";
-            d.className = "tip-dollar";
-            const t = document.createTextNode("🤑");
-            d.appendChild(t);
-            document.body.appendChild(d);
-        }
-        dollar = d;
-    });
-
     function amountLabel(n: TipIncrement): string {
         return `$${(n / 100).toFixed(2)}`;
     }
 
-    function bounceMoneyMouthFrom(target: HTMLElement) {
-        if (!dollar) return;
-        const buttonRect = target.getBoundingClientRect();
-        const hDiff = buttonRect.height - dollar.clientHeight;
-        const wDiff = buttonRect.width - dollar.clientWidth;
-        const top = buttonRect.top + hDiff / 2;
-        const left = buttonRect.left + wDiff / 2;
-
-        Promise.all([
-            dollarTop.set(top, { duration: 0 }),
-            dollarOpacity.set(1, { duration: 0 }),
-            dollarScale.set(0, { duration: 0 }),
-        ]).then(() => {
-            dollarTop.target = top - 300;
-            dollarOpacity.target = 0;
-            dollarScale.target = 2;
-            dollarOpacity.set(0);
-        });
-        dollar.style.left = `${left}px`;
-    }
-
     function clickAmount(e: MouseEvent, increment: TipIncrement) {
         e.preventDefault();
-        bounceMoneyMouthFrom(e.target as HTMLElement);
+        bounceMoneyMouth(e.target as HTMLElement);
         form.add(increment);
     }
 
@@ -136,17 +92,6 @@
         });
         onClose();
     }
-
-    $effect(() => {
-        if (dollar) {
-            dollar.style.setProperty("top", `${dollarTop.current}px`);
-            dollar.style.setProperty("opacity", `${dollarOpacity.current}`);
-            dollar.style.setProperty(
-                "transform",
-                `scale(${dollarScale.current}) rotate(${dollarScale.current}turn)`,
-            );
-        }
-    });
 </script>
 
 <Sheet onDismiss={onClose}>

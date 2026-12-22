@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { detectNetwork } from './networks';
+import { addressProblem, detectNetwork } from './networks';
+
+// #11237 invariant 8: an address is only called another network's when it is
+test("an address the host refuses on the token's own network isn't called the wrong network's", () => {
+  expect(addressProblem('btc', ['icp'], false)).toBe('wrong_network');
+  expect(addressProblem('icp', ['icp'], false)).toBe('refused');
+  expect(addressProblem('icp', ['icp'], true)).toBeUndefined();
+});
 
 describe('detectNetwork', () => {
   test.each([

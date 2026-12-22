@@ -40,7 +40,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { stagedSwapOffer, swapDepositFees, SWAP_EXPIRIES } from "@src/logic/builders/swap";
-    import { enabledLedgers, payableLedgers, startLedger } from "@src/logic/wallet/enabledTokens";
+    import { enabledLedgers, payableLedgers, startLedger } from "@src/logic/wallet/disabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { SwapOfferForm, type TypedSwapOffer } from "@src/logic/wallet/swapOfferForm.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";

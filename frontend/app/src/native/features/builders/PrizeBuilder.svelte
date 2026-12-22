@@ -49,7 +49,7 @@
         stagedPrize,
     } from "@src/logic/builders/prize";
     import { PrizeForm } from "@src/logic/prize/prizeForm.svelte";
-    import { payableLedgers, startLedger } from "@src/logic/wallet/enabledTokens";
+    import { payableLedgers, startLedger } from "@src/logic/wallet/disabledTokens";
     import { walletCatalogue } from "@src/logic/wallet/walletCatalogue.svelte";
     import { panelSettings } from "@src/logic/wallet/walletTokens";
     import { walletCurrency } from "@src/stores/settings";

@@ -27,9 +27,9 @@
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
-    import { enabledLedgers } from "@src/logic/wallet/enabledTokens";
+    import { enabledLedgers, offeredSwapTargets } from "@src/logic/wallet/disabledTokens";
     import { canPayWith, SwapForm } from "@src/logic/wallet/swapForm.svelte";
-    import { swapFailureReason } from "@src/logic/wallet/swapPin";
+    import { swapPinMessage } from "@src/logic/wallet/swapPin";
     import { dexesChecked, swapAnswer, swapStepIndex } from "@src/logic/wallet/swapQuote";
     import { amountUnits } from "@src/logic/wallet/walletSend";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
@@ -97,8 +97,7 @@
     );
     const targets = $derived.by((): Set<string> | null => {
         if (form === undefined || form.swapsFor !== form.inToken.ledger) return null;
-        const inLedger = form.inToken.ledger;
-        return new Set(Object.keys(form.swaps).filter((l) => l !== inLedger && enabled.has(l)));
+        return new Set(offeredSwapTargets(form.swaps, form.inToken.ledger, $enhancedCryptoLookup));
     });
 
     // only a quote for what the form asks now (one for an amount changed while it was on its way
@@ -253,7 +252,6 @@
         };
         const decimalsOut = get.decimals;
         progress = { kind: "starting" };
-        const pinFailureBefore = pinNumberFailureStore.value;
         const chip = {
             text: $_("native.walletFlows.pinSwap", { values: { amount: payAmount, symbol: get.symbol } }),
             amount: payAmount,
@@ -281,11 +279,8 @@
                 progress = { kind: "form" };
                 return;
             case "failed": {
-                const reason = swapFailureReason(
-                    answer.message,
-                    pinFailureBefore,
-                    pinNumberFailureStore.value,
-                );
+                const reason =
+                    swapPinMessage(f.outcome, pinNumberFailureStore.value) ?? answer.message;
                 progress = failedSwap(
                     progress,
                     reason === undefined

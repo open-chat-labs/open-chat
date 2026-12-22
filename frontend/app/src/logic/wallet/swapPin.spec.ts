@@ -1,25 +1,19 @@
-import type { PinNumberFailures, ResourceKey } from "@shared";
-import { i18nKey } from "@src/i18n/i18n";
-import { describe, expect, test } from "vitest";
-import { swapFailureReason } from "./swapPin";
+import { i18nKey, type PinNumberFailures } from "@client";
+import { expect, test } from "vitest";
+import { swapPinMessage } from "./swapPin";
 
-const swapError: ResourceKey = i18nKey("tokenSwap.progress.error");
-const wrongPin = (): PinNumberFailures => ({ kind: "pin_incorrect", nextRetryAt: 0n });
+const message = i18nKey("tokenSwap.progress.unknown");
+const wrong: PinNumberFailures = { kind: "pin_incorrect", nextRetryAt: 0n };
 
-describe("#11216 invariant 2: a wrong PIN on a swap is reported as a wrong PIN", () => {
-    test("a PIN refused during the swap is the reason, not the swap's own error", () => {
-        expect(swapFailureReason(swapError, undefined, wrongPin())?.key).toBe(
-            "pinNumber.pinIncorrect",
-        );
-        // wrong again: a new failure, though it reads the same as the last
-        expect(swapFailureReason(swapError, wrongPin(), wrongPin())?.key).toBe(
-            "pinNumber.pinIncorrect",
-        );
-    });
+// #11237 invariant 1
+test("a swap refused for a wrong PIN says the PIN was wrong", () => {
+    expect(swapPinMessage({ kind: "pin_failed", message }, wrong)?.key).toBe(
+        "pinNumber.pinIncorrect",
+    );
+});
 
-    test("an earlier transfer's wrong PIN isn't why this swap failed", () => {
-        const earlier = wrongPin();
-        expect(swapFailureReason(swapError, earlier, earlier)).toBe(swapError);
-        expect(swapFailureReason(swapError, undefined, undefined)).toBe(swapError);
-    });
+// #11237 invariant 2: the PIN failure may be left over from an earlier send
+test("a swap that failed for another reason never blames the PIN", () => {
+    expect(swapPinMessage({ kind: "failed", message }, wrong)).toBeUndefined();
+    expect(swapPinMessage({ kind: "rate_changed", message }, wrong)).toBeUndefined();
 });

@@ -150,8 +150,8 @@ export type ActivityContext = {
     saved: readonly NamedAccount[];
     /** The other side's name when there's none (a mint has no sender, a burn no recipient). */
     unknown: string;
-    /** What a transaction was for, from its memo (`transactionPurpose`), for the rows that say it. */
-    purpose?: (memo: string | undefined) => string | undefined;
+    /** What a row says of its transaction besides who and how much (`transactionPurpose`). */
+    purpose?: (transaction: AccountTransaction) => string | undefined;
 };
 
 /**
@@ -177,9 +177,9 @@ export function tokenActivity(
                 counterpartyName(transactionCounterparty(tx, ctx.me, ctx.users, ctx.saved)) ??
                 ctx.unknown,
             timestamp: tx.timestamp.getTime(),
+            context: ctx.purpose?.(tx),
             amount,
             fiat: amount * (price ?? 0),
-            context: ctx.purpose?.(tx.memo),
         };
     });
 }
