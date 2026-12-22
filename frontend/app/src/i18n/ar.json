@@ -3595,14 +3595,6 @@
                 "answer": "إجابة",
                 "endsAfter": "ينتهي بعد",
                 "durationLabel": "مدة الاستطلاع",
-                "durations": {
-                    "hour1": "ساعة واحدة",
-                    "hours6": "6 ساعات",
-                    "day1": "يوم واحد",
-                    "days3": "3 أيام",
-                    "week1": "أسبوع واحد",
-                    "month1": "شهر واحد"
-                },
                 "settings": "الإعدادات",
                 "done": "تم",
                 "summary": {
@@ -3660,14 +3652,6 @@
                 "equalShare": "يحصل كل فائز على حصة متساوية",
                 "endsAfter": "تنتهي بعد",
                 "durationLabel": "مدة الجائزة",
-                "durations": {
-                    "oneHour": "ساعة واحدة",
-                    "sixHours": "6 ساعات",
-                    "oneDay": "يوم واحد",
-                    "sevenDays": "7 أيام",
-                    "thirtyDays": "30 يومًا",
-                    "ninetyDays": "90 يومًا"
-                },
                 "whoCanClaim": "من يمكنه المطالبة",
                 "gates": {
                     "diamond": "Diamond",
@@ -3720,8 +3704,6 @@
                 "price": "السعر",
                 "market": "السوق",
                 "expires": "تنتهي صلاحية العرض بعد",
-                "hours": "{count} ساعة",
-                "days": "{count} يوم",
                 "yourRate": "سعرك",
                 "vsMarket": "مقارنة بالسوق",
                 "atMarket": "بسعر السوق",

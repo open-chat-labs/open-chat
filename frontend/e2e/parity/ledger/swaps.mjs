@@ -287,6 +287,7 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:258",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both({ missing: "#11249" }),
+        desktop: { untested: "built: openchat-ui/src/features/components/SwapOfferDialog.svelte" },
+        mobile: { untested: "built: native/features/builders/RunLengthChips.svelte" },
     },
 ];

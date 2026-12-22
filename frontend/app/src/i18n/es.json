@@ -3595,14 +3595,6 @@
                 "answer": "Respuesta",
                 "endsAfter": "Termina en",
                 "durationLabel": "Duración de la encuesta",
-                "durations": {
-                    "hour1": "1 hora",
-                    "hours6": "6 horas",
-                    "day1": "1 día",
-                    "days3": "3 días",
-                    "week1": "1 semana",
-                    "month1": "1 mes"
-                },
                 "settings": "Ajustes",
                 "done": "Listo",
                 "summary": {
@@ -3660,14 +3652,6 @@
                 "equalShare": "Cada ganador recibe la misma parte",
                 "endsAfter": "Termina en",
                 "durationLabel": "Cuánto dura el premio",
-                "durations": {
-                    "oneHour": "1 hora",
-                    "sixHours": "6 horas",
-                    "oneDay": "1 día",
-                    "sevenDays": "7 días",
-                    "thirtyDays": "30 días",
-                    "ninetyDays": "90 días"
-                },
                 "whoCanClaim": "Quién puede reclamarlo",
                 "gates": {
                     "diamond": "Diamond",
@@ -3720,8 +3704,6 @@
                 "price": "Precio",
                 "market": "Mercado",
                 "expires": "La oferta caduca en",
-                "hours": "{count, plural, one {# hora} other {# horas}}",
-                "days": "{count, plural, one {# día} other {# días}}",
                 "yourRate": "Tu tasa",
                 "vsMarket": "frente al mercado",
                 "atMarket": "Al precio de mercado",

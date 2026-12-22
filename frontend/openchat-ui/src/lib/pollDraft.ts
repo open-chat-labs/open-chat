@@ -2,6 +2,8 @@
 // being published. One home for the rules, so the web's PollBuilderDialog and the app's native Poll
 // screen hold a poll back for the same reasons.
 
+import { RUN_LENGTHS } from './durations';
+
 /** A poll as a builder publishes it. */
 export interface PollDraft {
   question: string;
@@ -28,19 +30,6 @@ export interface PollLimits {
   answerMax: number;
   answerLength: (answer: string) => number;
 }
-
-/** The lengths a poll can run for, as [label resource key, length in ms]: 3 × 2 in a picker. */
-export const POLL_DURATIONS: readonly (readonly [string, number])[] = [
-  ['ui.pollBuilderDialog.durations.hour1', 3600e3],
-  ['ui.pollBuilderDialog.durations.hours6', 6 * 3600e3],
-  ['ui.pollBuilderDialog.durations.day1', 86400e3],
-  ['ui.pollBuilderDialog.durations.days3', 3 * 86400e3],
-  ['ui.pollBuilderDialog.durations.week1', 7 * 86400e3],
-  ['ui.pollBuilderDialog.durations.month1', 30 * 86400e3],
-];
-
-/** The length a new poll starts on (1 day). */
-export const POLL_DEFAULT_DURATION = 2;
 
 /** The answers typed, trimmed, without the empty rows. */
 export function pollAnswers(answers: readonly string[]): string[] {
@@ -84,7 +73,7 @@ export function pollCanChange(multiple: boolean, locked: boolean): boolean {
 export interface PollForm {
   question: string;
   answers: readonly string[];
-  /** An index into POLL_DURATIONS. */
+  /** An index into RUN_LENGTHS. */
   duration: number;
   publicVotes: boolean;
   multiple: boolean;
@@ -94,7 +83,7 @@ export interface PollForm {
 
 /** The poll a builder publishes, its end stamped `now`; `endsIn` is its duration's label, translated. */
 export function pollDraft(form: PollForm, endsIn: string, now: number): PollDraft {
-  const ms = POLL_DURATIONS[form.duration][1];
+  const ms = RUN_LENGTHS[form.duration].ms;
   return {
     question: form.question.trim(),
     options: pollAnswers(form.answers).map((label) => ({ label, votes: 0 })),

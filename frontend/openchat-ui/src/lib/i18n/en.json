@@ -1190,6 +1190,13 @@
       "hours": "{count, plural, one {# hour} other {# hours}}",
       "minutes": "{count, plural, other {# min}}",
       "months": "{count, plural, one {# month} other {# months}}",
+      "short": "{unit, select, minute {{count}m} hour {{count}h} other {{count}d}}",
+      "unit": {
+        "day": "Days",
+        "hour": "Hours",
+        "label": "Unit of time",
+        "minute": "Minutes"
+      },
       "weeks": "{count, plural, one {# week} other {# weeks}}",
       "years": "{count, plural, one {# year} other {# years}}"
     },
@@ -2374,14 +2381,6 @@
       "discardTitle": "Discard this poll?",
       "duration": "Duration",
       "durationLabel": "Poll duration",
-      "durations": {
-        "day1": "1 day",
-        "days3": "3 days",
-        "hour1": "1 hour",
-        "hours6": "6 hours",
-        "month1": "1 month",
-        "week1": "1 week"
-      },
       "keepEditing": "Keep editing",
       "now": "now",
       "preview": "PREVIEW · HOW IT LOOKS IN THE CHAT",
@@ -2417,6 +2416,7 @@
     "pollMessage": {
       "anonymous": "Anonymous",
       "canChangeVote": "Can change vote",
+      "cannotChangeVote": "Can't change vote",
       "footClosed": "{count, plural, one {# vote} other {# votes}} · closed",
       "footHidden": "Vote to see results · {hasEnd, select, yes {ends in {endsIn}} other {open}}",
       "footVoted": "{count, plural, one {# vote} other {# votes}} · {hasEnd, select, yes {ends in {endsIn}} other {open}}",
@@ -2438,20 +2438,6 @@
       "costPrize": "Prize",
       "costTotal": "Total",
       "customAge": "Or type a number of days",
-      "durations": {
-        "ninetyDays": "90 days",
-        "ninetyDaysShort": "90d",
-        "oneDay": "1 day",
-        "oneDayShort": "1d",
-        "oneHour": "1 hour",
-        "oneHourShort": "1h",
-        "sevenDays": "7 days",
-        "sevenDaysShort": "7d",
-        "sixHours": "6 hours",
-        "sixHoursShort": "6h",
-        "thirtyDays": "30 days",
-        "thirtyDaysShort": "30d"
-      },
       "editTitle": "Edit prize",
       "endsAfter": "Ends after",
       "enterAmount": "Enter an amount",
@@ -3083,7 +3069,6 @@
       "belowMarket": "{pct}% below market",
       "createTitle": "Create swap offer",
       "dontHold": "You don't hold any {symbol}",
-      "durationShort": "{unit, select, h {{count}h} other {{count}d}}",
       "editTitle": "Edit swap offer",
       "enterOffer": "Enter what you offer",
       "enterWant": "Enter what you want in return",

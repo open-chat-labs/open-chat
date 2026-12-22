@@ -75,8 +75,7 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:401",
             "components_mobile/home/PrizeContentBuilder.svelte:235",
         ],
-        desktop: { untested: "not yet (six lengths, 1 hour to 90 days)" },
-        mobile: BUILDER,
+        ...both(PRIZE),
     },
     {
         id: "prize-gate-diamond",
@@ -242,7 +241,7 @@ export const rows = [
             "components/home/PrizeContent.svelte:225",
             "components_mobile/home/PrizeContent.svelte:155",
         ],
-        ...both({ untested: "not yet (the shortest prize runs an hour)" }),
+        ...both({ untested: "not yet (the shortest prize runs a minute)" }),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
@@ -252,7 +251,7 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:235",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both({ missing: "#11249" }),
+        ...both(PRIZE),
     },
     {
         id: "prize-gate-age-day",

@@ -2,6 +2,10 @@
 // what's asked for, and how far an ask is from the market rate, so the web's SwapOfferDialog and the
 // app's native Swap offer screen price an offer the same way.
 import { askText } from './amount';
+import { RUN_LENGTHS, type RunLength } from './durations';
+
+/** How long an offer can stay open: the run lengths up to 90 days, the longest an offer can lock its tokens. */
+export const SWAP_LENGTHS: readonly RunLength[] = RUN_LENGTHS.filter((l) => l.ms <= 90 * 864e5);
 
 /** The price chips, as [label resource key or literal text, premium over the market rate]. */
 export const SWAP_PRICES: readonly (readonly [string, number])[] = [

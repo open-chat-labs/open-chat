@@ -816,6 +816,34 @@ describe("polls", () => {
     test("an anonymous poll never shows who voted for what", () => {
         expect(voters(true)).toEqual([[], []]);
     });
+
+    // #11249 invariant 6: the backend sends only a total while a poll hides its results
+    test("a poll that hides its results until it ends says so, with how many have voted", () => {
+        const hidden = (user: number[], ended: boolean) =>
+            messageRow(
+                message({
+                    content: {
+                        kind: "poll_content",
+                        votes: { total: { kind: "hidden_poll_votes", votes: 3 }, user },
+                        config: {
+                            allowMultipleVotesPerUser: false,
+                            allowUserToChangeVote: false,
+                            showVotesBeforeEndDate: false,
+                            endDate: 1_000n,
+                            anonymous: true,
+                            options: ["yes", "no"],
+                        },
+                        ended,
+                    },
+                } as Partial<Message>),
+                "sent",
+                ctx,
+            ).message;
+        const shown = { showResults: false, resultsAtEnd: true, totalVotes: 3 };
+        expect(hidden([], false)).toMatchObject(shown);
+        expect(hidden([0], false)).toMatchObject(shown);
+        expect(hidden([0], true)).toMatchObject({ showResults: true, resultsAtEnd: false });
+    });
 });
 
 describe("deleted messages", () => {
@@ -1377,6 +1405,33 @@ describe("the conversation's clock", () => {
             canAct: false,
             expiresIn: "",
         });
+    });
+
+    // #11249 invariant 7: a poll can run for minutes, so its card can't keep the time it was made with
+    test("ticks while a poll runs, so its card's time left keeps up", () => {
+        const poll = (ended: boolean) =>
+            message({
+                content: {
+                    kind: "poll_content",
+                    votes: { total: { kind: "hidden_poll_votes", votes: 0 }, user: [] },
+                    config: {
+                        allowMultipleVotesPerUser: false,
+                        allowUserToChangeVote: true,
+                        showVotesBeforeEndDate: false,
+                        endDate: BigInt(10 * MINUTE),
+                        anonymous: true,
+                        options: ["yes", "no"],
+                    },
+                    ended,
+                },
+            } as Partial<Message>);
+        expect(nextClockTick(group, [poll(false)], 0)).toBe(MINUTE);
+        expect(nextClockTick(group, [poll(true)], 0)).toBeUndefined();
+        const rows = new RowCache();
+        const evt = poll(false);
+        const at = (now: number) => rows.row("k", evt, "sent", { ...ctx, now }).message;
+        expect(at(0)).toMatchObject({ endsIn: "10m" });
+        expect(at(5 * MINUTE)).toMatchObject({ endsIn: "5m" });
     });
 
     test("stops once nothing counts down", () => {

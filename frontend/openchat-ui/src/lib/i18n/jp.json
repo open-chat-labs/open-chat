@@ -1190,6 +1190,13 @@
       "hours": "{count, plural, other {# 時間}}",
       "minutes": "{count, plural, other {# 分}}",
       "months": "{count, plural, other {# か月}}",
+      "short": "{unit, select, minute {{count}分} hour {{count}時間} other {{count}日}}",
+      "unit": {
+        "day": "日",
+        "hour": "時間",
+        "label": "時間の単位",
+        "minute": "分"
+      },
       "weeks": "{count, plural, other {# 週間}}",
       "years": "{count, plural, other {# 年}}"
     },
@@ -2374,14 +2381,6 @@
       "discardTitle": "このアンケートを破棄しますか？",
       "duration": "期間",
       "durationLabel": "アンケートの期間",
-      "durations": {
-        "day1": "1 日",
-        "days3": "3 日",
-        "hour1": "1 時間",
-        "hours6": "6 時間",
-        "month1": "1 か月",
-        "week1": "1 週間"
-      },
       "keepEditing": "編集を続ける",
       "now": "今",
       "preview": "プレビュー · チャットでの表示",
@@ -2417,6 +2416,7 @@
     "pollMessage": {
       "anonymous": "匿名",
       "canChangeVote": "投票の変更可",
+      "cannotChangeVote": "投票の変更不可",
       "footClosed": "{count, plural, other {# 票}} · 終了",
       "footHidden": "投票すると結果が見られます · {hasEnd, select, yes {あと {endsIn}で終了} other {受付中}}",
       "footVoted": "{count, plural, other {# 票}} · {hasEnd, select, yes {あと {endsIn}で終了} other {受付中}}",
@@ -2438,20 +2438,6 @@
       "costPrize": "賞品",
       "costTotal": "合計",
       "customAge": "または日数を入力",
-      "durations": {
-        "ninetyDays": "90 日",
-        "ninetyDaysShort": "90日",
-        "oneDay": "1 日",
-        "oneDayShort": "1日",
-        "oneHour": "1 時間",
-        "oneHourShort": "1時間",
-        "sevenDays": "7 日",
-        "sevenDaysShort": "7日",
-        "sixHours": "6 時間",
-        "sixHoursShort": "6時間",
-        "thirtyDays": "30 日",
-        "thirtyDaysShort": "30日"
-      },
       "editTitle": "賞品を編集",
       "endsAfter": "終了まで",
       "enterAmount": "金額を入力",
@@ -3083,7 +3069,6 @@
       "belowMarket": "市場価格より {pct}% 安い",
       "createTitle": "スワップオファーを作成",
       "dontHold": "{symbol} を保有していません",
-      "durationShort": "{unit, select, h {{count}時間} other {{count}日}}",
       "editTitle": "スワップオファーを編集",
       "enterOffer": "提供する量を入力",
       "enterWant": "代わりに希望する量を入力",

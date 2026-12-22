@@ -3595,14 +3595,6 @@
                 "answer": "Odpowiedź",
                 "endsAfter": "Kończy się po",
                 "durationLabel": "Czas trwania ankiety",
-                "durations": {
-                    "hour1": "1 godzina",
-                    "hours6": "6 godzin",
-                    "day1": "1 dzień",
-                    "days3": "3 dni",
-                    "week1": "1 tydzień",
-                    "month1": "1 miesiąc"
-                },
                 "settings": "Ustawienia",
                 "done": "Gotowe",
                 "summary": {
@@ -3660,14 +3652,6 @@
                 "equalShare": "Każdy zwycięzca dostaje równą część",
                 "endsAfter": "Kończy się po",
                 "durationLabel": "Jak długo trwa nagroda",
-                "durations": {
-                    "oneHour": "1 godzina",
-                    "sixHours": "6 godzin",
-                    "oneDay": "1 dzień",
-                    "sevenDays": "7 dni",
-                    "thirtyDays": "30 dni",
-                    "ninetyDays": "90 dni"
-                },
                 "whoCanClaim": "Kto może odebrać",
                 "gates": {
                     "diamond": "Diamond",
@@ -3720,8 +3704,6 @@
                 "price": "Cena",
                 "market": "Rynkowa",
                 "expires": "Oferta wygasa za",
-                "hours": "{count, plural, one {# godzinę} few {# godziny} many {# godzin} other {# godziny}}",
-                "days": "{count, plural, one {# dzień} other {# dni}}",
                 "yourRate": "Twój kurs",
                 "vsMarket": "wobec rynku",
                 "atMarket": "Po cenie rynkowej",

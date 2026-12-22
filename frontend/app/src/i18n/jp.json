@@ -3595,14 +3595,6 @@
                 "answer": "回答",
                 "endsAfter": "終了まで",
                 "durationLabel": "アンケートの期間",
-                "durations": {
-                    "hour1": "1時間",
-                    "hours6": "6時間",
-                    "day1": "1日",
-                    "days3": "3日",
-                    "week1": "1週間",
-                    "month1": "1か月"
-                },
                 "settings": "設定",
                 "done": "完了",
                 "summary": {
@@ -3660,14 +3652,6 @@
                 "equalShare": "各当選者に均等な配分",
                 "endsAfter": "終了まで",
                 "durationLabel": "賞品の期間",
-                "durations": {
-                    "oneHour": "1時間",
-                    "sixHours": "6時間",
-                    "oneDay": "1日",
-                    "sevenDays": "7日",
-                    "thirtyDays": "30日",
-                    "ninetyDays": "90日"
-                },
                 "whoCanClaim": "受け取れる人",
                 "gates": {
                     "diamond": "Diamond",
@@ -3720,8 +3704,6 @@
                 "price": "価格",
                 "market": "市場",
                 "expires": "オファーの期限",
-                "hours": "{count}時間",
-                "days": "{count}日",
                 "yourRate": "あなたのレート",
                 "vsMarket": "市場比",
                 "atMarket": "市場価格",

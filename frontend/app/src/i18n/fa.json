@@ -3595,14 +3595,6 @@
                 "answer": "پاسخ",
                 "endsAfter": "پایان پس از",
                 "durationLabel": "مدت نظرسنجی",
-                "durations": {
-                    "hour1": "۱ ساعت",
-                    "hours6": "۶ ساعت",
-                    "day1": "۱ روز",
-                    "days3": "۳ روز",
-                    "week1": "۱ هفته",
-                    "month1": "۱ ماه"
-                },
                 "settings": "تنظیمات",
                 "done": "انجام شد",
                 "summary": {
@@ -3660,14 +3652,6 @@
                 "equalShare": "هر برنده سهمی برابر می‌گیرد",
                 "endsAfter": "پایان پس از",
                 "durationLabel": "مدت جایزه",
-                "durations": {
-                    "oneHour": "۱ ساعت",
-                    "sixHours": "۶ ساعت",
-                    "oneDay": "۱ روز",
-                    "sevenDays": "۷ روز",
-                    "thirtyDays": "۳۰ روز",
-                    "ninetyDays": "۹۰ روز"
-                },
                 "whoCanClaim": "چه کسی می‌تواند دریافت کند",
                 "gates": {
                     "diamond": "Diamond",
@@ -3720,8 +3704,6 @@
                 "price": "قیمت",
                 "market": "بازار",
                 "expires": "انقضای پیشنهاد پس از",
-                "hours": "{count} ساعت",
-                "days": "{count} روز",
                 "yourRate": "نرخ شما",
                 "vsMarket": "نسبت به بازار",
                 "atMarket": "به قیمت بازار",

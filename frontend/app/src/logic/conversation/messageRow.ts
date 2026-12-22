@@ -38,6 +38,7 @@ import {
     twitchPlayerUrl,
     twitchPoster,
     twitchWatchUrl,
+    totalVotes,
     votesForAnswer,
     waveformLevels,
     type ChatEvent,
@@ -1117,6 +1118,12 @@ function prizeWinnerMessage(
     };
 }
 
+/** How long a poll has left ("45m"), "" for one with no end. Rows key on it (`RowCache`). */
+export function pollTimeLeft(content: PollContent, now: number): string {
+    const end = content.config.endDate;
+    return end === undefined ? "" : timeLeft(Number(end) - now);
+}
+
 /**
  * A poll's card. It's locked when it can't be voted on (5a invariant 4, `pollView`), and its counts
  * show only when the poll lets the reader see them.
@@ -1147,10 +1154,12 @@ function pollMessage(
         publicVotes: !config.anonymous,
         canChange: allowsVoteChange(config),
         closed: content.ended,
-        endsIn: config.endDate === undefined ? "" : timeLeft(Number(config.endDate) - ctx.now),
+        endsIn: pollTimeLeft(content, ctx.now),
         myVotes: content.votes.user,
         readonly: view.cannotVote,
         showResults: view.showVotes,
+        resultsAtEnd: view.resultsAtEnd,
+        totalVotes: totalVotes(content),
     };
 }
 
@@ -1386,8 +1395,8 @@ export const PROPOSAL_CLOCK_MS = 60_000;
 
 /**
  * How long until a conversation's rows' context is next made again (ms), for its cards' clocks:
- * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its prizes or open swap
- * offers runs, and sooner when one ends sooner, so Claim or Accept goes as it ends; none while
+ * every minute (`PROPOSAL_CLOCK_MS`) in a proposals chat or while one of its polls, prizes or open
+ * swap offers runs, and sooner when one ends sooner, so Claim or Accept goes as it ends; none while
  * nothing counts down.
  */
 export function nextClockTick(
@@ -1406,12 +1415,14 @@ export function nextClockTick(
     return next;
 }
 
-/** When a prize ends, or an open swap offer runs out. */
+/** When a poll or a prize ends, or an open swap offer runs out. */
 function countsDownTo(content: MessageContent): bigint | undefined {
     switch (content.kind) {
         case "prize_content":
         case "prize_content_initial":
             return content.endDate;
+        case "poll_content":
+            return content.ended ? undefined : content.config.endDate;
         case "p2p_swap_content":
             return content.status.kind === "p2p_swap_open" ? content.expiresAt : undefined;
     }

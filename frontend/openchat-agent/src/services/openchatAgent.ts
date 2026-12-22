@@ -311,7 +311,7 @@ import {
     mergeCommunityUpdates,
 } from "../utils/community";
 import { createHttpAgent } from "../utils/httpAgent";
-import { icNowNanos } from "../utils/icTime";
+import { icNowNanos, stampTransfer } from "../utils/icTime";
 import { chunk, distinctBy, toRecord, toRecord2 } from "../utils/list";
 import { bytesToHexString, mapOptional } from "../utils/mapping";
 import {
@@ -745,7 +745,7 @@ export class OpenChatAgent extends EventTarget {
     }
 
     // The message with the crypto it sends or the prize it offers stamped with the time on the IC
-    // (see `icNowNanos`). A swap offer carries no stamp, its deposit being stamped by the canister
+    // (see `icNowNanos`), and a prize's end moved with it. A swap offer carries no stamp, its deposit being stamped by the canister
     // which makes it.
     private async stampTransferWithIcTime(
         event: EventWrapper<Message>,
@@ -758,11 +758,10 @@ export class OpenChatAgent extends EventTarget {
             return event;
         }
         const createdAtNanos = await icNowNanos(this._agent, content.transfer.ledger);
-        const stamped = {
-            ...content,
-            transfer: { ...content.transfer, createdAtNanos },
-        } as MessageContent;
-        return { ...event, event: { ...event.event, content: stamped } };
+        return {
+            ...event,
+            event: { ...event.event, content: stampTransfer(content, createdAtNanos) },
+        };
     }
 
     // The fee the ledger charges for a transfer or an approval, if the token is a registered one

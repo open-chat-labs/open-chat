@@ -21,10 +21,8 @@
   import PollMessage from '../../lib/components/PollMessage.svelte';
   import SortableInputList from '../../lib/components/SortableInputList.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
-  import { getI18n, useT } from '../../lib/i18n';
+  import { durationText, getI18n, useT } from '../../lib/i18n';
   import {
-    POLL_DEFAULT_DURATION,
-    POLL_DURATIONS as DURATIONS,
     pollAnswerRows,
     pollAnswers,
     pollBlock,
@@ -32,6 +30,7 @@
     pollDraft,
     pollQuestion,
   } from '../../lib/pollDraft';
+  import { pickRunUnit, RUN_LENGTH_DEFAULT, RUN_LENGTHS, RUN_UNITS } from '../../lib/durations';
 
   interface Props {
     z?: number;
@@ -51,7 +50,7 @@
 
   let question = $state('');
   let answers = $state<string[]>(['', '']);
-  let duration = $state(POLL_DEFAULT_DURATION);
+  let duration = $state(RUN_LENGTH_DEFAULT);
   let publicVotes = $state(false);
   let multiple = $state(false);
   let locked = $state(false);
@@ -83,7 +82,8 @@
   const filled = $derived(pollAnswers(answers));
   const block = $derived(pollBlock(question, answers, limits));
   const ok = $derived(block === undefined);
-  const end = $derived(new Date(Date.now() + DURATIONS[duration][1]));
+  const lengthLabel = $derived(durationText(t, RUN_LENGTHS[duration].id));
+  const end = $derived(new Date(Date.now() + RUN_LENGTHS[duration].ms));
   const reason = $derived(
     block === 'question'
       ? t('ui.pollBuilderDialog.addQuestion')
@@ -129,7 +129,7 @@
     if (!ok) return;
     const form = { question, answers, duration, publicVotes, multiple, locked, hideResults };
     // stamped now, not when the duration was picked
-    const result = await flow.run(() => onPublish?.(pollDraft(form, t(DURATIONS[duration][0]), Date.now())));
+    const result = await flow.run(() => onPublish?.(pollDraft(form, lengthLabel, Date.now())));
     // published: no second publish while the host closes it
     if (result.ok) flow.leave();
   }
@@ -215,9 +215,17 @@
         </div>
         <div class="section durations-section">
           <span class="label">{t('ui.pollBuilderDialog.duration')}</span>
+          <div class="durations units" role="radiogroup" aria-label={t('ui.duration.unit.label')}>
+            {#each RUN_UNITS as unit}
+              {@const on = RUN_LENGTHS[duration].unit === unit}
+              <span class="duration" class:on onclick={() => (duration = pickRunUnit(duration, unit))} role="radio" aria-checked={on} tabindex="0">{t(`ui.duration.unit.${unit}`)}</span>
+            {/each}
+          </div>
           <div class="durations" role="radiogroup" aria-label={t('ui.pollBuilderDialog.durationLabel')}>
-            {#each DURATIONS as [label], i}
-              <span class="duration" class:on={i === duration} onclick={() => (duration = i)} role="radio" aria-checked={i === duration} tabindex="0">{t(label)}</span>
+            {#each RUN_LENGTHS as length, i}
+              {#if length.unit === RUN_LENGTHS[duration].unit}
+                <span class="duration" class:on={i === duration} onclick={() => (duration = i)} role="radio" aria-checked={i === duration} tabindex="0">{durationText(t, length.id)}</span>
+              {/if}
             {/each}
           </div>
         </div>
@@ -251,7 +259,8 @@
             {multiple}
             {publicVotes}
             {canChange}
-            endsIn={t(DURATIONS[duration][0])}
+            endsIn={lengthLabel}
+            resultsAtEnd={hideResults}
             time={t('ui.pollBuilderDialog.now')}
           />
         </div>
@@ -426,6 +435,10 @@
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 4px;
+
+    &.units {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   .duration {

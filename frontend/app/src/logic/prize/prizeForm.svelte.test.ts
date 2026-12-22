@@ -1,6 +1,6 @@
 import { localUpdates, ONE_DAY, type MessageContext } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { PRIZE_DURATIONS, prizeFundMaximum, prizeStart } from "../builders/prize";
+import { prizeFundMaximum, prizeStart } from "../builders/prize";
 import {
     DEFAULT_PRIZE_CONFIG,
     parsePrizeConfig,
@@ -111,13 +111,14 @@ describe("a prize from a builder", () => {
         expect(form.block(icp, balance, max)).toBe("winners");
     });
 
-    // N9 invariant 6 (#10376): the prize attached runs for the length the builder shows, also when
-    // another tree remembered one the builders don't offer (v2's minutes, a year)
-    test("starts from a remembered length the builder offers, and ends after it", () => {
-        const lengths = PRIZE_DURATIONS.map(([ms]) => ms);
+    // N9 invariant 6 (#10376), #11249 invariant 2: the prize attached runs for the length the
+    // builder shows. The old mobile builder's minutes and year are offered, so they're kept; a
+    // length no builder offers starts at the nearest one that is.
+    test("starts from the remembered length, and ends after the length shown", () => {
         for (const [remembered, shown] of [
-            [60_000, 60 * 60 * 1000],
-            [365 * ONE_DAY, 90 * ONE_DAY],
+            [60_000, 60_000],
+            [365 * ONE_DAY, 365 * ONE_DAY],
+            [8 * ONE_DAY, 7 * ONE_DAY],
         ]) {
             localStorage.setItem(
                 "openchat_prize_config",
@@ -128,7 +129,7 @@ describe("a prize from a builder", () => {
             expect(form.durationMs).toBe(shown);
             expect(form.minAccountAgeMs).toBe(ONE_DAY);
             const content = form.content(context.chatId, icp, 100_000_000n, undefined, 0);
-            expect(lengths).toContain(Number(content?.endDate));
+            expect(Number(content?.endDate)).toBe(shown);
         }
     });
 

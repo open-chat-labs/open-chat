@@ -1190,6 +1190,13 @@
       "hours": "{count, plural, other {# giờ}}",
       "minutes": "{count, plural, other {# phút}}",
       "months": "{count, plural, other {# tháng}}",
+      "short": "{unit, select, minute {{count} phút} hour {{count} giờ} other {{count} ngày}}",
+      "unit": {
+        "day": "Ngày",
+        "hour": "Giờ",
+        "label": "Đơn vị thời gian",
+        "minute": "Phút"
+      },
       "weeks": "{count, plural, other {# tuần}}",
       "years": "{count, plural, other {# năm}}"
     },
@@ -2374,14 +2381,6 @@
       "discardTitle": "Hủy cuộc thăm dò này?",
       "duration": "Thời lượng",
       "durationLabel": "Thời lượng thăm dò",
-      "durations": {
-        "day1": "1 ngày",
-        "days3": "3 ngày",
-        "hour1": "1 giờ",
-        "hours6": "6 giờ",
-        "month1": "1 tháng",
-        "week1": "1 tuần"
-      },
       "keepEditing": "Tiếp tục sửa",
       "now": "vừa xong",
       "preview": "XEM TRƯỚC · HIỂN THỊ TRONG CUỘC TRÒ CHUYỆN",
@@ -2417,6 +2416,7 @@
     "pollMessage": {
       "anonymous": "Ẩn danh",
       "canChangeVote": "Có thể đổi bình chọn",
+      "cannotChangeVote": "Không thể đổi bình chọn",
       "footClosed": "{count, plural, other {# lượt bình chọn}} · đã đóng",
       "footHidden": "Bình chọn để xem kết quả · {hasEnd, select, yes {kết thúc sau {endsIn}} other {đang mở}}",
       "footVoted": "{count, plural, other {# lượt bình chọn}} · {hasEnd, select, yes {kết thúc sau {endsIn}} other {đang mở}}",
@@ -2438,20 +2438,6 @@
       "costPrize": "Giải thưởng",
       "costTotal": "Tổng cộng",
       "customAge": "Hoặc nhập số ngày",
-      "durations": {
-        "ninetyDays": "90 ngày",
-        "ninetyDaysShort": "90 ngày",
-        "oneDay": "1 ngày",
-        "oneDayShort": "1 ngày",
-        "oneHour": "1 giờ",
-        "oneHourShort": "1 giờ",
-        "sevenDays": "7 ngày",
-        "sevenDaysShort": "7 ngày",
-        "sixHours": "6 giờ",
-        "sixHoursShort": "6 giờ",
-        "thirtyDays": "30 ngày",
-        "thirtyDaysShort": "30 ngày"
-      },
       "editTitle": "Sửa giải thưởng",
       "endsAfter": "Kết thúc sau",
       "enterAmount": "Nhập số lượng",
@@ -3083,7 +3069,6 @@
       "belowMarket": "Thấp hơn thị trường {pct}%",
       "createTitle": "Tạo đề nghị hoán đổi",
       "dontHold": "Bạn không có {symbol} nào",
-      "durationShort": "{unit, select, h {{count} giờ} other {{count} ngày}}",
       "editTitle": "Sửa đề nghị hoán đổi",
       "enterOffer": "Nhập thứ bạn đưa",
       "enterWant": "Nhập thứ bạn muốn nhận lại",

@@ -3595,14 +3595,6 @@
                 "answer": "जवाब",
                 "endsAfter": "खत्म होगा",
                 "durationLabel": "पोल की अवधि",
-                "durations": {
-                    "hour1": "1 घंटा",
-                    "hours6": "6 घंटे",
-                    "day1": "1 दिन",
-                    "days3": "3 दिन",
-                    "week1": "1 हफ्ता",
-                    "month1": "1 महीना"
-                },
                 "settings": "सेटिंग्स",
                 "done": "हो गया",
                 "summary": {
@@ -3660,14 +3652,6 @@
                 "equalShare": "हर विजेता को बराबर हिस्सा मिलता है",
                 "endsAfter": "समाप्त होगा",
                 "durationLabel": "इनाम कितनी देर चलेगा",
-                "durations": {
-                    "oneHour": "1 घंटा",
-                    "sixHours": "6 घंटे",
-                    "oneDay": "1 दिन",
-                    "sevenDays": "7 दिन",
-                    "thirtyDays": "30 दिन",
-                    "ninetyDays": "90 दिन"
-                },
                 "whoCanClaim": "कौन दावा कर सकता है",
                 "gates": {
                     "diamond": "Diamond",
@@ -3720,8 +3704,6 @@
                 "price": "कीमत",
                 "market": "बाज़ार",
                 "expires": "ऑफ़र समाप्त होगा",
-                "hours": "{count} घंटे",
-                "days": "{count} दिन",
                 "yourRate": "आपकी दर",
                 "vsMarket": "बाज़ार की तुलना में",
                 "atMarket": "बाज़ार भाव पर",

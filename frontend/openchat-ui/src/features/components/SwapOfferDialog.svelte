@@ -16,20 +16,11 @@
   import IconButton from '../../lib/components/IconButton.svelte';
   import TokenPicker from '../../lib/components/TokenPicker.svelte';
   import { getI18n, useT, durationText } from '../../lib/i18n';
-  import { SWAP_PRICES, swapAsk, swapVsMarket } from '../../lib/swapOffer';
+  import { pickRunUnit, RUN_LENGTH_DEFAULT, RUN_UNITS } from '../../lib/durations';
+  import { SWAP_LENGTHS, SWAP_PRICES, swapAsk, swapVsMarket } from '../../lib/swapOffer';
   import { capAmount, formatUnits, fromUnits, plain, shareUnits, textUnits, unitsInput } from '../../lib/amount';
   const i18n = getI18n(); // number formatting follows the host locale
 
-  // expiry options: the duration id (shown via durationText) and the short form reported as expiresIn
-  const H = 3600e3, D = 24 * H;
-  const DURS: { id: string; count: number; unit: 'h' | 'd'; short: string; ms: number }[] = [
-    { id: '1 hour', count: 1, unit: 'h', short: '1h', ms: H },
-    { id: '6 hours', count: 6, unit: 'h', short: '6h', ms: 6 * H },
-    { id: '1 day', count: 1, unit: 'd', short: '1d', ms: D },
-    { id: '7 days', count: 7, unit: 'd', short: '7d', ms: 7 * D },
-    { id: '30 days', count: 30, unit: 'd', short: '30d', ms: 30 * D },
-    { id: '90 days', count: 90, unit: 'd', short: '90d', ms: 90 * D },
-  ];
   // price chip labels: resource keys or literal text
   const PRICES = SWAP_PRICES;
   const fmt = (units: bigint, tk: CryptoToken) => formatUnits(units, tk.decimals, tk.dp, i18n.locale ?? 'en');
@@ -56,8 +47,8 @@
   onDestroy(() => flow.destroy());
   const close = () => flow.dismiss(onClose);
   const t = useT();
-  const durLabel = (i: number) => durationText(t, DURS[i].id);
-  const durShort = (i: number) => t('ui.swapOfferDialog.durationShort', { count: DURS[i].count, unit: DURS[i].unit });
+  const durLabel = (i: number) => durationText(t, SWAP_LENGTHS[i].id);
+  const durShort = (i: number) => t('ui.duration.short', { count: SWAP_LENGTHS[i].count, unit: SWAP_LENGTHS[i].unit });
 
   const draft = initial?.draft;
   // a new offer starts from the first token you hold, asking for the next one
@@ -66,7 +57,7 @@
   let get = $state(draft?.get ?? untrack(() => tokens.map(idOf).find((id) => id !== give)) ?? '');
   let amt = $state(draft?.amt ?? '');
   let want = $state(draft?.want ?? '');
-  let dur = $state(draft?.dur ?? 2);
+  let dur = $state(draft?.dur ?? RUN_LENGTH_DEFAULT);
   // chosen premium over market, or null once the ask is typed by hand
   let prem = $state<number | null>(draft ? draft.prem : 0);
   let picker = $state<'give' | 'get' | null>(null);
@@ -128,8 +119,8 @@
       ],
       giveAmount: a,
       getAmount: w,
-      expiresIn: DURS[dur].short,
-      expiresInMs: DURS[dur].ms,
+      expiresIn: `${SWAP_LENGTHS[dur].count}${SWAP_LENGTHS[dur].unit[0]}`,
+      expiresInMs: SWAP_LENGTHS[dur].ms,
       title: `${giveSide.amount} ${G.symbol} → ${getSide.amount} ${R.symbol}`,
       summary: t('ui.swapOfferDialog.summary', { expires: durShort(dur), amount: fmt(lock, G), symbol: G.symbol }),
       hint: t('ui.swapOfferDialog.hint', { duration: durLabel(dur), amount: fmt(lock, G), symbol: G.symbol }),
@@ -253,9 +244,17 @@
       </div>
       <div class="expiry">
         <label>{t('ui.swapOfferDialog.expiresAfter')}</label>
-        <div class="durations">
-          {#each DURS as d, i (d.id)}
-            <button class="chip pill" class:on={i === dur} onclick={() => (dur = i)} aria-pressed={i === dur}>{durLabel(i)}</button>
+        <div class="durations" role="group" aria-label={t('ui.duration.unit.label')}>
+          {#each RUN_UNITS as unit}
+            {@const on = SWAP_LENGTHS[dur].unit === unit}
+            <button class="chip pill" class:on onclick={() => (dur = pickRunUnit(dur, unit, SWAP_LENGTHS))} aria-pressed={on}>{t(`ui.duration.unit.${unit}`)}</button>
+          {/each}
+        </div>
+        <div class="durations" role="group" aria-label={t('ui.swapOfferDialog.expiresAfter')}>
+          {#each SWAP_LENGTHS as d, i (d.id)}
+            {#if d.unit === SWAP_LENGTHS[dur].unit}
+              <button class="chip pill" class:on={i === dur} onclick={() => (dur = i)} aria-pressed={i === dur}>{durLabel(i)}</button>
+            {/if}
           {/each}
         </div>
       </div>

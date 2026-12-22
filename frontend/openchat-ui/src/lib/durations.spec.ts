@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DISAPPEARING_DURATIONS, durationColumns, durationMs } from './durations';
+import { DISAPPEARING_DURATIONS, durationColumns, durationMs, pickRunUnit, RUN_LENGTH_DEFAULT, RUN_LENGTHS, runLengthIndex } from './durations';
 
 describe('durationMs', () => {
   test('reads a duration id in milliseconds, singular or plural', () => {
@@ -49,5 +49,22 @@ describe('durationColumns', () => {
     expect(durationColumns(8, 0)).toBe(4);
     expect(durationColumns(6, -1)).toBe(3);
     expect(durationColumns(6, 2.5)).toBe(3);
+  });
+});
+
+describe('RUN_LENGTHS', () => {
+  // #11249 invariant 1: every length the old mobile picker offered
+  test('run from a minute to a year, in minutes, hours and days', () => {
+    const offered = RUN_LENGTHS.map((l) => l.ms);
+    const old = [1, 5, 15, 30, 45].map((n) => n * 6e4).concat([1, 2, 6, 12, 18].map((n) => n * 36e5), [1, 7, 30, 90, 365].map((n) => n * 864e5));
+    expect(offered).toEqual(expect.arrayContaining(old));
+    expect(offered.every((ms) => ms > 0)).toBe(true);
+    expect(RUN_LENGTHS[RUN_LENGTH_DEFAULT].id).toBe('1 day');
+  });
+
+  test('picking a unit starts at its shortest length, and picking the same unit again changes nothing', () => {
+    const thirty = runLengthIndex(30 * 6e4);
+    expect(RUN_LENGTHS[pickRunUnit(thirty, 'hour')].id).toBe('1 hour');
+    expect(pickRunUnit(thirty, 'minute')).toBe(thirty);
   });
 });

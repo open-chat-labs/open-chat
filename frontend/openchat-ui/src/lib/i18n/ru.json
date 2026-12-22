@@ -1190,6 +1190,13 @@
       "hours": "{count, plural, one {# час} few {# часа} many {# часов} other {# часа}}",
       "minutes": "{count, plural, other {# мин}}",
       "months": "{count, plural, one {# месяц} few {# месяца} many {# месяцев} other {# месяца}}",
+      "short": "{unit, select, minute {{count} мин} hour {{count} ч} other {{count} д}}",
+      "unit": {
+        "day": "Дни",
+        "hour": "Часы",
+        "label": "Единица времени",
+        "minute": "Минуты"
+      },
       "weeks": "{count, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}",
       "years": "{count, plural, one {# год} few {# года} many {# лет} other {# года}}"
     },
@@ -2374,14 +2381,6 @@
       "discardTitle": "Отменить этот опрос?",
       "duration": "Длительность",
       "durationLabel": "Длительность опроса",
-      "durations": {
-        "day1": "1 день",
-        "days3": "3 дня",
-        "hour1": "1 час",
-        "hours6": "6 часов",
-        "month1": "1 месяц",
-        "week1": "1 неделя"
-      },
       "keepEditing": "Продолжить редактирование",
       "now": "сейчас",
       "preview": "ПРЕДПРОСМОТР · КАК ЭТО ВЫГЛЯДИТ В ЧАТЕ",
@@ -2417,6 +2416,7 @@
     "pollMessage": {
       "anonymous": "Анонимно",
       "canChangeVote": "Голос можно изменить",
+      "cannotChangeVote": "Голос нельзя изменить",
       "footClosed": "{count, plural, one {# голос} few {# голоса} many {# голосов} other {# голоса}} · завершён",
       "footHidden": "Проголосуйте, чтобы увидеть результаты · {hasEnd, select, yes {заканчивается через {endsIn}} other {открыт}}",
       "footVoted": "{count, plural, one {# голос} few {# голоса} many {# голосов} other {# голоса}} · {hasEnd, select, yes {заканчивается через {endsIn}} other {открыт}}",
@@ -2438,20 +2438,6 @@
       "costPrize": "Приз",
       "costTotal": "Итого",
       "customAge": "Или введите число дней",
-      "durations": {
-        "ninetyDays": "90 дней",
-        "ninetyDaysShort": "90 д",
-        "oneDay": "1 день",
-        "oneDayShort": "1 д",
-        "oneHour": "1 час",
-        "oneHourShort": "1 ч",
-        "sevenDays": "7 дней",
-        "sevenDaysShort": "7 д",
-        "sixHours": "6 часов",
-        "sixHoursShort": "6 ч",
-        "thirtyDays": "30 дней",
-        "thirtyDaysShort": "30 д"
-      },
       "editTitle": "Изменить приз",
       "endsAfter": "Закончится через",
       "enterAmount": "Введите сумму",
@@ -3083,7 +3069,6 @@
       "belowMarket": "На {pct}% ниже рынка",
       "createTitle": "Создать предложение обмена",
       "dontHold": "У вас нет {symbol}",
-      "durationShort": "{unit, select, h {{count} ч} other {{count} д}}",
       "editTitle": "Изменить предложение обмена",
       "enterOffer": "Введите, что предлагаете",
       "enterWant": "Введите, что хотите взамен",
