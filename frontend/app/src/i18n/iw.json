@@ -3584,7 +3584,8 @@
             "deleteDigit": "מחיקה",
             "pinSend": "שליחת {amount} אל {name}",
             "pinSendAddress": "שליחת {amount} לכתובת",
-            "pinSwap": "החלפת {amount} ב-{symbol}"
+            "pinSwap": "החלפת {amount} ב-{symbol}",
+            "stepFailed": "נכשל"
         },
         "builders": {
             "poll": {

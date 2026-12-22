@@ -150,8 +150,8 @@ export type ActivityContext = {
     saved: readonly NamedAccount[];
     /** The other side's name when there's none (a mint has no sender, a burn no recipient). */
     unknown: string;
-    /** What a row says after its time (`transactionPurpose`); nothing without it. */
-    purpose?: (transaction: AccountTransaction) => string;
+    /** What a row says of its transaction besides who and how much (`transactionPurpose`). */
+    purpose?: (transaction: AccountTransaction) => string | undefined;
 };
 
 /**

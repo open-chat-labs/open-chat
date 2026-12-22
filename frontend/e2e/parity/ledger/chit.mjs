@@ -151,6 +151,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference:
+                "the short balance shows as a warning and Buy is off; the Wallet has Receive",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

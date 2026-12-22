@@ -3584,7 +3584,8 @@
             "deleteDigit": "Borrar",
             "pinSend": "Enviar {amount} a {name}",
             "pinSendAddress": "Enviar {amount} a una dirección",
-            "pinSwap": "Intercambiar {amount} por {symbol}"
+            "pinSwap": "Intercambiar {amount} por {symbol}",
+            "stepFailed": "Fallido"
         },
         "builders": {
             "poll": {
