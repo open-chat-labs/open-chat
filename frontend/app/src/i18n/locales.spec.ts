@@ -140,6 +140,21 @@ describe("translations", () => {
         expect(found).toEqual([]);
     });
 
+    // #11230 invariant 6: a string that doesn't format shows as it is, and its link goes nowhere
+    test("#11230 invariant 6: every locale's words for a message the moderators removed link to the rules", () => {
+        const rules = "/guidelines?section=3";
+        const wrong = Object.entries({ en, ...appLocales }).filter(([code, tree]) => {
+            const message = flatten(tree).get("messageDeletedByOpenChatBot") ?? "";
+            const said = new IntlMessageFormat(message, languages[code] ?? code).format({
+                username: "OpenChat",
+                timestamp: "today",
+                rules,
+            }) as string;
+            return !said.includes(`](${rules})`);
+        });
+        expect(wrong.map(([code]) => code)).toEqual([]);
+    });
+
     // #11227 invariant 1: the notice gives the period that is charged. A plural form that leaves
     // the count out reads "daily" for 31 days in a language whose "one" form also covers 21, 31…
     // #11265 invariant 2: the same for the period a gate is checked again after, which the join

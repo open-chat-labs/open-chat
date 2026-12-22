@@ -2034,7 +2034,7 @@
         "when": "{day} {time}"
     },
     "messageDeleted": "消息被{username}在{timestamp}删除",
-    "messageDeletedByOpenChatBot": "此消息首先由 OpenChat 用户报告，然后发送到 [Modclub]({modclub})，在那里，该消息被判定违反了 [平台规则]({rules})，最后被 {username} 在 {timestamp} 上删除}",
+    "messageDeletedByOpenChatBot": "此消息因违反[平台规则]({rules})，已于 {timestamp} 被 {username} 删除",
     "messages": "消息",
     "messageUrlCopiedToClipboard": "消息网址已复制到剪贴板！",
     "maximumAmount": "最大值：{amount} {symbol}",
@@ -2415,6 +2415,7 @@
                 "forwarded": "已转发",
                 "edited": "已编辑",
                 "reactions": "回应",
+                "tips": "打赏",
                 "sending": "发送中",
                 "sent": "已发送",
                 "read": "已读",

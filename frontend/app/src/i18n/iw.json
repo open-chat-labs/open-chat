@@ -2034,7 +2034,7 @@
         "when": "{day} בשעה {time}"
     },
     "messageDeleted": "ההודעה נמחקה על ידי {username} ב-{timestamp}",
-    "messageDeletedByOpenChatBot": "הודעה זו דווחה לראשונה על ידי משתמש OpenChat, לאחר מכן נשלחה אל [Modclub]({modclub}), שם הוחלט שההודעה מפרה [כלל פלטפורמה]({rules}), ולבסוף נמחקה על ידי {username} ב-{xyz }",
+    "messageDeletedByOpenChatBot": "הודעה זו הוסרה על ידי {username} ב-{timestamp} בשל הפרת [כלל של הפלטפורמה]({rules})",
     "messages": "הודעות",
     "messageUrlCopiedToClipboard": "כתובת האתר של ההודעה הועתקה ללוח!",
     "maximumAmount": "מקסימום: {amount} {symbol}",
@@ -2415,6 +2415,7 @@
                 "forwarded": "הועברה",
                 "edited": "נערכה",
                 "reactions": "תגובות",
+                "tips": "טיפים",
                 "sending": "נשלחת",
                 "sent": "נשלחה",
                 "read": "נקראה",

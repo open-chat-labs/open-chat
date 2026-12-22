@@ -11,6 +11,7 @@ import type { GroupMessage } from "@openchat/ui/src/lib/types";
 import { describe, expect, test, vi } from "vitest";
 import {
     bodyMarkdown,
+    captionMarkdown,
     linkedFor,
     quoteFor,
     quoteTarget,
@@ -367,5 +368,23 @@ describe("a text bubble's markdown", () => {
         expect(
             bodyMarkdown({ kind: "encrypted_content" } as MessageContent, text("x")),
         ).toBeUndefined();
+    });
+});
+
+describe("a caption's markdown", () => {
+    test("is the caption of a photo, video, GIF, file, voice message or transfer; none without one (#11230 invariant 1)", () => {
+        const kinds = [
+            "image_content",
+            "video_content",
+            "giphy_content",
+            "file_content",
+            "audio_content",
+            "crypto_content",
+        ];
+        for (const kind of kinds) {
+            const caption = "**hi** @UserId(a)";
+            expect(captionMarkdown({ kind, caption } as MessageContent), kind).toBe(caption);
+        }
+        expect(captionMarkdown({ kind: "image_content" } as MessageContent)).toBeUndefined();
     });
 });

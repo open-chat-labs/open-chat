@@ -210,8 +210,11 @@ export const rows = [
             "components/home/TipThumbnail.svelte:40",
             "components_mobile/home/message/Tip.svelte:47",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: { untested: "built: logic/conversation/messageRow.ts tippers" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/MessageInfoScreen.svelte (messageInfo.adapter.ts tipRows)",
+        },
     },
     {
         id: "tip-balance-refresh",

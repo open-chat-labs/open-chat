@@ -268,6 +268,7 @@
         isMedia,
         mediaHeld,
         messageStatus,
+        platformRemovalText,
         queuedMessage,
         screenDrawn,
         senderColor,
@@ -282,6 +283,7 @@
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import {
         bodyMarkdown,
+        captionMarkdown,
         linkedFor,
         quoteFor,
         quoteTarget,
@@ -472,6 +474,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -1454,6 +1457,8 @@
         evt: EventWrapper<Message>,
         offers: RowOffers,
         preview: Snippet,
+        caption: Snippet,
+        removal: Snippet | undefined,
     ): GroupMessage[] {
         const key = `${offers.menu}|${offers.retry !== undefined}`;
         const kept = groupMessages.get(row);
@@ -1480,6 +1485,10 @@
                     rootIndex,
                     goToQuote,
                 ),
+                ...(captionMarkdown(evt.event.content) === undefined
+                    ? {}
+                    : { captionBody: caption }),
+                ...(removal === undefined ? {} : { deletedBody: removal }),
                 menu: offers.menu,
             }),
         ];
@@ -2159,6 +2168,7 @@
             {@const offers = rowOffers(where, evt, failed, offered)}
             {@const swipeLeft = webMessageSwipeLeft(actions)}
             {@const markdown = bodyMarkdown(content, row.message)}
+            {@const removed = platformRemovalText(msg, "/guidelines?section=3", ctx)}
             <!-- a text message's text as the old UI renders it: markdown, mentions, links, custom
                  emoji (a lone emoji is the bubble's own, large); a kind without a bubble of its
                  own, its words (a reminder's notes, the referral card's link) -->
@@ -2185,6 +2195,13 @@
                         <div class="referral-qr"><InviteQrCode link={ctx.referralLink} /></div>
                     </div>
                 {/if}
+            {/snippet}
+            {#snippet caption()}
+                <Markdown text={captionMarkdown(content) ?? ""} inline={!msg.blockLevelMarkdown} />
+            {/snippet}
+            <!-- removed by the platform's moderators: the old words, with their link to the rules -->
+            {#snippet removal()}
+                <Markdown text={removed ?? ""} />
             {/snippet}
             {#snippet preview()}
                 {#if content.kind === "daily_result"}
@@ -2279,7 +2296,7 @@
                     onTip={actions.has("tip")
                         ? (_, ledger) => openTip(where, evt, ledger)
                         : undefined}
-                    messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
+                    messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview, caption, removed === undefined ? undefined : removal)}
                     customContent={row.message.kind === "custom"
                         ? screenDrawn(customCard)
                         : undefined}
