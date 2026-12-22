@@ -293,25 +293,30 @@ describe("a removal from a chat the user has only just joined", () => {
     });
 
     // invariant 2
-    test("a community joined, by itself or through a channel, or found joined, survives an older removal", async () => {
-        const channel = community(ROLE_NONE).channels[0];
-        const joins = [
-            () => client.joinCommunity(community(ROLE_NONE)),
-            () => client.joinGroup(channel),
-            // joined on another device: opening it finds the user in it
+    test.each<[string, () => Promise<unknown>]>([
+        ["joined", () => client.joinCommunity(community(ROLE_NONE))],
+        ["joined through a channel", () => client.joinGroup(community(ROLE_NONE).channels[0])],
+        [
+            "opened and found joined, on another device say",
             () => {
                 preview = community(ROLE_MEMBER);
                 return client.setSelectedCommunity(communityId);
             },
-        ];
-        for (const join of joins) {
-            localUpdates.clearAll();
-            serverCommunitiesStore.set(new CommunityMap<CommunitySummary>());
-            await join();
-            await chatsUpdate({ communitiesRemoved: [communityId.communityId] });
-            await vi.advanceTimersByTimeAsync(10_000);
-            expect(communitiesStore.value.get(communityId)?.membership.role).toBe(ROLE_MEMBER);
-        }
+        ],
+    ])("a community just %s survives an older removal", async (_, join) => {
+        await join();
+        await chatsUpdate({ communitiesRemoved: [communityId.communityId] });
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(communitiesStore.value.get(communityId)?.membership.role).toBe(ROLE_MEMBER);
+    });
+
+    // invariant 1: joined, then the app reloaded; a public one still answers someone it removed
+    test("a public community opened and found joined goes once it says the user has gone", async () => {
+        preview = community(ROLE_MEMBER);
+        await client.setSelectedCommunity(communityId);
+        gone = true;
+        await chatsUpdate({ communitiesRemoved: [communityId.communityId] });
+        expect(communitiesStore.value.has(communityId)).toBe(false);
     });
 
     // invariant 2
