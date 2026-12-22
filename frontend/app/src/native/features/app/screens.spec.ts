@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 // An app store build moves no crypto (the epic's store build; invariant 6): it has no wallet, so
 // none of the wallet's screens (the root, a token's page, Send, Receive and Swap) is in it.
@@ -26,5 +26,44 @@ describe("an app store build's screens", () => {
         expect(screens.wallet).toBeDefined();
         expect(screens.wallet_flow).toBeDefined();
         vi.doUnmock("@src/utils/features");
+    });
+});
+
+// #10379 invariant 1: a store build has no way to buy streak insurance, which is paid in CHAT (the
+// epic's "no purchase paid in tokens"). CHIT's hero has no insurance row and there's no insurance
+// screen to push, whatever pushes it. Run from the build's own flag, as a store build sets it.
+describe("streak insurance in an app store build", () => {
+    const insurance = { daysInsured: 5, daysMissed: 2 };
+
+    async function build(store: boolean) {
+        vi.stubEnv("OC_APP_STORE", store ? "true" : "false");
+        vi.resetModules();
+        const [{ screens }, { insuranceRow }, { disableStreakInsuranceFeature }] =
+            await Promise.all([
+                import("./screens"),
+                import("@src/logic/chit/chitScreen"),
+                import("@src/utils/features"),
+            ]);
+        return {
+            screen: screens.streak_insurance,
+            row: insuranceRow(insurance, disableStreakInsuranceFeature),
+        };
+    }
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+    });
+
+    test("has neither the row nor the screen", async () => {
+        const { screen, row } = await build(true);
+        expect(screen).toBeUndefined();
+        expect(row).toBeUndefined();
+    });
+
+    test("a full build has both", async () => {
+        const { screen, row } = await build(false);
+        expect(screen).toBeDefined();
+        expect(row).toEqual({ held: 3, used: 2 });
     });
 });
