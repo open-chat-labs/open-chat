@@ -19,6 +19,14 @@ export function learnPageFor(route: RouteParams): { page: LearnPage; post?: stri
     return route.kind === "blog_route" && route.slug ? { page, post: route.slug } : { page };
 }
 
+/**
+ * Whether a link's #section goes on to ?section=: an old link to a Learn page's. Not Landing's,
+ * whose own links are to its #sections.
+ */
+export function redirectsSection(route: RouteParams, hash: string): boolean {
+    return hash !== "" && learnPageFor(route) !== undefined;
+}
+
 /** The pages with no design of their own: Learn's doc pages outside its tabs (ROUTES.md, decision 5). */
 export type DocPage = "terms" | "privacy" | "guidelines" | "csea" | "diamond";
 

@@ -35,6 +35,19 @@ test("a chat's URL opens that chat while the chat list updates around it", async
     expect(guest.page.url()).toContain(groupId);
 });
 
+// #11241: both trees' websites show v3 desktop's marketing pages. Landing's own links are to its
+// #sections, so those stay as they are
+test("an old whitepaper link with a #section opens at that section", async ({ users }) => {
+    const { page } = await users.add("reader");
+    await page.goto("/whitepaper#3-4-2");
+    await expect(page).toHaveURL(/\/whitepaper\?section=3-4-2$/);
+    await expect(page.getByRole("heading", { name: "Voting and voting rewards" })).toBeInViewport();
+
+    await page.goto("/features#landing-download");
+    await expect(page.locator("#landing-download")).toBeAttached();
+    await expect(page).toHaveURL(/\/features#landing-download$/);
+});
+
 // The installed web app's share target (public/openchat.webmanifest)
 const shareUrl = (text: string, url: string) => `/share/?${new URLSearchParams({ text, url })}`;
 

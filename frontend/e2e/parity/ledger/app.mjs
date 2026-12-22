@@ -474,8 +474,8 @@ export const rows = [
         id: "app-landing-section-links",
         capability: "An old landing link with a #section opens at that section",
         legacy: ["components/App.svelte:125", "utils/urls.ts:124"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: "an old whitepaper link with a #section opens at that section",
+        mobile: "an old whitepaper link with a #section opens at that section",
     },
     {
         id: "app-landing-faq-link",

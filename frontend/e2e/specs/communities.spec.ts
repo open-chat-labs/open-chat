@@ -521,9 +521,14 @@ test("a channel with external content shows that page in place of its messages",
     const frame = owner.page.locator('iframe[aria-label="External Content"]');
     await expect(frame).toHaveAttribute("src", url);
     await expect(frame).toHaveAttribute("sandbox", /allow-scripts/);
-    // where the content comes from: over the frame on a phone (#11248), and in its chat list row
-    if (owner.tree === "mobile") {
-        await expect(frame.locator("..").getByText("example.com", { exact: true })).toBeVisible();
+    // where the content comes from: over the frame (#11236, #11248), and in its chat list row
+    const bar = frame.locator("..");
+    await expect(bar.getByText("example.com", { exact: true })).toBeVisible();
+    if (owner.tree === "desktop") {
+        await expect(bar.getByRole("link", { name: "Open in new tab" })).toHaveAttribute(
+            "href",
+            url,
+        );
     }
     await expect(owner.page.getByText("example.com", { exact: true }).first()).toBeVisible();
     // nothing can be posted to it
