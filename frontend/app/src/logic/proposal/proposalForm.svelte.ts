@@ -7,6 +7,7 @@ import {
     currentUserStore,
     executionPaymentAmount,
     formatTokens,
+    pinNumberFailureStore,
     proposalFundsRequired,
     routeForChatIdentifier,
     type CandidateProposalAction,
@@ -38,6 +39,8 @@ export const MAX_ACHIEVEMENT_NAME_LENGTH = 45;
 export const MIN_CHIT_REWARD = 5000;
 export const MIN_AWARDS = 200;
 export const CANISTER_ID_LENGTH = 27;
+// A press this soon after the warning about paying twice is part of the press that brought it up
+export const RESUBMIT_PAUSE_MS = 1000;
 const ONE_MONTH = 1000 * 60 * 60 * 24 * 30;
 
 const balances = reactiveValue(cryptoBalanceStore);
@@ -89,6 +92,11 @@ export class ProposalForm {
     #refreshingBalance = $state(false);
     #balanceRefreshFailed = $state(false);
     #error = $state<ResourceKey>();
+    // An earlier submission may have been made and paid for (`ask`), so submitting again first warns
+    // that it may pay twice (`warned`)
+    #resubmit = $state<{ kind: "allowed" } | { kind: "ask" } | { kind: "warned"; at: number }>({
+        kind: "allowed",
+    });
 
     #token = $derived.by(() => this.#nervousSystem.token);
     #balance = $derived.by(() => balances().get(this.#token.ledger) ?? 0n);
@@ -254,6 +262,9 @@ export class ProposalForm {
     // The main button: refreshes the balance, goes on to the type's fields, or submits
     get primaryLabel(): ResourceKey {
         if (this.needsRefresh) return i18nKey("refresh");
+        if (this.#canSubmit && this.#resubmit.kind === "warned") {
+            return i18nKey("proposal.maker.submitAgain");
+        }
         return i18nKey(this.#canSubmit ? "submit" : "group.next");
     }
 
@@ -388,10 +399,29 @@ export class ProposalForm {
     /**
      * Makes the proposal. `invalid` means the form isn't complete, or a proposal is already on its
      * way, so nothing was sent. A failure's message is also kept in `error`, and the form as it was.
+     *
+     * Once an outcome was `unconfirmed`, the next call only warns in `error` that submitting again may
+     * pay twice (`invalid`, as nothing was sent), and the one after that submits. Until a proposal is
+     * known to be made, that holds for each attempt: a later one failing says nothing of the first.
      */
     async submit(): Promise<MakeProposalOutcome | { kind: "invalid" }> {
         const action = this.#valid && !this.#busy ? this.#action() : undefined;
         if (action === undefined) return { kind: "invalid" };
+
+        if (this.#resubmit.kind === "ask") {
+            this.#resubmit = { kind: "warned", at: Date.now() };
+            this.#error = i18nKey("proposal.maker.submitAgainWarning", {
+                cost: this.cost,
+                token: this.#token.symbol,
+            });
+            // a PIN refused on the last attempt would show in place of the warning
+            pinNumberFailureStore.set(undefined);
+            return { kind: "invalid" };
+        }
+        if (this.#resubmit.kind === "warned") {
+            if (Date.now() - this.#resubmit.at < RESUBMIT_PAUSE_MS) return { kind: "invalid" };
+            this.#resubmit = { kind: "ask" };
+        }
 
         this.#busy = true;
         this.#error = undefined;
@@ -406,7 +436,10 @@ export class ProposalForm {
                 },
                 this.#executionPayment,
             );
-            if (outcome.kind === "failed") this.#error = outcome.message;
+            if (outcome.kind === "unconfirmed") this.#resubmit = { kind: "ask" };
+            if (outcome.kind === "failed" || outcome.kind === "unconfirmed") {
+                this.#error = outcome.message;
+            }
             return outcome;
         } finally {
             this.#busy = false;

@@ -21,13 +21,14 @@
         type OpenChat,
     } from "@client";
     import { isPrincipalValid } from "@shared";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import EyeIcon from "svelte-material-icons/EyeOutline.svelte";
     import PencilIcon from "svelte-material-icons/PencilOutline.svelte";
     import { i18nKey, interpolate } from "../../../i18n/i18n";
     import { proposalTypeLabel, proposalTypesFor } from "../../../utils/proposalTypes";
     import { pinNumberErrorMessageStore } from "../../../stores/pinNumber";
+    import { toastStore } from "../../../stores/toast";
     import {
         CANISTER_ID_LENGTH,
         MAX_ACHIEVEMENT_NAME_LENGTH,
@@ -71,6 +72,9 @@
     let balanceWithRefresh: BalanceWithRefresh;
     let summaryPreview = $state(false);
 
+    let closed = false;
+    onDestroy(() => (closed = true));
+
     async function onClickPrimary(): Promise<void> {
         if (form.needsRefresh) {
             balanceWithRefresh?.refresh();
@@ -79,6 +83,10 @@
             switch (outcome.kind) {
                 case "submitted":
                     onClose();
+                    break;
+                case "unconfirmed":
+                    // it can be closed while the proposal is on its way
+                    if (closed) toastStore.showFailureToast(outcome.message);
                     break;
                 case "cancelled":
                 case "invalid":

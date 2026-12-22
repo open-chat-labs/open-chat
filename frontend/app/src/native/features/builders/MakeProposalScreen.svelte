@@ -2,7 +2,9 @@
      MakeProposalModal: the type, title, link and summary (with its preview), on the form every
      tree shares (ProposalForm). Pinned at the bottom, what it costs by
      the wallet's balance, over the button. A wallet that can't cover it gets a way to Receive, and
-     Refresh in the button's place. A proposal that fails says why and stays here, as it was. So far
+     Refresh in the button's place. A proposal that fails says why and stays here, as it was. One
+     that may have been made says so, and the button warns that it may pay twice before it sends it
+     again (#11294). So far
      it offers the types with no fields of their own: #11199 has the ones left. Never in an app store build.
      TODO(design): the design has no proposal screen; a builder's frame with the library's fields. -->
 <script lang="ts">
@@ -98,7 +100,10 @@
         );
         // the user can have gone elsewhere while it was on its way (a notification tapped)
         if (outcome.kind === "submitted" && context.onTop()) context.back?.();
-        if (outcome.kind === "failed" && !context.onTop()) {
+        if (
+            (outcome.kind === "failed" || outcome.kind === "unconfirmed") &&
+            !context.onTop()
+        ) {
             context.toast(interpolateNewUi($_, outcome.message));
         }
     }

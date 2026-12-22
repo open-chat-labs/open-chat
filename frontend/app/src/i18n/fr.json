@@ -4179,6 +4179,8 @@
             "recipientSubaccount": "Sous-compte du destinataire",
             "recipientSubaccountRules": "doit être une chaîne hexadécimale",
             "selectType": "Sélectionnez un type de proposition",
+            "submitAgain": "J'ai vérifié, soumettre à nouveau",
+            "submitAgainWarning": "Si votre première tentative a abouti, soumettre à nouveau crée une deuxième proposition et prélève encore {cost} {token} sur votre portefeuille",
             "summary": "Résumé",
             "summaryRules": "prend en charge la démarque",
             "title": "Titre",
@@ -4187,6 +4189,7 @@
             "transactionUrlFormat": "Format de l'URL de la transaction",
             "treasury": "Jeton à transférer du trésor",
             "type": "Type de proposition",
+            "unconfirmed": "Impossible de confirmer si votre proposition a été créée. Cherchez-la dans le groupe des propositions avant de la soumettre à nouveau. Elle peut mettre quelques minutes à y apparaître",
             "unexpectedError": "Erreur inattendue lors de la soumission de la proposition",
             "url": "URL",
             "urlRules": "lien vers des détails supplémentaires"

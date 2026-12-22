@@ -1,7 +1,8 @@
 <!-- Making a proposal (#11199), from a proposals chat's menu, as the old trees' MakeProposalModal: the
      type, title, link and summary (with its preview), on the form every tree shares (ProposalForm). What it costs shows all along, by the wallet's balance; a wallet
      that can't cover it shows where to deposit, with Refresh in place of the form. A proposal that
-     fails says why and stays here, as it was. So far it offers the types with no fields of
+     fails says why and stays here, as it was. One that may have been made says so, and the button
+     warns that it may pay twice before it sends it again (#11294). So far it offers the types with no fields of
      their own: #11199 has the ones left.
      TODO(design): the design has no proposal dialog; DialogShell with the library's fields. -->
 <script lang="ts">
@@ -90,7 +91,9 @@
         const outcome = await form.submit();
         if (outcome.kind === "submitted" && !closed) onClose();
         // Back can still take the dialog away
-        if (outcome.kind === "failed" && closed) toastStore.showFailureToast(outcome.message);
+        if ((outcome.kind === "failed" || outcome.kind === "unconfirmed") && closed) {
+            toastStore.showFailureToast(outcome.message);
+        }
     }
 </script>
 

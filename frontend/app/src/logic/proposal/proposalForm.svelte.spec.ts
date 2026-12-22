@@ -9,7 +9,11 @@ import {
     type OpenChat,
 } from "@client";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ProposalForm, type ProposalSubForm } from "@src/logic/proposal/proposalForm.svelte";
+import {
+    ProposalForm,
+    RESUBMIT_PAUSE_MS,
+    type ProposalSubForm,
+} from "@src/logic/proposal/proposalForm.svelte";
 
 const nervousSystem = {
     governanceCanisterId: "governance",
@@ -53,6 +57,7 @@ function form(client: OpenChat): ProposalForm {
 
 describe("making a proposal", () => {
     afterEach(() => {
+        vi.useRealTimers();
         cryptoBalanceStore.setBalance(LEDGER_CANISTER_CHAT, 0n);
         currentUserStore.set(anonymousUser());
     });
@@ -216,5 +221,39 @@ describe("making a proposal", () => {
         expect((await f.submit()).kind).toBe("submitted");
         expect(f.error).toBeUndefined();
         expect(makeProposal.mock.calls[1]).toEqual(makeProposal.mock.calls[0]);
+    });
+
+    // #11294 invariant 4: a proposal that may have been made is paid for again only once the user has
+    // been warned and says so, and a later attempt that fails doesn't settle the first
+    test("a proposal that may have been made isn't sent again until the user confirms it", async () => {
+        vi.useFakeTimers();
+        const { client, makeProposal } = fakeClient();
+        const f = form(client);
+        f.type = "motion";
+        const message = i18nKey("proposal.maker.unconfirmed");
+        makeProposal.mockResolvedValueOnce({ kind: "unconfirmed", message });
+        await f.submit();
+        expect(f.error).toEqual(message);
+
+        const pressToWarn = async () => {
+            const sent = makeProposal.mock.calls.length;
+            expect((await f.submit()).kind).toBe("invalid");
+            expect(f.error?.key).toBe("proposal.maker.submitAgainWarning");
+            expect(f.error?.params).toEqual({ cost: "4.003", token: "CHAT" });
+            expect(f.primaryLabel.key).toBe("proposal.maker.submitAgain");
+            // the second click of a double click
+            expect((await f.submit()).kind).toBe("invalid");
+            expect(makeProposal).toHaveBeenCalledTimes(sent);
+            vi.advanceTimersByTime(RESUBMIT_PAUSE_MS);
+        };
+
+        await pressToWarn();
+        makeProposal.mockResolvedValueOnce({ kind: "cancelled" });
+        expect((await f.submit()).kind).toBe("cancelled");
+        expect(makeProposal).toHaveBeenCalledTimes(2);
+
+        await pressToWarn();
+        expect((await f.submit()).kind).toBe("submitted");
+        expect(makeProposal).toHaveBeenCalledTimes(3);
     });
 });
