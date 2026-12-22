@@ -1,6 +1,6 @@
 <!-- Join dialog for a gated community. Gates are a checklist; "all" shows progress, "any" turns rows into choices.
      Free checks (balance, neuron, Diamond) are resolved first; payments are charged together on "Pay and join".
-     By hand: a gate's `id` (the host's, handed back with its payment), any Diamond membership (`lifetime: false`),
+     By hand: a gate's `id` (the host's, handed back with its payment or its confirmation), any Diamond membership (`lifetime: false`),
      and `other`, a requirement the host has checked itself (CHIT earned, a credential, locked …), shown met or not.
      Diamond is bought in the Diamond dialog (onGetDiamond) and never appears in this payment summary.
      Balances come from the host (tokens / chatBalance): pass fresh values to re-check, e.g. when the tab regains focus;
@@ -14,7 +14,7 @@
 <script lang="ts" module>
   export interface Gate {
     kind: 'pay' | 'balance' | 'neuron' | 'diamond' | 'other';
-    /** The host's key for the gate, handed back with its payment in onJoin's `paid`. */
+    /** The host's key for the gate, handed back in onJoin's `paid` with its payment, or in `neurons` once confirmed. */
     id?: string;
     /** pay / balance: token, its ledger canister id and the amount. */
     symbol?: string;
@@ -46,6 +46,7 @@
   import Spinner from '../../lib/components/Spinner.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import TokenAvatar from '../../lib/components/TokenAvatar.svelte';
+  import { toggleConfirmed } from '../../lib/joinGateConfirm';
   import CopyButton from '../../lib/components/CopyButton.svelte';
   const i18n = getI18n(); // number formatting follows the host locale
 
@@ -76,8 +77,8 @@
     z?: number;
     /** Get Diamond, pressed on `gate`'s row. */
     onGetDiamond?: (gate: Gate) => void;
-    /** Join, paying `paid` (ledger + amount each). Reject to keep the dialog open with an error. */
-    onJoin?: (r: { paid: { id?: string; ledger: string; symbol: string; amount: number }[]; neuronConfirmed: boolean }) => Promise<unknown> | void;
+    /** Join, paying `paid` (ledger + amount each). `neurons`: the ids of the neuron gates confirmed, when there are any. Reject to keep the dialog open with an error. */
+    onJoin?: (r: { paid: { id?: string; ledger: string; symbol: string; amount: number }[]; neuronConfirmed: boolean; neurons?: string[] }) => Promise<unknown> | void;
     /** Fetch fresh balances (the host then passes new `tokens` / `chatBalance`). "Check again" is hidden without it. */
     onRecheck?: () => Promise<unknown>;
     onClose?: () => void;
@@ -104,7 +105,9 @@
   }: Props = $props();
   const t = useT();
 
-  let confirmed = $state(false);
+  // the neuron gates confirmed, by key: each is its own (#11348)
+  let confirmed = $state.raw<string[]>([]);
+  const key = (g: Gate) => g.id ?? String(gates.indexOf(g));
   let picked = $state<number | null>(null);
   let checking = $state(false);
   // join (and pay) in flight / leaving after it: the shared dialog contract (lib/behaviours/dialog.svelte.ts)
@@ -139,17 +142,19 @@
           free: !pay,
         };
       }
-      if (g.kind === 'neuron')
+      if (g.kind === 'neuron') {
+        const mine = confirmed.includes(key(g));
         return {
           gate: g,
           token: null,
           icon: 'neuron',
           title: t(g.label || 'ui.joinGateDialog.neuronHolder'),
-          detail: confirmed ? t('ui.joinGateDialog.confirmedByYou') : g.detail ? t(g.detail) : '',
-          state: (confirmed ? 'met' : 'todo') as GateState,
+          detail: mine ? t('ui.joinGateDialog.confirmedByYou') : g.detail ? t(g.detail) : '',
+          state: (mine ? 'met' : 'todo') as GateState,
           short: 0,
           free: true,
         };
+      }
       if (g.kind === 'other')
         return {
           gate: g,
@@ -246,8 +251,9 @@
       symbol: r.gate.symbol ?? '',
       amount: r.gate.amount ?? 0,
     }));
+    const neurons = gates.flatMap((g) => (g.id !== undefined && confirmed.includes(g.id) ? [g.id] : []));
     // one join (and one payment) at a time; once joined the dialog leaves and hands back to the host
-    const result = await flow.run(() => onJoin({ paid, neuronConfirmed: confirmed }));
+    const result = await flow.run(() => onJoin({ paid, neuronConfirmed: confirmed.length > 0, ...(neurons.length ? { neurons } : {}) }));
     if (result.ok) flow.leave(onClose);
   }
 
@@ -341,7 +347,7 @@
           {#if active && r.gate.kind === 'neuron' && r.state === 'todo' && r.gate.refused === undefined}
             <div class="extra">
               <div class="confirm">
-                <Toggle on={confirmed} label={r.gate.confirm || 'ui.joinGateDialog.confirmNeuron'} onChange={(v) => (confirmed = v)} />
+                <Toggle on={confirmed.includes(key(r.gate))} label={r.gate.confirm || 'ui.joinGateDialog.confirmNeuron'} onChange={() => (confirmed = toggleConfirmed(confirmed, key(r.gate), any))} />
               </div>
               <span class="small">{t('ui.joinGateDialog.checkedOnJoin')}</span>
             </div>

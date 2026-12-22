@@ -52,7 +52,7 @@ export function requirementCard(
 ): RequirementCard {
     const leaves = gateLeaves(gate).map((leaf) => ({ ...leaf, satisfied: meets(leaf) }));
     const shortfalls = gateShortfalls(gate, leaves, (ledger) => tokens.get(ledger)?.balance ?? 0n);
-    const rows = sheetRows(leaves, tokens, nervousSystems, shortfalls, false, store).map((row) => ({
+    const rows = sheetRows(leaves, tokens, nervousSystems, shortfalls, [], store).map((row) => ({
         ...row,
         status: i18nKey(STATUS[row.state]),
         details: row.limits ?? (row.detail === undefined ? [] : [row.detail]),
