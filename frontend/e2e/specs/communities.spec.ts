@@ -6,6 +6,7 @@ import {
 } from "../fixtures/communities";
 import { expectMessage, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
+import { followLink } from "../fixtures/routes";
 import { freshUsername, signUp, type User } from "../fixtures/users";
 
 // Communities and Explore (#10550 phase 3). Making a community needs a Diamond member: specs about
@@ -429,12 +430,42 @@ test("a channel with external content shows that page in place of its messages",
     const frame = owner.page.locator('iframe[aria-label="External Content"]');
     await expect(frame).toHaveAttribute("src", url);
     await expect(frame).toHaveAttribute("sandbox", /allow-scripts/);
-    // where the content comes from, in its chat list row
+    // where the content comes from: over the frame on a phone (#11248), and in its chat list row
+    if (owner.tree === "mobile") {
+        await expect(frame.locator("..").getByText("example.com", { exact: true })).toBeVisible();
+    }
     await expect(owner.page.getByText("example.com", { exact: true }).first()).toBeVisible();
     // nothing can be posted to it
     await expect(
         owner.page.getByText("This content is external to OpenChat").first(),
     ).toBeVisible();
+});
+
+// #11236, #11248: Favourites mixes communities' channels, so two called "general" look the same
+// without their community
+test("a channel in Favourites names its community, on its row and in its header", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page } = owner;
+    const name = unique("town hall");
+    const communityId = await createCommunity(owner, name);
+    const channel = `square-${Date.now().toString(36)}`;
+    const channelId = await createChannel(owner, communityId, channel);
+    const favourite = await page.evaluate(
+        ({ communityId, channelId }) =>
+            window.__ocTest!.client.addToFavourites({ kind: "channel", communityId, channelId }),
+        { communityId, channelId },
+    );
+    expect(favourite).toBe(true);
+
+    // from inside the app, which has it as a favourite already
+    await followLink(owner, "/favourite");
+    const row = page.getByRole("button", { name: new RegExp(`^${name}\\s*›\\s*#${channel}`) });
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/favourite/community/${communityId}/channel/`));
+    await expect(page.getByText(`${name} · Public`)).toBeVisible();
 });
 
 // #11094 invariant 1: Manage opened before the rules load doesn't offer them to edit, and once they

@@ -2666,6 +2666,17 @@
         "doc": ""
       },
       {
+        "name": "community",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Channels: their community's name, before the title, where a list mixes communities' channels (Favourites)."
+      },
+      {
         "name": "preview",
         "type": "string",
         "default": "Anyhow, let me know what you think",

@@ -110,7 +110,7 @@
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import { dailyPuzzleGame, drawsResultGrid } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
-    import { chatHeaderAvatar, userLoading } from "@src/logic/chats/chatRow";
+    import { chatHeaderAvatar, favouriteCommunity, underCommunity, userLoading } from "@src/logic/chats/chatRow";
     import Avatar, { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
@@ -558,12 +558,18 @@
     const sub = $derived.by(() => {
         if (chat === undefined) return "";
         if (chat.kind !== "direct_chat") {
-            return $_("native.conversation.members", {
+            const members = $_("native.conversation.members", {
                 values: {
                     visibility: $_(chat.public ? "access.public" : "access.private"),
                     count: chat.memberCount,
                 },
             });
+            return underCommunity(
+                favouriteCommunity(chat, screen.route.scope, {
+                    get: (id) => $communitiesStore.get(id),
+                }),
+                members,
+            );
         }
         return dmLine.text;
     });
@@ -2530,6 +2536,11 @@
         {@render composerArea()}
     {:else if external?.kind === "frame"}
         <div class="external">
+            <!-- the web design's address bar, without its Open in new tab -->
+            <div class="address">
+                <span class="address-icon"></span>
+                <span class="address-host">{external.host}</span>
+            </div>
             <iframe
                 {...external.frame}
                 use:externalContentHost={{
@@ -2716,6 +2727,26 @@
         }
     }
 
+    .address {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: var(--space-10);
+        height: 40px;
+        padding: 0 var(--space-16);
+        border-block-end: 1px solid var(--line-1);
+    }
+
+    .address-icon {
+        @include icon(embed, 14px, var(--ink-3));
+    }
+
+    .address-host {
+        min-width: 0;
+        font: var(--weight-medium) text-size(12px) / 1.2 var(--font-mono);
+        color: var(--ink-3);
+        @include truncate;
+    }
 
     .messages {
         position: relative;

@@ -17,10 +17,18 @@
         url={row.avatarUrl}
     />
     <span class="text">
-        <span class="title"
-            >{row.kind === "channel" ? "#" : ""}{row.title.before}<span class="match"
-                >{row.title.match}</span
-            >{row.title.after}</span>
+        <span class="line">
+            {#if row.community}
+                <span class="community" style:min-width="{Math.min(row.community.length, 6)}ch"
+                    >{row.community}</span
+                >
+                <span class="crumb">›</span>
+            {/if}
+            <span class="title"
+                >{row.kind === "channel" ? "#" : ""}{row.title.before}<span class="match"
+                    >{row.title.match}</span
+                >{row.title.after}</span>
+        </span>
         {#if row.sub}
             <span class="sub">
                 {#if row.subMarkdown}
@@ -72,6 +80,26 @@
     .title {
         font: var(--weight-semibold) text-size(15px) / 1.2 var(--font-sans);
         @include truncate;
+    }
+
+    .line {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        min-width: 0;
+    }
+
+    // as ChatRow's: gives way before the channel's name, down to its first few letters
+    .community {
+        flex: 0 1000 auto;
+        font: var(--weight-medium) text-size(15px) / 1.2 var(--font-sans);
+        color: var(--ink-3);
+        @include truncate;
+    }
+
+    .crumb {
+        flex: none;
+        color: var(--ink-4);
     }
 
     .match {

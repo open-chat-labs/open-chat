@@ -370,7 +370,7 @@
     const tabs = $derived(
         tabBarTabs({
             labels,
-            chatsUnread: $unreadDirectAndGroupCountsStore.chats.unmuted,
+            chatsUnread: $unreadDirectAndGroupCountsStore.chats,
             activityUnread: $messageActivitySummaryStore.unreadCount > 0,
             photoUrl: ownUserAvatarUrl(user),
             wallet: !disableWalletFeature,
