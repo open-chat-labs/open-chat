@@ -84,7 +84,7 @@ export const rows = [
         legacy: [
             "components/home/CurrentChatMessages.svelte:312",
             "components/home/TimeAndTicks.svelte:91",
-            "components_mobile/home/ChatMessage.svelte:111",
+            "components_mobile/home/ChatMessage.svelte:112",
             "components_mobile/home/message/MessageMetadata.svelte:133",
         ],
         desktop: { missing: "#11240" },

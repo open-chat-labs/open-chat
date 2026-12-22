@@ -126,9 +126,9 @@ export const rows = [
         id: "tip-shown",
         capability: "A tip shows on the message for everyone: a chip per token with its total",
         legacy: [
-            "components/home/ChatMessage.svelte:874",
+            "components/home/ChatMessage.svelte:872",
             "components/home/TipThumbnail.svelte:34",
-            "components_mobile/home/ChatMessage.svelte:809",
+            "components_mobile/home/ChatMessage.svelte:807",
         ],
         desktop: TIP,
         mobile: TIP,
@@ -150,8 +150,8 @@ export const rows = [
             "Tip isn't offered on your own message, a bot's, or one that isn't sent yet or failed",
         legacy: [
             "../../openchat-client/src/utils/messageMenu.ts:148",
-            "components/home/ChatMessage.svelte:444",
-            "components_mobile/home/ChatMessage.svelte:375",
+            "components/home/ChatMessage.svelte:442",
+            "components_mobile/home/ChatMessage.svelte:373",
         ],
         desktop: NOT_YET,
         mobile: {
@@ -163,8 +163,8 @@ export const rows = [
         id: "tip-relayed",
         capability: "Tipping a relayed message pays whoever linked the account it came from",
         legacy: [
-            "components/home/ChatMessage.svelte:444",
-            "components_mobile/home/ChatMessage.svelte:375",
+            "components/home/ChatMessage.svelte:442",
+            "components_mobile/home/ChatMessage.svelte:373",
         ],
         desktop: { untested: "not yet (needs a bridged account)" },
         mobile: { untested: "not yet (needs a bridged account)" },
@@ -196,8 +196,8 @@ export const rows = [
         id: "tip-store-build",
         capability: "No tipping in an app store build; tips received still show",
         legacy: [
-            "components/home/ChatMessage.svelte:486",
-            "components_mobile/home/ChatMessage.svelte:505",
+            "components/home/ChatMessage.svelte:484",
+            "components_mobile/home/ChatMessage.svelte:503",
         ],
         desktop: { untested: "the suite doesn't run a store build" },
         mobile: { untested: "the suite doesn't run a store build" },

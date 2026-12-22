@@ -11959,6 +11959,17 @@
         "doc": "Overrides the second line (\"Online\", or \"Public · 248 members\" for groups and channels)."
       },
       {
+        "name": "disappearing",
+        "type": "{ label: string; hint: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The chat's messages disappear after a while: a timer and `label` (\"1 day\") on the second line, `hint` in full as its tooltip. Resource keys (or literal text)."
+      },
+      {
         "name": "visibility",
         "type": "'Public' | 'Private'",
         "default": "Public",
@@ -27771,6 +27782,17 @@
         "required": false,
         "componentDefault": "''",
         "doc": "Resource key (or literal text): the line under the name (a status, a member count)."
+      },
+      {
+        "name": "disappearing",
+        "type": "{ label: string; hint: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The chat's messages disappear after a while: a timer and `label` (\"1 day\") on the second line, `hint` in full as its tooltip. Resource keys (or literal text)."
       },
       {
         "name": "titleTag",

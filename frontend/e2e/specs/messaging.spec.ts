@@ -14,7 +14,7 @@ import {
     sendText,
     submit,
 } from "../fixtures/messages";
-import { groupOfTwo, setGroupRules } from "../fixtures/groups";
+import { groupOfTwo, setGroupDisappearing, setGroupRules } from "../fixtures/groups";
 import { expect, test } from "../fixtures/pair";
 import { userIdOf, type User, type Users } from "../fixtures/users";
 import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
@@ -323,4 +323,36 @@ test("leaving a chat with the composer focused raises no error", async ({ pair }
     await expect(a.page).toHaveURL(new RegExp(`/user/${idB}`));
     a.page.off("pageerror", onError);
     expect(errors).toEqual([]);
+});
+
+// #11209 invariant 1
+test("a chat whose messages disappear says after how long in its header", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("a day only"));
+    await setGroupDisappearing(a, groupId, 24 * 60 * 60 * 1000);
+
+    await openGroup(a, groupId);
+    const after = a.page.getByTitle("Messages will disappear after 1 day");
+    await expect(after).toHaveText("1 day", { timeout: 60_000 });
+});
+
+// #11244 invariants 1 and 2
+test("a disappearing message counts down, then leaves the open chat and closes its thread", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const text = unique("gone in a minute");
+    const groupId = await groupOfTwo(a, b, idB, unique("disappearing"));
+    await setGroupDisappearing(a, groupId, 60_000);
+    await openGroup(a, groupId);
+    await sendText(a, text);
+    await expectMessage(b, text);
+    await expect(messageRow(b, text)).toContainText("1m left");
+    await expect(messageRow(a, text)).toContainText("1m left");
+
+    // b has its thread open as its time comes, a the chat; neither reloads
+    await messageAction(b, text, "thread");
+    await expect(messageRow(a, text)).toHaveCount(0, { timeout: 75_000 });
+    await expect(b.page.getByRole("textbox", { name: /^Reply to/ })).toHaveCount(0);
+    await expect(messageRow(b, text)).toHaveCount(0);
 });

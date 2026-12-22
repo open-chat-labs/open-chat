@@ -1,4 +1,5 @@
 import { proposalTopicLabel, type EventWrapper, type Message } from "@client";
+import { expiryCountdown } from "./disappearing";
 import {
     linkedQuotes,
     messageRow,
@@ -21,7 +22,10 @@ import {
  * status, the names in it, its quote's text with the mentions named, its sender's picture, and its
  * thread link's state: whether it's the thread open and its unread replies, whether a deleted
  * message is being undeleted, a proposal's type, the reader's vote on it this session, how long
- * its voting has left and whether it's collapsed, and how long a prize or an open swap offer has left: the screen's clock moves those on), so a row stays the same object, and its bubble isn't redone, as users and other chat state update. The screen clears it when the wording, the day or the chat changes.
+ * its voting has left and whether it's collapsed, and how long a prize, an open swap offer or a
+ * disappearing message has left: the screen's clock moves those on), so a row stays the same object,
+ * and its bubble isn't redone, as users and other chat state update. The screen clears it when the
+ * wording, the day or the chat changes.
  */
 export class RowCache {
     #rows = new Map<
@@ -34,6 +38,7 @@ export class RowCache {
             undeleting: boolean;
             proposal: string;
             result: string;
+            expiry: string;
             row: MessageRow;
         }
     >();
@@ -79,6 +84,8 @@ export class RowCache {
         // offers today's puzzle
         const result =
             content.kind === "daily_result" ? dailyResultKey(ctx.dailyResult(content)) : "";
+        // how long a disappearing message has left, beside its time
+        const expiry = expiryCountdown(evt, ctx.now);
         const kept = this.#rows.get(key);
         if (
             kept?.evt === evt &&
@@ -87,12 +94,23 @@ export class RowCache {
             kept.thread === thread &&
             kept.undeleting === undeleting &&
             kept.proposal === proposal &&
-            kept.result === result
+            kept.result === result &&
+            kept.expiry === expiry
         ) {
             return kept.row;
         }
         const row = messageRow(evt, status, ctx);
-        this.#rows.set(key, { evt, status, names, thread, undeleting, proposal, result, row });
+        this.#rows.set(key, {
+            evt,
+            status,
+            names,
+            thread,
+            undeleting,
+            proposal,
+            result,
+            expiry,
+            row,
+        });
         return row;
     }
 

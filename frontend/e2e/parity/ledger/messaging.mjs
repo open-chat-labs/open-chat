@@ -12,6 +12,9 @@ const MARKDOWN = "markdown in a message reaches the other person formatted";
 const FORWARD = "a forwarded message reaches the chat it was forwarded to, marked as forwarded";
 const MENTION = "someone mentioned in a group sees the mention by their name";
 const PHOTO = "a photo reaches the other person with its caption";
+const DISAPPEARING = "a chat whose messages disappear says after how long in its header";
+const EXPIRY =
+    "a disappearing message counts down, then leaves the open chat and closes its thread";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -91,7 +94,7 @@ export const rows = [
     {
         id: "msg-dblclick",
         capability: "Double-click a message: edit your own, reply to someone else's",
-        legacy: ["components/home/ChatMessage.svelte:295"],
+        legacy: ["components/home/ChatMessage.svelte:293"],
         desktop: { untested: "not yet" },
         mobile: { missing: "#11013" },
     },
@@ -108,8 +111,8 @@ export const rows = [
         id: "msg-react-picker",
         capability: "Pick any emoji to react with",
         legacy: [
-            "components/home/ChatMessage.svelte:514",
-            "components_mobile/home/ChatMessage.svelte:556",
+            "components/home/ChatMessage.svelte:512",
+            "components_mobile/home/ChatMessage.svelte:554",
         ],
         ...both({ untested: "not yet" }),
     },
@@ -331,7 +334,7 @@ export const rows = [
         id: "msg-role-mark",
         capability: "An owner's, admin's or moderator's messages carry a role mark by their name",
         legacy: [
-            "components/home/ChatMessage.svelte:646",
+            "components/home/ChatMessage.svelte:644",
             "components/home/profile/RoleIcon.svelte",
             "components_mobile/home/profile/RoleIcon.svelte:15",
             "components_mobile/home/message/MessageBubble.svelte:263",
@@ -392,7 +395,7 @@ export const rows = [
         id: "msg-reply-unresolved",
         capability: "A reply whose original can't be loaded still shows that it's a reply",
         legacy: [
-            "components/home/ChatMessage.svelte:685",
+            "components/home/ChatMessage.svelte:683",
             "components/home/UnresolvedReply.svelte:9",
             "components_mobile/home/message/MessageBubble.svelte:294",
             "components_mobile/home/UnresolvedReply.svelte:18",
@@ -592,7 +595,7 @@ export const rows = [
         legacy: [
             "components/Avatar.svelte:84",
             "components/home/ChatSummary.svelte:163",
-            "components/home/ChatMessage.svelte:402",
+            "components/home/ChatMessage.svelte:400",
             "components_mobile/home/ChatSummary.svelte:193",
         ],
         desktop: {
@@ -638,8 +641,7 @@ export const rows = [
             "components_mobile/home/DisappearLabel.svelte:18",
             "components_mobile/home/ChatSubtext.svelte:35",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both(DISAPPEARING),
     },
     {
         id: "msg-disappearing-countdown",
@@ -650,19 +652,17 @@ export const rows = [
             "components_mobile/home/DisappearsAt.svelte:36",
             "components_mobile/home/message/MessageMetadata.svelte:129",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both(EXPIRY),
     },
     {
         id: "msg-disappearing-expiry",
         capability:
             "A disappearing message leaves the open chat when its time is up, closing a thread rooted on it",
         legacy: [
-            "components/home/ChatMessage.svelte:191",
-            "components_mobile/home/ChatMessage.svelte:218",
+            "components/home/ChatMessage.svelte:192",
+            "components_mobile/home/ChatMessage.svelte:219",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11244" },
+        ...both(EXPIRY),
     },
     {
         id: "msg-disappearing-chat-list",
@@ -671,8 +671,10 @@ export const rows = [
             "components/home/ChatSummary.svelte:315",
             "components_mobile/home/ChatSummary.svelte:408",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both({
+            difference: "the chat list has no mark for it, the open chat's header says so",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "msg-disappearing-lengths",
@@ -684,8 +686,10 @@ export const rows = [
             "components/home/groupdetails/DirectChatDetails.svelte:233",
             "components_mobile/home/DisappearingDuration.svelte:26",
         ],
-        desktop: { missing: "#11231" },
-        mobile: { missing: "#11209" },
+        ...both({
+            difference: "eight lengths to choose from, and a chat set to another length shows it",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "msg-gif-caption",
@@ -716,7 +720,7 @@ export const rows = [
         capability: "Choose a skin tone for emoji, kept for the picker and the quick reactions",
         legacy: [
             "components/home/EmojiPicker.svelte:91",
-            "components/home/ChatMessage.svelte:531",
+            "components/home/ChatMessage.svelte:529",
             "components_mobile/home/EmojiPicker.svelte:26",
             "components_mobile/home/EmojiOrGif.svelte:84",
         ],

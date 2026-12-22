@@ -48,8 +48,8 @@ export const rows = [
         id: "store-tip",
         capability: "In a store build no message offers Tip; tips received still show",
         legacy: [
-            "components/home/ChatMessage.svelte:486",
-            "components_mobile/home/ChatMessage.svelte:505",
+            "components/home/ChatMessage.svelte:484",
+            "components_mobile/home/ChatMessage.svelte:503",
         ],
         desktop: DESKTOP,
         mobile: NOT_YET,

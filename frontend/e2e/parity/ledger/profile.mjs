@@ -73,9 +73,9 @@ export const rows = [
         id: "profile-open-from-message",
         capability: "Open someone's profile from a message: their avatar, name or an @mention",
         legacy: [
-            "components/home/ChatMessage.svelte:580",
+            "components/home/ChatMessage.svelte:578",
             "components/home/Home.svelte:276",
-            "components_mobile/home/ChatMessage.svelte:648",
+            "components_mobile/home/ChatMessage.svelte:646",
             "components_mobile/home/Home.svelte:175",
         ],
         desktop: { untested: "not yet" },
