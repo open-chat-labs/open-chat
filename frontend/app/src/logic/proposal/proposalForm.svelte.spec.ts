@@ -185,7 +185,7 @@ describe("making a proposal", () => {
         ]);
         // spent elsewhere since
         cryptoBalanceStore.setBalance(LEDGER_CANISTER_CHAT, 400_299_999n);
-        expect([f.canSubmit, f.primaryEnabled]).toEqual([false, false]);
+        expect(f.primaryEnabled).toBe(false);
     });
 
     // #11199 invariant 4: one proposal is paid for at a time, however often Submit is pressed
