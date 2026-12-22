@@ -109,7 +109,8 @@ function makeReloadFallbackResponse(): Response {
 }
 
 // Returns a valid cached document, or undefined (and deletes a corrupt one).
-async function getCachedDocument(cache: Cache): Promise<Response | undefined> {
+async function getCachedDocument(): Promise<Response | undefined> {
+    const cache = await caches.open(DOCUMENT_CACHE_NAME);
     const cached = await cache.match(DOCUMENT_CACHE_KEY);
     if (!cached) return undefined;
     const buffered = await bufferValidDocumentResponse(cached);
@@ -138,24 +139,32 @@ async function getNetworkDocument(request: Request): Promise<Response | undefine
     return undefined;
 }
 
-export async function handleNavigation({ request }: { request: Request }): Promise<Response> {
+async function cacheDocument(document: Response): Promise<void> {
     const cache = await caches.open(DOCUMENT_CACHE_NAME);
+    await cache.put(DOCUMENT_CACHE_KEY, document);
+}
 
+// The cache is only a fallback, so when it can't be used (a full disk, or storage that is blocked or
+// corrupt) the navigation carries on without it.
+export async function handleNavigation({ request }: { request: Request }): Promise<Response> {
     const fromNetwork = await getNetworkDocument(request);
     if (fromNetwork) {
         try {
-            await cache.put(DOCUMENT_CACHE_KEY, fromNetwork.clone());
+            await cacheDocument(fromNetwork.clone());
         } catch (err) {
-            // A full disk, say. The page itself has arrived, so it is still served.
             console.warn("SW: unable to cache the document", err);
         }
         return fromNetwork;
     }
 
-    const cached = await getCachedDocument(cache);
-    if (cached) {
-        console.warn("SW: serving cached document after invalid/failed network response");
-        return cached;
+    try {
+        const cached = await getCachedDocument();
+        if (cached) {
+            console.warn("SW: serving cached document after invalid/failed network response");
+            return cached;
+        }
+    } catch (err) {
+        console.warn("SW: unable to read the cached document", err);
     }
 
     // Nothing valid anywhere – return a self-reloading placeholder so the user
