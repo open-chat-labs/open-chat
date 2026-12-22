@@ -41,8 +41,10 @@
         sortedCommunitiesStore,
         identityLoadFailedStore,
         storageUnavailableStore,
+        unreadCommunityChannelCountsStore,
         unreadDirectAndGroupCountsStore,
         unrestrictedCommunities,
+        unrestrictedCommunitiesUnread,
         chatIdentifierToString,
         ownUserAvatarUrl,
         type ChatIdentifier,
@@ -393,6 +395,10 @@
         tabBarTabs({
             labels,
             chatsUnread: $unreadDirectAndGroupCountsStore.chats,
+            communitiesUnread: unrestrictedCommunitiesUnread(
+                $sortedCommunitiesStore,
+                $unreadCommunityChannelCountsStore,
+            ),
             activityUnread: $messageActivitySummaryStore.unreadCount > 0,
             photoUrl: ownUserAvatarUrl(user),
             wallet: !disableWalletFeature,
