@@ -211,6 +211,19 @@ describe("recording the join gate dialog's choice", () => {
         expect(result.gateCheck.compositeGateIndex).toBe(1);
     });
 
+    // v3 desktop sends both when a neuron was confirmed before the payment was picked
+    test("an 'any' gate the user chose to pay is paid, whatever neuron they confirmed", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({ kind: "composite_gate", operator: "or", gates: [neuron, payment(100n)] }),
+        ]);
+
+        const result = recordGateChoice(evaluation, { paid: [1], neurons: [0] }, fee);
+
+        expect(result).toMatchObject({ kind: "ready", gateCheck: { compositeGateIndex: 1 } });
+        if (result.kind !== "ready") return;
+        expect(result.gateCheck.paymentApprovals.get(icp)?.amount).toBe(100n);
+    });
+
     // two nervous systems' neurons, behind a hidden requirement so a row's place isn't its index
     const neurons = (operator: "and" | "or") =>
         new GateEvaluation(client, [
