@@ -39,4 +39,24 @@ describe("accepting a swap offer", () => {
         expect(unknown.funds).toBe("unknown");
         expect(unknown.canAccept).toBe(true);
     });
+
+    // #11237 invariant 6
+    test("a wallet that was short can accept once a refresh finds it covers the cost", async () => {
+        const c = client(total - 1n);
+        const check = new SwapAcceptCheck(c, ledger, amount, fee);
+        await check.fetch();
+        expect(check.balance).toBe(total - 1n);
+
+        // still short, then the ledger doesn't answer: neither lets it through
+        await check.refresh();
+        expect(check.canAccept).toBe(false);
+        c.refreshAccountBalance.mockResolvedValueOnce(undefined);
+        expect(await check.refresh()).toBe(false);
+        expect(check.canAccept).toBe(false);
+
+        c.refreshAccountBalance.mockResolvedValueOnce(total);
+        expect(await check.refresh()).toBe(true);
+        expect(check.balance).toBe(total);
+        expect(check.canAccept).toBe(true);
+    });
 });

@@ -6475,7 +6475,7 @@
     "name": "ProgressTimeline",
     "source": "lib/ProgressTimeline.dc.html",
     "hash": "d566367a",
-    "description": "Multi-step progress for on-chain flows, every step always visible:\n  steps: [{ label, state: \"done\" | \"active\" | \"todo\" | \"failed\", hint?, error?, meta? }]\nhint shows under the active step, error under the failed one; meta (e.g. \"0:04\") on the right of done steps.\nfunds: { text, tone: \"active\" | \"done\" | \"warn\" } is one line saying where the user's money is right now.\nshowBar (default true) + elapsed: a \"Step 2 of 5\" bar above the list. The older grouped `phases` input is flattened into steps.",
+    "description": "Multi-step progress for on-chain flows, every step always visible:\n  steps: [{ label, state: \"done\" | \"active\" | \"todo\" | \"failed\", hint?, error?, meta? }]\nlabelParts: [{ text, href? }] is the label in pieces, some of them links, drawn in its place.\nhint shows under the active step, error under the failed one; meta (e.g. \"0:04\") on the right of done steps.\nfunds: { text, tone: \"active\" | \"done\" | \"warn\" } is one line saying where the user's money is right now.\nshowBar (default true) + elapsed: a \"Step 2 of 5\" bar above the list. The older grouped `phases` input is flattened into steps.",
     "preview": {
       "width": 360,
       "height": 320
@@ -24954,6 +24954,17 @@
         "doc": "Send: the host asks for the PIN itself, and its say on an address (see WalletSend)."
       },
       {
+        "name": "addressRefusal",
+        "type": "(address: string) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Send: why the host refuses an address (see WalletSend's addressRefusal)."
+      },
+      {
         "name": "chainRoutes",
         "type": "ComponentProps<typeof WalletSend>['chainRoutes']",
         "default": null,
@@ -26012,6 +26023,17 @@
         "doc": "The host's say on an address for a token (its symbol and id; e.g. not the user's own, on a network the send can reach); without it, the detected network and the token's `nets` decide."
       },
       {
+        "name": "addressRefusal",
+        "type": "(address: string) => string | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why the host refuses an address (literal text), under it: for one it can explain (e.g. a user's id, not their wallet)."
+      },
+      {
         "name": "chainRoutes",
         "type": "(x: { token: string; chain: AddressNetwork; amount: number }) => SendRoute[]",
         "default": null,
@@ -26266,7 +26288,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Run the swap; call onStep(i) as each of the 3 on-chain steps (0 approve, 1 swap, 2 withdraw) starts. `warningConfirmed`: the user confirmed the quote's `warning`. Resolve (optionally with the actual output) when it's in the wallet; resolve `false` when nothing was sent and there's nothing to say (the host's PIN prompt was dismissed): back to the quote; reject to show an error (a SwapFailed's message, text, else Swap's own)."
+        "doc": "Run the swap; call onStep(i) as each of the 3 on-chain steps (0 approve, 1 swap, 2 withdraw) starts. `warningConfirmed`: the user confirmed the quote's `warning`. Resolve (optionally with the actual output) when it's in the wallet; resolve `false` when nothing was sent and there's nothing to say (the host's PIN prompt was dismissed): back to the quote; reject to show an error: a SwapFailed's message (text) with the steps, the one it stopped at marked, until the user leaves them, else Swap's own over the form."
       },
       {
         "name": "onClose",

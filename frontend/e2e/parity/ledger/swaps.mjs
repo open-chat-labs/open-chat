@@ -220,7 +220,8 @@ export const rows = [
             "components/home/profile/SwapProgress.svelte:38",
             "components_mobile/home/wallet/SwapProgress.svelte:59",
         ],
-        desktop: { missing: "#11237" },
+        desktop:
+            "a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only",
         mobile: { missing: "#11216" },
     },
     {
@@ -240,7 +241,8 @@ export const rows = [
             "components/home/P2PSwapProgress.svelte:29",
             "components_mobile/home/P2PSwapProgress.svelte:41",
         ],
-        desktop: { missing: "#11237" },
+        desktop:
+            "a swap offer cancelled while it's being accepted says so, and one accepted completes in its open details",
         mobile: { missing: "#11216" },
     },
     {
@@ -251,7 +253,7 @@ export const rows = [
             "components/home/AcceptP2PSwapModal.svelte:97",
             "components_mobile/home/AcceptP2PSwapModal.svelte:93",
         ],
-        desktop: { missing: "#11237" },
+        desktop: "a swap offer says what accepting it takes, and its author can cancel it",
         mobile: { missing: "#11216" },
     },
     {

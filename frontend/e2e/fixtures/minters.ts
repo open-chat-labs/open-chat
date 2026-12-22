@@ -17,6 +17,9 @@ export const USDC_LEDGER = "53nhb-haaaa-aaaar-qbn5q-cai";
 /** A withdrawal as the app asked its worker for it. The amount is in the ledger's units. */
 export type AskedWithdrawal = Record<string, unknown> & { kind: string; amount?: bigint };
 
+/** The backend's code for a wrong PIN (ErrorCode.PinIncorrect). */
+export const PIN_INCORRECT = 237;
+
 /** Withdrawals' replies, kept back while a test looks at what's shown as one runs. */
 type Held = { __e2eHeld?: (() => void)[] };
 
@@ -24,10 +27,11 @@ type Message = Record<string, unknown> & { kind: string; correlationId: number }
 
 /**
  * Puts the stand-ins in `user`'s pages from their next load on. Each holds 100.12346 SOL
- * (more figures than the web shows) and 100 USDC. */
-export async function stubMinters(user: User): Promise<void> {
+ * (more figures than the web shows) and 100 USDC. A swap goes through, or is refused with
+ * `swapError`. */
+export async function stubMinters(user: User, swapError?: number): Promise<void> {
     await user.context.addInitScript(
-        ({ cksol, usdc }) => {
+        ({ cksol, usdc, swapError }) => {
             const token = {
                 index: undefined,
                 logo: "",
@@ -112,6 +116,11 @@ export async function stubMinters(user: User): Promise<void> {
                         return { response: { kind: "quoted", amountOut: 50_000_000n } };
                     case "swapTokens":
                         asked.push({ kind: req.kind, amount: req.amountIn });
+                        if (swapError !== undefined) {
+                            return {
+                                response: { kind: "error", code: swapError, message: undefined },
+                            };
+                        }
                         return { response: { kind: "success", amountOut: 50_000_000n } };
                     case "withdrawSol":
                     case "withdrawViaOneSec":
@@ -181,7 +190,7 @@ export async function stubMinters(user: User): Promise<void> {
                 }
             };
         },
-        { cksol: CKSOL_LEDGER, usdc: USDC_LEDGER },
+        { cksol: CKSOL_LEDGER, usdc: USDC_LEDGER, swapError },
     );
 }
 

@@ -26,6 +26,23 @@ function to2SigFigs(num: number): number {
 export class TipForm extends TransferForm {
     #exchangeRate = $derived.by(() => to2SigFigs(rates().get(this.ledger)?.toUSD ?? 0));
     #sending = $state(false);
+    #toppingUp = $state(false);
+
+    // The deposit view shows in the amount's place, and no tip is offered: the account is empty, or
+    // the user asked where to deposit (`toggleTopUp`)
+    get depositing(): boolean {
+        return this.#toppingUp || this.zero;
+    }
+
+    toggleTopUp() {
+        this.#toppingUp = !this.#toppingUp;
+    }
+
+    /** Checks the balance again (Refresh), which ends a top up. The amount picked stays. */
+    async refreshBalance(): Promise<void> {
+        await super.refreshBalance();
+        this.#toppingUp = false;
+    }
 
     // A tip is on its way (its PIN included)
     get sending(): boolean {

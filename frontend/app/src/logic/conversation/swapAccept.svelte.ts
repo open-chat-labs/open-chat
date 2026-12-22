@@ -14,6 +14,8 @@ export class SwapAcceptCheck {
     #client: Pick<OpenChat, "refreshAccountBalance">;
     #ledger: string;
     readonly cost: ReturnType<typeof swapAcceptCost>;
+    #balance = $state<bigint>();
+    #refreshing = $state(false);
     funds = $state<SwapAcceptFunds>("checking");
 
     /** `amount` and `fee` are the offer's token1's, on `ledger`. */
@@ -32,9 +34,39 @@ export class SwapAcceptCheck {
         return this.funds === "covered" || this.funds === "unknown";
     }
 
-    async fetch(): Promise<void> {
+    /** What the wallet holds of token1, once the ledger has said. */
+    get balance(): bigint | undefined {
+        return this.#balance;
+    }
+
+    get refreshing(): boolean {
+        return this.#refreshing;
+    }
+
+    /** False when the ledger didn't answer. */
+    async fetch(): Promise<boolean> {
         const balance = await this.#client.refreshAccountBalance(this.#ledger);
-        this.funds =
-            balance === undefined ? "unknown" : balance < this.cost.total ? "short" : "covered";
+        if (balance === undefined) {
+            // a wallet known to be short isn't let through because the ledger didn't answer again
+            if (this.funds !== "short") this.funds = "unknown";
+            return false;
+        }
+        this.#balance = balance;
+        this.funds = balance < this.cost.total ? "short" : "covered";
+        return true;
+    }
+
+    /**
+     * The balance read again, after a deposit: the accept is offered once it covers the cost. False
+     * when the ledger didn't answer.
+     */
+    async refresh(): Promise<boolean> {
+        if (this.#refreshing) return true;
+        this.#refreshing = true;
+        try {
+            return await this.fetch();
+        } finally {
+            this.#refreshing = false;
+        }
     }
 }

@@ -81,6 +81,28 @@ describe("choosing a tip", () => {
         expect(form.canAdd(10)).toBe(false);
     });
 
+    // #11237 invariant 7
+    test("topping up shows the deposit view over a balance, until the balance is refreshed", async () => {
+        cryptoBalanceStore.setBalance(icp.ledger, 100_000_000n);
+        const form = new TipForm(client, icp.ledger);
+        form.add(10);
+        expect(form.depositing).toBe(false);
+
+        form.toggleTopUp();
+        expect(form.depositing).toBe(true);
+
+        await form.refreshBalance();
+        expect(form.depositing).toBe(false);
+        // the tip picked is still there
+        expect(form.tokenState.draftAmount).toBe(2_000_000n);
+    });
+
+    test("an empty account shows the deposit view whether or not it was asked for", async () => {
+        const form = new TipForm(client, icp.ledger);
+        await form.refreshBalance();
+        expect(form.depositing).toBe(true);
+    });
+
     test("picking 10 cents of a 6 decimal token at a rounded rate tips the right amount", () => {
         cryptoBalanceStore.setBalance(ckusdc.ledger, 100_000_000n);
         const form = new TipForm(client, ckusdc.ledger);

@@ -7,6 +7,7 @@ import {
     expectAddress,
     expectNetwork,
     openWalletSend,
+    PIN_INCORRECT,
     pickChain,
     sendToAddress,
     sendWithNoTime,
@@ -57,6 +58,37 @@ test("a tip reaches the message's author, shown on the message and in their wall
 
     await expect(messageRow(b, text)).toContainText(/0\.10?\s*ICP/);
     await expect.poll(() => icpBalance(b)).toBe(before + 10_000_000n);
+});
+
+// #11237
+test("the tip dialog shows where to deposit more, and Refresh goes back to the tip with the new balance @desktop-only", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    await fundIcp(a, 1);
+    const groupId = await groupOfTwo(a, b, idB, unique("topping up"));
+    const text = unique("tip me more");
+    await openGroup(b, groupId);
+    await sendText(b, text);
+    await openGroup(a, groupId);
+    await expectMessage(a, text);
+
+    await messageAction(a, text, "tip");
+    const dialog = a.page.getByRole("dialog", { name: "Tip" });
+    const amount = dialog.getByRole("textbox", { name: "Amount" });
+    const send = dialog.getByRole("button", { name: "Send" });
+    await amount.fill("0.1");
+    await expect(send).toBeVisible();
+    const before = await icpBalance(a);
+
+    await dialog.getByRole("button", { name: "Top up" }).click();
+    await expect(dialog).toContainText("Your ICP address");
+    await expect(send).toHaveCount(0);
+    await fundIcp(a, 1);
+    await dialog.getByRole("button", { name: "Refresh" }).click();
+    await expect(send).toBeVisible();
+    await expect(amount).toHaveValue(/^0\.10?$/);
+    expect(await icpBalance(a)).toBe(before + 100_000_000n);
 });
 
 test("a prize made in the builder can be claimed by the group's member", async ({ pair }) => {
@@ -511,6 +543,45 @@ test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users
     expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
 });
 
+// #11237: nothing is sent, the exchange's refusal is a stand-in's
+test("a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("refused");
+    const { page } = user;
+    await stubMinters(user, PIN_INCORRECT);
+    await user.context.route("https://api.ip.sb/geoip", (route) =>
+        route.fulfill({ json: { country_code: "CH" } }),
+    );
+    await openWalletSend(user, "SOL", "Swap");
+    const amount = page.getByRole("textbox", { name: /you pay/i });
+    await amount.fill("1.5");
+    await page.getByRole("button", { name: "Get quote" }).click();
+    // the stand-ins have no dollar price, which is asked about first
+    await page.getByRole("switch", { name: "I understand, swap anyway" }).click();
+    await page.getByRole("button", { name: "Swap", exact: true }).click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "Pin incorrect" })).toBeVisible();
+    await expect(page.getByText("Stopped at step 1 of 3")).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).last().click();
+    await expect(amount).toHaveValue("1.5");
+    await expect(page.getByRole("button", { name: "Get quote" })).toBeVisible();
+});
+
+// #11237: what's sent to a user's id is lost
+test("a user's id is refused as an address to send to, saying why @desktop-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("sender");
+    const other = await users.signedIn("not a wallet");
+    await stubMinters(user);
+    await openWalletSend(user, "USDC");
+    await sendToAddress(user, (await userIdOf(other))!);
+    await expect(user.page.getByRole("alert")).toContainText(
+        "This address is an OpenChat user's ID rather than their wallet",
+    );
+});
+
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
 // make it, one to accept it)
 test("a swap offer says what accepting it takes, and its author can cancel it", async ({
@@ -556,7 +627,15 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     await expect(accept).toContainText(/You need at least 10/);
     const confirm = accept.getByRole("button", { name: "Accept", exact: true });
     if (b.tree === "mobile") await expect(confirm).toHaveCount(0);
-    else await expect(confirm).toHaveAttribute("aria-disabled", "true");
+    else {
+        await expect(confirm).toHaveAttribute("aria-disabled", "true");
+        // #11237: where to deposit, and once it's there the offer can be accepted
+        await expect(accept).toContainText("Your CHAT address");
+        await fundChat(b, 20);
+        await accept.getByRole("button", { name: "Refresh" }).click();
+        await expect(accept).toContainText("includes 3 transaction fees");
+        await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
+    }
     await accept.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(accept).toBeHidden();
 
@@ -647,6 +726,12 @@ test("a swap offer cancelled while it's being accepted says so, and one accepted
     await confirm.click();
     await expect(details).toContainText("Completed");
     await expect(details).toContainText(b.username!);
+    if (a.tree === "desktop") {
+        // #11237: b's transfer in, on the CHAT ledger
+        await expect(
+            details.getByRole("link", { name: /^Transfer of 1(\.00)? CHAT/ }).first(),
+        ).toHaveAttribute("href", /\/transactions\/\d+$/);
+    }
     // the CHAT asked for, two deposit fees and the approval's
     await expect.poll(() => chatBalance(b)).toBe(before - 100_000_000n - 300_000n);
 });
