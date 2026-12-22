@@ -248,9 +248,7 @@ export class ProposalForm {
 
     // Nothing else can be done until the balance is checked again
     get needsRefresh(): boolean {
-        return (
-            this.#step === "deposit" || (this.#step === "loading" && this.#balanceRefreshFailed)
-        );
+        return this.#step === "deposit" || (this.#step === "loading" && this.#balanceRefreshFailed);
     }
 
     // The main button: refreshes the balance, goes on to the type's fields, or submits
