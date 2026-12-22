@@ -45,8 +45,8 @@ pub struct ApnsClient {
 #[derive(Debug, PartialEq, Eq)]
 pub enum SendOutcome {
     Delivered,
-    // The token will never work again, so it is removed
-    RemoveToken,
+    // The token will never work again, so it is removed. Carries Apple's status and reason.
+    RemoveToken(String),
     Failed(String),
 }
 
@@ -146,10 +146,11 @@ fn device_url(token: &ApnsToken) -> String {
 // Only a token APNs says is dead is removed. Anything else, a throttled push, a bad payload, a
 // wrong topic, an outage, is our problem or a passing one, and the token stays.
 pub fn outcome(status: u16, reason: Option<&str>) -> SendOutcome {
+    let error = format!("{status} {}", reason.unwrap_or_default());
     match (status, reason) {
         (200, _) => SendOutcome::Delivered,
-        (410, _) | (400, Some("BadDeviceToken")) => SendOutcome::RemoveToken,
-        (status, reason) => SendOutcome::Failed(format!("{status} {}", reason.unwrap_or_default())),
+        (410, _) | (400, Some("BadDeviceToken")) => SendOutcome::RemoveToken(error),
+        _ => SendOutcome::Failed(error),
     }
 }
 
@@ -404,8 +405,15 @@ mod tests {
     #[test]
     fn invariant_5_only_unregistered_and_bad_device_token_remove_the_token() {
         assert_eq!(outcome(200, None), SendOutcome::Delivered);
-        assert_eq!(outcome(410, Some("Unregistered")), SendOutcome::RemoveToken);
-        assert_eq!(outcome(400, Some("BadDeviceToken")), SendOutcome::RemoveToken);
+        // With Apple's reason, which the pusher logs
+        assert_eq!(
+            outcome(410, Some("Unregistered")),
+            SendOutcome::RemoveToken("410 Unregistered".to_string())
+        );
+        assert_eq!(
+            outcome(400, Some("BadDeviceToken")),
+            SendOutcome::RemoveToken("400 BadDeviceToken".to_string())
+        );
 
         for (status, reason) in [
             (400, "DeviceTokenNotForTopic"),
