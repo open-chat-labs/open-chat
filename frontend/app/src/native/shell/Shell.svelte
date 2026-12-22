@@ -100,6 +100,7 @@
     import { atStartEdge, backProgress } from "@openchat/ui/src/lib/edgeSwipe";
     import { tauriApp } from "../systemBars";
     import { providePushScreen } from "./pushScreen";
+    import { scrollToTop } from "./scrollToTop";
     import { Overlays, useOverlay } from "./overlays.svelte";
     import { tabBarTabs } from "./tabBar.adapter";
     import { TabBarHides } from "./tabBarHides.svelte";
@@ -640,19 +641,26 @@
             const atRoot = !stacks.popLocals() && stacks.steps.length === 1;
             const root = stacks.root(tab);
             if (root !== undefined && stacks.steps.length > 1) navigate(root.url, "dismiss");
-            if (atRoot) scrollToTop(panes[tab]);
+            if (atRoot) paneToTop(panes[tab]);
             return;
         }
         navigate(stacks.topUrl(tab) ?? tabRootUrl(tab, communityShown() ?? defaultCommunityId));
     }
 
     // each screen has its own scroller, so whichever ones in the pane have moved
-    function scrollToTop(pane: HTMLElement | undefined) {
-        const behavior = reducedMotion() ? "instant" : "smooth";
-        for (const el of pane?.querySelectorAll("*") ?? []) {
-            if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior });
+    let toTop: (() => void)[] = [];
+    function paneToTop(pane: HTMLElement | undefined) {
+        stopToTop();
+        const reduced = reducedMotion();
+        for (const el of pane?.querySelectorAll<HTMLElement>("*") ?? []) {
+            if (el.scrollTop > 0) toTop.push(scrollToTop(el, reduced));
         }
     }
+    function stopToTop() {
+        for (const stop of toTop) stop();
+        toTop = [];
+    }
+    onDestroy(stopToTop);
 
     // ---- iOS's edge swipe back (native design notes §2; edgeSwipe.ts): a touch drag from the
     // window's inline start edge drags the top pushed screen off over the one under it, the push
