@@ -67,6 +67,7 @@ export class NewVersionNotice {
     #failures = 0;
     #poller: Poller | undefined;
     #ticker: number | undefined;
+    #stopped = false;
 
     constructor(config: NewVersionConfig) {
         this.#config = config;
@@ -94,7 +95,9 @@ export class NewVersionNotice {
         this.#poller = new Poller(() => this.check(), VERSION_CHECK_INTERVAL_MS);
     }
 
+    /** Stops for good: a check still waiting on the server then starts no countdown (#11279). */
     stop(): void {
+        this.#stopped = true;
         this.#poller?.stop();
         window.clearInterval(this.#ticker);
     }
@@ -108,6 +111,7 @@ export class NewVersionNotice {
     async check(): Promise<void> {
         if (this.#config.inCall()) return;
         const server = await this.#serverVersion();
+        if (this.#stopped) return;
         if (server === undefined || !server.isGreaterThan(this.#config.current)) return;
         this.#poller?.stop();
         this.#available = server;
