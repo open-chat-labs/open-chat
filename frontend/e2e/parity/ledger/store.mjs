@@ -83,7 +83,7 @@ export const rows = [
             "In a store build there's no Wallet tab and no way to the wallet, its Send, Receive or Swap",
         legacy: [
             "components_mobile/home/bottom_bar/BottomBar.svelte:75",
-            "components_mobile/home/bottom_bar/BottomBar.svelte:207",
+            "components_mobile/home/bottom_bar/BottomBar.svelte:203",
             "components_mobile/home/wallet/BalanceActions.svelte:101",
         ],
         desktop: DESKTOP,

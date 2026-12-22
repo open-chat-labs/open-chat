@@ -634,7 +634,7 @@ export const rows = [
             "components_mobile/home/ExternalContent.svelte:121",
         ],
         desktop: { missing: "#11236" },
-        mobile: { missing: "#11248" },
+        mobile: "a channel with external content shows that page in place of its messages",
     },
     {
         id: "community-channel-members-toggle",

@@ -12,6 +12,7 @@
         chatIdentifierToString,
         chatsInitialisedStore,
         chatIdentifiersEqual,
+        communitiesStore,
         currentUserIdStore,
         directChatBotsStore,
         favouritesStore,
@@ -35,7 +36,7 @@
     import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
     import { hasProposals } from "@src/logic/conversation/messageRow";
     import { now } from "@src/stores/time";
-    import { chatHeaderAvatar, userLoading } from "@src/logic/chats/chatRow";
+    import { chatHeaderAvatar, favouriteCommunity, underCommunity, userLoading } from "@src/logic/chats/chatRow";
     import { badgeData, badgeKeeper } from "@src/logic/profile/userBadges";
     import { disableChit } from "@src/stores/settings";
     import {
@@ -107,6 +108,29 @@
         now: () => $now,
         formatter: () => $_,
     });
+
+    // among the favourites, a channel's community goes before its members line
+    const community = $derived(
+        chat === undefined
+            ? undefined
+            : favouriteCommunity(chat, region.route.scope, {
+                  get: (id) => $communitiesStore.get(id),
+              }),
+    );
+    const underName = $derived(
+        chat === undefined || chat.kind === "direct_chat" || community === undefined
+            ? dmLine.text
+            : underCommunity(
+                  community,
+                  $_("ui.conversationHeader.membersLine", {
+                      values: {
+                          visibility: chat.public ? "Public" : "Private",
+                          count: chat.memberCount,
+                          n: chat.memberCount,
+                      },
+                  }),
+              ),
+    );
 
     const headerKind = $derived(conversationHeaderKind(chat?.kind));
     const menuState = $derived(
@@ -341,7 +365,7 @@
                       : "Private"}
                 memberCount={chat.kind === "direct_chat" ? 0 : chat.memberCount}
                 online={dmLine.online}
-                presence={dmLine.text}
+                presence={underName}
                 statusFav={favourite}
                 statusMuted={chat.membership.notificationsMuted}
                 statusEveryone={chat.membership.atEveryoneMuted}

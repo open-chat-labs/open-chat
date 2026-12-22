@@ -14,11 +14,13 @@ import {
     chatAvatarUrl,
     chatHeaderAvatar,
     chatRow,
+    favouriteCommunity,
     groupAvatarLookups,
     listed,
     liveRow,
     rowContext,
     swatchFor,
+    underCommunity,
     type RowContext,
     type RowContextInputs,
 } from "./chatRow";
@@ -74,6 +76,44 @@ const ctx: RowContext = {
     avatar: (chat) => `avatar:${chat.kind}`,
     pinned: new Set<string>(),
 };
+
+// #11236, #11248: two favourited channels called "general" can be told apart by their community
+describe("a channel's community", () => {
+    const general = (communityId: string) =>
+        ({
+            ...group("c1", "general"),
+            kind: "channel",
+            id: { kind: "channel", communityId, channelId: 1 },
+        }) as unknown as ChatSummary;
+    const names: Record<string, string> = { a: "Town hall", b: "Chess club" };
+    const communities = {
+        get: ({ communityId }: { communityId: string }) => ({ name: names[communityId] }),
+    };
+    const favourites = { kind: "favourite" } as const;
+
+    test("is named among the favourites, for a channel only", () => {
+        expect(favouriteCommunity(general("a"), favourites, communities)).toBe("Town hall");
+        expect(favouriteCommunity(general("b"), favourites, communities)).toBe("Chess club");
+        expect(favouriteCommunity(group("g1", "Hikers"), favourites, communities)).toBeUndefined();
+    });
+
+    test("isn't repeated inside the community", () => {
+        const scope = { kind: "community", id: { kind: "community", communityId: "a" } } as const;
+        expect(favouriteCommunity(general("a"), scope, communities)).toBeUndefined();
+    });
+
+    test("goes on its row, and before the members line under its name in the header", () => {
+        const named = { ...ctx, community: () => "Town hall" };
+        expect(chatRow(general("a"), named)).toMatchObject({
+            title: "general",
+            community: "Town hall",
+        });
+        expect(underCommunity("Town hall", "Public · 3 members")).toBe(
+            "Town hall · Public · 3 members",
+        );
+        expect(underCommunity(undefined, "Public · 3 members")).toBe("Public · 3 members");
+    });
+});
 
 describe("a chat list row", () => {
     test("for a DM is the other user, with their latest message as it is", () => {

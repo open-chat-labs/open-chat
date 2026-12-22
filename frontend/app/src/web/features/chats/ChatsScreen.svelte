@@ -21,6 +21,7 @@
         allServerChatsStore,
         chatSummariesListStore,
         chatSummariesStore,
+        communitiesStore,
         currentUserIdStore,
         directChatBotsStore,
         failedMessagesStore,
@@ -200,6 +201,8 @@
             pinned: $pinnedChatsStore.get(scope.kind) ?? [],
             selected: $selectedChatIdStore,
             community,
+            scope,
+            communities: { get: (id) => $communitiesStore.get(id) },
             withMentionsAndAvatars: true,
             usersLoading: $usersLoadingStore,
         });

@@ -43,7 +43,7 @@ declare global {
                     candidate: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
-                addToFavourites(chatId: GroupId): Promise<boolean>;
+                addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
                 lookupChatSummary(
                     chatId: GroupId,
