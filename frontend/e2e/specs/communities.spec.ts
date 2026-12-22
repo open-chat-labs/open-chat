@@ -31,14 +31,23 @@ async function findInExplore(user: User, name: string) {
         .click();
 }
 
+/** Presses the button of the community's menu on its page: the chat list header's, or a phone's. */
+async function pressCommunityMenu({ page, tree }: User) {
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: "More options" }).first().click();
+    } else {
+        await page.getByRole("button", { name: "Community options", exact: true }).click();
+    }
+}
+
 /**
- * Opens a community's menu on the web, once its first channel has opened: the app goes there by
- * itself, and that closes a menu opened before it.
+ * Opens a community's menu. On the web, once its first channel has opened: the app goes there by
+ * itself, and that closes a menu opened before it. A phone stays on the community's page.
  */
-async function openCommunityMenu({ page }: User, communityId: string) {
-    await page.goto(`/community/${communityId}`);
-    await expect(page).toHaveURL(/\/channel\/\d+/);
-    await page.getByRole("button", { name: "More options" }).first().click();
+async function openCommunityMenu(user: User, communityId: string) {
+    await user.page.goto(`/community/${communityId}`);
+    if (user.tree === "desktop") await expect(user.page).toHaveURL(/\/channel\/\d+/);
+    await pressCommunityMenu(user);
 }
 
 /** Joins the community from its preview, opened by its URL, agreeing to its rules if it has any. */
@@ -517,44 +526,88 @@ test(
 );
 
 // #11225 invariants 1 and 2, for an owner, who can edit the community and so had neither mute (that
-// every member is offered both, whatever their role, is chatList.adapter.spec's)
+// every member is offered both, whatever their role, is chatList.adapter.spec's), and #11263
+// invariant 1 on a phone, whose menu had no Unmute @everyone
+test("a community's owner mutes and unmutes all its channels, and @everyone in them, from its menu", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page } = owner;
+    const communityId = await createCommunity(owner, unique("mute all"));
+    await createChannel(owner, communityId, "second channel");
+    const item = (name: string) => page.getByRole("menuitem", { name, exact: true });
+    // picks the item of the open menu, and waits for the community to have taken it
+    const pick = async (name: string) => {
+        const taken = page.waitForResponse((r) =>
+            Boolean(r.request().postDataBuffer()?.includes("toggle_mute_notifications")),
+        );
+        await item(name).click();
+        await taken;
+    };
+    const reopenMenu = () => pressCommunityMenu(owner);
+    // a page just loaded can open on what it had cached, from before the mute
+    const expectOffered = (...names: string[]) =>
+        expect(async () => {
+            await openCommunityMenu(owner, communityId);
+            for (const name of names) {
+                await expect(item(name)).toBeVisible({ timeout: 5_000 });
+            }
+        }).toPass({ timeout: 60_000 });
+
+    await openCommunityMenu(owner, communityId);
+    await pick("Mute all channels");
+    await reopenMenu();
+    await pick("Mute @everyone in all channels");
+    await expectOffered("Unmute all channels", "Unmute @everyone in all channels");
+
+    await pick("Unmute all channels");
+    await reopenMenu();
+    await pick("Unmute @everyone in all channels");
+    await expectOffered("Mute all channels", "Mute @everyone in all channels");
+});
+
+// #11262 invariant 1, for a member, who can't edit the community and so gets its About page, with
+// the switch (that a failed unmute rejects, which rolls the switch back, is muteAll.spec's)
 test(
-    "a community's owner mutes and unmutes all its channels, and @everyone in them, from its menu",
+    "a community's member unmutes all its channels from its About page, and mutes them again",
     { tag: "@desktop-only" },
-    async ({ users }) => {
+    async ({ users, pair }) => {
         const owner = await users.signedIn("owner", { diamond: true });
-        const { page } = owner;
-        const communityId = await createCommunity(owner, unique("mute all"));
-        await createChannel(owner, communityId, "second channel");
-        const item = (name: string) => page.getByRole("menuitem", { name, exact: true });
-        // picks the item of the open menu, and waits for the community to have taken it
-        const pick = async (name: string) => {
+        const { b } = pair;
+        const { page } = b;
+        const name = unique("about mute");
+        const communityId = await createCommunity(owner, name);
+        await joinCommunity(b, communityId, name);
+        const dialog = page.getByRole("dialog");
+        const button = (label: string) => dialog.getByRole("button", { name: label, exact: true });
+        // presses the switch, and waits for the community to have taken it
+        const press = async (label: string) => {
             const taken = page.waitForResponse((r) =>
                 Boolean(r.request().postDataBuffer()?.includes("toggle_mute_notifications")),
             );
-            await item(name).click();
+            await button(label).click();
             await taken;
         };
-        const reopenMenu = () => page.getByRole("button", { name: "More options" }).first().click();
-        // a page just loaded can open on what it had cached, from before the mute
-        const expectOffered = (...names: string[]) =>
-            expect(async () => {
-                await openCommunityMenu(owner, communityId);
-                for (const name of names) {
-                    await expect(item(name)).toBeVisible({ timeout: 5_000 });
-                }
-            }).toPass({ timeout: 60_000 });
 
-        await openCommunityMenu(owner, communityId);
-        await pick("Mute all channels");
-        await reopenMenu();
-        await pick("Mute @everyone in all channels");
-        await expectOffered("Unmute all channels", "Unmute @everyone in all channels");
+        await page.getByRole("button", { name: "More options" }).first().click();
+        await page.getByRole("menuitem", { name: "Members", exact: true }).click();
+        await button("About").click();
+        // someone who joins a public community starts with its channels muted (the community
+        // canister's join), so the switch starts on
+        await press("Muted");
+        await expect(button("Mute")).toBeVisible();
+        await press("Mute");
+        await expect(button("Muted")).toBeVisible();
+        await press("Muted");
+        await expect(button("Mute")).toBeVisible();
 
-        await pick("Unmute all channels");
-        await reopenMenu();
-        await pick("Unmute @everyone in all channels");
-        await expectOffered("Mute all channels", "Mute @everyone in all channels");
+        // the server's, once the page loads again: its menu offers the mute, not its undoing
+        await expect(async () => {
+            await openCommunityMenu(b, communityId);
+            await expect(
+                page.getByRole("menuitem", { name: "Mute all channels", exact: true }),
+            ).toBeVisible({ timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
     },
 );
 

@@ -28,7 +28,8 @@ test("the chat list's search finds a group by its name, and leaves out the chats
     await sendText(a, unique("hello"));
     await openDirectChat(b, idA);
     await b.page.goto("/");
-    const dmRow = b.page.getByRole("button", { name: new RegExp(`^${nameA} \\d`) });
+    // a's row: their name, their badges, then the time (their own profile button has no time)
+    const dmRow = b.page.getByRole("button", { name: new RegExp(`^${nameA} .*\\d\\d:\\d\\d`) });
     await expect(dmRow).toBeVisible();
 
     await (await chatListSearch(b)).fill(name.split(" ")[1]);

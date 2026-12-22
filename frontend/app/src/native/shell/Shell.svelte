@@ -119,6 +119,7 @@
     import Toasts from "./Toasts.svelte";
     import PinSheet from "./PinSheet.svelte";
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
+    import TermsSheet from "./TermsSheet.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -1013,6 +1014,9 @@
         <PinSheet {overlays} />
         <!-- the recovery email a sign-up typed, to confirm -->
         <RecoveryEmailPrompt {overlays} />
+        <!-- the terms to accept again once they've changed (#11196): over every tab and sheet, and
+             not dismissible -->
+        <TermsSheet {overlays} />
     </div>
 {:else if location.area === "signed_out"}
     <div class="outside">

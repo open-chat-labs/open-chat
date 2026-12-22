@@ -57,6 +57,8 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     const dialog = moderator.page.getByRole("dialog", { name: /Suspend user/ });
     await dialog.getByPlaceholder("reason for suspension").fill("e2e: spam");
     await dialog.getByRole("button", { name: "Suspend", exact: true }).click();
+    // it closes once they're suspended: a client that loads before then never hears of it
+    await expect(dialog).toBeHidden({ timeout: 60_000 });
 
     await suspended.page.reload();
     await openDirectChat(suspended, (await userIdOf(moderator))!);

@@ -329,8 +329,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:106",
             "components_mobile/home/communities/details/CommunitySummary.svelte:176",
         ],
-        desktop: MUTE_ALL,
-        mobile: NOT_YET,
+        ...both(MUTE_ALL),
     },
     {
         id: "community-mute-everyone",
@@ -340,11 +339,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:111",
             "components_mobile/home/communities/details/CommunitySummary.svelte:184",
         ],
-        desktop: MUTE_ALL,
-        mobile: {
-            untested:
-                "built: native/features/communities/CommunityHome.svelte's menu (Mute @everyone)",
-        },
+        ...both(MUTE_ALL),
     },
     {
         id: "community-mark-read",

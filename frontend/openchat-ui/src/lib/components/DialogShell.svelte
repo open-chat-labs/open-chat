@@ -2,7 +2,9 @@
      height "auto" sizes to content; otherwise a fixed/min() height so lists can scroll inside.
      Focus moves into the dialog on open and back to the opener on close; Tab stays inside;
      Esc closes only the top-most dialog when several are stacked (e.g. ChatPicker over Invite).
-     It opens as the hand-built dialogs do (oc-veil-in, oc-dlg-in); it unmounts as soon as it closes. -->
+     It opens as the hand-built dialogs do (oc-veil-in, oc-dlg-in); it unmounts as soon as it closes.
+     Without `onClose` the backdrop and Esc do nothing; `closeButton={false}` takes the close button away too, for a
+     dialog that can't be dismissed. -->
 <script lang="ts" module>
   const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
   // shared with hand-built dialogs elsewhere, hence a window global
@@ -30,10 +32,12 @@
     /** Resource key (or literal text): the back arrow's label, named for where it goes ("Back to CHIT"). */
     backLabel?: string;
     onClose?: () => void;
+    /** False for a dialog that can't be dismissed (no `onClose` either): no close button. */
+    closeButton?: boolean;
     children?: Snippet;
   }
 
-  let { title, subtitle, width = 440, height = 'min(560px,100%)', flush = false, z = 80, onBack, backLabel = 'ui.common.back', onClose, children }: Props = $props();
+  let { title, subtitle, width = 440, height = 'min(560px,100%)', flush = false, z = 80, onBack, backLabel = 'ui.common.back', onClose, closeButton = true, children }: Props = $props();
   const t = useT();
 
   let box: HTMLDivElement;
@@ -111,7 +115,7 @@
       {:else}
         <span class="title">{t(title)}</span>
       {/if}
-      <div class="close"><IconButton label="ui.common.close" variant="ghost" icon="close" onClick={onClose}></IconButton></div>
+      {#if closeButton}<div class="close"><IconButton label="ui.common.close" variant="ghost" icon="close" onClick={onClose}></IconButton></div>{/if}
     </div>
     <div class="body" class:flush>{@render children?.()}</div>
   </div>
