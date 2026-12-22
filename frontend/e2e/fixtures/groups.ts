@@ -96,6 +96,44 @@ export async function setGroupRules(
     expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
 }
 
+/** Sets the group's description, through the client of `admin`, one of its admins. */
+export async function setGroupDescription(
+    admin: User,
+    groupId: string,
+    description: string,
+): Promise<void> {
+    const outcome = await admin.page.evaluate(
+        ({ groupId, description }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent
+            const original = {
+                ...client.createCandidateGroup("group", false),
+                id: { kind: "group_chat", groupId },
+            };
+            return client.updateGroup(original, { ...original, description });
+        },
+        { groupId, description },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
+/** Has the group's messages disappear after `ms`, through the client of `admin`, one of its admins. */
+export async function setGroupDisappearing(admin: User, groupId: string, ms: number) {
+    const outcome = await admin.page.evaluate(
+        ({ groupId, ms }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent
+            const original = {
+                ...client.createCandidateGroup("group", false),
+                id: { kind: "group_chat", groupId },
+            };
+            return client.updateGroup(original, { ...original, eventsTTL: BigInt(ms) });
+        },
+        { groupId, ms },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
 /**
  * Creates a public group owned by `owner`, a Diamond member, through the owner's client, gated by
  * `gate` if given (its amounts as strings of e8s, since a bigint can't cross into the page: see

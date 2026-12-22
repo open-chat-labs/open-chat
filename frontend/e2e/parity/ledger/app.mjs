@@ -22,9 +22,9 @@ export const rows = [
         capability:
             "A signed-in user on older terms must accept the new ones to go on, with the terms and the privacy policy a click away",
         legacy: [
-            "components/home/Home.svelte:919",
+            "components/home/Home.svelte:914",
             "components/TermsUpdatedModal.svelte:48",
-            "components_mobile/home/Home.svelte:533",
+            "components_mobile/home/Home.svelte:528",
             "components_mobile/TermsUpdatedModal.svelte:47",
         ],
         desktop: {
@@ -39,7 +39,7 @@ export const rows = [
         capability:
             "A browser tab left open across a website release is told, counts down and reloads, with Update now; never during a call",
         legacy: [
-            "logic/version/newVersionNotice.svelte.ts:108",
+            "logic/version/newVersionNotice.svelte.ts:111",
             "components/UpgradeBanner.svelte:7",
             "components/App.svelte:323",
             "components_mobile/App.svelte:246",
@@ -50,9 +50,15 @@ export const rows = [
     {
         id: "app-suspended-at-start",
         capability: "A suspended user is shown the suspension notice as the app opens",
-        legacy: ["components/home/Home.svelte:281", "components_mobile/home/Home.svelte:180"],
-        desktop: { missing: "#11238" },
-        mobile: { missing: "#11206" },
+        legacy: ["components/home/Home.svelte:282", "components_mobile/home/Home.svelte:181"],
+        desktop: {
+            difference: "the notice opens from the disabled message box",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the notice opens from the message box, not as the app starts",
+            decided: "Julian 2026-12-22",
+        },
     },
 
     // ── the client's app events ──
@@ -61,7 +67,7 @@ export const rows = [
         capability:
             "When your own suspension changes the app starts again, so everything loads under the new state",
         legacy: [
-            "logic/appEvents/appEvents.ts:74",
+            "logic/appEvents/appEvents.ts:78",
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
@@ -69,27 +75,24 @@ export const rows = [
             untested:
                 "built: web/features/app/AppScreen.svelte (subscribeAppEvents: userSuspensionChanged reloads)",
         },
-        mobile: { missing: "#11206" },
+        mobile: "the app starts again when its user is suspended while it's open",
     },
     {
         id: "app-removed-from-chat",
         capability: "Removed from the chat you have open, you're taken out of it",
         legacy: [
-            "logic/appEvents/appEvents.ts:63",
+            "logic/appEvents/appEvents.ts:67",
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
-        desktop: {
-            untested:
-                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: selectedChatInvalid navigates away)",
-        },
-        mobile: { missing: "#11206" },
+        desktop: "someone removed from the group they have open is taken out of it",
+        mobile: "someone removed from the group they have open is taken out of it",
     },
     {
         id: "app-autojoin",
         capability: "A link with ?autojoin starts the join once the chat's preview has loaded",
         legacy: [
-            "logic/appEvents/appEvents.ts:81",
+            "logic/appEvents/appEvents.ts:85",
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
@@ -97,48 +100,59 @@ export const rows = [
             untested:
                 "built: web/features/app/AppScreen.svelte (subscribeAppEvents: the join outcome starts logic/join)",
         },
-        mobile: { missing: "#11206" },
+        mobile: {
+            difference: "the link opens the chat, and the user presses Join",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-send-failed",
         capability: "A poll or swap offer that fails to send says so, rather than vanishing",
         legacy: [
-            "components/home/Home.svelte:263",
-            "components_mobile/home/Home.svelte:173",
-            "components_mobile/home/Home.svelte:199",
+            "logic/appEvents/appEvents.ts:88",
+            "components/home/Home.svelte:221",
+            "components_mobile/home/Home.svelte:151",
         ],
         desktop: {
-            untested: "built: web/features/app/AppScreen.svelte (sendMessageFailed's toast)",
+            untested:
+                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: a failed send's toast)",
         },
-        mobile: { missing: "#11206" },
+        mobile: { untested: "built: native/shell/Shell.svelte (logic/appEvents)" },
     },
     {
         id: "app-unarchive-failed",
         capability: "Told when an archived chat you write in fails to come out of the archive",
         legacy: [
-            "components/home/Home.svelte:254",
-            "components_mobile/home/Home.svelte:169",
-            "components_mobile/home/Home.svelte:251",
+            "components/home/Home.svelte:256",
+            "components_mobile/home/Home.svelte:171",
+            "components_mobile/home/Home.svelte:246",
         ],
         desktop: {
             untested: "built: web/features/app/AppScreen.svelte (unarchiveChatFailed's toast)",
         },
-        mobile: { missing: "#11206" },
+        mobile: {
+            difference:
+                "a chat that fails to come out of the archive as you write in it says nothing",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-mention-profile",
         capability:
             "An @mention opens that person's profile wherever a message shows: pinned messages, message info, details, rules",
         legacy: [
-            "components/home/Home.svelte:278",
-            "components_mobile/home/Home.svelte:177",
-            "components_mobile/home/Home.svelte:353",
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:348",
         ],
         desktop: {
             untested:
                 "built: web/features/app/DialogHost.svelte (profile-clicked, listened for on the body)",
         },
-        mobile: { missing: "#11206" },
+        mobile: {
+            difference: "an @mention opens a profile in a conversation only",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         // the old modal stack is in the browser's history, so back always acts on what shows
@@ -147,7 +161,7 @@ export const rows = [
             "Arriving from outside (a notification tap, a deep link, an answered ring) leaves no sheet behind to take Android's next back",
         legacy: ["components_mobile/home/SlidingModals.svelte:232"],
         desktop: APPS,
-        mobile: { missing: "#11206" },
+        mobile: { untested: "built: native/shell/overlays.svelte.ts (ScreenOverlays)" },
     },
 
     // ── updates in the apps ── (a store build's own notice is store-update, store.mjs)
@@ -174,7 +188,7 @@ export const rows = [
         desktop: APPS,
         mobile: {
             untested:
-                "built: native/shell/AppUpdateSheet.svelte (required, locked; native/shell/appUpdate.adapter.spec.ts)",
+                "built: native/shell/AppUpdateSheet.svelte (required, locked, with a button to the store or, on iOS, the website: #11277; native/shell/appUpdate.adapter.spec.ts)",
         },
     },
     {
@@ -210,7 +224,7 @@ export const rows = [
         legacy: [
             "components_mobile/LegacyInstallBanner.svelte:17",
             "logic/appUpdate/updateNotices.svelte.ts:146",
-            "components_mobile/home/Home.svelte:476",
+            "components_mobile/home/Home.svelte:471",
         ],
         desktop: APPS,
         mobile: {
@@ -225,7 +239,7 @@ export const rows = [
             "The iOS app starts without asking the shell for Android's system back, and without the error that brings",
         legacy: ["components_mobile/home/SlidingModals.svelte:232"],
         desktop: APPS,
-        mobile: { missing: "#11202" },
+        mobile: { untested: "built: native/shell/systemBack.ts (listenForSystemBack)" },
     },
 
     // ── browser push and the service worker ── (the profile's switch is profile-notifications)
@@ -233,7 +247,7 @@ export const rows = [
         id: "app-push-subscribe",
         capability:
             "A signed-in browser that allows notifications is subscribed to push once the chats are in",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
@@ -254,7 +268,7 @@ export const rows = [
     {
         id: "app-push-click",
         capability: "Clicking a notification while a tab is open takes that tab to the chat",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: logic/notifications/webPush.ts" },
     },
@@ -262,9 +276,9 @@ export const rows = [
         id: "app-push-refresh",
         capability: "A push that arrives brings the chats up to date at once",
         legacy: [
-            "logic/appEvents/appEvents.ts:82",
-            "components/home/Home.svelte:277",
-            "components_mobile/home/Home.svelte:176",
+            "logic/appEvents/appEvents.ts:91",
+            "components/home/Home.svelte:278",
+            "components_mobile/home/Home.svelte:177",
         ],
         desktop: { untested: "built: logic/notifications/webPush.ts" },
         mobile: { untested: "built: native/shell/Shell.svelte" },
@@ -273,7 +287,7 @@ export const rows = [
         id: "app-service-worker-cache",
         capability:
             "A browser new to OpenChat gets the service worker, which caches the app's assets and its page",
-        legacy: ["components/home/Home.svelte:277", "components_mobile/home/Home.svelte:176"],
+        legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
         desktop: "a signed-in browser registers the service worker",
         mobile: "a signed-in browser registers the service worker",
     },
@@ -296,7 +310,10 @@ export const rows = [
         legacy: ["components/Head.svelte:29", "components_mobile/Head.svelte:34"],
         desktop:
             "the browser tab counts an unread message with the unread icon, and names the chat once it is read",
-        mobile: { missing: "#11218" },
+        mobile: {
+            difference: "the tab always reads OpenChat, with the plain icon",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-page-meta",
@@ -307,21 +324,24 @@ export const rows = [
             "components/Head.svelte:84",
             "components_mobile/Head.svelte:83",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: { difference: "every page has the site's own tags", decided: "Julian 2026-12-22" },
+        mobile: { difference: "every page has the site's own tags", decided: "Julian 2026-12-22" },
     },
     {
         id: "app-input-zoom",
         capability: "On iOS, giving a field the focus doesn't zoom the page",
         legacy: ["components/Head.svelte:62", "components_mobile/Head.svelte:63"],
-        desktop: { missing: "#11239" },
+        desktop: {
+            difference: "v3 desktop sets nothing against the zoom",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { untested: "built: native/viewport.ts (maximum-scale=1 on iOS)" },
     },
     {
         id: "app-install-prompt",
         capability: "A browser is offered Add to home screen, on by default on iOS",
         legacy: ["components/home/InstallPrompt.svelte:11", "components/App.svelte:302"],
-        desktop: { missing: "#11239" },
+        desktop: { difference: "the site makes no offer", decided: "Julian 2026-12-22" },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -332,7 +352,10 @@ export const rows = [
         capability:
             "Drag the right panel between 400 and 900px wide, the width kept and reset by a double click",
         legacy: ["components/Resizable.svelte:39", "components/home/RightPanel.svelte:324"],
-        desktop: { missing: "#11239" },
+        desktop: {
+            difference: "the right panel's width depends on the window",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -344,16 +367,28 @@ export const rows = [
         id: "app-crash-screen",
         capability: "After a crash the screen shows the error's text and a Reload",
         legacy: ["components/App.svelte:335", "components_mobile/App.svelte:259"],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "the crash screen has Try again only",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            untested:
+                "built: native/App.svelte (Try again and Reload, without the error's text; utils/native/nativeApp.spec.ts)",
+        },
     },
     {
         id: "app-toast-bug-button",
         capability:
             "A failed action's toast has a bug button, which opens the bug report channel with the message and error in the draft",
         legacy: ["components/Toast.svelte:21", "components_mobile/Toast.svelte:21"],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "a failure toast has no button, and Report issue is in the profile",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "a failure toast has no button, and Report an issue is in Account settings",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-not-found",
@@ -371,9 +406,9 @@ export const rows = [
         capability:
             "Text or a link shared to the installed web app opens a chat picker, and lands in the chosen chat's draft",
         legacy: [
-            "components/home/Home.svelte:371",
+            "components/home/Home.svelte:366",
             "components_mobile/Router.svelte:207",
-            "components_mobile/home/Home.svelte:229",
+            "components_mobile/home/Home.svelte:224",
             "components_mobile/ShareMessageModal.svelte:28",
         ],
         desktop: {
@@ -396,7 +431,10 @@ export const rows = [
             "components_mobile/home/CurrentChatHeader.svelte:163",
         ],
         desktop: { missing: "#11241" },
-        mobile: { missing: "#11218" },
+        mobile: {
+            difference: "v3 mobile ignores a host site's layout and theme requests",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-embed-landing",
@@ -407,7 +445,10 @@ export const rows = [
             "components/landingpages/HostedLandingPage.svelte:7",
             "components/landingpages/Launch.svelte:25",
         ],
-        desktop: { missing: "#11241" },
+        desktop: {
+            difference: "a landing route shows the full marketing page",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -440,15 +481,27 @@ export const rows = [
         id: "app-landing-faq-link",
         capability: "Copy a link to one question of the FAQ",
         legacy: ["components/landingpages/FAQPage.svelte:29"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the FAQ has no copy button, and a link to a question still opens it",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the FAQ has no copy button, and a link to a question still opens it",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-blog-link",
         capability: "Copy a link to a blog post from the list of posts",
         legacy: ["components/landingpages/blog/BlogSummary.svelte:18"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the list has no copy button, and the open post's address can be copied",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the list has no copy button, and the open post's address can be copied",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-roadmap-future",
@@ -464,23 +517,41 @@ export const rows = [
             "components/landingpages/MenuItems.svelte:58",
             "components/landingpages/MobileMenuItems.svelte:118",
         ],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the website's pages show Open app, and the app has Log out",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the website's pages show Open app, and the app has Log out",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-android-builds",
         capability:
             "The Android download section says how to move between the Play build and the APK build",
         legacy: ["components/landingpages/MobileBeta.svelte:53"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the section says to pick one build, with no advice on switching",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the section says to pick one build, with no advice on switching",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-blog-screenshots",
         capability: "A blog post's screenshots switch between desktop and mobile",
         legacy: ["components/landingpages/blog/BlogScreenshot.svelte:14"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the blog shows desktop screenshots only",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the blog shows desktop screenshots only",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "app-landing-old-copy",
@@ -492,8 +563,14 @@ export const rows = [
             "components/landingpages/BragBox.svelte:13",
             "components/landingpages/RoadmapOverview.svelte:8",
         ],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "one new home page with its own copy replaces both",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "one new home page with its own copy replaces both",
+            decided: "Julian 2026-12-22",
+        },
     },
 
     // ── extras ──
@@ -505,8 +582,14 @@ export const rows = [
             "components/home/ChitEarned.svelte:42",
             "components_mobile/home/ChitEarned.svelte:42",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "each achievement has its own toast, with its CHIT and confetti",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "each achievement has its own toast, with its CHIT and confetti",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         // the snow of the same checklist line is msg-snow (messaging.mjs)
@@ -514,13 +597,13 @@ export const rows = [
         capability: "The /witch command summons a witch, and Halloween hangs a cobweb",
         legacy: [
             "components/App.svelte:300",
-            "components/home/Home.svelte:330",
+            "components/home/Home.svelte:325",
             "components/home/LeftPanel.svelte:62",
             "components_mobile/home/CurrentChatMessages.svelte:289",
             "components_mobile/home/MiddlePanel.svelte:109",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: { difference: "v3 has neither", decided: "Julian 2026-12-22" },
+        mobile: { difference: "v3 has neither", decided: "Julian 2026-12-22" },
     },
     {
         id: "app-developer-tools",
@@ -531,7 +614,7 @@ export const rows = [
             "components/Profiler.svelte:55",
             "components/App.svelte:317",
         ],
-        desktop: { missing: "#11239" },
+        desktop: { difference: "v3 has neither", decided: "Julian 2026-12-22" },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",

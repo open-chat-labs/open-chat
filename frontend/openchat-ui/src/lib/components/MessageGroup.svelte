@@ -69,6 +69,8 @@
     showName?: boolean;
     /** The sender is a bot: the bot mark after the name, labelled by this (resource key or literal text). */
     botBadge?: string;
+    /** The mark `botBadge` labels: a bot's, or a webhook's (by hand, #11213). */
+    botBadgeIcon?: 'bot' | 'webhook';
     /** With showAvatar off, keeps the avatar's space, so a sender's run split over several groups lines up. */
     avatarSpace?: boolean;
     /** Whether the last message ends the sender's run (the bubble's last-in-group shape); off when the run carries on in the next group. */
@@ -135,6 +137,7 @@
     showAvatar = true,
     showName = true,
     botBadge = '',
+    botBadgeIcon = 'bot',
     avatarSpace = false,
     endsRun = true,
     messages,
@@ -756,7 +759,7 @@
 <!-- the bot mark after a bot's name -->
 {#snippet senderMarks()}{#if senderBadges}<span class="sender-badges"><UserBadges {...senderBadges} mine={senderBadgesMine} /></span>{/if}{/snippet}
 
-{#snippet botMark()}{#if botBadge}<span class="bot-badge" role="img" aria-label={t(botBadge)} title={t(botBadge)}></span>{/if}{/snippet}
+{#snippet botMark()}{#if botBadge}<span class="bot-badge" class:webhook={botBadgeIcon === 'webhook'} role="img" aria-label={t(botBadge)} title={t(botBadge)}></span>{/if}{/snippet}
 
 <style lang="scss">
   @use '../styles/mixins' as *;
@@ -868,6 +871,10 @@
 
   .bot-badge {
     @include icon(bot, 14px, var(--accent));
+
+    &.webhook {
+      mask-image: var(--icon-hook);
+    }
   }
 
   /* a line over a message (a bot's reply: who used which command) */

@@ -7,7 +7,13 @@ import { untrack } from "svelte";
 
 // `busy`: while it's true the overlay can't close (something's on its way, as an account being
 // deleted), so back leaves it open, and is used up.
-type Entry = { id: number; close: () => void; busy?: () => boolean };
+// `shown`: whether the screen it's on is the one showing (ScreenOverlays); none for the shell's own.
+type Entry = { id: number; close: () => void; busy?: () => boolean; shown?: () => boolean };
+
+// one left open on a screen that something else has come over isn't there to close
+function showing(entry: Entry): boolean {
+    return entry.shown?.() ?? true;
+}
 
 export class Overlays {
     // what's open, and the same list for what shows it. Only the first is read to change it: one
@@ -17,32 +23,33 @@ export class Overlays {
     #open = $state.raw<Entry[]>([]);
     #nextId = 1;
 
-    /** Whether anything is open. */
+    /** Whether anything is open, on the screen showing or over it. */
     get any(): boolean {
-        return this.#open.length > 0;
+        return this.#open.some(showing);
     }
 
     /** How many are open. */
     get count(): number {
-        return this.#open.length;
+        return this.#open.filter(showing).length;
     }
 
     /**
      * Registers something open, with how to close it. Returns the call that unregisters it. Neither
-     * tracks what's open, so an effect can register. While `busy()`, it can't be closed.
+     * tracks what's open, so an effect can register. While `busy()`, it can't be closed. While not
+     * `shown()`, it's passed over, as if it weren't open.
      */
-    add(close: () => void, busy?: () => boolean): () => void {
+    add(close: () => void, busy?: () => boolean, shown?: () => boolean): () => void {
         const id = this.#nextId++;
-        this.#set([...this.#entries, { id, close, busy }]);
+        this.#set([...this.#entries, { id, close, busy, shown }]);
         return () => this.#set(this.#entries.filter((entry) => entry.id !== id));
     }
 
     /** Closes what was opened last, unless it's busy; whether there was anything to close. */
     closeTop(): boolean {
-        const top = this.#entries[this.#entries.length - 1];
+        const top = this.#entries.findLast(showing);
         if (top === undefined) return false;
         if (top.busy?.()) return true;
-        this.#set(this.#entries.slice(0, -1));
+        this.#set(this.#entries.filter((entry) => entry !== top));
         top.close();
         return true;
     }
@@ -50,6 +57,39 @@ export class Overlays {
     #set(entries: Entry[]): void {
         this.#entries = entries;
         this.#open = entries;
+    }
+}
+
+/**
+ * One screen's place in the shell's overlays (ScreenHost): what it opens counts only while the
+ * screen is `shown`. A sheet left open on it as something from outside comes over it (a
+ * notification tap, a deep link, an answered ring) doesn't take the next back, unseen; it's there
+ * to close again once the screen is.
+ */
+export class ScreenOverlays extends Overlays {
+    #all: Overlays;
+    #shown: () => boolean;
+
+    constructor(all: Overlays, shown: () => boolean) {
+        super();
+        this.#all = all;
+        this.#shown = shown;
+    }
+
+    override get any(): boolean {
+        return this.#all.any;
+    }
+
+    override get count(): number {
+        return this.#all.count;
+    }
+
+    override add(close: () => void, busy?: () => boolean): () => void {
+        return this.#all.add(close, busy, this.#shown);
+    }
+
+    override closeTop(): boolean {
+        return this.#all.closeTop();
     }
 }
 

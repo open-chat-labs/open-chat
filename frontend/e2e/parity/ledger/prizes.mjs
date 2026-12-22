@@ -252,7 +252,10 @@ export const rows = [
             "components_mobile/home/PrizeContentBuilder.svelte:235",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both({ missing: "#11249" }),
+        ...both({
+            difference: "a prize runs for one of six lengths, from 1 hour to 90 days",
+            decided: "Julian 2026-12-22",
+        }),
     },
     {
         id: "prize-gate-age-day",
@@ -266,7 +269,10 @@ export const rows = [
             untested:
                 "built: openchat-ui/src/features/components/PrizeBuilderDialog.svelte (a typed age)",
         },
-        mobile: { missing: "#11249" },
+        mobile: {
+            difference: "the youngest account a prize can ask for is 7 days old",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "prize-claim-automation",
@@ -278,6 +284,13 @@ export const rows = [
             "components_mobile/SecureButton.svelte:30",
             "components_mobile/home/PrizeContent.svelte:348",
         ],
-        ...both({ missing: "#11219" }),
+        desktop: {
+            difference: "only a click made by a script is refused",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "only a click made by a script is refused",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

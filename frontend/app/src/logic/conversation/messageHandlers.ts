@@ -214,6 +214,25 @@ export function bodyMarkdown(content: MessageContent, message: GroupMessage): st
 }
 
 /**
+ * The caption under a photo, video, GIF, file, voice message or transfer, as the markdown it's shown
+ * as (links, mentions, custom emoji), as the old trees' ContentCaption shows it. A swap offer's and a
+ * prize's stay plain text, as the old desktop's. None without a caption, and for anything else.
+ */
+export function captionMarkdown(content: MessageContent): string | undefined {
+    switch (content.kind) {
+        case "image_content":
+        case "video_content":
+        case "giphy_content":
+        case "file_content":
+        case "audio_content":
+        case "crypto_content":
+            return content.caption || undefined;
+        default:
+            return undefined;
+    }
+}
+
+/**
  * A failed message's Retry, where its kind has one: a text bubble's line, a file, voice or media
  * tile's button. None for the other kinds.
  */

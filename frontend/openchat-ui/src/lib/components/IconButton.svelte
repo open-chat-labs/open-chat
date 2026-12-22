@@ -18,10 +18,12 @@
     /** md: 34px (--control-md), the default; lg: 38px (--control-header), a 20px icon, where the button stands alone in a header. Not for `overlay`. */
     size?: 'md' | 'lg';
     label?: string;
+    /** The icon turns while what it started is going on (a refresh, say). */
+    spinning?: boolean;
     onClick?: () => void;
   }
 
-  let { icon, variant = 'surface', state: look = 'default', pressed = false, size = 'md', label = '', onClick }: Props = $props();
+  let { icon, variant = 'surface', state: look = 'default', pressed = false, size = 'md', label = '', spinning = false, onClick }: Props = $props();
 
   const t = useT();
 
@@ -38,7 +40,7 @@
 
 <div class="box" class:accent={variant === 'accent'} class:lg={size === 'lg'}>
   <div class="button {variant} {look}" class:pressed class:lg={size === 'lg'} onclick={onClick} {onkeydown} role="button" tabindex="0" aria-label={name} title={name}>
-    <span class="icon" style:mask="var(--icon-{ALIASES[icon] ?? icon}) center/contain no-repeat" data-oc-flip={DIRECTIONAL.has(icon) ? '' : undefined}></span>
+    <span class="icon" class:spinning style:mask="var(--icon-{ALIASES[icon] ?? icon}) center/contain no-repeat" data-oc-flip={DIRECTIONAL.has(icon) ? '' : undefined}></span>
   </div>
 </div>
 
@@ -82,6 +84,10 @@
     width: 17px;
     height: 17px;
     background: var(--ink-2);
+  }
+
+  .icon.spinning {
+    animation: oc-spin 0.9s linear infinite;
   }
 
   .surface {

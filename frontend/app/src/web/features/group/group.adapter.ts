@@ -202,6 +202,8 @@ export function panelHeader(
         title: summary.name,
         about,
         avatar: avatarUrl ?? "",
+        // a community's only: a group's or channel's isn't marked (#11235)
+        verified: summary.kind === "community" && summary.verified,
         isPublic: summary.public,
         memberTotal: summary.memberCount,
         viewerRole: panelRole(summary.membership.role),

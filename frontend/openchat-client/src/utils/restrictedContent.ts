@@ -1,9 +1,15 @@
 import {
+    emptyCombinedUnreadCounts,
+    mergeListOfCombinedUnreadCounts,
     ModerationFlags,
     type ChatMap,
     type ChatSummary,
+    type CombinedUnreadCounts,
+    type CommunityIdentifier,
     type CommunitySummary,
     type Message,
+    type ReadonlyMap,
+    type UnreadCounts,
 } from "@shared";
 import { communitiesStore } from "../state/app/stores";
 
@@ -67,4 +73,17 @@ export function messageFlagsRestricted(moderationFlags: number | undefined): boo
 
 export function messageRestricted(message: Message): boolean {
     return messageFlagsRestricted(message.moderationFlags);
+}
+
+// The unread chats of all the communities this build may list, from each one's counts
+// (unreadCommunityChannelCountsStore): a restricted one's could never be opened to clear them.
+export function unrestrictedCommunitiesUnread(
+    communities: CommunitySummary[],
+    unread: ReadonlyMap<CommunityIdentifier, CombinedUnreadCounts>,
+): UnreadCounts {
+    return mergeListOfCombinedUnreadCounts(
+        unrestrictedCommunities(communities).map(
+            (c) => unread.get(c.id) ?? emptyCombinedUnreadCounts(),
+        ),
+    ).chats;
 }

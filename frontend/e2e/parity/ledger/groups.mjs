@@ -189,15 +189,15 @@ export const rows = [
         id: "group-link",
         capability: "Copy or share a group's link",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:434",
+            "components/home/CurrentChatMenu.svelte:427",
             "components/home/InviteUsersWithLink.svelte:133",
-            "components_mobile/home/CurrentChatMenu.svelte:163",
+            "components_mobile/home/CurrentChatMenu.svelte:153",
             "components_mobile/home/groupdetails/GroupDetails.svelte:284",
         ],
         desktop: { untested: "not yet (needs clipboard permission)" },
         mobile: {
             untested:
-                "not yet (Invite people's link tab, for a public chat's members and those who may invite by link; needs clipboard permission)",
+                "not yet (Invite people's link tab, for a public chat's members and those who may invite by link; the chat menu has no Copy link, as designed; needs clipboard permission)",
         },
     },
     {
@@ -251,7 +251,7 @@ export const rows = [
         id: "group-leave",
         capability: "Leave a group",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:636",
+            "components/home/CurrentChatMenu.svelte:629",
             "components/home/ChatSummary.svelte:572",
             "components_mobile/home/ChatSummary.svelte:367",
             "components_mobile/home/groupdetails/GroupDetails.svelte:426",
@@ -272,7 +272,7 @@ export const rows = [
         id: "group-convert",
         capability: "Convert a group to a community",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:652",
+            "components/home/CurrentChatMenu.svelte:645",
             "components_mobile/home/groupdetails/GroupDetails.svelte:353",
         ],
         desktop: { untested: "not yet" },
@@ -284,7 +284,7 @@ export const rows = [
         id: "group-import",
         capability: "Import a group into a community you own",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:662",
+            "components/home/CurrentChatMenu.svelte:655",
             "components_mobile/home/groupdetails/GroupDetails.svelte:379",
         ],
         desktop: { untested: "not yet" },
@@ -296,7 +296,7 @@ export const rows = [
         id: "group-favourite",
         capability: "Add a group to favourites, and take it out",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:415",
+            "components/home/CurrentChatMenu.svelte:408",
             "components_mobile/home/ChatSummary.svelte:282",
             "components_mobile/home/groupdetails/GroupDetails.svelte:238",
         ],
@@ -315,8 +315,8 @@ export const rows = [
         id: "group-mute",
         capability: "Mute a group's notifications",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:559",
-            "components_mobile/home/CurrentChatMenu.svelte:218",
+            "components/home/CurrentChatMenu.svelte:552",
+            "components_mobile/home/CurrentChatMenu.svelte:208",
             "components_mobile/home/groupdetails/GroupDetails.svelte:252",
         ],
         ...both({ untested: "not yet" }),
@@ -325,7 +325,7 @@ export const rows = [
         id: "group-mute-everyone",
         capability: "Mute @everyone mentions in a group",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:578",
+            "components/home/CurrentChatMenu.svelte:571",
             "components_mobile/home/ChatSummary.svelte:335",
             "components_mobile/home/groupdetails/GroupDetails.svelte:269",
         ],
@@ -344,8 +344,8 @@ export const rows = [
         id: "group-freeze",
         capability: "Freeze or unfreeze a group (platform moderators)",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:614",
-            "components_mobile/home/CurrentChatMenu.svelte:194",
+            "components/home/CurrentChatMenu.svelte:607",
+            "components_mobile/home/CurrentChatMenu.svelte:184",
         ],
         desktop: FREEZE,
         mobile: FREEZE,
@@ -371,15 +371,21 @@ export const rows = [
             "components/home/ChatSummary.svelte:85",
             "components_mobile/home/ChatSummary.svelte:91",
         ],
-        desktop: { missing: "#11236" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "the list marks verified people only, not groups",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the list marks verified people only, not groups",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-convert-upgrade",
         capability:
             "Someone without Diamond who asks to convert a group to a community is offered Diamond",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:257",
+            "components/home/CurrentChatMenu.svelte:250",
             "components_mobile/home/groupdetails/GroupDetails.svelte:114",
         ],
         desktop: { missing: "#11235" },
@@ -416,7 +422,10 @@ export const rows = [
         desktop: {
             untested: "built: web/features/group/GroupPanelView.svelte (the owner byline)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            difference: "the details say who created the group, and Members lists owners first",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-details-formatted",
@@ -426,7 +435,7 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:92",
             "components/home/communities/details/CommunityDetails.svelte:108",
         ],
-        desktop: { missing: "#11235" },
+        desktop: "a member can follow links in the group's description and rules",
         mobile: { untested: "built: native/features/details/TextRow.svelte (core/Markdown)" },
     },
     {
@@ -437,8 +446,14 @@ export const rows = [
             "components_mobile/home/membership/BlockedList.svelte:63",
             "components_mobile/home/membership/MemberManagement.svelte:169",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: {
+            difference: "only those who manage members see the invited, lapsed and blocked lists",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "only those who manage members see the invited, lapsed and blocked lists",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-lapsed-block",
@@ -447,8 +462,8 @@ export const rows = [
             "components/home/groupdetails/LapsedUser.svelte:37",
             "components_mobile/home/membership/LapsedList.svelte:34",
         ],
-        desktop: { missing: "#11235" },
-        mobile: { missing: "#11215" },
+        desktop: { difference: "the Lapsed list offers only Remove", decided: "Julian 2026-12-22" },
+        mobile: { difference: "the Lapsed list offers only Remove", decided: "Julian 2026-12-22" },
     },
     {
         id: "group-create-crop",
@@ -458,7 +473,11 @@ export const rows = [
             "components/home/createOrUpdateGroup/GroupDetails.svelte:2",
             "components/home/communities/edit/Details.svelte:2",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference:
+                "the picture is cropped to its centre, and a group's settings can crop it again",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             untested:
                 "built: native/features/groupSettings/GeneralPage.svelte, communitySettings/CommunityGeneralPage.svelte (the crop sheet)",
@@ -473,23 +492,32 @@ export const rows = [
             "components_mobile/EditableImageWrapper.svelte:62",
             "components_mobile/bots/WebhookModal.svelte:196",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "the picture is cropped to its centre",
+            decided: "Julian 2026-12-22",
+        },
         // no picture can be chosen at all there: bots.mjs webhook-picture
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "the app has no way to choose a webhook's picture, so nothing to crop",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "group-link-menu",
         capability:
             "Copy a group's or channel's link from its menu, as any member or while previewing it",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:434",
-            "components_mobile/home/CurrentChatMenu.svelte:163",
+            "components/home/CurrentChatMenu.svelte:427",
+            "components_mobile/home/CurrentChatMenu.svelte:153",
             "components_mobile/home/groupdetails/GroupDetails.svelte:235",
         ],
         desktop: {
             untested:
                 "built: web/features/conversation/conversation.adapter.ts (copyUrl, in a preview's menu too)",
         },
-        mobile: { missing: "#11242" },
+        mobile: {
+            difference: "the chat menu has no Copy link, and sharing goes through Invite people",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

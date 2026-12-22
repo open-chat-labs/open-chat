@@ -232,6 +232,14 @@ describe("a media reply's thumbnail in the strip", () => {
         });
     });
 
+    // #11211 invariant 1: before it's sent too
+    test("a Klipy GIF attached carries its credit", () => {
+        const klipy = { ...gif, mobile: { ...gif.mobile, url: "https://static.klipy.com/x.gif" } };
+        expect(composerAttachment(klipy, ctx)).toMatchObject({
+            items: [{ credit: { alt: "Powered by KLIPY" } }],
+        });
+    });
+
     test("a GIF shows its small rendition", () => {
         expect(strip(gif)?.thumb).toBe('center/cover no-repeat url("https://gif/tiny.gif")');
     });

@@ -2417,6 +2417,7 @@
     "pollMessage": {
       "anonymous": "אנונימי",
       "canChangeVote": "אפשר לשנות הצבעה",
+      "cannotChangeVote": "אי אפשר לשנות הצבעה",
       "footClosed": "{count, plural, one {קול אחד} other {# קולות}} · נסגר",
       "footHidden": "הצביעו כדי לראות תוצאות · {hasEnd, select, yes {מסתיים בעוד {endsIn}} other {פתוח}}",
       "footVoted": "{count, plural, one {קול אחד} other {# קולות}} · {hasEnd, select, yes {מסתיים בעוד {endsIn}} other {פתוח}}",

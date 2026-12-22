@@ -2034,7 +2034,7 @@
         "when": "{day} lúc {time}"
     },
     "messageDeleted": "Tin nhắn được xóa bởi {username} vào lúc {timestamp}",
-    "messageDeletedByOpenChatBot": "Tin nhắn này lần đầu tiên được báo cáo bởi một người dùng OpenChat, sau đó được gửi đến [Modclub]({modclub}), nơi người ta quyết định rằng tin nhắn này đã vi phạm [quy tắc nền tảng]({rules}) và cuối cùng bị xóa bởi {username} trên {xyz }",
+    "messageDeletedByOpenChatBot": "Tin nhắn này đã bị {username} xóa vào {timestamp} vì vi phạm [quy tắc nền tảng]({rules})",
     "messages": "Tin nhắn",
     "messageUrlCopiedToClipboard": "Đã sao chép url tin nhắn vào khay nhớ tạm!",
     "maximumAmount": "Tối đa: {amount} {symbol}",
@@ -2329,6 +2329,7 @@
                 "none": "Không tìm thấy GIF",
                 "unavailable": "Không tải được GIF. Hãy kiểm tra kết nối.",
                 "searchHandle": "Kéo xuống để ẩn bàn phím",
+                "searchKlipy": "Tìm trên KLIPY",
                 "noMatch": "Không có GIF cho “{query}”"
             }
         },
@@ -2414,6 +2415,7 @@
                 "forwarded": "Đã chuyển tiếp",
                 "edited": "Đã sửa",
                 "reactions": "Cảm xúc",
+                "tips": "Tiền tip",
                 "sending": "Đang gửi",
                 "sent": "Đã gửi",
                 "read": "Đã đọc",
@@ -3583,7 +3585,8 @@
             "deleteDigit": "Xóa",
             "pinSend": "Gửi {amount} cho {name}",
             "pinSendAddress": "Gửi {amount} đến một địa chỉ",
-            "pinSwap": "Đổi {amount} lấy {symbol}"
+            "pinSwap": "Đổi {amount} lấy {symbol}",
+            "stepFailed": "Thất bại"
         },
         "builders": {
             "poll": {
@@ -4179,6 +4182,8 @@
             "recipientSubaccount": "Tài khoản phụ của người nhận",
             "recipientSubaccountRules": "phải là một chuỗi hex",
             "selectType": "Chọn loại đề xuất",
+            "submitAgain": "Tôi đã kiểm tra, gửi lại",
+            "submitAgainWarning": "Nếu lần gửi đầu đã thành công, gửi lại sẽ tạo đề xuất thứ hai và trừ thêm {cost} {token} từ ví của bạn",
             "summary": "Bản tóm tắt",
             "summaryRules": "hỗ trợ đánh dấu",
             "title": "Tiêu đề",
@@ -4187,6 +4192,7 @@
             "transactionUrlFormat": "Định dạng url giao dịch",
             "treasury": "Token để chuyển từ kho bạc",
             "type": "Loại đề xuất",
+            "unconfirmed": "Không thể xác nhận đề xuất của bạn đã được tạo hay chưa. Hãy tìm đề xuất trong nhóm đề xuất trước khi gửi lại. Có thể mất vài phút để đề xuất hiển thị ở đó",
             "unexpectedError": "Lỗi không mong đợi khi gửi đề xuất",
             "url": "Url",
             "urlRules": "liên kết đến chi tiết bổ sung"

@@ -30,8 +30,8 @@ export const rows = [
         id: "thread-open",
         capability: "Open a message's thread from its replies link (count, faces, last reply)",
         legacy: [
-            "components/home/ChatMessage.svelte:849",
-            "components_mobile/home/ChatMessage.svelte:794",
+            "components/home/ChatMessage.svelte:847",
+            "components_mobile/home/ChatMessage.svelte:792",
         ],
         ...both(THREAD),
     },
@@ -139,7 +139,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11208" },
+        mobile: {
+            difference: "only threads you follow show unread replies",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "thread-scroll-top",
@@ -150,8 +153,11 @@ export const rows = [
             "components_mobile/home/ChatEventList.svelte:111",
             "components_mobile/home/thread/Thread.svelte:329",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11248" },
+        desktop: {
+            difference: "a thread has no such button; its first message stays pinned at the top",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: { difference: "a thread has no such button", decided: "Julian 2026-12-22" },
     },
     {
         id: "thread-root-message",
@@ -161,7 +167,14 @@ export const rows = [
             "components/home/thread/Thread.svelte:103",
             "components_mobile/home/thread/Thread.svelte:91",
         ],
-        desktop: { missing: "#11230" },
-        mobile: { missing: "#11208" },
+        desktop: {
+            difference:
+                "the first message is a small card pinned at the top, which opens the message",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the first message is a compact card pinned above the replies",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];
