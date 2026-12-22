@@ -211,7 +211,7 @@ export const rows = [
             "components_mobile/home/message/Tip.svelte:47",
         ],
         desktop: { untested: "built: logic/conversation/messageRow.ts tippers" },
-        mobile: { missing: "#11208" },
+        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
     },
     {
         id: "tip-balance-refresh",

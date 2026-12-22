@@ -364,7 +364,7 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageRow.ts linkedQuotes, openchat-ui ReplyQuote.svelte",
         },
-        mobile: { missing: "#11208" },
+        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
     },
     {
         id: "msg-reply-quote-media",
@@ -375,7 +375,7 @@ export const rows = [
             "components_mobile/home/ChatMessageReplyContent.svelte:95",
         ],
         desktop: "a photo's caption shows its links, and a reply to the photo shows its picture",
-        mobile: { missing: "#11208" },
+        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
     },
     {
         id: "msg-reply-unresolved",
@@ -387,7 +387,7 @@ export const rows = [
             "components_mobile/home/UnresolvedReply.svelte:18",
         ],
         desktop: { untested: "built: logic/conversation/messageRow.ts replyQuote" },
-        mobile: { missing: "#11208" },
+        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
     },
     {
         id: "msg-video-length",
@@ -410,7 +410,7 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageRow.ts mediaTile, openchat-ui MediaMessage.svelte",
         },
-        mobile: { missing: "#11208" },
+        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
     },
     {
         id: "msg-voice-next",
@@ -512,7 +512,7 @@ export const rows = [
             "components_mobile/home/ImageContent.svelte:70",
         ],
         desktop: { untested: "built: logic/conversation/messageRow.ts mediaHeld" },
-        mobile: { missing: "#11208" },
+        mobile: { untested: "built: logic/conversation/messageRow.ts, shared with desktop" },
     },
     {
         id: "msg-jump-latest-count",

@@ -320,7 +320,8 @@ test("someone who leaves a group is gone from it, and from its members", async (
     const groupId = await groupOfTwo(a, b, idB, name);
     // A's page has both members before B leaves: until B's join reaches it, it has one too
     await openGroup(a, groupId);
-    await expect(a.page.getByText(/\b2 members\b/)).toBeVisible();
+    // (first: the header has the count, and so does v3 desktop's welcome at the top of the list)
+    await expect(a.page.getByText(/\b2 members\b/).first()).toBeVisible();
 
     if (b.tree === "desktop") {
         await b.page.getByRole("main").getByRole("button", { name: "More options" }).click();
