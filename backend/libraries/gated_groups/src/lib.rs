@@ -271,13 +271,16 @@ async fn check_composite_gate(gate: CompositeGate, args: CheckGateArgs) -> Check
         }
     }
 
-    let gate = CompositeGate {
+    let mut gate = CompositeGate {
         inner: filter_out_suspended_gates(gate.inner),
         and: gate.and,
     };
     if gate.inner.is_empty() {
         return CheckIfPassesGateResult::Success(Vec::new());
     }
+    // Payments are taken last, so that a user who fails one of the other gates isn't charged, nor is
+    // one who passes another branch of an OR gate
+    gate.inner.sort_by_key(|g| matches!(g, AccessGateNonComposite::Payment(_)));
 
     if let Some(result) = check_composite_gate_synchronously_inner(gate.clone(), args.clone()) {
         return result;
@@ -502,13 +505,21 @@ fn calculate_gate_payment_split(
 ) -> GatePaymentSplit {
     // Subtract 2 fees due to the initial approval and transfer
     let usable_amount = payment_amount.saturating_sub(2 * fee);
+    let treasury_fee = if treasury_is_burn { 0 } else { fee };
+
+    // A chat can be left without an owner, in which case it all goes to the treasury
+    if owner_count == 0 {
+        return GatePaymentSplit {
+            owner_share: 0,
+            treasury_share: usable_amount.saturating_sub(treasury_fee),
+        };
+    }
+
     let max = (usable_amount / owner_count).saturating_sub(fee);
     let owner_share = min((payment_amount * (100 - SNS_FEE_SHARE_PERCENT) / 100) / owner_count, max);
 
     let owner_total_cost = (owner_share + fee) * owner_count;
-    let treasury_share = usable_amount
-        .saturating_sub(owner_total_cost)
-        .saturating_sub(if treasury_is_burn { 0 } else { fee });
+    let treasury_share = usable_amount.saturating_sub(owner_total_cost).saturating_sub(treasury_fee);
 
     GatePaymentSplit {
         owner_share,
@@ -566,6 +577,9 @@ mod tests {
     #[test_case(10_000_000, 100_000, 2, true, 4_800_000, 0)]
     #[test_case(100_000_000, 10_000, 1, false, 98_000_000, 1_960_000)]
     #[test_case(100_000_000, 100_000, 1, true, 98_000_000, 1_700_000)]
+    #[test_case(100_000_000, 10_000, 0, false, 0, 99_970_000)]
+    #[test_case(100_000_000, 100_000, 0, true, 0, 99_800_000)]
+    #[test_case(10_000, 10_000, 0, false, 0, 0)]
     fn calculate_gate_payment_split_tests(
         payment_amount: u128,
         fee: u128,

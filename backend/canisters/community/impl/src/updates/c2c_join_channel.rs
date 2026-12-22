@@ -322,6 +322,12 @@ fn commit(
             let summary = channel
                 .summary(Some(user), state.data.is_public.value, &state.data.members)
                 .unwrap();
+
+            // A member who had lapsed from the community but not the channel has still paid
+            for payment in payments {
+                state.queue_access_gate_payments(payment);
+            }
+
             AlreadyInChannel(Box::new(summary))
         }
         AddResult::Blocked => Error(OCErrorCode::InitiatorBlocked.into()),

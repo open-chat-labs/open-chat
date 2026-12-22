@@ -839,6 +839,79 @@ fn create_gated(
     }
 }
 
+// Invariant: a user is only charged for joining if they join. A gate requiring both a payment and a
+// token balance takes the payment last, wherever it is listed, so a user without the balance isn't
+// charged
+#[test]
+fn payment_not_taken_if_another_required_gate_fails() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let owner = client::register_diamond_user(env, canister_ids, *controller);
+    let user = client::register_user(env, canister_ids);
+
+    let amount = 1_0000_0000;
+    let fee = 10_000;
+    let min_balance = 5_0000_0000;
+    let gate = AccessGate::Composite(CompositeGate {
+        inner: vec![
+            AccessGateNonComposite::Payment(PaymentGate {
+                ledger_canister_id: canister_ids.icp_ledger,
+                amount,
+                fee,
+            }),
+            AccessGateNonComposite::TokenBalance(TokenBalanceGate {
+                ledger_canister_id: canister_ids.chat_ledger,
+                min_balance,
+            }),
+        ],
+        and: true,
+    });
+    let (group_id, _) = create_gated(env, &owner, &Gated::Group, gate);
+
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, &user, amount);
+    client::ledger::happy_path::approve(
+        env,
+        user.principal,
+        canister_ids.icp_ledger,
+        member_spender_account(group_id, &user),
+        amount - fee,
+    );
+    let balance = |env: &PocketIc| client::ledger::happy_path::balance_of(env, canister_ids.icp_ledger, &user);
+    let balance_before = balance(env);
+
+    let local_user_index = client::group::happy_path::local_user_index(env, group_id.into());
+    let join_args = local_user_index_canister::join_group::Args {
+        chat_id: group_id.into(),
+        invite_code: None,
+        verified_credential_args: None,
+        composite_gate_index: None,
+    };
+    let response = client::local_user_index::join_group(env, user.principal, local_user_index, &join_args);
+    assert!(
+        matches!(
+            response,
+            local_user_index_canister::join_group::Response::GateCheckFailed(GateCheckFailedReason::InsufficientBalance(_))
+        ),
+        "{response:?}"
+    );
+    assert_eq!(balance(env), balance_before);
+
+    // Once the user has the balance, they pay and join
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.chat_ledger, &user, min_balance);
+    let response = client::local_user_index::join_group(env, user.principal, local_user_index, &join_args);
+    assert!(
+        matches!(response, local_user_index_canister::join_group::Response::Success(_)),
+        "{response:?}"
+    );
+    assert_eq!(balance(env), balance_before - (amount - fee));
+}
+
 #[test]
 fn only_selected_composite_gate_checked_if_index_provided() {
     let mut wrapper = ENV.deref().get();

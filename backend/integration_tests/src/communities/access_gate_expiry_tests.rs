@@ -432,6 +432,69 @@ fn member_is_not_charged_for_a_payment_gate_as_it_expires(container_type: Contai
     );
 }
 
+// A member who lapses from a payment gate pays again to rejoin, and the owner is paid their share of
+// that payment too
+#[test_case(ContainerType::Community)]
+#[test_case(ContainerType::Channel)]
+#[test_case(ContainerType::Group)]
+fn owner_is_paid_when_lapsed_member_pays_to_rejoin(container_type: ContainerType) {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let ledger = canister_ids.chat_ledger;
+    let amount = 1_0000_0000;
+    let gate_config = AccessGateConfig {
+        gate: AccessGate::Payment(PaymentGate {
+            ledger_canister_id: ledger,
+            amount,
+            fee: CHAT_TRANSFER_FEE,
+        }),
+        expiry: Some(DAY_IN_MS),
+    };
+
+    let TestData { owner, container, .. } =
+        init_test_data(env, canister_ids, *controller, gate_config, 0, container_type, false);
+    let user = client::register_user(env, canister_ids);
+
+    let spender = match container {
+        Container::Community(community_id) | Container::Channel(community_id, _) => Principal::from(community_id),
+        Container::Group(group_id) => Principal::from(group_id),
+    };
+    let pay_and_join = |env: &mut PocketIc| {
+        client::ledger::happy_path::transfer(env, *controller, ledger, &user, amount);
+        client::ledger::happy_path::approve(
+            env,
+            user.principal,
+            ledger,
+            Account {
+                owner: spender,
+                subaccount: Some(ledger_utils::spender_subaccount(user.principal)),
+            },
+            amount - CHAT_TRANSFER_FEE,
+        );
+        join_container(env, &owner, &user, canister_ids, &container, false);
+        tick_many(env, 5);
+    };
+    let owner_balance = |env: &PocketIc| client::ledger::happy_path::balance_of(env, ledger, &owner);
+    let owner_share = (amount * 98) / 100;
+    let owner_balance_before = owner_balance(env);
+
+    pay_and_join(env);
+    assert_eq!(owner_balance(env), owner_balance_before + owner_share);
+
+    env.advance_time(Duration::from_millis(2 * DAY_IN_MS));
+    wait_for_user_to_lapse(env, &user, &container);
+
+    pay_and_join(env);
+    assert!(!has_user_lapsed(env, &user, &container));
+    assert_eq!(owner_balance(env), owner_balance_before + 2 * owner_share);
+}
+
 #[test_case(ContainerType::Community)]
 #[test_case(ContainerType::Channel)]
 #[test_case(ContainerType::Group)]
