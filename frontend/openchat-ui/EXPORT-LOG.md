@@ -2168,3 +2168,14 @@
 - `JoinGateDialog`: `onGetDiamond` is called with the row's gate, so the host can offer the plans that meet that requirement. A host that takes no argument works as before. `meta.json`.
 - Used by the app: the web's join dialog.
 - Not in the design export: to take back to it.
+
+## 2026-12-22 — JoinGateDialog: each neuron gate is confirmed by itself, by hand (#11348)
+- `JoinGateDialog`: a confirmation belongs to the neuron gate it was given on. One flag used to stand for all of them, so confirming one showed the others as met. In an "any" gate, confirming one takes back the other. `onJoin` hands back `neurons`, the ids of the gates confirmed, when there are any; `neuronConfirmed` stays. `meta.json`.
+- `lib/joinGateConfirm.ts` (new, spec'd): `toggleConfirmed`, that rule. v3 mobile's join sheet uses it too. Not exported from the package.
+- Used by the app: the web's join dialog.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — DiamondContent: a note over the plans, by hand (#11264)
+- `DiamondContent`: `plansNote` (optional), the host's text about what the plans are bought for, at the top of the plans step in the extension note's style. Without it the step is as it was. `DiamondDialog` passes it on. `meta.json`.
+- Used by the app: the web's Diamond dialog opened from a join, when the channel also accepts lifetime Diamond.
+- Not in the design export: to take back to it.
