@@ -1083,6 +1083,7 @@ export class OpenChat {
     // identity loads so far, so only the latest one reports a failure; and the stored identity's
     // load while it's going on (#startUp)
     #identityLoads = 0;
+    #sessionTimer: number | undefined;
     #startingUp: Promise<void> | undefined = undefined;
     #userLocation: string | undefined;
     #logger: Logger;
@@ -1527,7 +1528,11 @@ export class OpenChat {
         this.#stopWatchingForResume = undefined;
         this.#dailyPuzzlePoller?.stop();
         this.#authPrincipalLinkPoller?.stop();
-        if (typeof window !== "undefined") window.clearTimeout(this.#dailyPuzzleRolloverTimer);
+        if (typeof window !== "undefined") {
+            window.clearTimeout(this.#dailyPuzzleRolloverTimer);
+            // or the session being replaced would sign the new one out when it expired
+            window.clearTimeout(this.#sessionTimer);
+        }
         currentUserStore.set(anonymousUser());
         this.#resetChatsSession(true);
         const authPrincipal = identity.getPrincipal().toString();
@@ -1956,7 +1961,10 @@ export class OpenChat {
                     " based on expiry in ",
                     durationUntilSessionExpireMS,
                 );
-                window.setTimeout(timeout, Math.min(MAX_TIMEOUT_MS, durationUntilLogoutMs));
+                this.#sessionTimer = window.setTimeout(
+                    timeout,
+                    Math.min(MAX_TIMEOUT_MS, durationUntilLogoutMs),
+                );
             }
         });
     }
@@ -9802,7 +9810,13 @@ export class OpenChat {
         try {
             const stored = await this.#authIdentityStorage.getKeyAndChain();
             if (stored === undefined) return false;
-            await this.#loadedAuthenticationIdentity(stored, AuthProvider.PASSKEY, true);
+            const load = await this.#loadedAuthenticationIdentity(
+                stored,
+                AuthProvider.PASSKEY,
+                true,
+            );
+            // the OpenChat identity there is now would be the newer sign-in's
+            if (load === "overtaken") return false;
         } catch (err) {
             this.logError("Unable to load the signed-up identity again", err);
             return false;
@@ -9857,12 +9871,18 @@ export class OpenChat {
     }
 
     getCurrentUser(): Promise<CurrentUserResponse> {
+        const identityLoad = this.#identityLoads;
         return new Promise((resolve, reject) => {
             let resolved = false;
             this.#worker.stream({ kind: "getCurrentUser" }).subscribe({
                 onResult: (user) => {
-                    // If the id has changed, the session restarts under the new one
-                    if (user.kind === "created_user" && !this.#currentUserIdChanged(user.userId)) {
+                    // An answer for a user someone else has since signed in over changes nothing. If
+                    // the id has changed, the session restarts under the new one.
+                    if (
+                        identityLoad === this.#identityLoads &&
+                        user.kind === "created_user" &&
+                        !this.#currentUserIdChanged(user.userId)
+                    ) {
                         userCreatedStore.set(true);
                         currentUserStore.set(user);
                         this.#setDiamondStatus(user.diamondStatus);

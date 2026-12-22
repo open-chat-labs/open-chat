@@ -28,7 +28,7 @@ import { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import { IdentityStorage, Stream, type IdentityKeyAndChain } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
-import { identityLoadFailedStore, identityStateStore } from "./state";
+import { currentUserStore, identityLoadFailedStore, identityStateStore } from "./state";
 import { WorkerAgent } from "./workerAgent";
 
 function config(): OpenChatConfig {
@@ -70,6 +70,7 @@ describe("an identity load overtaken by a sign-in", () => {
     let logout: ReturnType<typeof vi.fn<() => Promise<void>>>;
     let setAuthIdentity: Record<"alice" | "bob", () => Promise<unknown>>;
     let sent: string[];
+    let getCurrentUser: () => Promise<unknown>;
 
     beforeEach(async () => {
         vi.stubGlobal(
@@ -83,6 +84,7 @@ describe("an identity load overtaken by a sign-in", () => {
         vi.stubGlobal("indexedDB", {});
         [alice, bob] = [await session(), await session()];
         sent = [];
+        getCurrentUser = async () => ({ kind: "unknown_user" });
         setAuthIdentity = {
             alice: async () => success("oc-alice"),
             bob: async () => success("oc-bob"),
@@ -105,7 +107,7 @@ describe("an identity load overtaken by a sign-in", () => {
         vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: { kind: string }) =>
             req.kind === "getCurrentUser"
                 ? Stream.fromAsync(async (resolve) =>
-                      resolve({ kind: "unknown_user" } as never, true),
+                      resolve((await getCurrentUser()) as never, true),
                   )
                 : new Stream(() => {})) as never);
         logout = vi.fn<() => Promise<void>>(async () => {});
@@ -114,6 +116,7 @@ describe("an identity load overtaken by a sign-in", () => {
     });
 
     afterEach(() => {
+        vi.useRealTimers();
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
         identityStateStore.set({ kind: "anon" });
@@ -183,5 +186,36 @@ describe("an identity load overtaken by a sign-in", () => {
         await settle();
 
         expect(identityLoadFailedStore.value).toBe(true);
+    });
+
+    test("doesn't make its user the current one", async () => {
+        const slow = deferred<unknown>();
+        getCurrentUser = () => slow.promise;
+        const client = startAs(Promise.resolve(alice));
+        await settle();
+        getCurrentUser = async () => ({ kind: "unknown_user" });
+        await signInAsBob(client);
+
+        slow.resolve({ ...currentUserStore.value, kind: "created_user", userId: "alice" });
+        await settle();
+
+        expect(currentUserStore.value.userId).not.toBe("alice");
+    });
+
+    test("doesn't sign the new user out when its own session expires", async () => {
+        const tenMinutes = 10 * 60_000;
+        setAuthIdentity.alice = async () => ({
+            ...success("oc-alice"),
+            ocIdentityExpiry: Date.now() + tenMinutes,
+        });
+        vi.useFakeTimers();
+        const client = startAs(Promise.resolve(alice));
+        await vi.advanceTimersByTimeAsync(20);
+        expect(client.OcIdentityPrincipal).toBe("oc-alice");
+        await signInAsBob(client);
+
+        await vi.advanceTimersByTimeAsync(tenMinutes);
+
+        expect(logout).not.toHaveBeenCalled();
     });
 });
