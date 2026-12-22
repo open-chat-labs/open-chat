@@ -225,7 +225,7 @@ export const rows = [
             "The iOS app starts without asking the shell for Android's system back, and without the error that brings",
         legacy: ["components_mobile/home/SlidingModals.svelte:232"],
         desktop: APPS,
-        mobile: { missing: "#11202" },
+        mobile: { untested: "built: native/shell/systemBack.ts (listenForSystemBack)" },
     },
 
     // ── browser push and the service worker ── (the profile's switch is profile-notifications)
