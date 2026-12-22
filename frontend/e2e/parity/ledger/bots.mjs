@@ -457,7 +457,7 @@ export const rows = [
             "components/bots/install/BotProperties.svelte:48",
             "components_mobile/bots/BotDetailsPage.svelte:199",
         ],
-        desktop: { missing: "#11233" },
+        desktop: { untested: "built: web/features/group/BotDialogScreen.svelte (avatarUrl)" },
         mobile: { untested: "built: native/features/botsSettings/BotScreen.svelte (avatarUrl)" },
     },
     {

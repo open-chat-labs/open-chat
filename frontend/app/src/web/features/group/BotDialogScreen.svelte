@@ -73,6 +73,7 @@
         creator: `@${$allUsersStore.get(bot.ownerId)?.username ?? bot.ownerId}`,
         description: bot.definition.description,
         color: swatchFor(bot.id),
+        avatarUrl: bot.avatarUrl,
         perms: permissions.perms,
         commands: bot.definition.commands.map((c) => ({
             name: `/${c.name}`,

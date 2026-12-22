@@ -821,7 +821,7 @@ export const rows = [
             "components/home/P2PSwapContentBuilder.svelte:225",
             "components_mobile/home/CryptoSelector.svelte:89",
         ],
-        desktop: { missing: "#11232" },
+        desktop: "ICP that arrives while the app is open can be used in Send crypto",
         mobile: { missing: "#11210" },
     },
     {

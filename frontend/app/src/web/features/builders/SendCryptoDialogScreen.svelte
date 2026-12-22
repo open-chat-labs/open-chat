@@ -29,11 +29,12 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import type { Transfer } from "@openchat/ui/src/lib/types";
+    import { BuilderBalances } from "@src/logic/builders/builderBalances.svelte";
     import { CryptoTransferForm } from "@src/logic/cryptoTransfer/cryptoTransferForm.svelte";
     import { offeredTokens } from "@src/logic/wallet/disabledTokens";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import { cryptoMember, payableMembers } from "@src/logic/builders/payment";
@@ -51,12 +52,16 @@
         editing?.transfer.kind === "pending" ? editing.transfer.ledger : undefined;
     const first = transferStart(editing, lastCryptoSent.value, undefined).ledger;
 
+    const balances = new BuilderBalances(client);
+
     // the chat it was opened in (another chat being opened closes it)
     const chat = untrack(() => $selectedChatSummaryStore);
     const form = untrack(() =>
         chat === undefined || !chatIdentifiersEqual(chat.id, dialog.context.chatId)
             ? undefined
             : new CryptoTransferForm(client, first, chat, dialog.defaultReceiver, 0n, {
+                  // the dialog keeps the token picked, and the form hears of it only at review:
+                  // BuilderBalances reads the balances
                   refreshBalance: false,
               }),
     );
@@ -67,13 +72,21 @@
     // the tokens held (an edited transfer's too, to keep it)
     const tokens = $derived(
         builderTokens(
-            offeredTokens($walletTokensSorted, [editedLedger]).filter(
-                (t) => t.balance > 0n || t.ledger === editedLedger,
+            balances.held(
+                offeredTokens($walletTokensSorted, [editedLedger]),
+                editedLedger,
             ),
             $exchangeRatesLookupStore,
             first,
         ),
     );
+
+    // read again as it opens, and on Refresh
+    async function refresh(ledger: string) {
+        const failure = await balances.refresh(ledger);
+        if (failure !== undefined) toastStore.showFailureToast(failure);
+    }
+    onMount(() => void refresh(tokens[0]?.ledger ?? first));
 
     const them = $derived(
         chat?.kind === "direct_chat" ? $allUsersStore.get(chat.them.userId) : undefined,
@@ -128,7 +141,12 @@
 </script>
 
 {#if form !== undefined && tokens.length === 0}
-    <NoTokensDialog title="ui.sendCryptoDialog.title" onReceive={receive} {onClose} />
+    <NoTokensDialog
+        title="ui.sendCryptoDialog.title"
+        onReceive={receive}
+        onRefresh={() => refresh(first)}
+        refreshing={balances.refreshing}
+        {onClose} />
 {:else if form !== undefined}
     <!-- kept while the confirmation shows, so going back finds the transfer as it was filled in;
          kept laid out too (hidden, not taken out), so its veil and card don't play their entrance
@@ -140,6 +158,8 @@
             {members}
             to={form.receiver?.userId ?? null}
             {initial}
+            onRefresh={refresh}
+            refreshing={balances.refreshing}
             onAttach={review}
             {onClose} />
     </div>
