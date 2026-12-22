@@ -286,6 +286,7 @@
       liveCall={row.liveCall}
       muted={row.muted}
       title={row.title}
+      community={row.community}
       kind={row.kind}
       preview={row.preview}
       previewIcon={row.previewIcon}

@@ -3,24 +3,16 @@ import {
     type CommunityIdentifier,
     type CommunitySummary,
     type ReadonlyMap,
-    type UnreadCounts,
 } from "@client";
 import type NavRail from "@openchat/ui/src/features/components/NavRail.svelte";
 import type { RailFootItem } from "@openchat/ui/src/features/components/NavRail.svelte";
 import type { ComponentProps } from "svelte";
+import { chatsUnreadMark, unreadLit } from "@src/logic/chats/unreadMark";
 import { swatchFor } from "@src/logic/swatch";
 import type { RailItem } from "../../router/regions";
 
 type Pin = ComponentProps<typeof NavRail>["pins"][number];
 type Item = ComponentProps<typeof NavRail>["items"][number];
-
-/**
- * Whether a count lights the rail: unread messages not muted, or a mention (as the old mobile
- * bottom bar, and the native tab bar).
- */
-function lit({ unmuted, mentions }: UnreadCounts): boolean {
-    return unmuted > 0 || mentions;
-}
 
 /**
  * The user's communities as the rail's pins, in the order they're sorted in
@@ -43,7 +35,7 @@ export function pinsFor(
             avatarUrl: community.avatar.blobUrl,
             // its swatch, as in its panel and a profile's communities (swatchFor)
             color: swatchFor(community.id.communityId),
-            dot: counts !== undefined && lit(counts.chats),
+            dot: counts !== undefined && unreadLit(counts.chats),
             menu: menu(community),
         };
     });
@@ -87,20 +79,14 @@ export function railItemUnread(
 ): Pick<Item, "dot" | "count"> {
     switch (id) {
         case "chats":
-            return chatsUnread(unread.directAndGroup.chats);
+            return chatsUnreadMark(unread.directAndGroup.chats);
         case "favourites":
-            return chatsUnread(unread.favourite.chats);
+            return chatsUnreadMark(unread.favourite.chats);
         case "notifications":
             return unread.activity > 0 ? { dot: true, count: unread.activity } : { dot: false };
         case "wallet":
             return { dot: false };
     }
-}
-
-// a mention alone shows the dot, and an empty count while expanded
-function chatsUnread(counts: UnreadCounts): Pick<Item, "dot" | "count"> {
-    if (!lit(counts)) return { dot: false };
-    return counts.unmuted > 0 ? { dot: true, count: counts.unmuted } : { dot: true };
 }
 
 /**
