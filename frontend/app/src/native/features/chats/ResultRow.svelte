@@ -19,7 +19,9 @@
     <span class="text">
         <span class="line">
             {#if row.community}
-                <span class="community">{row.community}</span>
+                <span class="community" style:min-width="{Math.min(row.community.length, 6)}ch"
+                    >{row.community}</span
+                >
                 <span class="crumb">›</span>
             {/if}
             <span class="title"
@@ -87,7 +89,9 @@
         min-width: 0;
     }
 
+    // as ChatRow's: gives way before the channel's name, down to its first few letters
     .community {
+        flex: 0 1000 auto;
         font: var(--weight-medium) text-size(15px) / 1.2 var(--font-sans);
         color: var(--ink-3);
         @include truncate;

@@ -243,7 +243,7 @@
         {#if titleLoading}
           <SkeletonText />
         {:else}
-          {#if community}<span class="community">{community}</span><span class="crumb">›</span>{/if}
+          {#if community}<span class="community" style:min-width="{Math.min(community.length, 6)}ch">{community}</span><span class="crumb">›</span>{/if}
           <span class="title">{kind === 'channel' ? '#' : ''}{title}</span>
         {/if}
         {#if verified && kind === 'user'}
@@ -413,7 +413,9 @@
     @include truncate;
   }
 
+  // gives way before the channel's name, down to its first few letters (its min-width)
   .community {
+    flex: 0 1000 auto;
     font: var(--weight-medium) var(--text-base) / 1.2 var(--font-sans);
     color: var(--ink-3);
     @include truncate;
