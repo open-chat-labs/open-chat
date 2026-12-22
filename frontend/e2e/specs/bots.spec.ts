@@ -287,7 +287,6 @@ test("a bot's price chart message shows its chart and where its prices are from"
     const { a, b, idB } = pair;
     const groupId = await groupOfTwo(a, b, idB, unique("prices"));
     const title = unique("ADA 3 days");
-    await openGroup(a, groupId);
     await forwardPriceChart(a, groupId, title);
 
     await openGroup(b, groupId);
