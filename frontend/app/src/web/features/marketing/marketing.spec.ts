@@ -69,7 +69,9 @@ describe("the doc pages outside Learn's tabs", () => {
     });
 
     test("only the legal ones are Learn content", () => {
-        expect(["terms", "privacy", "guidelines"].every((p) => isLegalDoc(p as DocPage))).toBe(true);
+        expect(["terms", "privacy", "guidelines"].every((p) => isLegalDoc(p as DocPage))).toBe(
+            true,
+        );
         expect(isLegalDoc("csea")).toBe(false);
         expect(isLegalDoc("diamond")).toBe(false);
         expect(isLegalDoc(undefined)).toBe(false);
