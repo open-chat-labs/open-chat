@@ -85,6 +85,28 @@ pub fn is_target_canister_uninstalled_or_deleted(reject_code: RejectCode, messag
     }
 }
 
+// Whether a failed c2c call may have been run by the callee nonetheless, which only failures showing
+// that it never was rule out. A callee which traps after awaiting has committed what it did before
+// then (eg. a ledger which awaits the archiving of its blocks has made the transfer), and so has one
+// whose response couldn't be decoded (a `CanisterError` too, see `canister_client::make_c2c_call`) or
+// was lost (`SysUnknown`). A call which mustn't take effect twice is only safe to retry if this
+// returns false.
+pub fn callee_may_have_run(error: &C2CError) -> bool {
+    let never_ran = match error.reject_code() {
+        // The call couldn't be made, or the callee couldn't take it, eg. as it is out of cycles
+        RejectCode::SysTransient | RejectCode::DestinationInvalid => true,
+        // The callee is stopped (the only failure given `RetryAfterShortDelay`, see
+        // `C2CRetryPolicy::from_cdk_error`), has no Wasm module, or has no such method
+        RejectCode::CanisterError => {
+            error.retry_policy() == C2CRetryPolicy::RetryAfterShortDelay
+                || is_target_canister_uninstalled_or_deleted(error.reject_code(), error.message())
+                || error.is_method_not_found()
+        }
+        _ => false,
+    };
+    !never_ran
+}
+
 // Whether a call to a user's old id, which was a User canister's id, failed in a way it does once
 // they have been migrated to a MultiUser canister: the old canister is uninstalled, then briefly
 // installed with the cycles refunder, or the call relay if the user moves their funds out of it,
@@ -264,5 +286,57 @@ mod tests {
         // Any other failure is treated as usual
         let rejected = C2CError::new(CanisterId::anonymous(), "method", RejectCode::CanisterReject, String::new());
         assert_eq!(delay_if_should_retry_failed_c2c_call_to_new_method(&rejected), None);
+    }
+
+    fn error(reject_code: RejectCode, message: &str, retry_policy: C2CRetryPolicy) -> C2CError {
+        C2CError::new_with_retry_policy(
+            CanisterId::anonymous(),
+            "method",
+            reject_code,
+            message.to_string(),
+            retry_policy,
+        )
+    }
+
+    #[test]
+    fn callee_may_have_run_if_the_failure_does_not_rule_it_out() {
+        let lost = error(RejectCode::SysUnknown, "", C2CRetryPolicy::RetryImmediately);
+        // As `canister_client::make_c2c_call` reports a response it can't decode
+        let undecodable = error(
+            RejectCode::CanisterError,
+            "Deserialization error: ...",
+            C2CRetryPolicy::DoNotRetry,
+        );
+        let trapped = error(RejectCode::CanisterError, "Canister trapped", C2CRetryPolicy::RetryAfterDelay);
+        let rejected = error(RejectCode::CanisterReject, "", C2CRetryPolicy::DoNotRetry);
+
+        for error in [lost, undecodable, trapped, rejected] {
+            assert!(callee_may_have_run(&error), "{error:?}");
+        }
+    }
+
+    #[test]
+    fn callee_did_not_run_if_it_could_not_take_the_call() {
+        let out_of_cycles = error(RejectCode::SysTransient, "", C2CRetryPolicy::RetryAfterDelay);
+        let deleted = error(RejectCode::DestinationInvalid, "", C2CRetryPolicy::DoNotRetry);
+        let stopped = error(
+            RejectCode::CanisterError,
+            "Canister x is stopped",
+            C2CRetryPolicy::RetryAfterShortDelay,
+        );
+        let uninstalled = error(
+            RejectCode::CanisterError,
+            "...contains no Wasm module.",
+            C2CRetryPolicy::RetryAfterDelay,
+        );
+        let no_such_method = error(
+            RejectCode::CanisterError,
+            "Canister has no update method 'icrc1_transfer'",
+            C2CRetryPolicy::DoNotRetry,
+        );
+
+        for error in [out_of_cycles, deleted, stopped, uninstalled, no_such_method] {
+            assert!(!callee_may_have_run(&error), "{error:?}");
+        }
     }
 }

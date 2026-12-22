@@ -3,7 +3,6 @@ use crate::timer_job_types::{RetryPaymentJob, TimerJob};
 use crate::{RuntimeState, mutate_state, read_state};
 use constants::NANOS_PER_MILLISECOND;
 use escrow_canister::{SwapStatus, deposit_subaccount};
-use ic_cdk::call::RejectCode;
 use ic_cdk_timers::TimerId;
 use icrc_ledger_types::icrc1::transfer::{TransferArg, TransferError};
 use ledger_utils::icrc1::make_transfer;
@@ -11,8 +10,8 @@ use std::cell::Cell;
 use std::time::Duration;
 use tracing::{error, info, trace};
 use types::icrc1::{Account, CompletedCryptoTransaction};
-use types::{C2CError, C2CRetryPolicy, Milliseconds, TimestampMillis};
-use utils::canister::is_target_canister_uninstalled_or_deleted;
+use types::{C2CError, Milliseconds, TimestampMillis};
+use utils::canister::callee_may_have_run;
 use utils::payment_retries::{MIN_RETRY_DELAY, backoff, final_retry, retry_delay, retry_due};
 
 // The number of a payment's failed attempts which are recorded in its swap's errors
@@ -74,7 +73,7 @@ async fn process_payment(mut pending_payment: PendingPayment, previous_failures:
         let now = state.env.now();
         let ledger = pending_payment.token_info.ledger;
         let failures = previous_failures.saturating_add(1);
-        let outcome_unknown = outcome_unknown || matches!(&response, Err(error) if may_have_made_transfer(error));
+        let outcome_unknown = outcome_unknown || response.as_ref().is_err_and(callee_may_have_run);
 
         match next_step(&response, &pending_payment, failures, outcome_unknown, now) {
             NextStep::Record(block_index) => {
@@ -274,33 +273,13 @@ fn next_step(
     }
 }
 
-// Whether a failed call into a ledger may have made the transfer nonetheless, which only failures
-// showing that the ledger never ran the call rule out. Ledgers commit a transfer before awaiting the
-// archiving of their blocks, so a trap after that await comes from a transfer which was made, as can
-// a response which couldn't be decoded (a `CanisterError` too, see `canister_client::make_c2c_call`)
-// or one which was lost (`SysUnknown`).
-fn may_have_made_transfer(error: &C2CError) -> bool {
-    let never_ran = match error.reject_code() {
-        // The call couldn't be made, or the ledger couldn't take it, eg. as it is out of cycles
-        RejectCode::SysTransient | RejectCode::DestinationInvalid => true,
-        // The ledger is stopped (the only failure given `RetryAfterShortDelay`, see
-        // `C2CRetryPolicy::from_cdk_error`), has no Wasm module, or has no such method
-        RejectCode::CanisterError => {
-            error.retry_policy() == C2CRetryPolicy::RetryAfterShortDelay
-                || is_target_canister_uninstalled_or_deleted(error.reject_code(), error.message())
-                || error.is_method_not_found()
-        }
-        _ => false,
-    };
-    !never_ran
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use candid::{Nat, Principal};
     use constants::{DAY_IN_MS, HOUR_IN_MS};
-    use types::{CanisterId, TokenInfo};
+    use ic_cdk::call::RejectCode;
+    use types::{C2CRetryPolicy, CanisterId, TokenInfo};
     use utils::payment_retries::{FINAL_RETRY_BEFORE_TOO_OLD, MAX_RETRY_DELAY};
 
     const NOW: TimestampMillis = 1_000 * DAY_IN_MS;
@@ -478,48 +457,6 @@ mod tests {
         for error in errors {
             let step = after_ledger_error(error, &refund(NOW), 1);
             assert!(is_parked(&step), "{step:?}");
-        }
-    }
-
-    #[test]
-    fn failed_call_which_may_have_made_the_transfer_leaves_its_outcome_unknown() {
-        let lost = error(RejectCode::SysUnknown, "", C2CRetryPolicy::RetryImmediately);
-        // As `canister_client::make_c2c_call` reports a response it can't decode
-        let undecodable = error(
-            RejectCode::CanisterError,
-            "Deserialization error: ...",
-            C2CRetryPolicy::DoNotRetry,
-        );
-        let trapped = error(RejectCode::CanisterError, "Canister trapped", C2CRetryPolicy::RetryAfterDelay);
-        let rejected = error(RejectCode::CanisterReject, "", C2CRetryPolicy::DoNotRetry);
-
-        for error in [lost, undecodable, trapped, rejected] {
-            assert!(may_have_made_transfer(&error), "{error:?}");
-        }
-    }
-
-    #[test]
-    fn failed_call_which_the_ledger_never_ran_leaves_its_outcome_known() {
-        let out_of_cycles = error(RejectCode::SysTransient, "", C2CRetryPolicy::RetryAfterDelay);
-        let deleted = error(RejectCode::DestinationInvalid, "", C2CRetryPolicy::DoNotRetry);
-        let stopped = error(
-            RejectCode::CanisterError,
-            "Canister x is stopped",
-            C2CRetryPolicy::RetryAfterShortDelay,
-        );
-        let uninstalled = error(
-            RejectCode::CanisterError,
-            "...contains no Wasm module.",
-            C2CRetryPolicy::RetryAfterDelay,
-        );
-        let no_such_method = error(
-            RejectCode::CanisterError,
-            "Canister has no update method 'icrc1_transfer'",
-            C2CRetryPolicy::DoNotRetry,
-        );
-
-        for error in [out_of_cycles, deleted, stopped, uninstalled, no_such_method] {
-            assert!(!may_have_made_transfer(&error), "{error:?}");
         }
     }
 

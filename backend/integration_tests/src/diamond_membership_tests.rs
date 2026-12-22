@@ -297,9 +297,17 @@ fn recurring_diamond_payment_comes_from_own_account() {
     );
 }
 
-#[test_case(false; "without_ledger_error")]
-#[test_case(true; "with_ledger_error")]
-fn membership_renews_automatically_if_set_to_recurring(ledger_error: bool) {
+enum RenewalFailure {
+    LedgerStopped,
+    UserCanisterStopped,
+}
+
+// A renewal which fails because the ledger or the user's canister is unavailable (eg. it's being
+// upgraded) is retried
+#[test_case(None; "without_error")]
+#[test_case(Some(RenewalFailure::LedgerStopped); "with_ledger_error")]
+#[test_case(Some(RenewalFailure::UserCanisterStopped); "with_user_canister_error")]
+fn membership_renews_automatically_if_set_to_recurring(failure: Option<RenewalFailure>) {
     let mut wrapper = ENV.deref().get();
     let TestEnv {
         env,
@@ -324,10 +332,14 @@ fn membership_renews_automatically_if_set_to_recurring(ledger_error: bool) {
     let one_month_millis = DiamondMembershipPlanDuration::OneMonth.as_millis();
     env.advance_time(Duration::from_millis(one_month_millis - (30 * MINUTE_IN_MS)));
 
-    if ledger_error {
-        stop_canister(env, *controller, canister_ids.icp_ledger);
+    if let Some(failure) = failure {
+        let (stop_as, canister_id) = match failure {
+            RenewalFailure::LedgerStopped => (*controller, canister_ids.icp_ledger),
+            RenewalFailure::UserCanisterStopped => (user.local_user_index, user.canister()),
+        };
+        stop_canister(env, stop_as, canister_id);
         tick_many(env, 5);
-        start_canister(env, *controller, canister_ids.icp_ledger);
+        start_canister(env, stop_as, canister_id);
         env.advance_time(Duration::from_millis(15 * MINUTE_IN_MS));
         tick_many(env, 5);
     }

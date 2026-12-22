@@ -7,7 +7,7 @@ use crate::updates::suspend_user::suspend_user_impl;
 use crate::updates::unsuspend_user::unsuspend_user_impl;
 use crate::{mutate_state, read_state};
 use canister_timer_jobs::Job;
-use constants::{CHAT_LEDGER_CANISTER_ID, ICP_LEDGER_CANISTER_ID, MINUTE_IN_MS, SECOND_IN_MS};
+use constants::{CHAT_LEDGER_CANISTER_ID, DAY_IN_MS, ICP_LEDGER_CANISTER_ID, MINUTE_IN_MS, SECOND_IN_MS};
 use ic_ledger_types::Tokens;
 use local_user_index_canister::{OpenChatBotMessageV2, UserIndexEvent};
 use oc_error_codes::OCErrorCode;
@@ -210,9 +210,22 @@ If you would like to extend your Diamond membership you will need to approve the
                             .recurring_payments_failed_due_to_insufficient_allowance += 1;
                     });
                 }
-                Response::InternalError(_) => {
+                // The payment failed in a way which may resolve, or the user is making one themselves,
+                // which may fail
+                response @ (Response::InternalError(_) | Response::TransferFailed(_) | Response::PaymentAlreadyInProgress) => {
                     mutate_state(|state| {
                         let now = state.env.now();
+                        // Given up on once the membership is a day past its expiry
+                        let retry = state
+                            .data
+                            .users
+                            .get_by_user_id(&user_id)
+                            .and_then(|u| u.diamond_membership_details.expires_at())
+                            .is_some_and(|ts| now < ts + DAY_IN_MS);
+                        if !retry {
+                            error!(%user_id, ?response, "Failed to renew Diamond membership");
+                            return;
+                        }
                         state.data.timer_jobs.enqueue_job(
                             TimerJob::RecurringDiamondMembershipPayment(RecurringDiamondMembershipPayment { user_id }),
                             now + 10 * MINUTE_IN_MS,
@@ -220,7 +233,8 @@ If you would like to extend your Diamond membership you will need to approve the
                         )
                     });
                 }
-                _ => {}
+                Response::Success(_) => {}
+                response => error!(%user_id, ?response, "Failed to renew Diamond membership"),
             }
         }
     }

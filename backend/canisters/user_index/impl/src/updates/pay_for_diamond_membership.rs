@@ -23,6 +23,7 @@ use tracing::error;
 use types::icrc2::TransferFromError;
 use types::{CLAIM_TYPE_DIAMOND_MEMBERSHIP, DiamondMembershipPlanDuration, DiamondMembershipProofClaims, ICP, UserId};
 use user_index_canister::pay_for_diamond_membership::{Response::*, *};
+use utils::canister::callee_may_have_run;
 
 #[update(guard = "caller_is_openchat_user", msgpack = true)]
 #[trace]
@@ -71,6 +72,9 @@ pub(crate) async fn pay_for_diamond_membership_impl(args: Args, user_id: UserId,
             multi_user_canister::c2c_charge_user_account::Response::InternalError(error) => InternalError(error),
             multi_user_canister::c2c_charge_user_account::Response::Error(error) => Error(error),
         },
+        // The user's canister never ran the call (eg. it is being upgraded), so they weren't charged,
+        // and a renewal can be retried
+        Err(error) if !callee_may_have_run(&error) => InternalError(format!("{error:?}")),
         Err(error) => Error(error.into()),
     };
     if !matches!(response, Success(_)) {
