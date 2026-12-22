@@ -64,19 +64,16 @@ let agent: OpenChatAgent | undefined = undefined;
 
 // Signing in and logging out each await the network or IndexedDB before they change who the worker
 // acts as, so one can finish after a later one has. Only the latest to start may change `agent`,
-// `identityAgent`, `authPrincipalString` or the stored identity. Making an OpenChat identity is part
-// of the sign-in it follows, so it carries on that change rather than starting one of its own, which
-// would overtake a sign-in started since.
+// `identityAgent`, `authPrincipalString` or the stored identity.
 let latestIdentityChange = 0;
 
-function startIdentityChange(): () => boolean {
-    latestIdentityChange++;
-    return continueIdentityChange();
-}
-
-function continueIdentityChange(): () => boolean {
-    const change = latestIdentityChange;
-    return () => change === latestIdentityChange;
+// Returns a check to make after each await: whether this is still the latest change. Signing in and
+// logging out are each a "new" change. Making an OpenChat identity is part of the "current" one, the
+// sign-in it follows: as a change of its own it would overtake a sign-in started since.
+function trackIdentityChange(change: "new" | "current"): () => boolean {
+    if (change === "new") latestIdentityChange++;
+    const tracked = latestIdentityChange;
+    return () => tracked === latestIdentityChange;
 }
 
 function replaceAgent(identity: Identity, config: AgentConfig): void {
@@ -143,7 +140,7 @@ async function setAuthIdentity(
     { identity, isIIPrincipal }: RequestOf<"setAuthIdentity">,
     config: AgentConfig,
 ): Promise<SetAuthIdentityResponse> {
-    const isLatest = startIdentityChange();
+    const isLatest = trackIdentityChange("new");
     const resp = await initializeAuthIdentity(identity, isIIPrincipal, config, isLatest);
     const id = resp.kind === "success" ? resp.identity : anonymousIdentity;
 
@@ -160,7 +157,7 @@ async function createOpenChatIdentity(
     { webAuthnCredentialId }: RequestOf<"createOpenChatIdentity">,
     config: AgentConfig,
 ): Promise<CreateOpenChatIdentityResponse> {
-    const isLatest = continueIdentityChange();
+    const isLatest = trackIdentityChange("current");
     if (identityAgent === undefined) {
         throw new Error("IdentityAgent not initialized");
     }
@@ -194,7 +191,7 @@ function openChatIdentitySuccess(identity: SignIdentity): GetOpenChatIdentitySuc
 }
 
 async function logout(): Promise<void> {
-    const isLatest = startIdentityChange();
+    const isLatest = trackIdentityChange("new");
     await ocIdentityStorage.remove();
     if (!isLatest()) return;
     agent?.dispose();
@@ -436,9 +433,9 @@ type Handlers = {
 };
 
 const handlers: Handlers = {
-    // These two use the sign-in's identity agent, not the agent, but are listed here because without
-    // a sign-in they can only fail: just after logout that is expected, and isn't reported
-    // Rejects rather than guess when there is no sign-in to check, so the caller does nothing
+    // This and removeIdentityLink use the sign-in's identity agent and not the agent. They are listed
+    // here since without a sign-in they can only fail, which just after a logout is expected and
+    // isn't reported. This one rejects rather than guess, so the caller does nothing.
     authPrincipalLinked: async () => {
         if (identityAgent === undefined) throw new Error("IdentityAgent not initialized");
         const res = await identityAgent.checkAuthPrincipal();
