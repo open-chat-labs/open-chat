@@ -4,9 +4,11 @@
      is exactly what's switched on (grantedFromDialog), saved through BotInstall, as on the web. A
      new bot starts with all it asks for on, an installed one with what it has. It's also the bot's
      profile, from its name on a message, so it lists the bot's commands, and someone without the
-     bot rights sees what it may do and no switches. -->
+     bot rights sees what it may do and no switches. As a permission is switched off, the commands
+     that need it are struck through, with a note naming them (the design's BotDialog). -->
 <script lang="ts">
     import {
+        allUsersStore,
         directChatBotsStore,
         permissionsToGrant,
         selectedChatBotsStore,
@@ -18,13 +20,14 @@
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
+    import Translate from "@openchat/ui/src/lib/components/Translate.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import { BotInstall } from "@src/logic/bots/botInstall.svelte";
     import {
         botPermissions,
-        commandNeeds,
+        commandRuns,
         grantedFromDialog,
         grantedPermissionLabels,
         permissionToggles,
@@ -32,7 +35,7 @@
     } from "@src/logic/bots/botPermissions";
     import { swatchFor } from "@src/logic/swatch";
     import { toastStore } from "@src/stores/toast";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
     import type { ScreenProps } from "../app/screens";
@@ -53,6 +56,16 @@
               : $selectedChatBotsStore
         ).get(bot.id),
     );
+
+    // who made it, loaded if they aren't held; nothing shows until then
+    const owner = $derived($allUsersStore.get(bot.ownerId)?.username);
+    onMount(() => {
+        if (allUsersStore.value.get(bot.ownerId) === undefined) {
+            client
+                .getUser(bot.ownerId, true)
+                .catch((e) => console.warn("Couldn't load the bot's owner", e));
+        }
+    });
 
     const canManage = $derived(location.kind === "direct_chat" || client.canManageBots(location));
 
@@ -94,13 +107,11 @@
 
     // as the web's dialog: without the bot rights, only the commands it can run here
     const commands = $derived(
-        bot.definition.commands.filter(
-            (c) =>
-                canManage ||
-                installed === undefined ||
-                commandNeeds(c.permissions, location).every((key) => toggles[key]),
-        ),
+        bot.definition.commands
+            .map((c) => ({ ...c, blocked: !commandRuns(c.permissions, location, toggles) }))
+            .filter((c) => canManage || installed === undefined || !c.blocked),
     );
+    const blocked = $derived(commands.filter((c) => c.blocked));
     const place = $derived(
         location.kind === "community"
             ? ($selectedCommunitySummaryStore?.name ?? "")
@@ -158,6 +169,13 @@
                     aria-hidden="true"><span class="bot-icon"></span></span
                 >
             {/if}
+            {#if owner !== undefined}
+                <p class="byline">
+                    <Translate key="ui.botDialog.createdBy">
+                        {#snippet creator()}<span class="creator">@{owner}</span>{/snippet}
+                    </Translate>
+                </p>
+            {/if}
             {#if bot.definition.description}
                 <p class="description">{bot.definition.description}</p>
             {/if}
@@ -167,7 +185,9 @@
             <SettingsGroup label={$_("bots.builder.commandsLabel")}>
                 {#each commands as command (command.name)}
                     <div class="settings-row command">
-                        <span class="command-name">/{command.name}</span>
+                        <span class="command-name" class:blocked={command.blocked}
+                            >/{command.name}</span
+                        >
                         {#if command.description}
                             <span class="command-about">{command.description}</span>
                         {/if}
@@ -211,6 +231,23 @@
             {:else}
                 <p class="note">{$_("bots.add.noPermissions")}</p>
             {/each}
+            {#if blocked.length > 0}
+                <div class="blocked-note">
+                    <span class="blocked-title"
+                        ><span class="blocked-icon"></span>{$_("ui.botDialog.blockedTitle", {
+                            values: { count: blocked.length },
+                        })}</span
+                    >
+                    <span class="blocked-body"
+                        >{$_("ui.botDialog.blockedBody", {
+                            values: {
+                                count: blocked.length,
+                                commands: blocked.map((c) => `/${c.name}`).join(", "),
+                            },
+                        })}</span
+                    >
+                </div>
+            {/if}
         {/if}
     </div>
 
@@ -273,6 +310,16 @@
         @include icon(bot, 30px, #fff);
     }
 
+    .byline {
+        margin: 0;
+        font: var(--weight-regular) text-size(13.5px) / 1.3 var(--font-sans);
+        color: var(--ink-4);
+    }
+
+    .creator {
+        color: var(--accent);
+    }
+
     .description {
         margin: 0;
         font: var(--weight-regular) text-size(14px) / 1.5 var(--font-sans);
@@ -290,6 +337,11 @@
     .command-name {
         font: var(--weight-semibold) text-size(15px) / 1.35 var(--font-sans);
         color: var(--ink-1);
+
+        &.blocked {
+            color: var(--ink-4);
+            text-decoration: line-through;
+        }
     }
 
     .command-about {
@@ -308,6 +360,34 @@
         padding: 0 4px;
         font: var(--weight-regular) text-size(13.5px) / 1.5 var(--font-sans);
         color: var(--ink-4);
+    }
+
+    .blocked-note {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 14px var(--space-16);
+        border-radius: 16px;
+        background: var(--status-chit-soft);
+        box-shadow: inset 0 0 0 1px var(--status-chit);
+    }
+
+    .blocked-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: var(--weight-semibold) text-size(15px) / 1.25 var(--font-sans);
+        color: var(--ink-1);
+    }
+
+    .blocked-icon {
+        @include icon(warning, 16px, var(--status-chit));
+    }
+
+    .blocked-body {
+        font: var(--weight-regular) text-size(13.5px) / 1.5 var(--font-sans);
+        color: var(--ink-2);
+        text-wrap: pretty;
     }
 
     .footer {
