@@ -77,6 +77,7 @@
     import ConfirmDialog from "../conversation/ConfirmDialog.svelte";
     import { exploreLanguageOptions } from "../explore/explore.adapter";
     import ImageCropDialog from "../profile/ImageCropDialog.svelte";
+    import FormattedText from "./FormattedText.svelte";
     import {
         candidateCommunityFromSettings,
         candidateFromSettings,
@@ -398,6 +399,10 @@
     {/if}
 {/snippet}
 
+{#snippet formatted(text: string)}
+    <FormattedText {text} />
+{/snippet}
+
 {#if access.kind === "edit"}
     <GroupSettingsDialog
         {value}
@@ -418,6 +423,7 @@
         {onDirtyChange}
         {onClose}
         {rulesPending}
+        {formatted}
     />
 {:else}
     <GroupSettingsDialog
@@ -437,6 +443,7 @@
         {onOpenRules}
         {onClose}
         {rulesPending}
+        {formatted}
     />
 {/if}
 

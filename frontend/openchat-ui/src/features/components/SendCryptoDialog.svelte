@@ -73,11 +73,16 @@
     /** The member picked to start with (by id), for a new transfer: e.g. the one being replied to. */
     to?: string | null;
     initial?: Transfer | null;
+    /** Reads the balances again (the host updates `tokens`), given the picked token's id. Without it there is no
+     *  refresh button. */
+    onRefresh?: (id: string) => void;
+    /** The balances are being read: the refresh button's icon turns. */
+    refreshing?: boolean;
     onAttach?: (transfer: Transfer) => void;
     onClose?: () => void;
   }
 
-  let { tokens, z = 80, recipient = null, members = [], to: startTo = null, initial = null, onAttach, onClose }: Props = $props();
+  let { tokens, z = 80, recipient = null, members = [], to: startTo = null, initial = null, onRefresh, refreshing = false, onAttach, onClose }: Props = $props();
   // closing plays the shared exit before the host unmounts it
   const flow = new DialogFlow();
   onDestroy(() => flow.destroy());
@@ -86,7 +91,8 @@
   const i18n = getI18n();
 
   const draft = untrack(() => initial?.draft);
-  let tok = $state(draft?.tok ?? '');
+  // the first token, by its id: refreshed balances can put another first, which mustn't change the token being sent
+  let tok = $state(draft?.tok ?? untrack(() => (tokens[0] ? idOf(tokens[0]) : '')));
   let amt = $state(draft?.amt ?? '');
   let to = $state<string | null>(draft?.to ?? untrack(() => startTo));
   let toOpen = $state(false);
@@ -172,6 +178,7 @@
   <div class="dialog" data-oc-managed="" tabindex="-1" role="dialog" aria-modal="true" aria-label={title} onkeydown={onKey}>
     <div class="header">
       <span class="title">{title}</span>
+      {#if onRefresh}<IconButton variant="ghost" icon="refresh" label="ui.balanceCard.refresh" spinning={refreshing} onClick={() => onRefresh(idOf(T))} />{/if}
       <IconButton variant="ghost" icon="close" label="ui.common.close" onClick={() => close()} />
     </div>
     <div class="body">

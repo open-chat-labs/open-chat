@@ -42,6 +42,7 @@ declare global {
                     original: Record<string, unknown>,
                     candidate: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
+                pinMessage(chatId: GroupId, messageIndex: number): Promise<boolean>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 addToFavourites(chatId: GroupId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;

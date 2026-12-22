@@ -426,7 +426,7 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:92",
             "components/home/communities/details/CommunityDetails.svelte:108",
         ],
-        desktop: { missing: "#11235" },
+        desktop: "a member can follow links in the group's description and rules",
         mobile: { untested: "built: native/features/details/TextRow.svelte (core/Markdown)" },
     },
     {

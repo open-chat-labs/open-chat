@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
-import { expectMessage, messageAction, sendText } from "../fixtures/messages";
+import { expectConfirmed, expectMessage, messageAction, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
@@ -105,3 +105,34 @@ test(
         expect(followed).toBe(0);
     },
 );
+
+// #11240 invariant 1: with more pins than fit, the list opens at the last of them, not the first
+test("the pinned messages open at the newest one", { tag: "@desktop-only" }, async ({ pair }) => {
+    const { a } = pair;
+    const label = unique("many pins");
+    const count = 14;
+    const groupId = await createPrivateGroup(a, label, []);
+    await openGroup(a, groupId);
+    for (let i = 0; i < count; i++) {
+        await sendText(a, `${label} pin ${i}.`);
+        await expectConfirmed(a, `${label} pin ${i}.`);
+    }
+    const pinned = await a.page.evaluate(
+        async ({ groupId, count }) => {
+            const client = window.__ocTest!.client;
+            const results: boolean[] = [];
+            for (let i = 0; i < count; i++) {
+                results.push(await client.pinMessage({ kind: "group_chat", groupId }, i));
+            }
+            return results;
+        },
+        { groupId, count },
+    );
+    expect(pinned).not.toContain(false);
+
+    await pinsIndicator(a).click();
+    const items = pinnedList(a);
+    await expect(items).toHaveCount(count);
+    await expect(items.last()).toBeInViewport();
+    await expect(items.first()).not.toBeInViewport();
+});

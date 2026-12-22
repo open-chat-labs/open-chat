@@ -5156,6 +5156,17 @@
         "doc": ""
       },
       {
+        "name": "spinning",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The icon turns while what it started is going on (a refresh, say)."
+      },
+      {
         "name": "onClick",
         "type": "() => void",
         "default": null,
@@ -10079,7 +10090,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "The bot's definition: id, name, creator, description, color, the permissions it asks for, its commands and (installed) what it is granted now."
+        "doc": "The bot's definition: id, name, creator, description, color, its picture (`avatarUrl`, in place of the color), the permissions it asks for, its commands and (installed) what it is granted now."
       },
       {
         "name": "groupName",
@@ -14238,6 +14249,17 @@
         "doc": "Undefined or empty reads \"No description yet\"."
       },
       {
+        "name": "aboutContent",
+        "type": "Snippet",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Rendered in place of `about` when given (the host's formatted description); `about` still decides whether there is one."
+      },
+      {
         "name": "color",
         "type": "keyof typeof GRADIENTS",
         "default": null,
@@ -15530,6 +15552,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The Rules page while `value.rules` is null: the host's loading or failed state."
+      },
+      {
+        "name": "formatted",
+        "type": "Snippet<[string]>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Draws the description on the About page, and rules that can only be read (the host's formatted text). Without it they are plain text. Text being edited is always as typed."
       }
     ],
     "group": "features"
@@ -20003,6 +20036,28 @@
         "doc": "The host's prices for `amount` (in the token's smallest unit) among `winners`: every fee on top of the amount, the least the amount can be, and the most the balance pays for with the fees that amount has, in the same units. Without it a fee per winner plus one for the fund, and `minPer` a winner."
       },
       {
+        "name": "onRefresh",
+        "type": "(id: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Reads the balances again (the host updates `tokens`), given the picked token's id. Without it there is no refresh button."
+      },
+      {
+        "name": "refreshing",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The balances are being read: the refresh button's icon turns."
+      },
+      {
         "name": "onAttach",
         "type": "(prize: Prize) => void",
         "default": null,
@@ -22047,6 +22102,28 @@
         "doc": ""
       },
       {
+        "name": "onRefresh",
+        "type": "(id: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Reads the balances again (the host updates `tokens`), given the picked token's id. Without it there is no refresh button."
+      },
+      {
+        "name": "refreshing",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The balances are being read: the refresh button's icon turns."
+      },
+      {
         "name": "onAttach",
         "type": "(transfer: Transfer) => void",
         "default": null,
@@ -22843,6 +22920,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "What an offer of a token costs on top of the amount offered (the escrow deposit's fees), in its smallest unit: two of its fees without it."
+      },
+      {
+        "name": "onRefresh",
+        "type": "(id: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Reads the balances again (the host updates `tokens`), given the id of the token offered. Without it there is no refresh button."
+      },
+      {
+        "name": "refreshing",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The balances are being read: the refresh button's icon turns."
       },
       {
         "name": "onAttach",

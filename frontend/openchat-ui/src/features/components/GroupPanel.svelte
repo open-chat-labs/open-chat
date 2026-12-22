@@ -245,6 +245,8 @@
     ownerHandle: string;
     /** Undefined or empty reads "No description yet". */
     about?: string;
+    /** Rendered in place of `about` when given (the host's formatted description); `about` still decides whether there is one. */
+    aboutContent?: Snippet;
     color?: keyof typeof GRADIENTS;
     /** Cover swatch key (plum, teal, violet, amber, slate); an uploaded coverUrl wins. */
     coverKey?: string;
@@ -388,6 +390,7 @@
     title,
     ownerHandle,
     about,
+    aboutContent,
     color = 'teal',
     coverKey,
     coverUrl,
@@ -532,7 +535,7 @@
   onDestroy(() => clearTimeout(copyTimer));
 
   let root: HTMLDivElement;
-  let aboutEl = $state<HTMLParagraphElement>();
+  let aboutEl = $state<HTMLElement>();
 
   const view = $derived<View>(quick && storedView !== 'pinned' ? 'main' : storedView);
   const perms = $derived(permissions ?? defaultPermissions());
@@ -968,6 +971,12 @@
     return days;
   });
 
+  // the list opens at its newest pin, the last: scrolled there once the pins are in, and not again as they change
+  const openAtNewest = (list: HTMLElement) => {
+    const scroller = list.parentElement;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  };
+
   // ── sub-view header ──
   const subviewTitle = $derived(
     view === 'main'
@@ -1207,7 +1216,8 @@
           {#if loading}
             <p class="about-text oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="90%" /></p>
           {:else}
-          <p class="about-text" class:empty={!aboutText} bind:this={aboutEl} style:-webkit-line-clamp={aboutOpen ? 'unset' : quick ? '2' : '4'}>{aboutText || t('ui.groupPanel.noDescription')}</p>
+          <!-- a div: formatted text has paragraphs of its own -->
+          <div class="about-text" class:empty={!aboutText} bind:this={aboutEl} style:-webkit-line-clamp={aboutOpen ? 'unset' : quick ? '2' : '4'}>{#if aboutText && aboutContent}{@render aboutContent()}{:else}{aboutText || t('ui.groupPanel.noDescription')}{/if}</div>
           {/if}
           {#if aboutLong && !loading}
             <span class="about-toggle" onclick={() => (aboutOpen = !aboutOpen)} role="button" tabindex="0">{t(aboutOpen ? (quick ? 'ui.common.less' : 'ui.groupPanel.showLess') : quick ? 'ui.common.more' : 'ui.groupPanel.showMore')}</span>
@@ -1640,7 +1650,7 @@
       {/if}
 
       {#if view === 'pinned'}
-        <div class="column pinned">
+        <div class="column pinned" {@attach pinnedDays.length > 0 && openAtNewest}>
           {#each pinnedDays as day}
             <div class="pin-day">
               <span class="pin-date">{day.date}</span>

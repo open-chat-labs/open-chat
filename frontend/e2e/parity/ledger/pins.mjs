@@ -111,7 +111,7 @@ export const rows = [
             "components/home/pinned/PinnedMessages.svelte:55",
             "components_mobile/home/pinned/PinnedMessages.svelte:46",
         ],
-        desktop: { missing: "#11240" },
+        desktop: "the pinned messages open at the newest one",
         mobile: {
             untested:
                 "built: native/features/conversation/PinnedMessagesScreen.svelte (the list starts at the bottom)",

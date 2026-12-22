@@ -259,6 +259,46 @@ test("ICP sent to a group member from a thread reaches their wallet, in the thre
     ).toBeVisible();
 });
 
+// #11232 invariant 1: the builder reads the balance as it opens, and again on its Refresh. The app
+// last knew of none
+test(
+    "ICP that arrives while the app is open can be used in Send crypto",
+    { tag: "@desktop-only" },
+    async ({ pair, users }) => {
+        const user = await users.signedIn("just funded");
+        const { idA } = pair;
+        await openDirectChat(user, idA);
+        await user.page.getByRole("button", { name: "Add to message" }).last().click();
+        await user.page.getByRole("menuitem", { name: "Send crypto" }).click();
+        const refresh = user.page.getByRole("button", { name: "Refresh balances" });
+        await expect(refresh).toBeVisible();
+
+        await fundIcp(user, 3);
+        // the empty state takes no Refresh while the last one is still on the other tokens
+        await expect(async () => {
+            await refresh.click({ timeout: 5_000 });
+            await expect(
+                sendCrypto(user)
+                    .getByText(/\b3(\.0+)? ICP/)
+                    .first(),
+            ).toBeVisible({
+                timeout: 5_000,
+            });
+        }).toPass({ timeout: 60_000 });
+
+        // and what arrives next is there on opening it again, without Refresh
+        await sendCrypto(user).getByRole("button", { name: "Close" }).click();
+        await expect(sendCrypto(user)).toBeHidden();
+        await fundIcp(user, 2);
+        await openSendCrypto(user);
+        await expect(
+            sendCrypto(user)
+                .getByText(/\b5(\.0+)? ICP/)
+                .first(),
+        ).toBeVisible();
+    },
+);
+
 test("ICP sent to someone's wallet shows in it", async ({ users }) => {
     // their own person, so the balance is just what's sent here
     const user = await users.signedIn("holder");
