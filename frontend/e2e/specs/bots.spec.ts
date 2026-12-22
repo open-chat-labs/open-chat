@@ -135,8 +135,8 @@ test("a bot's name on its message opens its profile, which only an owner can cha
             .last()
             .click();
         await expect(user.page.getByText("/echo", { exact: true }).last()).toBeVisible();
-        // whose it is
-        await expect(user.page.getByText(/created by @\S+/).last()).toBeVisible();
+        // whose it is, by name and not by user id
+        await expect(user.page.getByText(/created by @(?![a-z0-9]{5}-)\S+/).last()).toBeVisible();
     };
     await openProfile(a);
     await expect(change(a)).toBeVisible();

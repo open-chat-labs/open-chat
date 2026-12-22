@@ -25,6 +25,7 @@
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import { BotInstall } from "@src/logic/bots/botInstall.svelte";
+    import { loadBotOwner } from "@src/logic/bots/botOwner";
     import {
         botPermissions,
         commandRuns,
@@ -59,13 +60,7 @@
 
     // who made it, loaded if they aren't held; nothing shows until then
     const owner = $derived($allUsersStore.get(bot.ownerId)?.username);
-    onMount(() => {
-        if (allUsersStore.value.get(bot.ownerId) === undefined) {
-            client
-                .getUser(bot.ownerId, true)
-                .catch((e) => console.warn("Couldn't load the bot's owner", e));
-        }
-    });
+    onMount(() => loadBotOwner(client, bot.ownerId));
 
     const canManage = $derived(location.kind === "direct_chat" || client.canManageBots(location));
 
