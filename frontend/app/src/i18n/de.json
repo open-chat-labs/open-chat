@@ -3031,6 +3031,8 @@
                 "muteFailed": "Die Kanäle konnten nicht stummgeschaltet werden",
                 "mutedEveryone": "@everyone in allen Kanälen stummgeschaltet",
                 "muteEveryoneFailed": "@everyone konnte nicht stummgeschaltet werden",
+                "unmutedEveryone": "Stummschaltung von @everyone in allen Kanälen aufgehoben",
+                "unmuteEveryoneFailed": "Stummschaltung von @everyone konnte nicht aufgehoben werden",
                 "left": "Du hast {name} verlassen"
             },
             "switcher": {

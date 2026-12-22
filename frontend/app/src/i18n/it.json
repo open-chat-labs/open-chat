@@ -3031,6 +3031,8 @@
                 "muteFailed": "Impossibile silenziare i canali",
                 "mutedEveryone": "@everyone silenziato in tutti i canali",
                 "muteEveryoneFailed": "Impossibile silenziare @everyone",
+                "unmutedEveryone": "Audio di @everyone riattivato in tutti i canali",
+                "unmuteEveryoneFailed": "Impossibile riattivare l'audio di @everyone",
                 "left": "Hai lasciato {name}"
             },
             "switcher": {

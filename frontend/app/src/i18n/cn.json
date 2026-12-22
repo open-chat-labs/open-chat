@@ -3031,6 +3031,8 @@
                 "muteFailed": "无法将频道设为静音",
                 "mutedEveryone": "已在所有频道中静音 @everyone",
                 "muteEveryoneFailed": "无法静音 @everyone",
+                "unmutedEveryone": "已在所有频道中取消 @everyone 的静音",
+                "unmuteEveryoneFailed": "无法取消 @everyone 的静音",
                 "left": "你已离开 {name}"
             },
             "switcher": {
