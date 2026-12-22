@@ -1,7 +1,9 @@
 use crate::env::ENV;
-use crate::utils::{chat_token_info, icp_token_info, now_millis, tick_many, wait_for_direct_chat};
+use crate::utils::{chat_token_info, icp_token_info, now_millis, tick_many, try_metrics, wait_for_direct_chat};
 use crate::{TestEnv, User, client};
 use constants::{CHAT_TRANSFER_FEE, DAY_IN_MS, ICP_TRANSFER_FEE, MINUTE_IN_MS};
+use escrow_canister::deposit_subaccount;
+use icrc_ledger_types::icrc1::account::Account;
 use oc_error_codes::OCErrorCode;
 use pocket_ic::PocketIc;
 use std::ops::Deref;
@@ -9,7 +11,8 @@ use std::time::Duration;
 use test_case::test_case;
 use testing::rng::{random_from_u128, random_principal, random_string};
 use types::{
-    Chat, ChatEvent, MessageContent, MessageContentInitial, P2PSwapContentInitial, P2PSwapLocation, P2PSwapStatus, icrc1,
+    Chat, ChatEvent, MessageContent, MessageContentInitial, P2PSwapContentInitial, P2PSwapLocation, P2PSwapStatus, UserId,
+    icrc1,
 };
 
 #[test]
@@ -1000,6 +1003,154 @@ fn p2p_swap_blocked_if_token_disabled(input_token: bool) {
         );
     } else {
         panic!("Unexpected response: {send_message_response:?}");
+    }
+}
+
+// Offering a swap in a direct chat takes the user's funds, so it needs their PIN if they've set one
+#[test]
+fn offering_p2p_swap_in_direct_chat_requires_correct_pin() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let user1 = client::register_diamond_user(env, canister_ids, *controller);
+    let user2 = client::register_user(env, canister_ids);
+
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, &user1, 1_100_000_000);
+    client::approve_user_canister(env, &user1, canister_ids.icp_ledger, 1_000_000_000 + 2 * ICP_TRANSFER_FEE);
+    client::user::happy_path::set_pin_number(env, &user1, None, Some("1000".to_string()));
+    let balance = |env: &PocketIc| client::ledger::happy_path::balance_of(env, canister_ids.icp_ledger, &user1);
+    let balance_before = balance(env);
+
+    for (pin, expected_error) in [(None, OCErrorCode::PinRequired), (Some("2000"), OCErrorCode::PinIncorrect)] {
+        let response =
+            client::user::send_message_v2(env, user1.principal, user1.canister(), &direct_swap_offer(user2.user_id, pin));
+        assert!(
+            matches!(&response, multi_user_canister::send_message_v2::Response::Error(e) if e.matches_code(expected_error)),
+            "{response:?}"
+        );
+    }
+    assert_eq!(balance(env), balance_before);
+
+    let response = client::user::send_message_v2(
+        env,
+        user1.principal,
+        user1.canister(),
+        &direct_swap_offer(user2.user_id, Some("1000")),
+    );
+    assert!(
+        matches!(response, multi_user_canister::send_message_v2::Response::TransferSuccessV2(_)),
+        "{response:?}"
+    );
+}
+
+// The swap is created in the Escrow canister before the deposit is made, so if the deposit fails the
+// swap is cancelled, rather than left open with no message to cancel it from
+#[test]
+fn swap_cancelled_if_deposit_fails_in_direct_chat() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let user1 = client::register_diamond_user(env, canister_ids, *controller);
+    let user2 = client::register_user(env, canister_ids);
+
+    let swaps = |env: &PocketIc, status: &str| {
+        try_metrics(env, canister_ids.escrow).unwrap()["swaps"][status]
+            .as_u64()
+            .unwrap()
+    };
+    let total_before = swaps(env, "total");
+    let cancelled_before = swaps(env, "cancelled");
+
+    // User1 hasn't approved their canister to take the deposit
+    let response = client::user::send_message_v2(
+        env,
+        user1.principal,
+        user1.canister(),
+        &direct_swap_offer(user2.user_id, None),
+    );
+    assert!(
+        matches!(response, multi_user_canister::send_message_v2::Response::Error(_)),
+        "{response:?}"
+    );
+    tick_many(env, 5);
+
+    assert_eq!(swaps(env, "total"), total_before + 1);
+    assert_eq!(swaps(env, "cancelled"), cancelled_before + 1);
+}
+
+// A failed call to take the deposit may still have taken it, so any deposit is refunded
+#[test]
+fn deposit_refunded_if_taking_it_fails_in_direct_chat() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let user1 = client::register_diamond_user(env, canister_ids, *controller);
+    let user2 = client::register_user(env, canister_ids);
+
+    // The deposit reaches the account of the swap about to be created, whose id is the number of swaps
+    // before it, but the call to take it fails as nothing is approved
+    let swap_id = try_metrics(env, canister_ids.escrow).unwrap()["swaps"]["total"]
+        .as_u64()
+        .unwrap() as u32;
+    let deposit_account = Account {
+        owner: canister_ids.escrow,
+        subaccount: Some(deposit_subaccount(user1.principal, swap_id)),
+    };
+    let deposit = 1_000_000_000 + ICP_TRANSFER_FEE;
+    client::ledger::happy_path::transfer(env, *controller, canister_ids.icp_ledger, deposit_account, deposit);
+    let balance = |env: &PocketIc| client::ledger::happy_path::balance_of(env, canister_ids.icp_ledger, &user1);
+    let balance_before = balance(env);
+
+    let response = client::user::send_message_v2(
+        env,
+        user1.principal,
+        user1.canister(),
+        &direct_swap_offer(user2.user_id, None),
+    );
+    assert!(
+        matches!(response, multi_user_canister::send_message_v2::Response::Error(_)),
+        "{response:?}"
+    );
+    tick_many(env, 10);
+
+    assert_eq!(balance(env), balance_before + deposit - ICP_TRANSFER_FEE);
+}
+
+fn direct_swap_offer(recipient: UserId, pin: Option<&str>) -> multi_user_canister::send_message_v2::Args {
+    multi_user_canister::send_message_v2::Args {
+        recipient,
+        thread_root_message_index: None,
+        message_id: random_from_u128(),
+        content: MessageContentInitial::P2PSwap(P2PSwapContentInitial {
+            token0: icp_token_info(),
+            token0_amount: 1_000_000_000,
+            token1: chat_token_info(),
+            token1_amount: 10_000_000_000,
+            expires_in: DAY_IN_MS,
+            caption: None,
+            from_account: None,
+        }),
+        replies_to: None,
+        forwarding: false,
+        block_level_markdown: false,
+        message_filter_failed: None,
+        pin: pin.map(|p| p.to_string().into()),
+        og_previews: Vec::new(),
     }
 }
 
