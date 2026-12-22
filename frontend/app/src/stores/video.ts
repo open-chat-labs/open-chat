@@ -135,6 +135,7 @@ export function stopRingingForRemoteCall(messageId: bigint) {
 export const incomingVideoCall = {
     subscribe: (subscriber: Subscriber<IncomingVideoCall | undefined>, invalidate?: () => void) =>
         incomingStore.subscribe(subscriber, invalidate),
+    current: (): IncomingVideoCall | undefined => get(incomingStore),
     set: (call: IncomingVideoCall | undefined) => {
         if (call === undefined) {
             incomingStore.set(undefined);
@@ -150,11 +151,6 @@ export const incomingVideoCall = {
         }
     },
 };
-
-/** Whether a call is ringing or under way, which nothing may reload the page under (#11279). */
-export function ringingOrInCall(): boolean {
-    return get(activeStore) !== undefined || get(incomingStore) !== undefined;
-}
 
 function updateCall(fn: (call: ActiveVideoCall) => ActiveVideoCall) {
     activeStore.update((current) => {

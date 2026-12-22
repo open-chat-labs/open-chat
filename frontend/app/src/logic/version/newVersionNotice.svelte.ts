@@ -5,7 +5,7 @@
 
 import { Poller, Version, type OpenChat, type ResourceKey } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
-import { ringingOrInCall } from "@stores/video";
+import { activeVideoCall, incomingVideoCall } from "@stores/video";
 import { productionBuild, websiteVersion } from "@utils/openchatClient";
 import { getContext, onMount } from "svelte";
 
@@ -40,22 +40,34 @@ export type NewVersionOffer = { available: Version; countdown: number; message: 
  */
 export function useNewVersionNotice(): NewVersionNotice {
     const client = getContext<OpenChat>("client");
-    const notice = new NewVersionNotice({
-        current: Version.parse(websiteVersion),
-        production: productionBuild,
-        nativeApp: client.isNativeApp(),
-        // every tree's call, the new trees' too (logic/video/callSession), counts from the moment it
-        // rings or starts to join until it ends
-        inCall: ringingOrInCall,
-        fetch: (url, init) => fetch(url, init),
-        reload: () => window.location.reload(),
-        log: client,
-    });
+    const notice = new NewVersionNotice(newVersionConfig(client));
     onMount(() => {
         notice.start();
         return () => notice.stop();
     });
     return notice;
+}
+
+/** What the notice runs on in the app. */
+export function newVersionConfig(
+    client: Pick<OpenChat, "isNativeApp" | "lookupChatSummary" | "logMessage" | "logError">,
+): NewVersionConfig {
+    return {
+        current: Version.parse(websiteVersion),
+        production: productionBuild,
+        nativeApp: client.isNativeApp(),
+        inCall: () => {
+            // every tree's call, the new trees' too (logic/video/callSession), is in this store
+            // from the moment it starts to join until it ends
+            if (activeVideoCall.current() !== undefined) return true;
+            // a call still ringing when its chat goes away stays in its store, but shows nowhere
+            const ringing = incomingVideoCall.current();
+            return ringing !== undefined && client.lookupChatSummary(ringing.chatId) !== undefined;
+        },
+        fetch: (url, init) => fetch(url, init),
+        reload: () => window.location.reload(),
+        log: client,
+    };
 }
 
 export class NewVersionNotice {

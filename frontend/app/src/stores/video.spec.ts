@@ -54,23 +54,6 @@ describe("stores/video", () => {
         incomingVideoCall.set(undefined);
     });
 
-    // #11279 invariant 2: the new version notice holds its reload off on this
-    test("a call counts as ringing or under way from its first ring until it ends", async () => {
-        const { activeVideoCall, incomingVideoCall, ringingOrInCall } = await import("./video");
-        const chatId = { kind: "group_chat", groupId: "g1" } as const;
-        expect(ringingOrInCall()).toBe(false);
-
-        incomingVideoCall.set({ chatId, userId: "u1", messageId: 20n, callType: "default" });
-        expect(ringingOrInCall()).toBe(true);
-        incomingVideoCall.set(undefined);
-        expect(ringingOrInCall()).toBe(false);
-
-        activeVideoCall.joining(chatId, "default");
-        expect(ringingOrInCall()).toBe(true);
-        activeVideoCall.endCall();
-        expect(ringingOrInCall()).toBe(false);
-    });
-
     test("joining / setView / endCall lifecycle", async () => {
         const { activeVideoCall, microphone, camera } = await import("./video");
         const chatId = { kind: "direct_chat", userId: "u1" } as const;
