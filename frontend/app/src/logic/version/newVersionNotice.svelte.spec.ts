@@ -119,6 +119,20 @@ describe("the new version notice", () => {
         expect(app.reload).not.toHaveBeenCalled();
     });
 
+    test("#11279 invariant 1: stopped while a check is in flight, it never counts down or reloads", async () => {
+        let answer: (res: Response) => void = () => {};
+        const fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+        const { notice, reload } = openTab({ fetch });
+        await minutes(1);
+        expect(fetch).toHaveBeenCalledTimes(1);
+
+        notice.stop();
+        answer(new Response(JSON.stringify({ version: RELEASED })));
+        await seconds(RELOAD_COUNTDOWN_SECONDS + 1);
+        expect(notice.offer).toBeUndefined();
+        expect(reload).not.toHaveBeenCalled();
+    });
+
     test("failed checks are reported once, at the tenth in a row", async () => {
         const { server, log, reload } = openTab();
         server.down = true;
