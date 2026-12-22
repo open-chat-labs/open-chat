@@ -24,15 +24,21 @@ describe("a pinned message whose time is up", () => {
     });
 
     // the pins, which the backend answers with those of `found`, a day each
-    function start(pinned: () => ReadonlySet<number>, found: EventWrapper<Message>[]) {
+    function start(
+        pinned: () => ReadonlySet<number>,
+        found: EventWrapper<Message>[],
+        failing: () => boolean = () => false,
+    ) {
         const loader = new PinnedMessages(
             {
                 getMessagesByMessageIndex: () =>
-                    Promise.resolve({
-                        events: found,
-                        expiredEventRanges: [],
-                        latestEventIndex: undefined,
-                    }),
+                    failing()
+                        ? Promise.reject(new Error("offline"))
+                        : Promise.resolve({
+                              events: found,
+                              expiredEventRanges: [],
+                              latestEventIndex: undefined,
+                          }),
                 groupMessagesByDate: (events: EventWrapper<Message>[]) => events.map((e) => [e]),
                 unreadPinned: () => false,
                 markPinnedMessagesRead: () => {},
@@ -77,5 +83,26 @@ describe("a pinned message whose time is up", () => {
         pinned = new Set([1, 2, 3]);
         void loader.sync();
         expect(pins.gone(3)).toBe(false);
+    });
+
+    test("#11295 invariant 4: a load that fails hides no live pin and brings back no expired one", async () => {
+        let pinned = new Set([1, 2, 3]);
+        let failing = false;
+        const [kept, unpinned] = [message(1), message(3)];
+        const { loader, pins } = start(
+            () => pinned,
+            [kept, message(2, 30 * SECOND), unpinned],
+            () => failing,
+        );
+        await loader.sync();
+        vi.advanceTimersByTime(30 * SECOND);
+        failing = true;
+        pinned = new Set([1, 2]);
+        await loader.sync();
+        flushSync();
+        expect(loader.messages.kind).toBe("error");
+        expect(pins.days).toEqual([[kept]]);
+        expect(pins.gone(1)).toBe(false);
+        expect(pins.gone(2)).toBe(true);
     });
 });

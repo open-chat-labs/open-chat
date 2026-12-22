@@ -1106,11 +1106,7 @@
     );
     // the pinned messages loaded, by index
     const pinnedEvents = $derived(
-        new Map(
-            pinnedLoader.messages.kind === "success"
-                ? pinnedLoader.messages.data.flat().map((evt) => [evt.event.messageIndex, evt])
-                : [],
-        ),
+        new Map((pinnedLoader.found ?? []).flat().map((evt) => [evt.event.messageIndex, evt])),
     );
     // the pin the strip shows: the newest, until a tap moves it on
     let pinShown = $state<number>();

@@ -8,10 +8,7 @@ import type { PinnedMessages } from "./pinnedMessages.svelte";
  * The backend keeps a message pinned after it's gone. Made while the component initialises.
  */
 export class UnexpiredPins {
-    #loaded = $derived.by(() => {
-        const messages = this.pinned.messages;
-        return messages.kind === "success" ? messages.data : [];
-    });
+    #loaded = $derived.by(() => this.pinned.found ?? []);
     #clock = new ConversationClock(() => ({ chat: undefined, events: this.#events }));
     #events = $derived(this.#loaded.flat());
 
@@ -23,7 +20,7 @@ export class UnexpiredPins {
     );
     #shown = $derived(new Set(this.days.flat().map((evt) => evt.event.messageIndex)));
 
-    constructor(private pinned: Pick<PinnedMessages, "messages" | "askedFor">) {}
+    constructor(private pinned: Pick<PinnedMessages, "found" | "askedFor">) {}
 
     /**
      * Whether a pin has no message to show any more: its time is up, or it was already gone when

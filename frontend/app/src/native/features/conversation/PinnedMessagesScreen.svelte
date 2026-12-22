@@ -136,7 +136,7 @@
     const heldDays = new HeldWhileLeaving<EventWrapper<Message>[][]>([]);
     const days = $derived(
         heldDays.of(
-            selected && pinned.messages.kind === "success",
+            selected && pinned.found !== undefined,
             shownDays(unexpiredPins.days, hidden),
         ),
     );
