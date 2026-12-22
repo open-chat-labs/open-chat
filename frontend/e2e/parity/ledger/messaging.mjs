@@ -468,8 +468,7 @@ export const rows = [
             "components/home/PriceChartContent.svelte",
             "components_mobile/home/PriceChartContent.svelte",
         ],
-        desktop: { untested: "built: web/features/cashtag/PriceChartCard.svelte" },
-        mobile: { missing: "#11201" },
+        ...both("a bot's price chart message shows its chart and where its prices are from"),
     },
     {
         id: "msg-mini-app",
@@ -480,7 +479,7 @@ export const rows = [
             "components_mobile/home/MiniAppFrame.svelte",
         ],
         desktop: { untested: "built: web/features/miniApp/MiniAppCard.svelte" },
-        mobile: { missing: "#11201" },
+        mobile: { untested: "built: native/features/miniApp/MiniAppCard.svelte" },
     },
     {
         id: "msg-gif-attribution",

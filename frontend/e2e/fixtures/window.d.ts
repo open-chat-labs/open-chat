@@ -102,6 +102,15 @@ declare global {
                     context: { chatId: GroupId },
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
+                forwardMessageToChats(
+                    chatIds: GroupId[],
+                    msg: {
+                        content: Record<string, unknown>;
+                        blockLevelMarkdown: boolean;
+                        ogPreviews: [];
+                    },
+                    note: string,
+                ): Promise<{ kind: string }>;
                 setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
                 setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;
                 createAccountLinkingCode(): Promise<{ value: string } | undefined>;
