@@ -559,7 +559,8 @@ test("a swap refused for a wrong PIN says so beside the step it stopped at, unti
     await page.getByRole("button", { name: "Get quote" }).click();
     // the stand-ins have no dollar price, which is asked about first
     await page.getByRole("switch", { name: "I understand, swap anyway" }).click();
-    await page.getByRole("button", { name: "Swap", exact: true }).click();
+    // the form's, after the wallet panel's own Swap
+    await page.getByRole("button", { name: "Swap", exact: true }).last().click();
 
     await expect(page.getByRole("alert").filter({ hasText: "Pin incorrect" })).toBeVisible();
     await expect(page.getByText("Stopped at step 1 of 3")).toBeVisible();
