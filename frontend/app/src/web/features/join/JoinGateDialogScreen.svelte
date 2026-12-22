@@ -93,12 +93,12 @@
     // met; one it named that isn't shown leaves the dialog as it was, with a toast
     async function join(result: {
         paid: { id?: string }[];
-        neuronConfirmed: boolean;
+        neurons?: string[];
     }): Promise<void> {
         const putBack = evaluation.checkpoint();
         const recorded = recordGateChoice(
             evaluation,
-            { paid: paidLeaves(result.paid), neuronConfirmed: result.neuronConfirmed },
+            { paid: paidLeaves(result.paid), neurons: (result.neurons ?? []).map(Number) },
             (ledger) => $enhancedCryptoLookup.get(ledger)?.transferFee,
         );
         switch (recorded.kind) {

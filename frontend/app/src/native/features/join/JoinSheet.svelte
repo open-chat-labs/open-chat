@@ -32,6 +32,7 @@
     import Banner from "@openchat/ui/src/lib/components/Banner.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Icon from "@openchat/ui/src/lib/components/Icon.svelte";
+    import { toggleConfirmed } from "@openchat/ui/src/lib/joinGateConfirm";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import Markdown from "@src/core/Markdown.svelte";
     import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
@@ -89,7 +90,8 @@
         start.kind === "gates" ? new GateEvaluation(client, start.gates, start.refusal) : undefined,
     );
     let open = $state(true);
-    let neuronConfirmed = $state(false);
+    // the neuron rows confirmed, by their ids
+    let neurons = $state.raw<number[]>([]);
     let joining = $state(false);
 
     // the last level's, kept while the sheet slides away: the evaluation has moved past it then
@@ -105,7 +107,7 @@
                 $enhancedCryptoLookup,
                 $nervousSystemLookup,
                 evaluation.shortfalls,
-                neuronConfirmed,
+                neurons,
                 appStoreBuild,
             ),
         };
@@ -119,7 +121,7 @@
     const choice = $derived(
         level === undefined
             ? undefined
-            : sheetChoice(level.gate, level.rows, neuronConfirmed, {
+            : sheetChoice(level.gate, level.rows, neurons, {
                   together: join.together,
                   picked,
               }),
@@ -155,7 +157,7 @@
         const again = sheetStart(step);
         if (again?.kind !== "gates") return false;
         evaluation = new GateEvaluation(client, again.gates, again.refusal);
-        neuronConfirmed = false;
+        neurons = [];
         return true;
     }
 
@@ -203,7 +205,7 @@
                     if (recorded.paymentsShort) toast($_("access.paymentsExceedBalance"));
                     return;
                 case "next_level":
-                    neuronConfirmed = false;
+                    neurons = [];
                     picked = undefined;
                     return;
             }
@@ -244,15 +246,15 @@
         pushScreen(receiveScreen(ledger));
     }
 
-    function confirmNeuron() {
-        if (!joining) neuronConfirmed = !neuronConfirmed;
+    function confirmNeuron(id: number) {
+        if (!joining) neurons = toggleConfirmed(neurons, id, anyGate);
     }
 
     // an "any" gate's way in: this payment, and not the neuron
     function pick(id: number) {
         if (joining) return;
         picked = id;
-        neuronConfirmed = false;
+        neurons = [];
     }
 </script>
 
@@ -341,9 +343,9 @@
                             role="checkbox"
                             aria-checked={met}
                             tabindex="0"
-                            onclick={confirmNeuron}
+                            onclick={() => confirmNeuron(row.id)}
                             onkeydown={(e) => {
-                                if (e.key === " " || e.key === "Enter") confirmNeuron();
+                                if (e.key === " " || e.key === "Enter") confirmNeuron(row.id);
                             }}
                         >
                             {@render inside(row, met)}

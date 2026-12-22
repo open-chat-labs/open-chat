@@ -20,8 +20,8 @@ import { durationParts, ttlDurationId, type DurationUnit } from "../chats/disapp
 export type GateChoice = {
     /** The `originalIndex` of each payment leaf the user agreed to pay. */
     paid: number[];
-    /** The user confirmed they hold a qualifying neuron. */
-    neuronConfirmed: boolean;
+    /** The `originalIndex` of each neuron leaf the user confirmed they hold a neuron for (#11348). */
+    neurons: number[];
 };
 
 export type GateChoiceResult =
@@ -70,9 +70,11 @@ export function recordGateChoice(
         });
         paidLedgers.add(leaf.ledgerCanister);
     }
-    if (choice.neuronConfirmed && !(any && choice.paid.length > 0)) {
+    if (!(any && choice.paid.length > 0)) {
         for (const leaf of leaves) {
-            if (leaf.kind === "neuron_gate") evaluation.confirm(leaf);
+            if (leaf.kind === "neuron_gate" && choice.neurons.includes(leaf.originalIndex)) {
+                evaluation.confirm(leaf);
+            }
         }
     }
 
