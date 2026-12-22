@@ -23,7 +23,7 @@ pub(crate) fn c2c_sync_index_impl(args: SyncArgs, state: &mut RuntimeState) -> V
     for user_id in args.users_removed {
         if let Some(user) = state.data.users.remove(&user_id) {
             for file_id in user.files_owned() {
-                if let RemoveFileResult::Success(b) = state.data.files.remove(user_id, file_id) {
+                if let RemoveFileResult::Success(b) = state.data.files.remove(user_id, file_id, None) {
                     files_removed.push(b)
                 }
             }

@@ -2556,7 +2556,7 @@ impl ChatEvents {
                     &Document::from(&m.content),
                 );
             }
-            result.files = m.content.blob_references();
+            result.files = m.content.blob_references().into_iter().map(|f| (f, m.sender)).collect();
             if let Some(thread) = m.thread_summary {
                 // The thread's events are garbage collected without being read, so the files sent
                 // in its replies are collected here
@@ -2565,7 +2565,7 @@ impl ChatEvents {
                         thread_events
                             .iter(None, true, EventIndex::default(), None)
                             .filter_map(|e| e.into_event()?.event.into_message())
-                            .flat_map(|r| r.content.blob_references()),
+                            .flat_map(|r| r.content.blob_references().into_iter().map(move |f| (f, r.sender))),
                     );
                 }
                 result.thread = Some(ExpiredThread {
@@ -3376,7 +3376,8 @@ pub struct ReservePrizeSuccess {
 pub struct RemoveEventsResult {
     pub events: Vec<EventIndex>,
     pub threads: Vec<ExpiredThread>,
-    pub files: Vec<BlobReference>,
+    // Each with the sender of the message it was in
+    pub files: Vec<(BlobReference, UserId)>,
     pub final_prize_payments: Vec<PendingCryptoTransaction>,
 }
 
@@ -3401,7 +3402,8 @@ impl RemoveEventsResult {
 #[derive(Default)]
 pub struct RemoveEventResult {
     pub thread: Option<ExpiredThread>,
-    pub files: Vec<BlobReference>,
+    // Each with the sender of the message it was in
+    pub files: Vec<(BlobReference, UserId)>,
     pub final_prize_payments: Vec<PendingCryptoTransaction>,
 }
 
@@ -4028,7 +4030,10 @@ mod tests {
 
         let result = events.remove_event(root_event_index, 30).unwrap();
 
-        assert_eq!(result.files.iter().map(|f| f.blob_id).collect::<Vec<_>>(), vec![1, 2, 3]);
+        assert_eq!(
+            result.files.iter().map(|(f, s)| (f.blob_id, *s)).collect::<Vec<_>>(),
+            vec![(1, sender), (2, sender), (3, sender)]
+        );
         assert_eq!(result.thread.map(|t| t.root_message_index), Some(root_message_index));
         assert!(!events.threads.contains_key(&root_message_index));
         assert!(events.threads.contains_key(&other_root_message_index));

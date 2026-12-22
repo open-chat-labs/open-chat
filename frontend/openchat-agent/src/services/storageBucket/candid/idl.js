@@ -6,7 +6,10 @@ export const idlFactory = ({ IDL }) => {
         NotAuthorized: IDL.Null,
         Success: IDL.Null,
     });
-    const DeleteFilesArgs = IDL.Record({ file_ids: IDL.Vec(FileId) });
+    const DeleteFilesArgs = IDL.Record({
+        owner: IDL.Opt(IDL.Principal),
+        file_ids: IDL.Vec(FileId),
+    });
     const DeleteFileFailureReason = IDL.Variant({
         NotFound: IDL.Null,
         NotAuthorized: IDL.Null,

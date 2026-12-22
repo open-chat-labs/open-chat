@@ -18,11 +18,11 @@ use rand::prelude::StdRng;
 use serde::{Deserialize, Serialize};
 use stable_memory_map::BaseKeyPrefix;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Deref;
 use timer_job_queues::{BatchedTimerJobQueue, GroupedTimerJobQueue};
 use types::{
-    Achievement, BuildVersion, CanisterId, ChatId, ChitEvent, ChitEventType, CommunityId, Cycles,
+    Achievement, BlobReference, BuildVersion, CanisterId, ChatId, ChitEvent, ChitEventType, CommunityId, Cycles,
     DirectChatUserNotificationPayload, IdempotentEnvelope, MessageId, MessageIndex, Notification, NotifyChit, OCResult,
     ReferralStatus, TimestampMillis, Timestamped, UserCanisterStreakInsuranceClaim, UserCanisterStreakInsurancePayment, UserId,
     UserNotification, UserType,
@@ -569,7 +569,8 @@ impl RuntimeState {
                     continue;
                 };
                 let result = chat.remove_expired_events(now);
-                files_to_delete.extend(result.files);
+                let is_bot = chat.user_type.is_bot();
+                files_to_delete.extend(result.files.into_iter().map(|(file, sender)| (file, sender, is_bot)));
                 // Threads aren't currently enabled for direct chats, but if a thread's root message
                 // expires then its entries in stable memory must be garbage collected
                 for thread in result.threads {
@@ -586,10 +587,21 @@ impl RuntimeState {
         if !thread_prefixes.is_empty() {
             self.garbage_collect_stable_memory_keys(user_index, thread_prefixes);
         }
-        // Each copy of the chat deletes the files of its expired messages.
-        // A file already deleted from the other copy is simply not found.
-        if !files_to_delete.is_empty() {
-            DeleteFileReferencesJob { files: files_to_delete }.execute();
+        // Each copy of the chat deletes the files its expired messages' senders own, if the sender is
+        // in this canister. If not, the canister holding them deletes their files, except that a bot has
+        // no copy of the chat, so its files are deleted here. A file already deleted from the other copy
+        // is simply not found.
+        let mut files_by_owner: HashMap<Option<Principal>, Vec<BlobReference>> = HashMap::new();
+        for (file, sender, is_bot_chat) in files_to_delete {
+            let owner = self
+                .index_of_local_user(sender)
+                .and_then(|index| self.data.users.with_user(index, |user| user.principal));
+            if owner.is_some() || is_bot_chat {
+                files_by_owner.entry(owner).or_default().push(file);
+            }
+        }
+        for (owner, files) in files_by_owner {
+            DeleteFileReferencesJob { files, owner }.execute();
         }
         if let Some(expiry) = next_event_expiry {
             self.data.timer_jobs.enqueue_job(

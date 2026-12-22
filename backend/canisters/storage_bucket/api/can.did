@@ -41,6 +41,7 @@ type DeleteFileResponse = variant {
 
 type DeleteFilesArgs = record {
     file_ids : vec FileId;
+    owner : opt principal;
 };
 
 type DeleteFilesResponse = record {
