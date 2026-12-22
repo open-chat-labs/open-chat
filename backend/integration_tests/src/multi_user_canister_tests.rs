@@ -6438,6 +6438,68 @@ fn files_in_direct_messages_are_deleted_along_with_the_messages() {
     assert!(!file_exists(env, &blob_reference));
 }
 
+// The canister is an accessor of the files of all of its users, but it only deletes a user's files
+// when their own messages are deleted or expire, not when another user's message naming them does
+#[test]
+fn a_message_naming_another_users_file_does_not_get_it_deleted() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        platform_operator,
+        ..
+    } = wrapper.env();
+
+    let local_user_index = client::user_index::happy_path::user_registration_canister(env, canister_ids.user_index);
+    let canister_id =
+        client::user_index::happy_path::create_multi_user_canister(env, *platform_operator, canister_ids, local_user_index);
+    let (a_principal, a) = create_user(env, canister_ids, local_user_index, canister_id);
+    let (b_principal, _) = create_user(env, canister_ids, local_user_index, canister_id);
+
+    let blob_reference =
+        client::storage_index::happy_path::upload_file(env, a_principal, canister_ids.storage_index, 100, vec![canister_id]);
+    let file_exists = |env: &PocketIc| {
+        client::storage_bucket::happy_path::file_exists(env, a_principal, blob_reference.canister_id, blob_reference.blob_id)
+    };
+    // B sends A a message naming A's file as if it were their own
+    let send_message_naming_file = |env: &mut PocketIc| {
+        let message_id = random_from_u128();
+        let response = client::user::send_message_v2(
+            env,
+            b_principal,
+            canister_id,
+            &multi_user_canister::send_message_v2::Args {
+                content: MessageContentInitial::File(FileContent {
+                    name: random_string(),
+                    caption: None,
+                    mime_type: random_string(),
+                    file_size: 100,
+                    blob_reference: Some(blob_reference.clone()),
+                }),
+                ..send_message_args(a, "", message_id)
+            },
+        );
+        assert!(
+            matches!(response, multi_user_canister::send_message_v2::Response::Success(_)),
+            "{response:?}"
+        );
+        message_id
+    };
+
+    let message_id = send_message_naming_file(env);
+    delete_messages(env, b_principal, canister_id, a, None, vec![message_id]);
+    env.advance_time(Duration::from_secs(301));
+    tick_many(env, 5);
+    assert!(file_exists(env));
+
+    // Nor does it when the message disappears from both B's and A's copies of the chat
+    update_chat_settings(env, b_principal, canister_id, a, OptionUpdate::SetToSome(1000));
+    send_message_naming_file(env);
+    env.advance_time(Duration::from_millis(1000));
+    tick_many(env, 5);
+    assert!(file_exists(env));
+}
+
 // A reply in a direct chat to a message in a group is recorded against the group, in both users'
 // copies of the chat, so that when the group is imported into a community the reply is pointed at
 // the channel it became

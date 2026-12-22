@@ -537,7 +537,9 @@ impl RuntimeState {
         jobs::garbage_collect_stable_memory::start_job_if_required(self);
 
         if !result.files.is_empty() {
-            let delete_files_job = DeleteFileReferencesJob { files: result.files };
+            let delete_files_job = DeleteFileReferencesJob {
+                files: result.files.into_iter().map(|(file, _)| file).collect(),
+            };
             delete_files_job.execute();
         }
 

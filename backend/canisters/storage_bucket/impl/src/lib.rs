@@ -60,8 +60,8 @@ impl RuntimeState {
         }
     }
 
-    pub fn remove_file(&mut self, caller: Principal, file_id: FileId) -> RemoveFileResult {
-        let result = self.data.files.remove(caller, file_id);
+    pub fn remove_file(&mut self, caller: Principal, file_id: FileId, owner: Option<Principal>) -> RemoveFileResult {
+        let result = self.data.files.remove(caller, file_id, owner);
 
         if let RemoveFileResult::Success(f) = &result {
             self.push_event_to_index(StorageBucketEvent::FileRemoved(f.clone()));
@@ -161,7 +161,7 @@ impl Data {
             if let Some(FileStatusInternal::Uploading(_)) = old_status {
                 self.files.remove_pending_file(&file_id);
             } else {
-                self.files.remove(user_id, file_id);
+                self.files.remove(user_id, file_id, None);
             }
         }
     }

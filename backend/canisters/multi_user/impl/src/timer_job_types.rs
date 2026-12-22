@@ -55,6 +55,11 @@ pub struct HardDeleteMessageContentJob {
 #[derive(Serialize, Deserialize, Clone)]
 pub struct DeleteFileReferencesJob {
     pub files: Vec<BlobReference>,
+    // The sender of the messages the files were in. Only the files they own are deleted, since the
+    // canister is an accessor of its other users' files too, which the messages could refer to. It is
+    // None for messages from a bot, whose principal isn't known here.
+    #[serde(default)]
+    pub owner: Option<Principal>,
 }
 
 // Removes the expired events from the direct chats of one user, each user having their own job,
@@ -226,22 +231,25 @@ impl Job for TimerJob {
 
 impl Job for HardDeleteMessageContentJob {
     fn execute(self) {
-        let Some((files_to_delete, p2p_swap_to_cancel)) = mutate_state(|state| {
+        let Some((files_to_delete, my_principal, p2p_swap_to_cancel)) = mutate_state(|state| {
             let now = state.env.now();
             let my_user_id = state.user_id(self.user_index);
-            let (content, sender) = state
+            let (content, sender, my_principal) = state
                 .data
                 .users
                 .with_user_mut(self.user_index, |user| {
-                    user.direct_chats.get_mut(&self.chat_id).and_then(|mut chat| {
-                        chat.remove_deleted_message_content(self.thread_root_message_index, self.message_id, now)
-                    })
+                    user.direct_chats
+                        .get_mut(&self.chat_id)
+                        .and_then(|mut chat| {
+                            chat.remove_deleted_message_content(self.thread_root_message_index, self.message_id, now)
+                        })
+                        .map(|(content, sender)| (content, sender, user.principal))
                 })
                 .flatten()?;
             // Only the sender's copy of the message deletes its files and cancels its swap, since each
             // copy of the chat references the same files and swap.
             if sender != my_user_id {
-                return Some((Vec::new(), None));
+                return Some((Vec::new(), my_principal, None));
             }
             let files_to_delete = content.blob_references();
             // A swap the user offered which is still open is cancelled
@@ -252,13 +260,17 @@ impl Job for HardDeleteMessageContentJob {
             } else {
                 None
             };
-            Some((files_to_delete, p2p_swap_to_cancel))
+            Some((files_to_delete, my_principal, p2p_swap_to_cancel))
         }) else {
             return;
         };
 
         if !files_to_delete.is_empty() {
-            DeleteFileReferencesJob { files: files_to_delete }.execute();
+            DeleteFileReferencesJob {
+                files: files_to_delete,
+                owner: Some(my_principal),
+            }
+            .execute();
         }
         if let Some(swap_id) = p2p_swap_to_cancel {
             CancelP2PSwapInEscrowCanisterJob::run(swap_id);
@@ -269,13 +281,16 @@ impl Job for HardDeleteMessageContentJob {
 impl Job for DeleteFileReferencesJob {
     fn execute(self) {
         ic_cdk::futures::spawn_migratory(async move {
-            let to_retry = storage_bucket_client::delete_files(self.files).await;
+            let to_retry = storage_bucket_client::delete_files(self.files, self.owner).await;
 
             if !to_retry.is_empty() {
                 mutate_state(|state| {
                     let now = state.env.now();
                     state.data.timer_jobs.enqueue_job(
-                        TimerJob::DeleteFileReferences(DeleteFileReferencesJob { files: to_retry }),
+                        TimerJob::DeleteFileReferences(DeleteFileReferencesJob {
+                            files: to_retry,
+                            owner: self.owner,
+                        }),
                         now + MINUTE_IN_MS,
                         now,
                     );
