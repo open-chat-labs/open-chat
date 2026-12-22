@@ -251,6 +251,7 @@
     import { hiddenMessagesNotice } from "@src/logic/join/previewBar";
     import { navigate } from "@src/utils/navigation";
     import { nativeMessageSwipes } from "@src/utils/messageSwipe";
+    import { copyPageUrl } from "@src/utils/urls";
     import { buildDisplayName } from "@src/utils/user";
     import { getContext, onDestroy, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
@@ -778,6 +779,8 @@
                 });
             case "disappearing":
                 return $_("native.details.disappearing");
+            case "copyUrl":
+                return $_("native.conversation.message.copyLink");
             case "bot_permissions":
                 return $_("bots.manage.review");
             case "remove_bot":
@@ -835,6 +838,9 @@
                 );
                 break;
             }
+            case "copyUrl":
+                void copyPageUrl(client);
+                break;
             case "leave":
                 if (current.kind !== "direct_chat") {
                     leaveOrDelete(

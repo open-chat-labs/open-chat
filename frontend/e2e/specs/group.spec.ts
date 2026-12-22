@@ -1,4 +1,5 @@
 import { installBot } from "../fixtures/bots";
+import { copyChatLink } from "../fixtures/chatMenu";
 import { expectConfirmed, expectMessage, PHOTO, sendText } from "../fixtures/messages";
 import {
     createGroupWithRules,
@@ -51,6 +52,25 @@ test("a message sent while someone previews a public group shows without a reloa
     const during = `during ${Date.now().toString(36)}`;
     await sendText(owner, during);
     await expectMessage(guest, during);
+});
+
+// #11242 invariants 2 and 3: a phone's only other way to a group's link is Invite people, which
+// someone who hasn't joined can't open
+test("someone previewing a public group copies its link from its menu", async ({ users }) => {
+    const [owner, guest] = await Promise.all([
+        users.signedIn("owner", { diamond: true }),
+        users.signedIn("guest"),
+    ]);
+    const groupId = await createPublicGroup(owner, `e2e ${Date.now().toString(36)}`);
+    await guest.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openGroup(guest, groupId);
+    await expect(guest.page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
+
+    await copyChatLink(guest);
+    const origin = new URL(guest.page.url()).origin;
+    await expect
+        .poll(() => guest.page.evaluate(() => navigator.clipboard.readText()))
+        .toMatch(new RegExp(`^${origin}/(chats/)?group/${groupId}$`));
 });
 
 // #10579 invariant 1: a member who loads a group they belong to sees it as a member, never as a

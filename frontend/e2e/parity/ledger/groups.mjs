@@ -14,6 +14,8 @@ const MEMBER_PROFILE = "a member clicked in a group's members list opens their p
 const DELETE = "a group its owner deletes is gone from its members' chats";
 const PUBLIC = "a public group a Diamond member makes can be found and joined by anyone";
 
+const PREVIEW_LINK = "someone previewing a public group copies its link from its menu";
+
 const FREEZE = "a group a moderator freezes is frozen for its members";
 
 const ACCEPT_RULES =
@@ -195,10 +197,7 @@ export const rows = [
             "components_mobile/home/groupdetails/GroupDetails.svelte:284",
         ],
         desktop: { untested: "not yet (needs clipboard permission)" },
-        mobile: {
-            untested:
-                "not yet (Invite people's link tab, for a public chat's members and those who may invite by link; needs clipboard permission)",
-        },
+        mobile: PREVIEW_LINK,
     },
     {
         id: "group-join-link",
@@ -490,6 +489,6 @@ export const rows = [
             untested:
                 "built: web/features/conversation/conversation.adapter.ts (copyUrl, in a preview's menu too)",
         },
-        mobile: { missing: "#11242" },
+        mobile: PREVIEW_LINK,
     },
 ];

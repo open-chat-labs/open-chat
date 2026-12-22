@@ -116,7 +116,10 @@ export const rows = [
             "components_mobile/home/CurrentChatMenu.svelte:163",
         ],
         desktop: { missing: "#11236" },
-        mobile: { missing: "#11242" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/conversation.adapter.ts (headerMenuItems' copyUrl)",
+        },
     },
     {
         id: "navigation-search-group-description",

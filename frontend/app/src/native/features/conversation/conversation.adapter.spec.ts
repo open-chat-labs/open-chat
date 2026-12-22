@@ -22,13 +22,14 @@ const dm: HeaderMenuState = {
 };
 
 describe("the conversation header's menu", () => {
-    test("a DM: search, details, mute, favourite, then block and delete", () => {
+    test("a DM: search, details, mute, favourite, copy link, then block and delete", () => {
         const items = headerMenuItems(dm, label);
         expect(items.map((i) => i.id)).toEqual([
             "search",
             "details",
             "mute",
             "favourite",
+            "copyUrl",
             "block",
             "delete",
         ]);
@@ -50,9 +51,10 @@ describe("the conversation header's menu", () => {
             "details",
             "unmute",
             "unfavourite",
+            "copyUrl",
             "leave",
         ]);
-        expect(items[4]).toMatchObject({ label: "[leave]", icon: "exit", danger: true });
+        expect(items.at(-1)).toMatchObject({ label: "[leave]", icon: "exit", danger: true });
     });
 
     // #11014: a moderator acts from a phone, often on a group they've only opened to look at
@@ -76,9 +78,20 @@ describe("the conversation header's menu", () => {
         );
     });
 
+    // #11242 invariants 1 and 2: nothing else gives the link of a DM, or of a chat being previewed
+    test("Copy link is offered for a DM, a group and a channel, previewing too", () => {
+        const offered = (state: Partial<HeaderMenuState>) =>
+            headerMenuItems({ ...dm, actions: [], ...state }, label).map((i) => i.id);
+        expect(offered({ kind: "user" })).toContain("copyUrl");
+        for (const kind of ["group", "channel"] as const) {
+            expect(offered({ kind })).toContain("copyUrl");
+            expect(offered({ kind, previewing: true })).toContain("copyUrl");
+        }
+    });
+
     test("a bot's DM can't be muted", () => {
         const items = headerMenuItems({ ...dm, isBot: true, actions: [] }, label);
-        expect(items.map((i) => i.id)).toEqual(["search", "details", "favourite"]);
+        expect(items.map((i) => i.id)).toEqual(["search", "details", "favourite", "copyUrl"]);
     });
 });
 
@@ -98,6 +111,7 @@ describe("the menu's disappearing messages", () => {
             "mute",
             "favourite",
             "disappearing",
+            "copyUrl",
             "block",
             "delete",
         ]);

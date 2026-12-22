@@ -12,3 +12,8 @@ export async function chatMenuItem(user: User, item: string): Promise<void> {
     }
     await user.page.getByRole("menuitem", { name: item }).click();
 }
+
+/** Picks Copy link from the open chat's header menu, which desktop calls Copy URL. */
+export async function copyChatLink(user: User): Promise<void> {
+    await chatMenuItem(user, user.tree === "desktop" ? "Copy URL" : "Copy link");
+}
