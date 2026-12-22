@@ -1,8 +1,11 @@
 import {
     type CommunityIdentifier,
     type GroupAndCommunitySummaryUpdatesArgs,
+    type GroupAndCommunitySummaryUpdatesResponseBatch,
     type GroupChatIdentifier,
     type WaitAllResult,
+    ErrorCode,
+    ROLE_NONE,
     getOrAdd,
 } from "@shared";
 
@@ -35,6 +38,34 @@ export function summaryUpdatesArgsByLocalUserIndex(
         });
     }
     return byLocalUserIndex;
+}
+
+/**
+ * Whether the answer to a request for one chat's full summary says the user isn't in it, having
+ * joined at `joined`. An answer from a replica that hasn't reached the join says nothing.
+ */
+export function saysNotMember(
+    batch: GroupAndCommunitySummaryUpdatesResponseBatch,
+    canisterId: string,
+    joined: bigint,
+): boolean {
+    if (batch.timestamp <= joined) return false;
+    return (
+        batch.notFound.includes(canisterId) ||
+        batch.errors.some(
+            ([id, error]) =>
+                id === canisterId &&
+                (error.code === ErrorCode.InitiatorNotInChat ||
+                    error.code === ErrorCode.InitiatorNotInCommunity),
+        ) ||
+        // a public community answers someone who isn't in it too
+        batch.updates.some(
+            (u) =>
+                u.kind === "community" &&
+                u.value.id.communityId === canisterId &&
+                u.value.membership.role === ROLE_NONE,
+        )
+    );
 }
 
 /** One result from several, skipping any that were never started */

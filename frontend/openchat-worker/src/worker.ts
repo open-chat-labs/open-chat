@@ -479,6 +479,8 @@ const handlers: Handlers = {
     getUpdates: (payload, agent) => agent.getUpdates(payload.initialLoad),
     syncSince: (payload, agent) => agent.syncSince(payload.since),
     refreshChat: (payload, agent) => agent.refreshChat(payload.chatId),
+    confirmRemoved: (payload, agent) =>
+        agent.confirmRemoved(payload.id, payload.localUserIndex, payload.joined),
     getBots: (payload, agent) => agent.getBots(payload.initialLoad),
     createUserClient: (payload, agent) => {
         agent.createUserClient(payload.userId);
