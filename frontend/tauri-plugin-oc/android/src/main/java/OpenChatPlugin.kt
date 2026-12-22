@@ -66,8 +66,8 @@ class OpenChatPlugin(private val activity: Activity) : Plugin(activity) {
         // Init the trigger fn!
         OCPluginCompanion.setTriggerRef(this)
 
-        // Init FCM token cache, have it populated with a token!
-        OCPluginCompanion.initFcmTokenCache()
+        // Have the FCM token cache populated with a token!
+        OCPluginCompanion.fcmTokens.get {}
 
         // Sweep shared files older than 24h out of the app cache. Runs on a
         // background thread, so this doesn't block the activity launch.
@@ -94,7 +94,9 @@ class OpenChatPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun getFcmToken(invoke: Invoke) {
-        invoke.resolve(JSObject().put("fcmToken", OCPluginCompanion.fcmToken))
+        OCPluginCompanion.fcmTokens.get { token ->
+            invoke.resolve(JSObject().put("fcmToken", token))
+        }
     }
 
     // A haptic where the native design asks for one: a light tap (a tab tap) by default, the
@@ -638,9 +640,12 @@ object OCPluginCompanion {
     var viewportResizeEnabled: Boolean = true
 
     // FCM token cache!
-    //
-    // Creates cache for the FCM token.
-    var fcmToken: String? = null
+    val fcmTokens = FcmTokenCache { onToken ->
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (!task.isSuccessful) Log.w(LOG_TAG, "Fetching the FCM token failed", task.exception)
+            onToken(if (task.isSuccessful) task.result else null)
+        }
+    }
 
     // Deep link URL received during cold start (before the WebView was ready).
     // JS pulls this via getPendingDeepLink() once mounted. @Volatile: written on
@@ -672,27 +677,11 @@ object OCPluginCompanion {
         return payload
     }
 
-    fun initFcmTokenCache() {
-        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            if (!task.isSuccessful) {
-                // Log.e(LOG_TAG, "Fetching FCM registration token failed", task.exception)
-                return@addOnCompleteListener
-            }
-
-            // Get FCM token
-            val token = task.result
-            // Log.d(LOG_TAG, "FCM Token: $token")
-
-            // Cache token locally so that we can query it!
-            fcmToken = token
-        }
-    }
-
     // Cache new token
     //
     // Once the Firebase service reports a new token, we cache it, and send it to the UI.
     fun cacheNewFcmToken(token: String) {
-        fcmToken = token
+        fcmTokens.set(token)
         triggerRef("fcm-token-refresh", JSObject().apply { put("fcmToken", token) })
         // Log.d(LOG_TAG, "FCM token refreshed: $token")
     }
