@@ -754,8 +754,8 @@ export const rows = [
             "components/home/MessageEntry.svelte:239",
             "components_mobile/home/MessageEntry.svelte:454",
         ],
-        desktop: { missing: "#11232" },
-        mobile: { missing: "#11210" },
+        desktop: { untested: "built: logic/composer/composer.ts sendComposed" },
+        mobile: { untested: "built: logic/composer/composer.ts sendComposed" },
     },
     {
         id: "msg-snow",
@@ -814,8 +814,8 @@ export const rows = [
             "components/home/ReplyingTo.svelte:37",
             "components_mobile/home/ReplyingTo.svelte:36",
         ],
-        desktop: { missing: "#11232" },
-        mobile: { missing: "#11208" },
+        desktop: { untested: "built: logic/composer/composerProps.ts composerContext" },
+        mobile: { untested: "built: logic/composer/composerProps.ts composerContext" },
     },
     {
         id: "msg-links-note",

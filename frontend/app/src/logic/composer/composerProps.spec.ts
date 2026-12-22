@@ -159,6 +159,25 @@ describe("the composer's reply or edit strip", () => {
         ).toBe("You");
     });
 
+    // #11208 and #11232, PR invariant 2
+    test("a reply to a bridged message names the person who wrote it, not the bridge bot", () => {
+        const bridged = { kind: "bot" as const, finalised: true };
+        const relayed: ConversationContext["relayed"] = (from) =>
+            from === bridged
+                ? {
+                      userId: undefined,
+                      name: "Dana",
+                      avatarUrl: undefined,
+                      colorId: "dana",
+                      platform: "discord",
+                  }
+                : undefined;
+        const toBridged = { ...replyingTo, senderId: "bob", senderContext: bridged };
+        expect(
+            composerContext({ replyingTo: toBridged }, { ...ctx, relayed }, undefined)?.name,
+        ).toBe("Dana");
+    });
+
     test("a quote shows its mentions as the @names typed", () => {
         const mentioning = {
             ...replyingTo,

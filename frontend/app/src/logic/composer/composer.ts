@@ -544,8 +544,9 @@ export function entryPlaceholder(state: {
 
 /**
  * What became of a send from the composer: posted (it shows in the chat or thread); declined, the
- * user having turned down the prompt it waited on (the chat's rules to accept, the PIN), when the
- * composer keeps the draft and says nothing; or refused before it was (`reason` says why, for the
+ * user having turned down the prompt it waited on (the chat's rules to accept, the PIN) or the bot
+ * taking only commands (`notice` says so), when the composer keeps the draft and says nothing; or
+ * refused before it was (`reason` says why, for the
  * log), when the composer keeps the draft and says it couldn't send.
  */
 export type ComposedSend = (
@@ -553,7 +554,7 @@ export type ComposedSend = (
     | { kind: "declined" }
     | { kind: "refused"; reason: string }
 ) & {
-    /** What to tell the user about a payment that failed, for the view to show. */
+    /** What to tell the user (a payment that failed, a bot that only takes commands), for the view to show. */
     notice?: ResourceKey;
 };
 
@@ -615,9 +616,9 @@ export async function sendComposed(
     ) {
         if (!permitted.has("text")) return textRefused;
         const outcome = client.sendDirectBotMessage(context, text, markdown);
-        return outcome.kind === "sent"
-            ? { kind: "posted" }
-            : { kind: "refused", reason: outcome.kind };
+        if (outcome.kind === "sent") return { kind: "posted" };
+        // not a refusal: the composer would say to try again, which can't work
+        return { kind: "declined", notice: i18nKey("bots.direct.warning") };
     }
     const taken = attachmentToSend(attachment.content, attachment.shown);
     if (taken.kind === "payment_not_shown") return { kind: "refused", reason: taken.kind };
