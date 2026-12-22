@@ -1,5 +1,5 @@
 import { flushSync } from "svelte";
-import { Overlays, useOverlay, useOverlayIn } from "./overlays.svelte";
+import { Overlays, useBlockingOverlay, useOverlay, useOverlayIn } from "./overlays.svelte";
 
 describe("what's open over the screens", () => {
     test("closes the one opened last first", () => {
@@ -74,6 +74,27 @@ describe("what's open over the screens", () => {
         flushSync();
         cleanup();
         expect(overlays.any).toBe(false);
+    });
+
+    // #11196 invariant 3: back can't dismiss the terms prompt, nor reach what's under it
+    test("leaves a prompt that can't be dismissed open, and back is used up", () => {
+        const overlays = new Overlays();
+        const closed: string[] = [];
+        overlays.add(() => closed.push("screen's sheet"));
+        const prompt = $state({ open: true });
+        const cleanup = $effect.root(() => {
+            useBlockingOverlay(overlays, () => prompt.open);
+        });
+        flushSync();
+        expect(overlays.closeTop()).toBe(true);
+        expect(overlays.count).toBe(2);
+        expect(closed).toEqual([]);
+        // once it's accepted, back is the screen's again
+        prompt.open = false;
+        flushSync();
+        expect(overlays.closeTop()).toBe(true);
+        expect(closed).toEqual(["screen's sheet"]);
+        cleanup();
     });
 
     // Invariant 4 (#11047): nothing that isn't on screen takes a back press

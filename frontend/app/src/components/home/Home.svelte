@@ -37,7 +37,6 @@
         chatsInitialisedStore,
         currentUserChatsLoadedStore,
         ANON_USER_ID,
-        CURRENT_TERMS_VERSION,
         currentUserStore,
         defaultChatRules,
         dimensionsHeight,
@@ -100,6 +99,7 @@
     import AcceptRulesModal from "./AcceptRulesModal.svelte";
     import TermsUpdatedModal from "../TermsUpdatedModal.svelte";
     import { recoveryEmailPrompt } from "@src/logic/auth/recoveryEmail.svelte";
+    import { termsToAccept } from "@src/logic/terms/termsPrompt.svelte";
     import AddRecoveryEmail from "./profile/AddRecoveryEmail.svelte";
     import GateCheckFailed from "./access/AccessGateCheckFailed.svelte";
     import AccessGateEvaluator from "./access/AccessGateEvaluator.svelte";
@@ -916,7 +916,7 @@
      (which also carries the contest affordance) explains the account state first. The gate
      re-asserts as soon as the notice is dismissed - suspended users can and should still
      accept (accept_terms is deliberately callable while suspended). -->
-{#if modal.kind !== "suspended" && $currentUserStore.userId !== ANON_USER_ID && ($currentUserStore.acceptedTermsVersion ?? 0) < ($currentUserStore.currentTermsVersion ?? CURRENT_TERMS_VERSION)}
+{#if termsToAccept($currentUserStore, modal.kind === "suspended") !== undefined}
     <Overlay>
         <TermsUpdatedModal />
     </Overlay>
