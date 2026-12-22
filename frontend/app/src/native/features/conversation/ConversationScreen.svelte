@@ -1344,10 +1344,15 @@
     const allEvents = $derived(
         inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
     );
-    // a disappearing message goes as its time comes, a tick of the clock
+    // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
+    // (the failed and unconfirmed messages are inputs of the events' stores)
     const events = $derived.by(() => {
         void clock.tick;
-        return unexpired(allEvents, Date.now());
+        return unexpired(
+            allEvents,
+            Date.now(),
+            (id) => localUpdates.isFailed(where, id) || localUpdates.isPendingAcceptance(where, id),
+        );
     });
     const items = $derived.by((): FlatChatItem[] => {
         if (!onScreen || chat === undefined) return heldItems.of(false, []);

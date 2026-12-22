@@ -535,11 +535,17 @@ export function botByline(
 /**
  * A message's time as its bubble shows it, a disappearing one's after how long it has left ("5m
  * left · 14:32"), as "Edited" goes before it. A deleted message shows its time alone, as in the old
- * trees.
+ * trees, and so does one not sent yet, whose time to go isn't known.
  */
-function stampTime(evt: EventWrapper<Message>, ctx: ConversationContext): string {
+function stampTime(
+    evt: EventWrapper<Message>,
+    status: MessageStatus,
+    ctx: ConversationContext,
+): string {
     const time = ctx.time(evt.timestamp);
-    const left = evt.event.content.kind === "deleted_content" ? "" : expiryCountdown(evt, ctx.now);
+    const counts =
+        evt.event.content.kind !== "deleted_content" && status !== "failed" && status !== "sending";
+    const left = counts ? expiryCountdown(evt, ctx.now) : "";
     return left === ""
         ? time
         : `${ctx.text(i18nKey("ui.swapOffer.timeLeft", { time: left }))} · ${time}`;
@@ -573,7 +579,7 @@ export function messageRow(
     const revealed = revealedFields(msg, ctx);
     const kind = kindMessage(msg, status, ctx, {
         id: String(msg.messageId),
-        time: stampTime(evt, ctx),
+        time: stampTime(evt, status, ctx),
         deleted: false,
         ...revealed,
         reactions: reactionChips(msg.reactions, ctx),
@@ -594,7 +600,7 @@ export function messageRow(
             typing: msg.content.kind === "bot_placeholder_content",
             byline: botByline(msg, ctx),
             text: kindText(msg.content, ctx) ?? messageText(msg.content, ctx),
-            time: stampTime(evt, ctx),
+            time: stampTime(evt, status, ctx),
             status,
             edited: showsEdited(msg),
             forwarded: msg.forwarded,

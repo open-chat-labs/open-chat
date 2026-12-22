@@ -15,15 +15,18 @@ export function hasExpired(evt: Expiring, now: number): boolean {
 
 /**
  * The events still to show, without those whose time is up. The client keeps those until the chat
- * is loaded again (its cache drops them as it's read). The same array while there are none.
+ * is loaded again (its cache drops them as it's read). One that was never sent (`unsent`: it failed,
+ * waits for the connection or is still on its way) stays whatever its time, as the client only
+ * guessed that when Send was pressed, and its Retry goes with it. The same array while none go.
  */
 export function unexpired(
     events: EventWrapper<ChatEvent>[],
     now: number,
+    unsent: (messageId: bigint) => boolean,
 ): EventWrapper<ChatEvent>[] {
-    return events.some((evt) => hasExpired(evt, now))
-        ? events.filter((evt) => !hasExpired(evt, now))
-        : events;
+    const gone = (evt: EventWrapper<ChatEvent>) =>
+        hasExpired(evt, now) && !(evt.event.kind === "message" && unsent(evt.event.messageId));
+    return events.some(gone) ? events.filter((evt) => !gone(evt)) : events;
 }
 
 /** How far through its life a disappearing message is, 0 to 100 (the old trees' clock face). */

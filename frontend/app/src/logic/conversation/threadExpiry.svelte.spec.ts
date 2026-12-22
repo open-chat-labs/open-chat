@@ -36,7 +36,7 @@ describe("a disappearing message's time coming while it's on screen", () => {
             const clock = new ConversationClock(() => ({ chat: undefined, events: all }));
             $effect(() => {
                 void clock.tick;
-                shown = unexpired(all, Date.now());
+                shown = unexpired(all, Date.now(), () => false);
             });
         });
         flushSync();
@@ -44,6 +44,12 @@ describe("a disappearing message's time coming while it's on screen", () => {
         expect(shown).toBe(all);
         advance(1);
         expect(shown).toEqual([all[0]]);
+    });
+
+    test("a message that was never sent stays past its time, with its Retry", () => {
+        const [sent, unsent] = [message(1n, SECOND), message(2n, SECOND)];
+        const later = Date.now() + 2 * SECOND;
+        expect(unexpired([sent, unsent], later, (id) => id === 2n)).toEqual([unsent]);
     });
 
     test("#11244 invariant 2: the open thread on it closes then, once", () => {
