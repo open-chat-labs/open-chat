@@ -9405,7 +9405,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "Every achievement with its group, reward and whether it's done."
+        "doc": "Every achievement with its group, reward and whether it's done. A partner's can have an `href` (its name links there until it's done) and a `logo`."
       },
       {
         "name": "unlocked",
