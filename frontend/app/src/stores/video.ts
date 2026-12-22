@@ -151,6 +151,11 @@ export const incomingVideoCall = {
     },
 };
 
+/** Whether a call is ringing or under way, which nothing may reload the page under (#11279). */
+export function ringingOrInCall(): boolean {
+    return get(activeStore) !== undefined || get(incomingStore) !== undefined;
+}
+
 function updateCall(fn: (call: ActiveVideoCall) => ActiveVideoCall) {
     activeStore.update((current) => {
         return current === undefined ? undefined : fn(current);

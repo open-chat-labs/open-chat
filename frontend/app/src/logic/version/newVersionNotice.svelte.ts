@@ -5,7 +5,7 @@
 
 import { Poller, Version, type OpenChat, type ResourceKey } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
-import { activeVideoCall } from "@stores/video";
+import { ringingOrInCall } from "@stores/video";
 import { productionBuild, websiteVersion } from "@utils/openchatClient";
 import { getContext, onMount } from "svelte";
 
@@ -21,7 +21,7 @@ export type NewVersionConfig = {
     production: boolean;
     /** The native apps never check. */
     nativeApp: boolean;
-    /** Whether the user is in a call now, which nothing may reload the page under. */
+    /** Whether a call is ringing or the user is in one now, which nothing may reload the page under. */
     inCall: () => boolean;
     fetch: (url: string, init: RequestInit) => Promise<Response>;
     reload: () => void;
@@ -44,9 +44,9 @@ export function useNewVersionNotice(): NewVersionNotice {
         current: Version.parse(websiteVersion),
         production: productionBuild,
         nativeApp: client.isNativeApp(),
-        // every tree's call, the new trees' too (logic/video/callSession), is in this store from
-        // the moment it starts to join until it ends
-        inCall: () => activeVideoCall.current() !== undefined,
+        // every tree's call, the new trees' too (logic/video/callSession), counts from the moment it
+        // rings or starts to join until it ends
+        inCall: ringingOrInCall,
         fetch: (url, init) => fetch(url, init),
         reload: () => window.location.reload(),
         log: client,
