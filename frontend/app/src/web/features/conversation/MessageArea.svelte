@@ -269,6 +269,7 @@
         mediaHeld,
         messageStatus,
         queuedMessage,
+        screenDrawn,
         senderColor,
         showsSenderName,
         sentByBot,
@@ -2280,12 +2281,7 @@
                         : undefined}
                     messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
                     customContent={row.message.kind === "custom"
-                        ? {
-                              moderation_report_content: customCard,
-                              reported_message_content: customCard,
-                              price_chart_content: customCard,
-                              mini_app_content: customCard,
-                          }
+                        ? screenDrawn(customCard)
                         : undefined}
                 />
             </div>

@@ -185,6 +185,7 @@
         mediaHeld,
         messageStatus,
         queuedMessage,
+        screenDrawn,
         senderColor,
         sentByBot,
         untilNextDay,
@@ -284,6 +285,8 @@
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
     import SuspendSheet from "../details/SuspendSheet.svelte";
     import FreezeSheet, { type FreezeRequest } from "../moderation/FreezeSheet.svelte";
+    import PriceChartCard from "../cashtag/PriceChartCard.svelte";
+    import MiniAppCard from "../miniApp/MiniAppCard.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
     import NcaFilingSheet from "../moderation/NcaFilingSheet.svelte";
     import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
@@ -2290,8 +2293,9 @@
                                             <DailyResultBoard {content} />
                                         {/if}
                                     {/snippet}
-                                    <!-- the moderation channel's report cards, which the library
-                                         leaves to the app (MessageGroup's customContent, #11014) -->
+                                    <!-- the moderation channel's report cards, a bot's price chart
+                                         and its game, which the library leaves to the app
+                                         (MessageGroup's customContent, #11014, #11201) -->
                                     {#snippet customCard(_: number)}
                                         {#if content.kind === "moderation_report_content"}
                                             <ModerationReportCard
@@ -2300,6 +2304,20 @@
                                             />
                                         {:else if content.kind === "reported_message_content"}
                                             <ReportedMessageCard {content} />
+                                        {:else if content.kind === "price_chart_content"}
+                                            <PriceChartCard {content} />
+                                        {:else if content.kind === "mini_app_content"}
+                                            <!-- its game is fixed for the card's life -->
+                                            {#key msg.messageId}
+                                                <MiniAppCard
+                                                    {content}
+                                                    {overlays}
+                                                    messageContext={rowWhere(evt)}
+                                                    messageId={msg.messageId}
+                                                    senderId={msg.sender}
+                                                    blockLevelMarkdown={msg.blockLevelMarkdown}
+                                                />
+                                            {/key}
                                         {/if}
                                     {/snippet}
                                     <div
@@ -2396,10 +2414,7 @@
                                                 preview,
                                             )}
                                             customContent={row.message.kind === "custom"
-                                                ? {
-                                                      moderation_report_content: customCard,
-                                                      reported_message_content: customCard,
-                                                  }
+                                                ? screenDrawn(customCard)
                                                 : undefined}
                                         />
                                     </div>

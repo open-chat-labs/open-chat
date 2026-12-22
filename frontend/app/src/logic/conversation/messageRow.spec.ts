@@ -21,6 +21,7 @@ import {
     deletedInfo,
     deletedText,
     revealedFields,
+    screenDrawn,
     hasProposals,
     nextClockTick,
     mediaHeld,
@@ -1777,7 +1778,8 @@ describe("the cards the screen draws itself: report cards (L6c), price charts an
     const chart = { kind: "price_chart_content", title: "CHAT", series: [], sources: [] };
     const game = { kind: "mini_app_content", text: "Play chess" };
 
-    test("are the screen's own kind, keyed by the content's kind, with their words to fall back on", () => {
+    test("are the screen's own kind, which the screen draws (#11201 invariants 1 and 2), with their words to fall back on (invariant 3)", () => {
+        const drawn = screenDrawn("card");
         for (const content of [report, reported, chart, game]) {
             const shown = messageRow(
                 message({ content: content as Message["content"] }),
@@ -1785,6 +1787,7 @@ describe("the cards the screen draws itself: report cards (L6c), price charts an
                 ctx,
             ).message;
             expect(shown).toMatchObject({ kind: "custom", customKind: content.kind, id: "42" });
+            expect(drawn).toHaveProperty(content.kind, "card");
             expect("fallback" in shown && shown.fallback).toBeTruthy();
         }
     });
