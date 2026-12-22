@@ -100,6 +100,7 @@
     import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { achievementsCount } from "@src/logic/chit/achievements";
     import { loadExternalAchievements, type Loaded } from "@src/logic/chit/externalAchievements";
+    import { REFERRAL_REWARDS } from "@src/logic/chit/referralRewards";
     // what the dialog's sign-in steps reject with to cancel quietly
     import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
     import { deleteAccount } from "@src/logic/auth/deleteAccount";
@@ -405,6 +406,13 @@
     }
     const bots = $derived(botConfig && botConfigProps(botConfig));
 
+    const INVITE_REWARDS = [
+        { label: "ui.profileDialog.invite.rewardDiamond", amount: REFERRAL_REWARDS.diamond },
+        {
+            label: "ui.profileDialog.invite.rewardLifetime",
+            amount: REFERRAL_REWARDS.lifetimeDiamond,
+        },
+    ];
     const inviteLink = $derived(referralLink(client.canonicalOrigin(), userId));
 
     // when the account was made, in the user's locale, as the dialog would show its `joined` (which
@@ -835,6 +843,7 @@
     storageIndex={bots?.storageIndex}
     publicKey={bots?.publicKey}
     {inviteLink}
+    inviteRewards={INVITE_REWARDS}
     onShareApp={shareLink}
     aboutBaseUrl={client.canonicalOrigin()}
     aboutPages={ABOUT_PAGES}

@@ -1346,7 +1346,8 @@
         "frozen": "El moderador de la plataforma ha congelado el contenido externo",
         "initialising": "Inicializando contenido externo",
         "label": "Contenido externo",
-        "name": "URL de contenido externo"
+        "name": "URL de contenido externo",
+        "openInNewTab": "Abrir en una pestaña nueva"
     },
     "externalWallet": {
         "approving": "Aprueba el pago en {wallet}",

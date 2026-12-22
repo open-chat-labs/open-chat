@@ -2017,6 +2017,15 @@
         </div>
     {:else if external?.kind === "frame"}
         <div class="external">
+            <div class="address">
+                <span class="address-icon"></span>
+                <span class="address-host">{external.host}</span>
+                <a
+                    class="address-open"
+                    href={external.frame.src}
+                    target="_blank"
+                    rel="noopener noreferrer">{$_("externalContent.openInNewTab")}</a>
+            </div>
             <iframe
                 {...external.frame}
                 use:externalContentHost={{
@@ -2589,6 +2598,41 @@
             width: 100%;
             border: none;
         }
+    }
+
+    // the App prototype's bar over an embedded page: whose page it is, and a way to it
+    .address {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: var(--space-10);
+        height: 40px;
+        padding-inline: var(--space-14) var(--space-8);
+        border-block-end: 1px solid var(--line-1);
+    }
+
+    .address-icon {
+        @include icon(embed, 14px, var(--ink-3));
+    }
+
+    .address-host {
+        flex: 1;
+        min-width: 0;
+        font: var(--weight-medium) var(--text-sm) / 1.2 var(--font-mono);
+        color: var(--ink-3);
+        @include truncate;
+    }
+
+    .address-open {
+        flex: none;
+        display: flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 var(--space-10);
+        border-radius: var(--radius-sm);
+        font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+        color: var(--ink-2);
+        text-decoration: none;
     }
 
     // the message skeleton over a chat's list while its first messages load

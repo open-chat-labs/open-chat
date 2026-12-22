@@ -1346,7 +1346,8 @@
         "frozen": "外部コンテンツはプラットフォームモデレーターによって凍結されました",
         "initialising": "外部コンテンツの初期化",
         "label": "外部コンテンツ",
-        "name": "外部コンテンツのURL"
+        "name": "外部コンテンツのURL",
+        "openInNewTab": "新しいタブで開く"
     },
     "externalWallet": {
         "approving": "{wallet} で支払いを承認してください",

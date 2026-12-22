@@ -1346,7 +1346,8 @@
         "frozen": "Treść zewnętrzna została zamrożona przez moderatora platformy",
         "initialising": "Inicjowanie zawartości zewnętrznej",
         "label": "Treść zewnętrzna",
-        "name": "Adres URL treści zewnętrznej"
+        "name": "Adres URL treści zewnętrznej",
+        "openInNewTab": "Otwórz w nowej karcie"
     },
     "externalWallet": {
         "approving": "Zatwierdź płatność w {wallet}",

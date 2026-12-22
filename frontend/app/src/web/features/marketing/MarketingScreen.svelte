@@ -37,9 +37,10 @@
         ANDROID_APK_URL,
         ANDROID_PLAY_STORE_URL,
         copySectionUrl,
+        redirectLandingPageLinksIfNecessary,
         setQueryStringParamInPlace,
     } from "@src/utils/urls";
-    import { getContext, onDestroy, tick, untrack } from "svelte";
+    import { getContext, onDestroy, onMount, tick, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { AuthDialogProps, pageSignIns } from "@src/logic/auth/authDialog.svelte";
     import { resumesSignUpInApp } from "@src/logic/auth/authFlow";
@@ -182,6 +183,14 @@
         return undefined;
     });
     const loadFailed = $derived(learnLoader.failed || !!legalLoader?.failed);
+
+    // an old link to a Learn page's #section goes on to its ?section=. Not Landing's: its own links
+    // are to its #sections
+    onMount(() => {
+        if (learn !== undefined && window.location.hash !== "") {
+            redirectLandingPageLinksIfNecessary();
+        }
+    });
 
     // the page's own path, which a link to one of its sections names
     const pagePath = $derived(

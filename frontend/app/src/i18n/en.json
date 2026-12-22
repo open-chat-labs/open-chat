@@ -1305,7 +1305,8 @@
         "frozen": "External content has been frozen by a platform moderator",
         "initialising": "Initialising external content",
         "label": "External Content",
-        "name": "External content url"
+        "name": "External content url",
+        "openInNewTab": "Open in new tab"
     },
     "externalWallet": {
         "approving": "Approve the payment in {wallet}",

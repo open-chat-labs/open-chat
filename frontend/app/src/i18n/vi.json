@@ -1346,7 +1346,8 @@
         "frozen": "Nội dung bên ngoài đã bị đóng băng bởi người kiểm duyệt nền tảng",
         "initialising": "Khởi tạo nội dung bên ngoài",
         "label": "Nội dung bên ngoài",
-        "name": "URL nội dung bên ngoài"
+        "name": "URL nội dung bên ngoài",
+        "openInNewTab": "Mở trong thẻ mới"
     },
     "externalWallet": {
         "approving": "Phê duyệt thanh toán trong {wallet}",

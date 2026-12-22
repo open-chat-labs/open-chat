@@ -590,7 +590,7 @@ export const rows = [
             "components/home/profile/ReferUsers.svelte:38",
             "components_mobile/home/user_profile/Share.svelte:40",
         ],
-        desktop: { missing: "#11239" },
+        desktop: "inviting friends says what CHIT each referral earns",
         mobile: {
             difference: "the screen says friends who go Diamond earn you CHIT, with no amounts",
             decided: "Julian 2026-12-22",

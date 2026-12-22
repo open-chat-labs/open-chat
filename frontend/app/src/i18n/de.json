@@ -1346,7 +1346,8 @@
         "frozen": "Externer Inhalt wurde von einem Plattformmoderator eingefroren",
         "initialising": "Initialisieren externer Inhalte",
         "label": "Externer Inhalt",
-        "name": "Externe Inhalts-URL"
+        "name": "Externe Inhalts-URL",
+        "openInNewTab": "In neuem Tab öffnen"
     },
     "externalWallet": {
         "approving": "Genehmigen Sie die Zahlung in {wallet}",

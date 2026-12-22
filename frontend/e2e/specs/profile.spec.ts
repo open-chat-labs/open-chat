@@ -576,6 +576,24 @@ test(
     },
 );
 
+// #11239
+test(
+    "inviting friends says what CHIT each referral earns",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("a");
+        await page.goto("/chats?profile");
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: /^Invite friends/ }).click();
+        await expect(dialog.getByText("Becomes a Diamond member").locator("..")).toContainText(
+            "5,000",
+        );
+        await expect(dialog.getByText("Gets lifetime Diamond").locator("..")).toContainText(
+            "15,000",
+        );
+    },
+);
+
 // #11031
 test("others see a Diamond member's badge by their name in messages, members and chats", async ({
     users,
