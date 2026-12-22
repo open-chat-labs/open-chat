@@ -30,6 +30,7 @@
   import { cssUrl } from '../../lib/cssUrl';
   import ContextMenu from '../../lib/components/ContextMenu.svelte';
   import { AVATAR_GRADIENTS } from '../../lib/components/Avatar.svelte';
+  import Badge from '../../lib/components/Badge.svelte';
   import type { MenuItem } from '../../lib/types';
   import { barJumps, barPlacement, type BarClip, type ListView } from './railBar';
   import { autoScrolled, autoScrollStep, dragStarted, dropIndex, moveItem, pressHeld, shiftFor } from './pinDrag';
@@ -65,6 +66,8 @@
     /** Accessible name. Resource key (or literal text); defaults to the name. */
     label?: string;
     dot?: boolean;
+    /** A verified community: the verified check after its name (expanded). */
+    verified?: boolean;
     /** Previewing a community you haven't joined: dashed outline and an eye badge. */
     preview?: boolean;
     /** The community's menu (mute, mark read, leave …), opened by right-click or Shift+F10. */
@@ -619,7 +622,7 @@
             role="button"
             tabindex="0"
             aria-haspopup={withMenu ? 'menu' : undefined}
-            aria-label={pin.label ? t(pin.label) : pin.name || t('ui.navRail.communityN', { n: i + 1 })}
+            aria-label={`${pin.label ? t(pin.label) : pin.name || t('ui.navRail.communityN', { n: i + 1 })}${pin.verified ? `, ${t('ui.exploreCommunities.verified')}` : ''}`}
             aria-current={selected ? 'page' : undefined}
           >
             <span class="slot">
@@ -638,7 +641,12 @@
                 {/if}
               </span>
             </span>
-            <span class="label">{pin.name ?? t('ui.navRail.community')}{#if selected && pin.preview}<span class="preview-tag"> {t('ui.navRail.previewTag')}</span>{/if}</span>
+            {#snippet pinName()}{pin.name ?? t('ui.navRail.community')}{#if selected && pin.preview}<span class="preview-tag"> {t('ui.navRail.previewTag')}</span>{/if}{/snippet}
+            {#if pin.verified}
+              <span class="label checked"><span class="checked-name">{@render pinName()}</span><Badge variant="verified" label="ui.exploreCommunities.verified" /></span>
+            {:else}
+              <span class="label">{@render pinName()}</span>
+            {/if}
           </div>
         {/each}
       </div>
@@ -859,6 +867,20 @@
     @include glyph-room;
     opacity: 0;
     transition: opacity var(--duration-base) ease;
+  }
+
+  // a verified community's: the name cut short before the check, never the check
+  .label.checked {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .checked-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    @include glyph-room;
   }
 
   .open .label {

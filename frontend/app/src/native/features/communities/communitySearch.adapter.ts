@@ -5,7 +5,7 @@ import {
     type GroupAvatarLookups,
 } from "@client";
 import { resultSection, splitAtMatch, type ResultSection } from "@src/logic/chats/chatSearch";
-import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
+import { otherChannels } from "@src/logic/communities/otherChannels";
 import { swatchFor } from "@src/logic/swatch";
 import type { ResultRow } from "../chats/chats.adapter";
 
@@ -57,8 +57,8 @@ export function joinedChannelRows(
 }
 
 /**
- * The channels found that the user isn't in and can read (public, or invited to: canReadChannel,
- * as the community page's "Not joined" rows), in the order found.
+ * The channels found that the user isn't in and can read (public, or invited to: otherChannels),
+ * in the order found.
  */
 export function otherChannelRows(
     found: readonly ChannelMatch[],
@@ -67,9 +67,10 @@ export function otherChannelRows(
     members: (count: number) => string,
     groups: GroupAvatarLookups,
 ): ResultRow[] {
-    return otherChannels(found, joined)
-        .filter(canReadChannel)
-        .map((c) => channelRow({ ...c, blobUrl: c.avatar.blobUrl }, term, members, groups));
+    // a search is for a channel to open, so an owner's too leaves out those they can only delete
+    return otherChannels(found, (id) => joined.has(id), false).map((c) =>
+        channelRow({ ...c, blobUrl: c.avatar.blobUrl }, term, members, groups),
+    );
 }
 
 export const COMMUNITY_SEARCH_SECTIONS = ["joined", "others"] as const;

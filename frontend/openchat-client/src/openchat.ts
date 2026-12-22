@@ -629,6 +629,7 @@ import {
 } from "./stores/throttling";
 import { isTyping, typing } from "./stores/typing";
 import { unconfirmedReadByThem } from "./stores/unconfirmed";
+import { deletedChannelsStore } from "./stores/deletedChannels";
 import { proposalVotesStore } from "./stores/proposalVotes";
 import { revealedDeletionsStore } from "./stores/revealedDeletions";
 import { undeletingMessagesStore } from "./stores/undeletingMessages";
@@ -2894,6 +2895,8 @@ export class OpenChat {
      */
     deleteGroup(chatId: MultiUserChatIdentifier, narrow: boolean): Promise<boolean> {
         // TODO we don't use the local updates mechanism here at the moment for some reason. Probably should.
+        const key = chatIdentifierToString(chatId);
+        if (chatId.kind === "channel") deletedChannelsStore.add(key);
         return this.#worker
             .send({ kind: "deleteGroup", chatId })
             .then((resp) => {
@@ -2904,10 +2907,14 @@ export class OpenChat {
                     }
                     return true;
                 } else {
+                    deletedChannelsStore.delete(key);
                     return false;
                 }
             })
-            .catch(() => false);
+            .catch(() => {
+                deletedChannelsStore.delete(key);
+                return false;
+            });
     }
 
     // If the user opened the chat again before its removal failed, `createDirectChat` has put an
