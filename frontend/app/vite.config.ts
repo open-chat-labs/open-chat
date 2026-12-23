@@ -120,7 +120,8 @@ function ocWorkerPlugin(): Plugin {
                 build: {
                     outDir: workerBuildDir,
                     emptyOutDir: false,
-                    target: "es2020",
+                    // as the production build of them (build-workers.mjs)
+                    target: "es2022",
                     minify: false,
                     sourcemap: true,
                     lib: {
