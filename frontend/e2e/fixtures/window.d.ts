@@ -51,6 +51,7 @@ declare global {
                     | {
                           membership?: { latestThreads?: { readUpTo?: number }[] };
                           permissions?: { mentionAllMembers: number };
+                          latestMessage?: { event: { messageIndex: number } };
                       }
                     | undefined;
                 reportedMessages(userId: string | undefined): Promise<string>;

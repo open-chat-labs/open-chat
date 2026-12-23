@@ -473,6 +473,7 @@ import {
     chatListScopeStore,
     chatSummariesListStore,
     chatSummariesStore,
+    chatsCaughtUpStore,
     chatsInitialisedStore,
     chatsLoadedForUserStore,
     chitStateStore,
@@ -1147,7 +1148,7 @@ export class OpenChat {
     // Whether the chats have caught up with the server since they last may have fallen behind
     // (a session's first pass, or the app coming back): until then a summary may be stale. The
     // pass that catches up announces `chatsCaughtUp`.
-    readonly #catchUp = new CatchUpGate();
+    readonly #catchUp = new CatchUpGate((caughtUp) => chatsCaughtUpStore.set(caughtUp));
     // The same, but only a pass the user's canister answered settles it: until one does, each pass
     // tries again
     readonly #userCatchUp = new CatchUpGate();
