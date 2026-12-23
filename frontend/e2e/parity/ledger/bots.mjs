@@ -290,8 +290,8 @@ export const rows = [
         id: "bot-proposal",
         capability: "Propose publishing a bot, or removing one, from a governance chat",
         legacy: [
-            "components/home/proposal/MakeProposalModal.svelte:206",
-            "components_mobile/home/proposal/MakeProposalModal.svelte:233",
+            "components/home/proposal/MakeProposalModal.svelte:211",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:237",
         ],
         ...both({ missing: "#11199" }),
     },

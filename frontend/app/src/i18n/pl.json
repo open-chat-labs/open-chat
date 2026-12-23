@@ -1823,6 +1823,26 @@
             }
         },
         "verified": {
+            "verify": {
+                "group": "Zweryfikuj grupę",
+                "channel": "Zweryfikuj kanał",
+                "community": "Zweryfikuj społeczność"
+            },
+            "revoke": {
+                "group": "Cofnij weryfikację grupy",
+                "channel": "Cofnij weryfikację kanału",
+                "community": "Cofnij weryfikację społeczności"
+            },
+            "choose": {
+                "group": "Wybierz grupę do weryfikacji",
+                "channel": "Wybierz kanał do weryfikacji",
+                "community": "Wybierz społeczność do weryfikacji"
+            },
+            "rename": {
+                "group": "Jeśli inna grupa używa obecnie Twojej preferowanej nazwy, wpisz ją tutaj. Jeśli masz już swoją preferowaną nazwę, powinieneś zostawić ją taką, jaka jest.",
+                "channel": "Jeśli inny kanał używa obecnie Twojej preferowanej nazwy, wpisz ją tutaj. Jeśli masz już swoją preferowaną nazwę, powinieneś zostawić ją taką, jaka jest.",
+                "community": "Jeśli inna społeczność używa obecnie Twojej preferowanej nazwy, wpisz ją tutaj. Jeśli masz już swoją preferowaną nazwę, powinieneś zostawić ją taką, jaka jest."
+            },
             "nameChangeWarning": {
                 "group": "Jeśli zmienisz nazwę tej grupy, utracisz status zweryfikowanej!",
                 "channel": "Jeśli zmienisz nazwę tego kanału, utracisz status zweryfikowanego!",

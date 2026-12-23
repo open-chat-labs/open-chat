@@ -1,5 +1,5 @@
 <!-- The fields a proposal's type has of its own (#11199), after its title and summary: a transfer of SNS
-     funds, a token to add or update, an external achievement. The values and what makes them valid are the
+     funds, a token to add or update, an external achievement, a verification. The values and what makes them valid are the
      form every tree shares (ProposalForm). Both new trees' forms hold it (the web's
      MakeProposalDialogScreen, native's MakeProposalScreen), which space the fields out.
      TODO(design): the design has no proposal form; the library's fields, one under the other. -->
@@ -22,6 +22,7 @@
         type ProposalForm,
     } from "@src/logic/proposal/proposalForm.svelte";
     import { _ } from "svelte-i18n";
+    import VerificationFields from "./VerificationFields.svelte";
 
     interface Props {
         form: ProposalForm;
@@ -48,7 +49,9 @@
         value.length > 0 && !isPrincipalValid(value) ? $_("proposal.maker.invalidPrincipal") : "";
 </script>
 
-{#if form.type === "transfer_sns_funds"}
+{#if form.verification !== undefined}
+    <VerificationFields fields={form.verification} disabled={form.busy} />
+{:else if form.type === "transfer_sns_funds"}
     <SelectInput
         label={$_("proposal.maker.treasury")}
         value={transfer.treasury}
