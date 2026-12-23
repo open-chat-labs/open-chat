@@ -1,4 +1,5 @@
 import {
+    allUsersStore,
     blockedUsersStore,
     currentUserIdStore,
     profileBlock,
@@ -26,6 +27,10 @@ export type ProfileCardShown = {
  * card closed while loading never loads another user. A card opened again (back from the dialog
  * it handed off to) starts from what it showed (`shown`), so it shows at once, and loads them
  * again over it.
+ *
+ * Nothing waits for the user to be loaded again. The card starts from the user the app already
+ * has, and asks for the profile and when they were last online at once: the profile's cached copy
+ * comes from the device before the user's round trip to the UserIndex is back.
  */
 export class ProfileCardData {
     #user = $state<UserSummary>();
@@ -36,7 +41,7 @@ export class ProfileCardData {
     readonly loaded: Promise<void>;
 
     constructor(client: OpenChat, userId: string, onGone: () => void, shown?: ProfileCardShown) {
-        this.#user = shown?.user;
+        this.#user = shown?.user ?? allUsersStore.value.get(userId);
         this.#profile = shown?.profile;
         this.#lastOnline = shown?.lastOnline;
         let resolveLoaded: () => void = () => undefined;
@@ -71,24 +76,36 @@ export class ProfileCardData {
     }
 
     async #load(client: OpenChat, userId: string, onGone: () => void, loaded: () => void) {
-        try {
-            this.#user = await client.getUser(userId);
-        } catch (e) {
-            client.logError("Failed to load user profile", e);
+        // the card closes once, whichever of the two can't be loaded
+        let gone = false;
+        const close = () => {
+            if (gone) return;
+            gone = true;
             onGone();
-            return;
-        }
-        void this.#loadLastOnline(client, userId);
+        };
         client.getPublicProfile(userId).subscribe({
             onResult: (profile) => {
+                if (gone) return;
                 this.#profile = profile;
                 if (profile === undefined) {
-                    onGone();
+                    close();
                 } else {
                     loaded();
                 }
             },
         });
+        // when a user was last online is only known for one the app has (getLastOnlineDate)
+        const known = allUsersStore.value.has(userId);
+        if (known) void this.#loadLastOnline(client, userId);
+        try {
+            // a user the app has who can't be loaded again (offline, say) stays as they were
+            this.#user = (await client.getUser(userId)) ?? this.#user;
+        } catch (e) {
+            client.logError("Failed to load user profile", e);
+            close();
+            return;
+        }
+        if (!known) void this.#loadLastOnline(client, userId);
     }
 }
 

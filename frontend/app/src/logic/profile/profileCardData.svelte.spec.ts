@@ -1,4 +1,4 @@
-import type { OpenChat, PublicProfile, UserSummary } from "@client";
+import { allUsersStore, type OpenChat, type PublicProfile, type UserSummary } from "@client";
 import { closeIfShowing, ProfileCardData } from "./profileCardData.svelte";
 
 const profile = { username: "alice", bio: "", created: 0n } as PublicProfile;
@@ -72,9 +72,110 @@ describe("a profile card's data", () => {
         expect(card.user).toEqual(before);
         expect(card.profile).toEqual(profile);
         expect(card.lastOnline).toBe(5);
-        await card.loaded;
+        await settle();
         expect(card.user).toEqual(after);
         expect(c.getUser).toHaveBeenCalledWith("u");
+    });
+});
+
+describe("a profile card's data, while the user is loaded again", () => {
+    const stored = { userId: "u", username: "stored" } as UserSummary;
+
+    // a client whose user comes back when the test says
+    function waitingClient(found: PublicProfile | undefined = profile) {
+        let answerUser: (user: UserSummary | undefined) => void = () => undefined;
+        let failUser: (reason: Error) => void = () => undefined;
+        const c = {
+            getUser: vi.fn(
+                () =>
+                    new Promise<UserSummary | undefined>((resolve, reject) => {
+                        answerUser = resolve;
+                        failUser = reject;
+                    }),
+            ),
+            getPublicProfile: vi.fn(() => ({
+                subscribe: ({ onResult }: { onResult: (p: PublicProfile | undefined) => void }) =>
+                    onResult(found),
+            })),
+            getLastOnlineDate: vi.fn(async () => 7),
+            logError: vi.fn(),
+        } as never as OpenChat & {
+            getPublicProfile: ReturnType<typeof vi.fn>;
+            getLastOnlineDate: ReturnType<typeof vi.fn>;
+        };
+        return {
+            c,
+            answerUser: (user: UserSummary | undefined) => answerUser(user),
+            failUser: () => failUser(new Error("offline")),
+        };
+    }
+
+    function appHas(...users: UserSummary[]) {
+        allUsersStore.set(new Map(users.map((u) => [u.userId, u])));
+    }
+
+    afterEach(() => {
+        appHas();
+    });
+
+    test("shows the user the app already has, their profile and when they were last online", async () => {
+        appHas(stored);
+        const { c } = waitingClient();
+        const card = new ProfileCardData(c, "u", () => undefined);
+
+        expect(card.user).toEqual(stored);
+        await card.loaded;
+        await settle();
+        expect(card.shown).toEqual({ user: stored, profile, lastOnline: 7 });
+    });
+
+    test("the user loaded again replaces the one it started from", async () => {
+        appHas(stored);
+        const { c, answerUser } = waitingClient();
+        const card = new ProfileCardData(c, "u", () => undefined);
+
+        answerUser({ userId: "u", username: "latest" } as UserSummary);
+        await settle();
+        expect(card.user?.username).toBe("latest");
+    });
+
+    test("a user who can't be loaded again stays as they were", async () => {
+        appHas(stored);
+        const { c, answerUser } = waitingClient();
+        const gone = vi.fn();
+        const card = new ProfileCardData(c, "u", gone);
+
+        answerUser(undefined);
+        await settle();
+        expect(card.user).toEqual(stored);
+        expect(gone).not.toHaveBeenCalled();
+    });
+
+    test("asks for the profile of a user the app doesn't have yet without waiting for them", async () => {
+        const { c, answerUser } = waitingClient();
+        const card = new ProfileCardData(c, "u", () => undefined);
+
+        await card.loaded;
+        expect(card.user).toBeUndefined();
+        expect(card.profile).toEqual(profile);
+        // when they were last online is only known once the app has them
+        expect(c.getLastOnlineDate).not.toHaveBeenCalled();
+
+        appHas(stored);
+        answerUser(stored);
+        await settle();
+        expect(card.shown).toEqual({ user: stored, profile, lastOnline: 7 });
+        expect(c.getLastOnlineDate).toHaveBeenCalledOnce();
+    });
+
+    test("closes the card once when neither the user nor their profile can be loaded", async () => {
+        const { c, failUser } = waitingClient(undefined);
+        const gone = vi.fn();
+        new ProfileCardData(c, "u", gone);
+
+        failUser();
+        await settle();
+        expect(gone).toHaveBeenCalledOnce();
     });
 });
 
