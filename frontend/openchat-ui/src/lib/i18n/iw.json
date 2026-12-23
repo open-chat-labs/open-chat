@@ -2561,7 +2561,8 @@
         "host": "כתובת URL של מארח IC",
         "lead": "בונים בוט ל-OpenChat? תצטרכו את הערכים האלה לסביבה הזו — ראו את {docs} כדי לדעת לאן כל אחד מהם הולך.",
         "publicKey": "המפתח הציבורי של OpenChat",
-        "storage": "קניסטר האינדקס של OpenStorage"
+        "storage": "קניסטר האינדקס של OpenStorage",
+        "register": "רישום בוט"
       },
       "chats": {
         "adult": "למבוגרים",

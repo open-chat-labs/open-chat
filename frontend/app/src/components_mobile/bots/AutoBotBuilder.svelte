@@ -4,23 +4,16 @@
         allUsersStore,
         botOwnerCandidates,
         currentUserIdStore,
-        debouncedDerived,
-        OpenChat,
         publish,
         serverDirectChatsStore,
-        validateBot,
-        ValidationErrors,
-        validEndpoint,
         type BotDefinition,
         type CommandDefinition,
-        type ExternalBot,
-        type ValidationErrorMessages,
     } from "@client";
-    import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import Reload from "svelte-material-icons/Reload.svelte";
     import { i18nKey, interpolate } from "../../i18n/i18n";
     import { toastStore } from "../../stores/toast";
+    import type { BotBuilder } from "@src/logic/bots/botBuilder.svelte";
     import EditableAvatar from "../EditableAvatar.svelte";
     import ErrorMessage from "../ErrorMessage.svelte";
     import Markdown from "@src/core/Markdown.svelte";
@@ -31,77 +24,20 @@
     import BotPermissionViewer from "./BotPermissionViewer.svelte";
     import InstallationLocationSelector from "./InstallationLocationSelector.svelte";
 
-    const client = getContext<OpenChat>("client");
-
     interface Props {
-        valid: boolean;
-        schemaLoaded: boolean;
-        candidate: ExternalBot;
-        nameDirty: boolean;
-        principal: string;
-        mode: "register" | "update";
+        form: BotBuilder;
     }
 
-    let {
-        valid = $bindable(),
-        schemaLoaded = $bindable(),
-        principal = $bindable(),
-        candidate = $bindable(),
-        nameDirty,
-        mode,
-    }: Props = $props();
+    let { form }: Props = $props();
+    let mode = $derived(form.mode);
+    let errors = $derived(form.errors);
     const debug = $state(false);
-    let schemaLoading = $state(false);
     let ownerCandidates = $derived(
         botOwnerCandidates($serverDirectChatsStore, $allUsersStore, $currentUserIdStore),
     );
 
-    let errors = $derived.by(
-        debouncedDerived(
-            () => [$state.snapshot(candidate), principal],
-            async () => {
-                const errors = validateBot(principal, candidate, mode);
-                if (errors.get("bot_name").length == 0 && nameDirty) {
-                    errors.addErrors("bot_name", await checkUsername(candidate.name));
-                }
-                return errors;
-            },
-            300,
-            new ValidationErrors(),
-        ),
-    );
-
-    function checkUsername(value: string): Promise<ValidationErrorMessages> {
-        return client
-            .checkUsername(value, true)
-            .then((resp) => {
-                if (resp === "success") {
-                    return [];
-                }
-
-                if (resp === "username_taken") {
-                    return [i18nKey("bots.builder.errors.duplicateName")];
-                }
-
-                return [i18nKey("bots.builder.errors.botNameInvalid")];
-            })
-            .catch((_) => {
-                return [i18nKey("bots.builder.errors.nameCheckError")];
-            });
-    }
-
-    // TODO we will probably need to come back to this to flesh out edit mode (is the bot dirty etc)
-    // let editing = $derived(bot !== undefined);
-
-    $effect(() => {
-        const isValid = errors.size === 0 && schemaLoaded;
-        if (isValid !== valid) {
-            valid = isValid;
-        }
-    });
-
     function botAvatarSelected(detail: { url: string; data: Uint8Array }) {
-        candidate.avatarUrl = detail.url;
+        form.avatarUrl = detail.url;
     }
 
     function onSubmit(e: Event) {
@@ -112,41 +48,9 @@
         publish("viewBotCommand", cmd);
     }
 
-    $effect(() => {
-        void candidate.endpoint;
-        untrack(endpointChanged);
-    });
-
-    function endpointChanged() {
-        schemaLoaded = false;
-        candidate.definition = {
-            kind: "bot_definition",
-            description: "",
-            commands: [],
-            autonomousConfig: undefined,
-            defaultSubscriptions: undefined,
-            dataEncoding: undefined,
-            restrictedLocations: undefined,
-            miniApps: [],
-        };
-    }
-
-    function loadDefinition() {
-        if (!schemaLoading && validEndpoint(candidate.endpoint)) {
-            schemaLoading = true;
-            schemaLoaded = false;
-            client
-                .getBotDefinition(candidate.endpoint)
-                .then((resp) => {
-                    if (resp.kind === "bot_definition") {
-                        candidate.definition = resp;
-                        schemaLoaded = true;
-                    } else {
-                        toastStore.showFailureToast(i18nKey("Failed to load bot definition"));
-                    }
-                })
-                .finally(() => (schemaLoading = false));
-        }
+    async function loadDefinition() {
+        const failure = await form.loadDefinition();
+        if (failure !== undefined) toastStore.showFailureToast(failure);
     }
 
     function getTabs(definition: BotDefinition): Tab[] {
@@ -165,7 +69,7 @@
 </script>
 
 {#snippet configtabs()}
-    {@const tabs = getTabs(candidate.definition)}
+    {@const tabs = getTabs(form.bot.definition)}
     {#if tabs.length === 1}
         <Body fontWeight={"bold"}>
             <Translatable resourceKey={tabs[0].title} />
@@ -177,8 +81,8 @@
 {/snippet}
 
 {#snippet commands()}
-    {#if candidate.definition.commands.length > 0}
-        <BotCommands commands={candidate.definition.commands} onClick={onSelectCommand} />
+    {#if form.bot.definition.commands.length > 0}
+        <BotCommands commands={form.bot.definition.commands} onClick={onSelectCommand} />
     {:else}
         <BodySmall colour={"textSecondary"}>
             <Translatable resourceKey={i18nKey("bots.builder.noCommands")}></Translatable>
@@ -187,10 +91,10 @@
 {/snippet}
 
 {#snippet autonomousPermissions()}
-    {#if candidate.definition.autonomousConfig !== undefined}
+    {#if form.bot.definition.autonomousConfig !== undefined}
         <BotPermissionViewer
             nested
-            permissions={candidate.definition.autonomousConfig.permissions} />
+            permissions={form.bot.definition.autonomousConfig.permissions} />
     {:else}
         <BodySmall colour={"textSecondary"}>
             <Translatable resourceKey={i18nKey("bots.builder.noAutonomousConfig")}></Translatable>
@@ -204,12 +108,12 @@
             <EditableAvatar
                 highlightBorder
                 size={"headline"}
-                image={candidate.avatarUrl}
+                image={form.bot.avatarUrl}
                 onImageSelected={botAvatarSelected} />
         </Row>
 
-        {#if candidate.registrationStatus.kind === "private" && mode === "register"}
-            <InstallationLocationSelector bind:location={candidate.registrationStatus.location} />
+        {#if mode === "register"}
+            <InstallationLocationSelector bind:location={form.testLocation} />
         {/if}
 
         <Input
@@ -223,7 +127,7 @@
                     : i18nKey("bots.builder.principalPlaceholder"),
             )}
             error={errors.has("bot_principal")}
-            bind:value={principal}>
+            bind:value={form.principal}>
             {#snippet subtext()}
                 <Row gap={"xs"}>
                     <Translatable resourceKey={i18nKey("bots.builder.principalLabel")} />
@@ -237,8 +141,8 @@
         {#if mode === "update"}
             <SelectDirectUser
                 users={ownerCandidates}
-                onSelect={(user) => (candidate.ownerId = user.userId)}
-                selected={$allUsersStore.get(candidate.ownerId)}
+                onSelect={(user) => (form.ownerId = user.userId)}
+                selected={$allUsersStore.get(form.bot.ownerId)}
                 placeholder={interpolate($_, i18nKey("bots.builder.ownerLabel"))}>
                 {#snippet subtext()}
                     <Translatable resourceKey={i18nKey("bots.builder.ownerRules")} />
@@ -252,7 +156,7 @@
                 maxlength={25}
                 placeholder={interpolate($_, i18nKey("bots.builder.namePlaceholder"))}
                 error={errors.has("bot_name")}
-                bind:value={candidate.name}>
+                bind:value={form.name}>
                 {#snippet subtext()}
                     <Translatable resourceKey={i18nKey("bots.builder.nameRules")} />
                 {/snippet}
@@ -265,7 +169,7 @@
             maxlength={200}
             placeholder={interpolate($_, i18nKey("https://my_openchat_bot"))}
             error={errors.has("bot_endpoint")}
-            bind:value={candidate.endpoint}>
+            bind:value={form.endpoint}>
             {#snippet subtext()}
                 <Row gap={"xs"}>
                     <Translatable resourceKey={i18nKey("bots.builder.endpointLabel")} />
@@ -284,14 +188,14 @@
             {/snippet}
         </Input>
 
-        {#if schemaLoaded}
+        {#if form.definitionStatus === "loaded"}
             <Column gap={"xl"} padding={["zero", "md"]}>
                 <Column>
                     <Body fontWeight={"bold"}>
                         <Translatable resourceKey={i18nKey("bots.builder.descLabel")} />
                     </Body>
                     <BodySmall colour={"textSecondary"}>
-                        <Markdown inline={false} text={candidate.definition.description} />
+                        <Markdown inline={false} text={form.bot.definition.description} />
                     </BodySmall>
                 </Column>
 
@@ -315,9 +219,9 @@
 
         {#if debug}
             <pre class="debug">
-            {JSON.stringify(candidate, null, 4)}
+            {JSON.stringify(form.bot, null, 4)}
         </pre>
-            <pre>{valid}</pre>
+            <pre>{form.valid}</pre>
         {/if}
     </Column>
 </Form>
