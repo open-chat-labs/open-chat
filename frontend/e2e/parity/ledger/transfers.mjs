@@ -88,7 +88,11 @@ export const rows = [
         id: "transfer-top-up",
         capability: "Holding none of the token, Send crypto shows where to deposit it",
         legacy: ["components/home/CryptoTransferBuilder.svelte:162"],
-        desktop: { missing: "#11232" },
+        desktop: {
+            difference:
+                "only tokens held are offered; holding none at all, it links to the wallet's Receive, which has the deposit address",
+            decided: "Julian 2026-12-23",
+        },
         mobile: { untested: "built: native/features/builders/NoTokens.svelte (Receive)" },
     },
     {

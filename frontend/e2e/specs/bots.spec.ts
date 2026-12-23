@@ -36,9 +36,8 @@ test("a bot added to a group answers its command, for everyone in it @desktop-on
         .first()
         .click();
     await a.page.getByRole("button", { name: "Choose permissions" }).click();
-    // every permission starts off; /echo needs to send text
+    // every permission starts on (#11233); /echo needs to send text
     const sendText = a.page.getByRole("switch", { name: /send text messages/i });
-    await sendText.click();
     await expect(sendText).toHaveAttribute("aria-checked", "true");
     await a.page.getByRole("button", { name: "Install into group" }).click();
     // The dialog closes once the backend has installed it. Manage lists it before then (the
@@ -243,16 +242,15 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await turnDown();
 
     // asked again the next time, and installed with what's switched on: not what it starts with
-    // (all on on mobile, all off on desktop)
+    // (all on)
     await goToDirectChat(a, bot);
     await permissions();
-    const granted = mobile ? "false" : "true";
     // with it off, /echo is said to stop working (#11213 invariant 1)
     const stopping = a.page.getByText(/will stop working/);
-    if (!mobile) await expect(stopping).toBeVisible();
+    await expect(sendText).toHaveAttribute("aria-checked", "true");
     await sendText.click();
-    await expect(sendText).toHaveAttribute("aria-checked", granted);
-    if (mobile) await expect(stopping).toBeVisible();
+    await expect(sendText).toHaveAttribute("aria-checked", "false");
+    await expect(stopping).toBeVisible();
     await install.click();
     await expect(sendText).toHaveCount(0);
 
@@ -260,7 +258,7 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await expect(async () => {
         await openDirectChat(a, bot);
         await chatMenu("Review bot permissions");
-        await expect(sendText).toHaveAttribute("aria-checked", granted, { timeout: 5_000 });
+        await expect(sendText).toHaveAttribute("aria-checked", "false", { timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
     await a.page
         .getByRole("button", { name: mobile ? "Back" : "Close", exact: true })

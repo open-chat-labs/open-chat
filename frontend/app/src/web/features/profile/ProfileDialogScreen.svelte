@@ -126,7 +126,7 @@
     } from "@src/logic/auth/recoveryEmail.svelte";
     import { unlinkOnceSignedInAgain } from "@src/logic/auth/unlinkSignInMethod";
     import { shareLink } from "@src/utils/share";
-    import { ABOUT_PAGES } from "@src/logic/profile/aboutPages";
+    import { METRICS_URL, WEB_ABOUT_PAGES } from "@src/logic/profile/aboutPages";
     import { statsProps } from "@src/logic/profile/stats";
     import { websiteVersion } from "@src/utils/openchatClient";
     import {
@@ -846,7 +846,8 @@
     inviteRewards={INVITE_REWARDS}
     onShareApp={shareLink}
     aboutBaseUrl={client.canonicalOrigin()}
-    aboutPages={ABOUT_PAGES}
+    aboutPages={WEB_ABOUT_PAGES}
+    metricsUrl={METRICS_URL}
     platform="Web"
     version={websiteVersion}
     onPhotoEdit={readOnly ? undefined : () => pick("avatar")}
