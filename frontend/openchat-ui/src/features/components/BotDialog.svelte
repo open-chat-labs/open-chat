@@ -1,13 +1,13 @@
 <!-- Bot details → permissions → install (or edit / remove an installed bot). The bot's definition (creator, the
-     permissions it asks for, its commands) comes from the host. A new install starts with nothing granted; an installed
-     bot starts from its current `granted`. Revoking a permission greys out the commands that need it. Without
+     permissions it asks for, its commands) comes from the host. The switches start from the host's `granted`: for a
+     new install what to offer (the app: everything it asks for), for an installed bot what it has now. Revoking a permission greys out the commands that need it. Without
      `canManage` (bot rights) the dialog shows details only. Install / save / remove wait on the host's promise: the
      dialog closes when it resolves and stays open with an error if it rejects. -->
 <script lang="ts" module>
   export type BotPerm = 'read' | 'summary' | 'members' | 'pinned' | 'threads' | 'react' | 'send' | 'images' | 'remove' | 'pin' | 'everyone';
   export type BotColor = 'violet' | 'amber' | 'teal' | 'blue' | 'rose' | 'plum' | 'slate';
 
-  /** A bot as its definition declares it, plus what it is currently granted in this chat (installed bots). */
+  /** A bot as its definition declares it, plus what its permission switches start from. */
   export interface BotDefinition {
     id: string;
     name: string;
@@ -22,7 +22,8 @@
     perms: string[];
     /** `about` is a resource key (or literal text); `needs` lists the permissions each command requires. */
     commands: { name: string; about: string; needs: string[] }[];
-    /** Installed bots: what is granted now. Missing = not granted. */
+    /** What the switches start from. Installed bots: what is granted now. A new install: what is on to begin with.
+     *  Missing = off. */
     granted?: Partial<Record<string, boolean>>;
   }
 
@@ -122,7 +123,7 @@
   const group = $derived(t(groupName));
 
   let stepOverride = $state<'details' | 'configure' | 'remove' | null>(null);
-  let grantedOverride = $state<Partial<Record<string, boolean>> | null>(null);
+  const changed = $state<Record<string, boolean>>({});
   // busy / leaving / the exit: the shared dialog contract (lib/behaviours/dialog.svelte.ts)
   const flow = new DialogFlow();
   onDestroy(() => flow.destroy());
@@ -140,8 +141,8 @@
   const isConfigure = $derived(step === 'configure');
   const isRemove = $derived(step === 'remove');
 
-  // nothing is granted until the owner switches it on; an installed bot starts from what it has now
-  const granted = $derived<Partial<Record<string, boolean>>>(grantedOverride ?? (installed ? { ...(bot.granted ?? {}) } : {}));
+  // what the host starts it from, with the user's switches over it: what an installed bot has can arrive after they show
+  const granted = $derived<Partial<Record<string, boolean>>>({ ...bot.granted, ...changed });
   const asked = $derived(
     permissions
       ? permissions.filter((p) => spec.perms.includes(p.key))
@@ -353,7 +354,7 @@
                       </span>
                     {/if}
                   </span>
-                  <div class="perm-toggle"><Toggle on={!!granted[p.key]} ariaLabel={p.label} onChange={(on) => (grantedOverride = { ...granted, [p.key]: on })} /></div>
+                  <div class="perm-toggle"><Toggle on={!!granted[p.key]} ariaLabel={p.label} onChange={(on) => (changed[p.key] = on)} /></div>
                 </div>
               {/each}
             </div>

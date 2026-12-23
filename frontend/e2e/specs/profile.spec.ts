@@ -595,6 +595,21 @@ test(
     },
 );
 
+// #11239: the link only, as the page is another site's
+test(
+    "the profile's About links to OpenChat's metrics, in a new tab",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("a");
+        await page.goto("/chats?profile");
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "About", exact: true }).click();
+        const metrics = dialog.getByRole("link", { name: "Metrics" });
+        await expect(metrics).toHaveAttribute("href", /tokenterminal\.com\/.*openchat/);
+        await expect(metrics).toHaveAttribute("target", "_blank");
+    },
+);
+
 // #11218: scanning the code brings someone in as invited by you, as opening the shared link does
 test(
     "your invite link's QR code on the You tab says the link Share sends",
