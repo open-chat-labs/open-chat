@@ -94,14 +94,16 @@ export class ProfileCardData {
                 loaded();
             }
         };
-        // A card with no user to start from shows the profile once the user has come, as it always
-        // did: the old modals open on the profile alone, and would open empty
-        let hasUser = this.#user !== undefined;
+        // A card with no user to start from shows the profile once the request for the user is
+        // back, as it always did: the old modals open on the profile alone, and would open empty.
+        // Back with nobody (offline, say), the profile is still shown, on its own, as it always
+        // was: the DM details show its bio and background without a user.
+        let userSettled = this.#user !== undefined;
         const held: (PublicProfile | undefined)[] = [];
         client.getPublicProfile(userId).subscribe({
             onResult: (profile) => {
                 if (gone) return;
-                if (hasUser) {
+                if (userSettled) {
                     showProfile(profile);
                 } else {
                     held.push(profile);
@@ -130,7 +132,7 @@ export class ProfileCardData {
         }
         // a user the app has who can't be loaded again (offline, say) stays as they were
         this.#user = user ?? this.#user;
-        hasUser = true;
+        userSettled = true;
         if (!gone && held.length > 0) showProfile(held[held.length - 1]);
         if (!known) void this.#loadLastOnline(client, userId);
     }

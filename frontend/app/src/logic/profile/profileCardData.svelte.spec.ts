@@ -183,6 +183,22 @@ describe("a profile card's data, while the user is loaded again", () => {
         expect(c.getLastOnlineDate).toHaveBeenCalledOnce();
     });
 
+    // As before the profile was asked for first: the DM details show a profile's bio and
+    // background with no user, and the card's close is theirs to ignore
+    test("a user the app doesn't have who can't be loaded leaves their profile showing on its own", async () => {
+        const { c, answerUser } = waitingClient();
+        const gone = vi.fn();
+        const card = new ProfileCardData(c, "u", gone);
+
+        answerUser(undefined);
+        await card.loaded;
+
+        expect(card.user).toBeUndefined();
+        expect(card.profile).toEqual(profile);
+        expect(card.shown).toBeUndefined();
+        expect(gone).not.toHaveBeenCalled();
+    });
+
     test("a user the app doesn't have whose profile can't be loaded closes the card once they've come", async () => {
         const { c, answerUser } = waitingClient("not found");
         const gone = vi.fn();
