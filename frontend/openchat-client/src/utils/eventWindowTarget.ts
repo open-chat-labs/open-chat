@@ -29,6 +29,12 @@ export class CatchUpGate {
     #settled = 0;
     #owed = false;
     #waiters: (() => void)[] = [];
+    readonly #onChange: ((caughtUp: boolean) => void) | undefined;
+
+    // `onChange`: told whether the chats are caught up each time that may have changed
+    constructor(onChange?: (caughtUp: boolean) => void) {
+        this.#onChange = onChange;
+    }
 
     get caughtUp(): boolean {
         return this.#settled === this.#begun;
@@ -40,6 +46,7 @@ export class CatchUpGate {
     owe(): void {
         this.#owed = true;
         this.#begun++;
+        this.#onChange?.(this.caughtUp);
     }
 
     // A chats pass starts: the pass to settle once it's done, if it catches up (the session's
@@ -47,12 +54,15 @@ export class CatchUpGate {
     startPass(initialLoad: boolean): number | undefined {
         if (!initialLoad && !this.#owed) return undefined;
         this.#owed = false;
-        return ++this.#begun;
+        const pass = ++this.#begun;
+        this.#onChange?.(this.caughtUp);
+        return pass;
     }
 
     settle(pass: number): void {
         if (pass !== this.#begun) return;
         this.#settled = pass;
+        this.#onChange?.(this.caughtUp);
         const waiters = this.#waiters;
         this.#waiters = [];
         waiters.forEach((w) => w());
