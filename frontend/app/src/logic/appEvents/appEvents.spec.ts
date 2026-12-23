@@ -22,6 +22,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@src/stores/video", () => ({
     ringForRemoteCall: ring,
     stopRingingForRemoteCall: stopRinging,
+    stopRingingForGoneChats: vi.fn(),
 }));
 
 const favourites: ChatListScope = { kind: "favourite" };
