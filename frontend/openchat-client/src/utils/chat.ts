@@ -58,6 +58,7 @@ import type {
     Tally,
     ThreadIdentifier,
     ThreadSummary,
+    TotalPollVotes,
     TimelineItem,
     TipsReceived,
     TransferSuccess,
@@ -1371,19 +1372,40 @@ export function addVoteToPoll(
     return updatedVotes;
 }
 
+// Gives back votes of its own. The votes given may be the server's (mergeLocalUpdates), and a vote
+// taken off those in place stayed off, and for an anonymous or hidden poll came off the total
+// again each time the events were merged. A vote the user hasn't cast is nothing to remove, as a
+// vote they have cast is nothing to add: the vote may be on the server before it's forgotten here.
 export function removeVoteFromPoll(userId: string, answerIdx: number, votes: PollVotes): PollVotes {
-    votes.user = votes.user.filter((i) => i !== answerIdx);
-    if (votes.total.kind === "anonymous_poll_votes") {
-        votes.total.votes[answerIdx] = votes.total.votes[answerIdx] - 1;
+    if (!votes.user.includes(answerIdx)) return votes;
+    return {
+        total: totalWithoutVote(userId, answerIdx, votes.total),
+        user: votes.user.filter((i) => i !== answerIdx),
+    };
+}
+
+function totalWithoutVote(
+    userId: string,
+    answerIdx: number,
+    total: TotalPollVotes,
+): TotalPollVotes {
+    switch (total.kind) {
+        case "anonymous_poll_votes":
+            return {
+                ...total,
+                votes: { ...total.votes, [answerIdx]: (total.votes[answerIdx] ?? 1) - 1 },
+            };
+        case "hidden_poll_votes":
+            return { ...total, votes: total.votes - 1 };
+        case "visible_poll_votes":
+            return {
+                ...total,
+                votes: {
+                    ...total.votes,
+                    [answerIdx]: (total.votes[answerIdx] ?? []).filter((u) => u !== userId),
+                },
+            };
     }
-    if (votes.total.kind === "hidden_poll_votes") {
-        votes.total.votes = votes.total.votes - 1;
-    }
-    if (votes.total.kind === "visible_poll_votes") {
-        votes.total.votes[answerIdx] = votes.total.votes[answerIdx].filter((u) => u !== userId);
-    }
-    votes.user = votes.user.filter((a) => a !== answerIdx);
-    return votes;
 }
 
 export function canImportToCommunity(chat: ChatSummary): boolean {
@@ -2166,8 +2188,13 @@ function mergeLocalUpdates(
             repliesToSenderBlocked ||
             messageFlagsRestricted(message.repliesTo.moderationFlags))
     ) {
+        // Its own copy of what it replies to: the one given belongs to the server's event, and
+        // what is written to it here would stay once the local change it came from had gone (a
+        // translation taken off, an edit or a deletion that failed, a sender unblocked)
+        const repliesTo = { ...message.repliesTo };
+        message.repliesTo = repliesTo;
         if (replyContextLocalUpdates?.deleted !== undefined) {
-            message.repliesTo.content = {
+            repliesTo.content = {
                 kind: "deleted_content",
                 deletedBy: replyContextLocalUpdates.deleted.deletedBy,
                 timestamp: replyContextLocalUpdates.deleted.timestamp,
@@ -2176,34 +2203,31 @@ function mergeLocalUpdates(
             repliesToSenderBlocked &&
             replyContextLocalUpdates?.hiddenMessageRevealed !== true
         ) {
-            message.repliesTo.content = {
+            repliesTo.content = {
                 kind: "blocked_content",
             };
-        } else if (messageFlagsRestricted(message.repliesTo.moderationFlags)) {
-            message.repliesTo.content = {
+        } else if (messageFlagsRestricted(repliesTo.moderationFlags)) {
+            repliesTo.content = {
                 kind: "restricted_content",
             };
         } else {
             if (replyContextLocalUpdates?.editedContent !== undefined) {
-                message.repliesTo.content = replyContextLocalUpdates.editedContent;
+                repliesTo.content = replyContextLocalUpdates.editedContent;
             }
             if (replyContextLocalUpdates?.revealedContent !== undefined) {
-                message.repliesTo.content = replyContextLocalUpdates.revealedContent;
+                repliesTo.content = replyContextLocalUpdates.revealedContent;
             }
             if (
                 replyContextLocalUpdates?.pollVotes !== undefined &&
-                message.repliesTo.content.kind === "poll_content"
+                repliesTo.content.kind === "poll_content"
             ) {
-                message.repliesTo.content = updatePollContent(
-                    message.repliesTo.content,
+                repliesTo.content = updatePollContent(
+                    repliesTo.content,
                     replyContextLocalUpdates.pollVotes,
                 );
             }
             if (replyTranslation !== undefined) {
-                message.repliesTo.content = applyTranslation(
-                    message.repliesTo.content,
-                    replyTranslation,
-                );
+                repliesTo.content = applyTranslation(repliesTo.content, replyTranslation);
             }
         }
     }
