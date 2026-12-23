@@ -2561,7 +2561,8 @@
         "host": "URL de l'hôte IC",
         "lead": "Vous créez un bot OpenChat ? Vous aurez besoin de ces valeurs pour cet environnement — consultez la {docs} pour savoir où va chacune.",
         "publicKey": "Clé publique d'OpenChat",
-        "storage": "Canister d'index OpenStorage"
+        "storage": "Canister d'index OpenStorage",
+        "register": "Enregistrer un bot"
       },
       "chats": {
         "activeSpeaker": "Démarrer en vue intervenant",

@@ -21275,6 +21275,17 @@
         "doc": "Bot configuration; the row is hidden when absent."
       },
       {
+        "name": "onRegisterBot",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Register a bot, from the Bot configuration page; the button is hidden without it."
+      },
+      {
         "name": "platform",
         "type": "string",
         "default": null,

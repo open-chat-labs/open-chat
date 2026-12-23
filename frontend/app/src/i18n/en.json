@@ -313,7 +313,8 @@
                 "nameCheckError": "There was an error checking the bot name",
                 "noCommands": "A bot must contain at least one command",
                 "owner": "You must enter an owner for the bot",
-                "principal": "You must enter a valid principal to identify the bot"
+                "principal": "You must enter a valid principal to identify the bot",
+                "definition": "Couldn't load the bot's definition from its endpoint"
             },
             "iconLabel": "Bot avatar",
             "maxLengthLabel": "Maximum length",
@@ -355,7 +356,9 @@
             "testContextExplanation": "Your bot will only be available for installation in the specified context until it is published, which must be done via a proposal.",
             "testContextInfo": "Select a group or community in which to test your bot",
             "title": "Register a bot",
-            "uptoN": "up to {n}"
+            "uptoN": "up to {n}",
+            "registerFailed": "Sorry we were unable to register the bot",
+            "noTestContext": "No test context"
         },
         "builtin": {
             "desc": "This bot provides the built in OpenChat commands",
@@ -518,7 +521,10 @@
             "remove": "Select bot to remove",
             "removeDesc": "Remove an existing OpenChat bot if you are the owner",
             "select": "Select bot to update",
-            "title": "Update {name}"
+            "title": "Update {name}",
+            "failed": "Sorry we were unable to update the bot",
+            "removeConfirm": "Remove {name}?",
+            "removeWarning": "The bot will be deleted, and removed from everywhere it is installed. This can't be undone."
         },
         "usedCommand": "{user} used /{command}",
         "view": {

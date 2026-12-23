@@ -399,7 +399,8 @@
                 "nameCheckError": "Wystąpił błąd podczas sprawdzania nazwy bota",
                 "noCommands": "Bot musi zawierać co najmniej jedno polecenie",
                 "owner": "Musisz podać właściciela bota",
-                "principal": "Aby zidentyfikować bota, należy wprowadzić prawidłowy podmiot"
+                "principal": "Aby zidentyfikować bota, należy wprowadzić prawidłowy podmiot",
+                "definition": "Nie udało się wczytać definicji bota z jego punktu końcowego"
             },
             "iconLabel": "Ikona bota",
             "maxLengthLabel": "Maksymalna długość",
@@ -441,7 +442,9 @@
             "testContextExplanation": "Twojego bota będzie można zainstalować wyłącznie w określonym kontekście, aż do jego opublikowania, co musi nastąpić za pośrednictwem propozycji.",
             "testContextInfo": "Wybierz grupę lub społeczność, w której chcesz przetestować swojego bota",
             "title": "Zbuduj bota",
-            "uptoN": "do {n}"
+            "uptoN": "do {n}",
+            "registerFailed": "Przepraszamy, nie udało się zarejestrować bota",
+            "noTestContext": "Brak kontekstu testu"
         },
         "builtin": {
             "desc": "Ten bot zapewnia wbudowane polecenia OpenChat",
@@ -604,7 +607,10 @@
             "remove": "Wybierz bota do usunięcia",
             "removeDesc": "Usuń istniejącego bota OpenChat, jeśli jesteś jego właścicielem",
             "select": "Wybierz bota do aktualizacji",
-            "title": "Aktualizacja {name}"
+            "title": "Aktualizacja {name}",
+            "failed": "Przepraszamy, nie udało się zaktualizować bota",
+            "removeConfirm": "Usunąć {name}?",
+            "removeWarning": "Bot zostanie usunięty, także ze wszystkich miejsc, w których jest zainstalowany. Tej operacji nie można cofnąć."
         },
         "usedCommand": "{user} użył(a) /{command}",
         "view": {

@@ -2561,7 +2561,8 @@
         "host": "IC ホスト URL",
         "lead": "OpenChat のボットを開発していますか？この環境では以下の値が必要です。それぞれの使い方は{docs}を参照してください。",
         "publicKey": "OpenChat 公開鍵",
-        "storage": "OpenStorage インデックス canister"
+        "storage": "OpenStorage インデックス canister",
+        "register": "ボットを登録"
       },
       "chats": {
         "activeSpeaker": "スピーカービューで開始",

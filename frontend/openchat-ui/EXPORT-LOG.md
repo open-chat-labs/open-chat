@@ -2179,3 +2179,9 @@
 - `DiamondContent`: `plansNote` (optional), the host's text about what the plans are bought for, at the top of the plans step in the extension note's style. Without it the step is as it was. `DiamondDialog` passes it on. `meta.json`.
 - Used by the app: the web's Diamond dialog opened from a join, when the channel also accepts lifetime Diamond.
 - Not in the design export: to take back to it.
+
+## 2026-12-23 — ProfileDialog: Register a bot, by hand (#10984)
+- `ProfileDialog`: `onRegisterBot` (optional) puts a Register a bot button under the Bot configuration page's rows. Without it the page is as it was. `meta.json`.
+- Strings: `ui.profileDialog.bots.register`, in every locale.
+- Used by the app: the web's settings.
+- Not in the design export: to take back to it.

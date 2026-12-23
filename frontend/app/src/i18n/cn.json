@@ -399,7 +399,8 @@
                 "nameCheckError": "检查机器人名称时出错",
                 "noCommands": "机器人必须至少包含一个命令",
                 "owner": "您必须输入机器人的所有者",
-                "principal": "您必须输入有效的主体来识别机器人"
+                "principal": "您必须输入有效的主体来识别机器人",
+                "definition": "无法从端点加载机器人的定义"
             },
             "iconLabel": "机器人图标",
             "maxLengthLabel": "最大长度",
@@ -441,7 +442,9 @@
             "testContextExplanation": "您的机器人只能在指定的环境中安装，直到它被发布，这必须通过提案来完成。",
             "testContextInfo": "选择要测试机器人的群组或社区",
             "title": "构建机器人",
-            "uptoN": "最多 {n}"
+            "uptoN": "最多 {n}",
+            "registerFailed": "抱歉，我们无法注册该机器人",
+            "noTestContext": "无测试上下文"
         },
         "builtin": {
             "desc": "该机器人提供内置的 OpenChat 命令",
@@ -604,7 +607,10 @@
             "remove": "选择要移除的机器人",
             "removeDesc": "如果您是所有者，请删除现有的 OpenChat 机器人",
             "select": "选择要更新的机器人",
-            "title": "更新 {name}"
+            "title": "更新 {name}",
+            "failed": "抱歉，我们无法更新该机器人",
+            "removeConfirm": "移除 {name}？",
+            "removeWarning": "该机器人将被删除，并从所有已安装的位置移除。此操作无法撤消。"
         },
         "usedCommand": "{user} 使用了 /{command}",
         "view": {

@@ -148,7 +148,8 @@
     import InviteQrCode from "./InviteQrCode.svelte";
     import PremiumItemDialog from "./PremiumItemDialog.svelte";
 
-    let { dialog, onClose }: DialogProps<Extract<LinkedDialog, { kind: "profile" }>> = $props();
+    let { dialog, onClose, dialogs }: DialogProps<Extract<LinkedDialog, { kind: "profile" }>> =
+        $props();
 
     const client = getContext<OpenChat>("client");
     const translate = (key: ResourceKey) => interpolateNewUi($_, key);
@@ -843,6 +844,9 @@
     icHost={bots?.icHost}
     storageIndex={bots?.storageIndex}
     publicKey={bots?.publicKey}
+    onRegisterBot={readOnly
+        ? undefined
+        : () => dialogs.open({ kind: "bot_builder", mode: "register" })}
     {inviteLink}
     inviteRewards={INVITE_REWARDS}
     onShareApp={shareLink}

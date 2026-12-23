@@ -399,7 +399,8 @@
                 "nameCheckError": "Beim Überprüfen des Botnamens ist ein Fehler aufgetreten",
                 "noCommands": "Ein Bot muss mindestens einen Befehl enthalten",
                 "owner": "Sie müssen einen Besitzer für den Bot eingeben",
-                "principal": "Sie müssen einen gültigen Auftraggeber eingeben, um den Bot zu identifizieren"
+                "principal": "Sie müssen einen gültigen Auftraggeber eingeben, um den Bot zu identifizieren",
+                "definition": "Die Definition des Bots konnte nicht von seinem Endpunkt geladen werden"
             },
             "iconLabel": "Bot-Symbol",
             "maxLengthLabel": "Maximallänge",
@@ -441,7 +442,9 @@
             "testContextExplanation": "Ihr Bot ist nur bis zu seiner Veröffentlichung, die über einen Vorschlag erfolgen muss, zur Installation im angegebenen Kontext verfügbar.",
             "testContextInfo": "Wählen Sie eine Gruppe oder Community aus, in der Sie Ihren Bot testen möchten",
             "title": "Einen Bot erstellen",
-            "uptoN": "bis zu {n}"
+            "uptoN": "bis zu {n}",
+            "registerFailed": "Der Bot konnte leider nicht registriert werden",
+            "noTestContext": "Kein Testkontext"
         },
         "builtin": {
             "desc": "Dieser Bot bietet die integrierten OpenChat-Befehle",
@@ -604,7 +607,10 @@
             "remove": "Zu entfernender Bot auswählen",
             "removeDesc": "Entfernen Sie einen vorhandenen OpenChat-Bot, wenn Sie der Eigentümer sind",
             "select": "Zum Aktualisieren Bot auswählen",
-            "title": "Aktualisieren Sie {name}"
+            "title": "Aktualisieren Sie {name}",
+            "failed": "Der Bot konnte leider nicht aktualisiert werden",
+            "removeConfirm": "{name} entfernen?",
+            "removeWarning": "Der Bot wird gelöscht und überall entfernt, wo er installiert ist. Das kann nicht rückgängig gemacht werden."
         },
         "usedCommand": "{user} hat /{command} verwendet",
         "view": {

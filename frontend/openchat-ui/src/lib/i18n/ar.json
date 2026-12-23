@@ -2561,7 +2561,8 @@
         "host": "عنوان URL لمضيف IC",
         "lead": "تبني بوتًا لـ OpenChat؟ ستحتاج إلى هذه القيم لهذه البيئة — راجع {docs} لمعرفة مكان كل منها.",
         "publicKey": "المفتاح العام لـ OpenChat",
-        "storage": "حاوية فهرس OpenStorage"
+        "storage": "حاوية فهرس OpenStorage",
+        "register": "تسجيل بوت"
       },
       "chats": {
         "activeSpeaker": "البدء بعرض المتحدث",

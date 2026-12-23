@@ -2561,7 +2561,8 @@
         "host": "URL máy chủ IC",
         "lead": "Đang xây dựng bot OpenChat? Bạn sẽ cần các giá trị này cho môi trường này — xem {docs} để biết mỗi giá trị đặt ở đâu.",
         "publicKey": "Khóa công khai OpenChat",
-        "storage": "Canister chỉ mục OpenStorage"
+        "storage": "Canister chỉ mục OpenStorage",
+        "register": "Đăng ký bot"
       },
       "chats": {
         "activeSpeaker": "Bắt đầu ở chế độ người nói",
