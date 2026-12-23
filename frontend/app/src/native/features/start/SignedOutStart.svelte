@@ -24,7 +24,7 @@
     const back = () => start.back();
 </script>
 
-<div class="start" class:popping={start.change === "pop"}>
+<div class="start" data-fills-window class:popping={start.change === "pop"}>
     {#each start.steps as step, i (step)}
         {@const below = i < start.steps.length - 1}
         <section

@@ -61,7 +61,10 @@
     import { MediaQuery } from "svelte/reactivity";
     import { _ } from "svelte-i18n";
     import { minimizeApp } from "tauri-plugin-oc-api";
+    import { activeVideoCall } from "@src/stores/video";
+    import { screenBackground, type ScreenBackground } from "../browserBars";
     import ScreenHost from "../features/app/ScreenHost.svelte";
+    import { callScreenShows } from "../features/call/call.adapter";
     import CallHost from "../features/call/CallHost.svelte";
     import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import FullScreenRingAlert from "../features/call/FullScreenRingAlert.svelte";
@@ -129,6 +132,13 @@
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
     import NotificationsPrompt from "./NotificationsPrompt.svelte";
     import TermsSheet from "./TermsSheet.svelte";
+
+    type Props = {
+        /** The background showing, now and as it changes: what a browser's bars take. */
+        onBackground: (background: ScreenBackground) => void;
+    };
+
+    let { onBackground }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
@@ -364,6 +374,12 @@
     // screen's say (ScreenContext.hideTabBar)
     const hides = new TabBarHides();
     const barHidden = $derived(hides.hidden(stacks.steps[stacks.steps.length - 1]?.key));
+    // only a browser's bars ask, where the app draws the calls itself
+    const background = $derived(
+        screenBackground(location.area, stacks.steps, callScreenShows($activeVideoCall, true)),
+    );
+    $effect(() => onBackground(background));
+
     // the tab bar stays under pushed screens, but not inside a conversation
     const barShown = $derived(showsTabBar(stacks.steps, barHidden));
     // The root reaches the window's bottom as soon as the bar starts down, so what it shows takes
@@ -945,6 +961,7 @@
 {#if location.area === "tabs"}
     <div
         class="shell"
+        data-fills-window
         style:--underneath-ms={underneath}
         style:--tab-bar-hide-ms="{TAB_BAR_HIDE_MS}ms"
     >
@@ -1077,7 +1094,7 @@
         <TermsSheet {overlays} />
     </div>
 {:else if location.area === "signed_out"}
-    <div class="outside">
+    <div class="outside" data-fills-window>
         {#if entry === "loading"}
             <!-- a normal start is over within a second: until then only the background shows -->
             <Spinner delay={1000} />
@@ -1114,7 +1131,7 @@
     <!-- a marketing page, which has opened in the browser: nothing while the app steps back -->
 {:else}
     <!-- not found -->
-    <div class="outside">
+    <div class="outside" data-fills-window>
         <EmptyState
             preset="no-results"
             title={$_("pageNotFound")}
