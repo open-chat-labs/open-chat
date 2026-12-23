@@ -7,7 +7,6 @@ vi.mock("url", () => import("node:url"));
 
 import {
     APP_FONTS_URL,
-    fontsLink,
     generateStartupScript,
     groupStartupModules,
     nativeLayoutFlag,
@@ -425,7 +424,7 @@ describe("the chunks of what the App trees start with", () => {
     });
 });
 
-describe("the font stylesheet in index.html", () => {
+describe("the font stylesheet", () => {
     beforeEach(() => {
         vi.stubGlobal("Worker", FakeWorker);
     });
@@ -444,15 +443,19 @@ describe("the font stylesheet in index.html", () => {
         );
     }
 
-    test("is linked from the html in a build without the new web UI", () => {
-        expect(fontsLink(false)).toContain(APP_FONTS_URL);
-        expect(
-            stylesheets(generateStartupScript({ chunks, version: "1.2.3", mobileLayout })),
-        ).toEqual([]);
+    // never linked from the html, where it would hold the entry back until it had loaded
+    test("is asked for by the startup script in a build without the new web UI", () => {
+        for (const width of [767, 768]) {
+            document.head.innerHTML = "";
+            configure(undefined, width);
+            expect(
+                stylesheets(generateStartupScript({ chunks, version: "1.2.3", mobileLayout })),
+                `${width}px`,
+            ).toEqual([APP_FONTS_URL]);
+        }
     });
 
     test("is asked for by the startup script in a build with the new web UI", () => {
-        expect(fontsLink(true)).toBe("");
         for (const width of [767, 768]) {
             for (const native of [false, true]) {
                 document.head.innerHTML = "";

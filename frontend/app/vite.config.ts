@@ -11,7 +11,6 @@ import dfxJson from "../../dfx.json";
 import {
     __dirname,
     APP_FONTS_URL,
-    fontsLink,
     generateCspForScripts,
     initEnv,
     sassModulesAndMixins,
@@ -27,9 +26,6 @@ const inlineScripts = [`window.OC_WEBSITE_VERSION = "${version}";`];
 process.env.OC_WEBSITE_VERSION = version;
 
 initEnv();
-
-const webLayout = webLayoutFlag() === "v3";
-const nativeLayout = nativeLayoutFlag() === "v4";
 
 const isNativeIos = process.env.OC_APP_TYPE === "ios";
 const isNativeAndroid = process.env.OC_APP_TYPE === "android";
@@ -273,7 +269,6 @@ export default defineConfig({
             entry: "./src/main.ts",
             inject: {
                 data: {
-                    fonts: fontsLink(webLayout || nativeLayout),
                     profileLinkTemplate: PROFILE_LINK_TEMPLATE,
                     injectScript: inlineScripts.map((s) => `<script>${s}</script>`).join(""),
                     csp: `<meta http-equiv="Content-Security-Policy" content="${generateCspForScripts(

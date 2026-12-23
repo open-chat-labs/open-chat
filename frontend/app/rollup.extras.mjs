@@ -351,16 +351,15 @@ const MOUNTS_NATIVE_LAYOUT = `(function () {
 // The fonts of the existing App trees and of the new web UI (src/web). Built in as
 // import.meta.env.OC_APP_FONTS_URL / OC_WEB_FONTS_URL for main.ts.
 export const APP_FONTS_URL =
-    "https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Bebas+Neue&family=Manrope:wght@400;500;700&family=Roboto:wght@200;300;400;700&display=swap";
+    "https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Manrope:wght@400;500;700&family=Roboto:wght@200;300;400;700&display=swap";
 export const WEB_FONTS_URL =
     "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
 
-// index.html's font stylesheet. A build with the new web UI or the native tree (`newLayouts`) only
-// knows in the browser which App tree it gets, so the startup script asks for the likely one and
-// main.ts makes sure of the one it mounts (utils/fonts.ts). Both new trees use the web fonts.
-export function fontsLink(newLayouts) {
-    return newLayouts ? "" : `<link href="${APP_FONTS_URL}" rel="stylesheet" />`;
-}
+// Neither is linked from index.html. A stylesheet the parser finds in the <head> holds back every
+// script after it, the entry module included, until it has loaded, so the app could not start
+// before Google had answered, even with all of its own files cached. The startup script asks for
+// the fonts instead (a stylesheet a script adds holds nothing back), and main.ts makes sure of
+// those of the tree it mounts (utils/fonts.ts). Both new trees use the web fonts.
 
 // The template <profile-link> (web-components/profileLink.ts) copies its inline style from: one
 // copy for both builds' HTML (index.html through vite, the production page in rollup.config.mjs).
@@ -443,8 +442,8 @@ export function generateStartupScript({
         throw new Error("No chunk found for the en locale, so it cannot be preloaded");
     }
 
-    // A head <link> for the fonts of the tree the build is likely to mount, so they're asked for as
-    // early as the static link of a build without the new UI. main.ts links the right ones anyway.
+    // A head <link> for the fonts of the tree the build is likely to mount, so they're asked for
+    // while the entry chunks are still in flight. main.ts links the right ones anyway.
     const fontsHint = `var fonts = document.createElement("link");
     fonts.rel = "stylesheet";
     fonts.href = web || native ? ${JSON.stringify(WEB_FONTS_URL)} : ${JSON.stringify(APP_FONTS_URL)};
@@ -504,7 +503,7 @@ export function generateStartupScript({
     preload(locales.en);
     if (locale !== "en" && locales[locale]) preload(locales[locale]);
     if ((native || web) && locale !== "en" && uiLocales[locale]) preload(uiLocales[locale]);
-    ${webLayout || nativeLayout ? fontsHint : ""}
+    ${fontsHint}
     try {
         window.OC_PRESTARTED_WORKER = new Worker(${JSON.stringify(`/worker.js?v=${version}`)}, { type: "module" });
     } catch (e) {}

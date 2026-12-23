@@ -26,7 +26,6 @@ import {
     __dirname,
     APP_FONTS_URL,
     copyFile,
-    fontsLink,
     generateCspForScripts,
     generateStartupScript,
     initEnv,
@@ -402,9 +401,9 @@ export default {
                         : `window.dataLayer = window.dataLayer || [];
                     function gtag(){dataLayer.push(arguments);}`;
 
-                // Goes ahead of the font stylesheet in the <head>, as a script placed after a
-                // stylesheet does not run until that stylesheet has loaded, but behind the
-                // entry's preloads, so that what has to run first is asked for first.
+                // Goes behind the entry's preloads in the <head>, so that what has to run first is
+                // asked for first. No stylesheet may be linked ahead of it, or of the entry: a
+                // script does not run until every stylesheet linked before it has loaded.
                 const webLayout = webLayoutFlag() === "v3";
                 const nativeLayout = nativeLayoutFlag() === "v4";
                 const startupScript = generateStartupScript({
@@ -462,7 +461,6 @@ export default {
                                 <script>${startupScript}</script>
                                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-                                ${fontsLink(webLayout || nativeLayout)}
                                 <script type="module" defer src="/${jsEntryFile}"></script>
                                 ${inlineScripts.map((s) => `<script>${s}</script>`).join("")}
                             </head>
