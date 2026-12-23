@@ -8,6 +8,8 @@
 const NOT_YET = { untested: "not yet" };
 
 const TIP = "a tip reaches the message's author, shown on the message and in their wallet";
+const TIP_LIMITS =
+    "a tip needs the money and the PIN, and pays exactly what was typed once it has both";
 
 export const rows = [
     {
@@ -83,10 +85,8 @@ export const rows = [
             "components_mobile/home/TipBuilder.svelte:186",
             "components_mobile/home/TipBuilder.svelte:232",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested: "built: native/features/conversation/TipSheet.svelte (TipForm.canAdd)",
-        },
+        desktop: TIP_LIMITS,
+        mobile: TIP_LIMITS,
     },
     {
         id: "tip-empty",
@@ -119,8 +119,8 @@ export const rows = [
         id: "tip-pin",
         capability: "Tipping asks for the PIN where the user has one; giving it up sends nothing",
         legacy: ["../../openchat-client/src/openchat.ts:12337"],
-        desktop: { untested: "not yet (needs a user with a PIN)" },
-        mobile: { untested: "not yet (needs a user with a PIN; the shell's PinSheet asks)" },
+        desktop: TIP_LIMITS,
+        mobile: TIP_LIMITS,
     },
     {
         id: "tip-shown",

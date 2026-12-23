@@ -10,6 +10,8 @@ const NOT_YET = { untested: "not yet" };
 const NEEDS_TIMED = { untested: "not yet (the pool's Diamond members are lifetime)" };
 
 const BUY = "someone who buys Diamond with ICP becomes a Diamond member @desktop-only";
+const EXTEND =
+    "extending a month of Diamond charges for one month, and moves its end by one month @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -86,7 +88,7 @@ export const rows = [
             "components/home/upgrade/Payment.svelte:202",
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
-        desktop: NEEDS_TIMED,
+        desktop: EXTEND,
         mobile: { missing: "#10994" },
     },
     {

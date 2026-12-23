@@ -1,6 +1,6 @@
 import { failAddressBook } from "../fixtures/addressBook";
-import { groupOfTwo } from "../fixtures/groups";
-import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
+import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
+import { composer, expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
 import {
     askedWithdrawals,
     CKSOL_LEDGER,
@@ -23,8 +23,10 @@ import {
     ICP_LEDGER,
     openSendCrypto,
     sendCrypto,
+    setPin,
 } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
+import { sendPrize } from "../fixtures/prizes";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 import { postSwapOffer } from "../fixtures/swaps";
 import { userIdOf, type User } from "../fixtures/users";
@@ -808,10 +810,7 @@ test("a transfer refused for a wrong PIN says so, and stays in the composer to s
     await fundIcp(payer, 1);
     await openDirectChat(payer, (await userIdOf(payee))!);
     await expect.poll(() => icpBalance(payer)).toBeGreaterThan(0n);
-    const set = await payer.page.evaluate(() =>
-        window.__ocTest!.client.setPinNumber({ kind: "no_verification" }, "123456"),
-    );
-    expect(set.kind).toBe("success");
+    await setPin(payer, "123456");
     const before = await icpBalance(payee);
 
     await openSendCrypto(payer);
@@ -829,4 +828,211 @@ test("a transfer refused for a wrong PIN says so, and stays in the composer to s
     await enterPin(payer, "123456");
     await expect(staged).toBeHidden();
     await expect.poll(() => icpBalance(payee)).toBe(before + 10_000_000n);
+});
+
+// The tip's own path through the PIN: the transfer above asks for it on the composer's Send
+test("a tip needs the money and the PIN, and pays exactly what was typed once it has both", async ({
+    users,
+    pair,
+}) => {
+    const { b } = pair;
+    // their own person: the PIN would be asked for in the other tests
+    const tipper = await users.signedIn("tipper");
+    const { page } = tipper;
+    await fundIcp(tipper, 1);
+    const groupId = await groupOfTwo(b, tipper, (await userIdOf(tipper))!, unique("pin tips"));
+    const text = unique("worth a tip");
+    await openGroup(b, groupId);
+    await sendText(b, text);
+    await expectMessage(tipper, text);
+    await expect.poll(() => icpBalance(tipper)).toBe(100_000_000n);
+    await setPin(tipper, "123456");
+    const before = await icpBalance(b);
+
+    await messageAction(tipper, text, "tip");
+    const dialog = page.getByRole("dialog", { name: "Tip" });
+    const amount = dialog.getByRole("textbox", { name: "Amount" });
+    const send = dialog.getByRole("button", { name: "Send" });
+    // all of the balance leaves nothing for the fee
+    await amount.fill("1");
+    await expect(dialog.getByText("Not enough ICP for this tip and its fee")).toBeVisible();
+    await expect(send).toBeDisabled();
+
+    await amount.fill("0.12345678");
+    await send.click();
+    await enterPin(tipper, "654321");
+    await expect(page.getByText(/Pin incorrect/i).first()).toBeVisible();
+    expect(await icpBalance(b)).toBe(before);
+
+    // the tip is still there to send
+    await send.click();
+    await enterPin(tipper, "123456");
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => icpBalance(b)).toBe(before + 12_345_678n);
+});
+
+test("Send crypto won't attach more than the wallet holds after the fees, and Max is all of that", async ({
+    users,
+    pair,
+}) => {
+    const { idB, b } = pair;
+    // their own person, so the balance is just what's sent here
+    const sender = await users.signedIn("all in");
+    await fundIcp(sender, 1);
+    await openDirectChat(sender, idB);
+    await expect.poll(() => icpBalance(sender)).toBe(100_000_000n);
+    const before = await icpBalance(b);
+
+    await openSendCrypto(sender);
+    const form = sendCrypto(sender);
+    // two fees of 0.0001: the wallet approves the payment, then it's transferred
+    await form.getByRole("textbox", { name: "Amount" }).fill("0.99980001");
+    const attach = form.getByRole("button", {
+        name: sender.tree === "mobile" ? "Not enough ICP" : "Attach",
+        exact: true,
+    });
+    if (sender.tree === "mobile") await expect(attach).toBeDisabled();
+    else await expect(attach).toHaveAttribute("aria-disabled", "true");
+
+    await form.getByRole("button", { name: "Max", exact: true }).click();
+    await expect(form.getByRole("textbox", { name: "Amount" })).toHaveValue("0.9998");
+    await attachTransfer(sender, "0.9998");
+    await sender.page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => icpBalance(b)).toBe(before + 99_980_000n);
+    await expect.poll(() => icpBalance(sender)).toBe(0n);
+});
+
+test("a prize split equally pays each winner their share, once each", async ({ users, pair }) => {
+    const { a, b, idA, idB } = pair;
+    // their own person: a builder starts from the settings last used
+    const host = await users.signedIn("host");
+    await fundIcp(host, 2);
+    const groupId = await createPrivateGroup(host, unique("shared prize"), [idA, idB]);
+    for (const winner of [a, b]) {
+        await openGroup(winner, groupId);
+        await winner.page.getByRole("button", { name: /^Join/ }).first().click();
+        await expect(composer(winner)).toBeVisible();
+    }
+    await openGroup(host, groupId);
+    // a third share stays unclaimed, so a claim left on offer is one that could be pressed
+    await sendPrize(host, { icp: "0.6", winners: 3 });
+
+    for (const winner of [a, b]) {
+        const { page } = winner;
+        const before = await icpBalance(winner);
+        const claim = page.getByRole("button", { name: "Claim prize" });
+        await expect(claim).toBeVisible({ timeout: 60_000 });
+        await claim.click();
+        await expect(page.getByText("You won").first()).toBeVisible();
+        await expect.poll(() => icpBalance(winner)).toBe(before + 20_000_000n);
+        // nor is it offered again once the app starts afresh
+        await openGroup(winner, groupId);
+        await expect(page.getByText("You won").first()).toBeVisible();
+        await expect(claim).toHaveCount(0);
+    }
+    await expect(host.page.getByText("1 of 3 left")).toBeVisible();
+});
+
+test("a prize for Diamond members refuses someone who isn't one, and someone its host excluded", async ({
+    users,
+    pair,
+}) => {
+    const { a, b, idA, idB, nameA } = pair; // a is a Diamond member, b isn't
+    // their own person: a builder starts from the settings last used
+    const host = await users.signedIn("choosy");
+    await fundIcp(host, 2);
+    const groupId = await createPrivateGroup(host, unique("choosy prize"), [idA, idB]);
+    for (const member of [a, b]) {
+        await openGroup(member, groupId);
+        await member.page.getByRole("button", { name: /^Join/ }).first().click();
+        await expect(composer(member)).toBeVisible();
+    }
+    await openGroup(host, groupId);
+    await sendPrize(host, { icp: "0.6", winners: 2, diamondOnly: true, exclude: nameA });
+
+    // a group just joined can take a while to hear of what's sent in it
+    await expect(b.page.getByText("Requirements not met")).toBeVisible({ timeout: 60_000 });
+    await expect(b.page.getByRole("button", { name: "Claim prize" })).toHaveCount(0);
+
+    // only told once they try: nobody can see who's excluded
+    const before = await icpBalance(a);
+    await a.page.getByRole("button", { name: "Claim prize" }).click();
+    await expect(
+        a.page.getByText("Sorry you don't meet the requirements to claim this prize.").first(),
+    ).toBeVisible();
+    expect(await icpBalance(a)).toBe(before);
+    await expect(host.page.getByText("2 of 2 left")).toBeVisible();
+});
+
+test("someone without Diamond who picks a swap offer is offered Diamond instead", async ({
+    pair,
+}) => {
+    const { idA, b } = pair; // b isn't a Diamond member
+    await openDirectChat(b, idA);
+    await b.page.getByRole("button", { name: "Add to message" }).click();
+    if (b.tree === "mobile") {
+        await b.page
+            .getByRole("group", { name: "Attach" })
+            .getByRole("button", { name: "Swap" })
+            .click();
+        await expect(b.page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+        await expect(b.page.getByRole("region", { name: "Swap offer" })).toHaveCount(0);
+    } else {
+        await b.page.getByRole("menuitem", { name: "Swap crypto" }).click();
+        await expect(b.page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+        await expect(b.page.getByRole("dialog", { name: "Create swap offer" })).toHaveCount(0);
+    }
+});
+
+/** When `user`'s Diamond ends, in ms: undefined until the app has started, or with no end. */
+function diamondEnds({ page }: User): Promise<number | undefined> {
+    return page.evaluate(async () => {
+        // the client has nobody signed in as it starts
+        const user = await window.__ocTest?.client.getCurrentUser().catch(() => undefined);
+        const ends = user?.diamondStatus?.expiresAt;
+        return ends === undefined ? undefined : Number(ends);
+    });
+}
+
+test("extending a month of Diamond charges for one month, and moves its end by one month @desktop-only", async ({
+    users,
+}) => {
+    // their own person: a purchase can't be undone
+    const member = await users.signedIn("extender");
+    const { page } = member;
+    await fundIcp(member, 100);
+    await expect.poll(() => icpBalance(member)).toBe(10_000_000_000n);
+    // the first month, through their client: buying it in the dialog is its own test
+    const price = BigInt(
+        await page.evaluate(async (ledger) => {
+            const client = window.__ocTest!.client;
+            const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
+            const bought = await client.payForDiamondMembership(
+                ledger,
+                "one_month",
+                false,
+                fees.oneMonth,
+            );
+            if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
+            return fees.oneMonth.toString();
+        }, ICP_LEDGER),
+    );
+    await page.goto("/");
+    await expect.poll(() => diamondEnds(member)).toBeDefined();
+    const [ended, before] = [(await diamondEnds(member))!, await icpBalance(member)];
+
+    await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
+    await page.getByRole("button", { name: /^Diamond/ }).click();
+    await page.getByRole("button", { name: /^1 month extension Extend to/ }).click();
+    await page.getByRole("button", { name: "Confirm 1 month extension" }).click();
+    await expect(page.getByText(/^Diamond until/).first()).toBeVisible();
+
+    // the price, and the fee for approving it
+    await expect.poll(() => icpBalance(member)).toBe(before - price - 10_000n);
+    await page.goto("/");
+    // a page just loaded can start with the end it had cached
+    await expect.poll(() => diamondEnds(member)).toBeGreaterThan(ended);
+    const days = ((await diamondEnds(member))! - ended) / 86_400_000;
+    expect(days).toBeGreaterThan(28);
+    expect(days).toBeLessThan(32);
 });
