@@ -426,16 +426,21 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
 
-    // #11235: only admins can use @everyone in it
-    await expect(a.page).toHaveURL(/\/group\/[^/?]+/);
-    const groupId = /\/group\/([^/?]+)/.exec(a.page.url())![1];
-    const everyone = await a.page.evaluate(
-        (groupId) =>
-            window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })?.permissions
-                ?.mentionAllMembers,
-        groupId,
-    );
-    expect(everyone).toBe(ADMIN);
+    // #11235: only admins can use @everyone in it. Found by its name: desktop opens another chat at
+    // "/", which can be an older group, until this one is made
+    await expect
+        .poll(() =>
+            a.page.evaluate(() => {
+                const groupId = /\/group\/([^/?]+)/.exec(window.location.pathname)?.[1];
+                if (groupId === undefined) return undefined;
+                const chat = window.__ocTest!.client.lookupChatSummary({
+                    kind: "group_chat",
+                    groupId,
+                });
+                return { name: chat?.name, everyone: chat?.permissions?.mentionAllMembers };
+            }),
+        )
+        .toEqual({ name, everyone: ADMIN });
 });
 
 // #11235 and #11215: the backend converts a group for a Diamond member only, so nobody else is
