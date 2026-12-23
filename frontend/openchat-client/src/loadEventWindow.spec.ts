@@ -28,11 +28,19 @@ import {
     subscribe,
     type ChatEvent,
     type EventsResponse,
+    type EventWrapper,
     type GroupChatSummary,
+    type Message,
 } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
-import { routeStore, serverEventsStore, serverGroupChatsStore } from "./state";
+import {
+    routeStore,
+    selectedThreadIdStore,
+    serverEventsStore,
+    serverGroupChatsStore,
+    serverThreadEventsStore,
+} from "./state";
 import { connectionUnusableChanged } from "./stores/network";
 import { selectedChatIdStore } from "./state";
 import { startChatVisit } from "./state/selectedChat";
@@ -441,6 +449,166 @@ describe("loadEventWindow past the summary's latest message (#10789)", () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+// Sending a message while a jump to an older one loads: the window, landing afterwards, replaced
+// the events, the message just sent among them
+describe("cancelEventWindows", () => {
+    let client: OpenChat;
+    let respond: Map<number, (events: unknown[], final?: boolean) => void>;
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        // nobody answers the worker's calls here, and a window waits for its users
+        vi.spyOn(OpenChat.prototype, "getMissingUsers").mockResolvedValue(undefined as never);
+        routeStore.set({
+            kind: "global_chat_selected_route",
+            scope: { kind: "chats" },
+            chatId,
+            chatType: "group_chat",
+            open: false,
+        });
+        const chats = new ChatMap<GroupChatSummary>();
+        chats.set(chatId, groupChat());
+        serverGroupChatsStore.set(chats);
+        client = new OpenChat(config());
+        respond = new Map();
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation((req) => {
+            return new Stream((resolve) => {
+                if (req.kind !== "chatEventsWindow") return;
+                respond.set(req.messageIndex, (events, final = true) =>
+                    resolve(
+                        {
+                            events,
+                            expiredEventRanges: [],
+                            latestEventIndex: 40,
+                        } as unknown as EventsResponse<ChatEvent>,
+                        final,
+                    ),
+                );
+            }) as never;
+        });
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        startChatVisit(selectedChatIdStore.value);
+    });
+
+    const loadedIndexes = () => serverEventsStore.value.map((e) => e.index);
+
+    async function atTheLatest() {
+        const load = client.loadEventWindow(chatId, 20);
+        respond.get(20)!([messageEvent(19, 39), messageEvent(20, 40)]);
+        await load;
+    }
+
+    test("the window doesn't replace the events, and nothing is published about it", async () => {
+        await atTheLatest();
+        const loaded = vi.fn();
+        const unsub = subscribe("loadedMessageWindow", loaded);
+
+        // two jumps, the first superseded by the second
+        const loads = [client.loadEventWindow(chatId, 5), client.loadEventWindow(chatId, 8)];
+        client.cancelEventWindows(chatId);
+        respond.get(5)!([messageEvent(5, 11)]);
+        respond.get(8)!([messageEvent(8, 14)]);
+
+        expect(await Promise.all(loads)).toEqual([undefined, undefined]);
+        expect(loadedIndexes()).toEqual([39, 40]);
+        expect(loaded).not.toHaveBeenCalled();
+        unsub();
+    });
+
+    test("one that answers after the window loaded instead doesn't replace it", async () => {
+        const older = client.loadEventWindow(chatId, 5);
+        client.cancelEventWindows(chatId);
+        await atTheLatest();
+        respond.get(5)!([messageEvent(5, 11)]);
+
+        expect(await older).toBeUndefined();
+        expect(loadedIndexes()).toEqual([39, 40]);
+    });
+
+    test("it ends with the window loaded instead", async () => {
+        const order: string[] = [];
+        const older = client.loadEventWindow(chatId, 5).then(() => order.push("older"));
+        client.cancelEventWindows(chatId);
+        const latest = client.loadEventWindow(chatId, 20).then(() => order.push("latest"));
+        respond.get(5)!([messageEvent(5, 11)]);
+        await new Promise((r) => setTimeout(r, 5));
+        expect(order).toEqual([]);
+        respond.get(20)!([messageEvent(20, 40)]);
+        await Promise.all([older, latest]);
+        expect(order).toEqual(["latest", "older"]);
+    });
+});
+
+// Replying in a thread with an older window of its replies loaded
+describe("a thread's window that doesn't join the replies loaded", () => {
+    let client: OpenChat;
+    const root = {
+        ...messageEvent(3, 9),
+        event: {
+            ...messageEvent(3, 9).event,
+            thread: { numberOfReplies: 200, latestEventIndex: 199 },
+        },
+    } as unknown as EventWrapper<Message>;
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        vi.spyOn(console, "debug").mockImplementation(() => {});
+        // nobody answers the worker's calls here, and a window waits for its users
+        vi.spyOn(OpenChat.prototype, "getMissingUsers").mockResolvedValue(undefined as never);
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        const chats = new ChatMap<GroupChatSummary>();
+        chats.set(chatId, groupChat());
+        serverGroupChatsStore.set(chats);
+        routeStore.set({
+            kind: "global_chat_selected_route",
+            scope: { kind: "chats" },
+            chatId,
+            chatType: "group_chat",
+            open: false,
+        });
+        client = new OpenChat(config());
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation((req) => {
+            const i = req.kind === "chatEventsWindow" ? req.messageIndex : 0;
+            const resp = {
+                events: [messageEvent(i - 1, i - 1), messageEvent(i, i)],
+                expiredEventRanges: [],
+                latestEventIndex: 199,
+            } as unknown as EventsResponse<ChatEvent>;
+            return new Stream((resolve) => setTimeout(() => resolve(resp, true), 0)) as never;
+        });
+        selectedThreadIdStore.set({ chatId, threadRootMessageIndex: 3 });
+    });
+
+    afterEach(() => {
+        selectedThreadIdStore.set(undefined);
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        startChatVisit(selectedChatIdStore.value);
+    });
+
+    const loadedIndexes = () => serverThreadEventsStore.value.map((e) => e.index);
+
+    test("is left out unless it's asked to replace them", async () => {
+        await client.loadEventWindow(chatId, 20, root);
+        await client.loadEventWindow(chatId, 199, root);
+        expect(loadedIndexes()).toEqual([19, 20]);
+
+        await client.loadEventWindow(chatId, 199, root, false, true);
+        expect(loadedIndexes()).toEqual([198, 199]);
+    });
+
+    test("one that joins them is added, though asked to replace", async () => {
+        await client.loadEventWindow(chatId, 20, root);
+        await client.loadEventWindow(chatId, 22, root, false, true);
+        expect(loadedIndexes()).toEqual([19, 20, 21, 22]);
     });
 });
 

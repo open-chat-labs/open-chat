@@ -1073,8 +1073,8 @@
       "extendNote": "会員資格は {days}後の {date} に終了します。延長はその日から開始されます。",
       "extendTo": "{date} まで延長",
       "feature": {
-        "airdrops": "エアドロップと報酬",
         "createCommunities": "コミュニティの作成",
+        "createGroups": "作成できるグループ",
         "diamondBadge": "Diamond バッジ",
         "directChats": "ダイレクトチャット",
         "gatedGroups": "参加条件付きグループ",
@@ -1083,7 +1083,6 @@
         "notifications": "通知",
         "p2pSwaps": "P2P スワップ",
         "polls": "アンケート",
-        "privateGroups": "非公開グループ",
         "publicGroups": "公開グループ",
         "reactions": "リアクション",
         "reminders": "リマインダー",
@@ -1103,13 +1102,14 @@
         "media": "メディアとストレージ",
         "messaging": "メッセージ"
       },
-      "heroBody": "より多くのストレージ、より大きなグループ、ビデオ通話、翻訳、そして名前の横に表示される Diamond バッジ。",
+      "heroBody": "より多くのストレージ、より多くのグループ、より長いビデオ通話、翻訳、そして名前の横に表示される Diamond バッジ。",
       "heroMemberBody": "会員資格に含まれるすべての特典です。",
       "heroMemberTitle": "Diamond 会員になっていただきありがとうございます",
       "heroTitle": "OpenChat でもっと多くのことを",
       "highlight": {
-        "privateGroups": "非公開グループ",
-        "publicGroups": "公開グループ",
+        "calls": "ビデオ通話",
+        "callsValue": "2時間",
+        "groups": "作成できるグループ",
         "storage": "ストレージ（1 GB）"
       },
       "insufficientBody": "Diamond を入手するには {amount} 以上が必要です。別のトークンを選ぶか、「入金」から受け取りアドレスを確認してください。",
@@ -1155,7 +1155,9 @@
       "upgrade": "Diamond にアップグレード",
       "upgradeLifetime": "生涯会員にアップグレード",
       "value": {
-        "eligible": "対象",
+        "callsDiamond": "最長2時間",
+        "callsFree": "最長1時間",
+        "groupsDiamond": "{diamond}（生涯は{lifetime}）",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "モバイルとデスクトップ",
@@ -2561,11 +2563,10 @@
         "host": "IC ホスト URL",
         "lead": "OpenChat のボットを開発していますか？この環境では以下の値が必要です。それぞれの使い方は{docs}を参照してください。",
         "publicKey": "OpenChat 公開鍵",
-        "storage": "OpenStorage インデックス canister"
+        "storage": "OpenStorage インデックス canister",
+        "register": "ボットを登録"
       },
       "chats": {
-        "activeSpeaker": "スピーカービューで開始",
-        "activeSpeakerHint": "通話はグリッドではなく、話している人を大きく表示して始まります。",
         "adult": "アダルト",
         "adultHint": "アダルトコンテンツとして指定されたコミュニティとグループを表示します。",
         "cameraOn": "カメラをオンにして開始",

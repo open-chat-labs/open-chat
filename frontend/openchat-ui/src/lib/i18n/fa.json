@@ -1073,8 +1073,8 @@
       "extendNote": "عضویت شما {days} دیگر، در {date} پایان می‌یابد. تمدیدها از همان تاریخ شروع می‌شوند.",
       "extendTo": "تمدید تا {date}",
       "feature": {
-        "airdrops": "ایردراپ و پاداش",
         "createCommunities": "ایجاد انجمن",
+        "createGroups": "گروه‌هایی که می‌توانید بسازید",
         "diamondBadge": "نشان Diamond",
         "directChats": "چت‌های مستقیم",
         "gatedGroups": "گروه‌های دارای شرط",
@@ -1083,7 +1083,6 @@
         "notifications": "اعلان‌ها",
         "p2pSwaps": "مبادله‌های P2P",
         "polls": "نظرسنجی‌ها",
-        "privateGroups": "گروه‌های خصوصی",
         "publicGroups": "گروه‌های عمومی",
         "reactions": "واکنش‌ها",
         "reminders": "یادآوری‌ها",
@@ -1103,13 +1102,14 @@
         "media": "رسانه و فضای ذخیره‌سازی",
         "messaging": "پیام‌رسانی"
       },
-      "heroBody": "فضای بیشتر، گروه‌های بزرگ‌تر، تماس تصویری و ترجمه — به‌علاوهٔ نشان Diamond کنار نام شما.",
+      "heroBody": "فضای بیشتر، گروه‌های بیشتر، تماس تصویری طولانی‌تر و ترجمه — به‌علاوهٔ نشان Diamond کنار نام شما.",
       "heroMemberBody": "این همهٔ چیزهایی است که عضویت شما شامل می‌شود.",
       "heroMemberTitle": "از اینکه عضو Diamond هستید سپاسگزاریم",
       "heroTitle": "با OpenChat کارهای بیشتری انجام دهید",
       "highlight": {
-        "privateGroups": "گروه‌های خصوصی",
-        "publicGroups": "گروه‌های عمومی",
+        "calls": "تماس تصویری",
+        "callsValue": "۲ ساعت",
+        "groups": "گروه قابل ساخت",
         "storage": "فضای ذخیره‌سازی (۱ GB)"
       },
       "insufficientBody": "برای دریافت Diamond دست‌کم به {amount} نیاز دارید. توکن دیگری انتخاب کنید یا از شارژ برای گرفتن نشانی دریافت استفاده کنید.",
@@ -1155,7 +1155,9 @@
       "upgrade": "ارتقا به Diamond",
       "upgradeLifetime": "ارتقا به عضویت مادام‌العمر",
       "value": {
-        "eligible": "واجد شرایط",
+        "callsDiamond": "تا ۲ ساعت",
+        "callsFree": "تا ۱ ساعت",
+        "groupsDiamond": "{diamond} ({lifetime} با مادام‌العمر)",
         "mediaDiamond": "۵ MB / ۵۰ MB",
         "mediaFree": "۱ MB / ۵ MB",
         "mobileDesktop": "موبایل و دسکتاپ",
@@ -2561,11 +2563,10 @@
         "host": "نشانی میزبان IC",
         "lead": "در حال ساخت ربات OpenChat هستید؟ برای این محیط به این مقادیر نیاز دارید — برای جای هر کدام {docs} را ببینید.",
         "publicKey": "کلید عمومی OpenChat",
-        "storage": "کنیستر فهرست OpenStorage"
+        "storage": "کنیستر فهرست OpenStorage",
+        "register": "ثبت ربات"
       },
       "chats": {
-        "activeSpeaker": "شروع در نمای گوینده",
-        "activeSpeakerHint": "تماس‌ها با نمایش بزرگ گوینده باز می‌شوند، نه به‌صورت شبکه‌ای.",
         "adult": "بزرگسالان",
         "adultHint": "نمایش انجمن‌ها و گروه‌هایی که محتوای بزرگسالان علامت خورده‌اند.",
         "cameraOn": "شروع با دوربین روشن",

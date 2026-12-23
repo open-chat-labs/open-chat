@@ -12,15 +12,11 @@
     import { _ } from "svelte-i18n";
     import NothingToSee from "../home/NothingToSee.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
+    import { botTestLocations, type BotTestLocation } from "@src/logic/bots/botBuilder.svelte";
+
+    type Match = BotTestLocation;
 
     const client = getContext<OpenChat>("client");
-
-    type Match = {
-        avatarUrl: string;
-        name: string;
-        id: string;
-        isCommunity: boolean;
-    };
 
     interface Props {
         location?: BotInstallationLocation;
@@ -32,25 +28,9 @@
     let selected = $state<Match>();
     let searchTermLower = $derived(searchTerm.toLocaleLowerCase());
 
-    let options = $derived.by(() => {
-        const communities: Match[] = [...$communitiesStore.values()].map((c) => ({
-            avatarUrl: client.communityAvatarUrl(c.id.communityId, c.avatar),
-            name: c.name,
-            id: c.id.communityId,
-            isCommunity: true,
-        }));
-
-        const groups: Match[] = [...$serverGroupChatsStore.values()].map((g) => ({
-            avatarUrl: client.groupAvatarUrl(g),
-            name: g.name,
-            id: g.id.groupId,
-            isCommunity: false,
-        }));
-
-        communities.sort((a: Match, b: Match) => a.name.localeCompare(b.name));
-        groups.sort((a: Match, b: Match) => a.name.localeCompare(b.name));
-        return [...communities, ...groups];
-    });
+    let options = $derived(
+        botTestLocations(client, $communitiesStore.values(), $serverGroupChatsStore.values()),
+    );
 
     let matches = $derived(
         options.filter(
@@ -60,17 +40,14 @@
 
     function reset() {
         selected = undefined;
+        location = undefined;
         searchTerm = "";
     }
 
     function select(match: Match | undefined) {
         selected = match;
         if (match !== undefined) {
-            if (match.isCommunity) {
-                location = { kind: "community", communityId: match.id };
-            } else {
-                location = { kind: "group_chat", groupId: match.id };
-            }
+            location = match.location;
         }
     }
 </script>

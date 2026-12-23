@@ -13,6 +13,14 @@ const PROFILE =
     "a bot's name on its message opens its profile, which only an owner can change it from";
 const REGISTERED = "a webhook registered in Manage posts what's sent to its URL @desktop-only";
 
+const OWN_BOTS =
+    "a bot is registered, updated and removed by its owner, from the commands @desktop-only";
+// developers register from a computer; whether phones need it is to be looked at again
+const DESKTOP_ONLY = {
+    difference: "Bots are registered, updated and removed on desktop only, for now",
+    decided: "Julian 2026-12-23",
+};
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 const NOT_YET = { untested: "not yet" };
@@ -255,7 +263,8 @@ export const rows = [
             "components_mobile/bots/BotBuilderModal.svelte:46",
             "components/home/Home.svelte:815",
         ],
-        ...both({ missing: "#10984" }),
+        desktop: OWN_BOTS,
+        mobile: DESKTOP_ONLY,
     },
     {
         id: "bot-update",
@@ -264,7 +273,8 @@ export const rows = [
             "components/home/Home.svelte:817",
             "components_mobile/home/SlidingModals.svelte:629",
         ],
-        ...both({ missing: "#10984" }),
+        desktop: OWN_BOTS,
+        mobile: DESKTOP_ONLY,
     },
     {
         id: "bot-unregister",
@@ -273,7 +283,8 @@ export const rows = [
             "components/home/Home.svelte:819",
             "components_mobile/home/SlidingModals.svelte:635",
         ],
-        ...both({ missing: "#10984" }),
+        desktop: OWN_BOTS,
+        mobile: DESKTOP_ONLY,
     },
     {
         id: "bot-proposal",
@@ -282,7 +293,7 @@ export const rows = [
             "components/home/proposal/MakeProposalModal.svelte:207",
             "components_mobile/home/proposal/MakeProposalModal.svelte:234",
         ],
-        ...both({ missing: "#10984" }),
+        ...both({ missing: "#11199" }),
     },
     {
         id: "webhook-register",

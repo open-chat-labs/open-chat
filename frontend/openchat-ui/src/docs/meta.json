@@ -13041,7 +13041,7 @@
         "options": null,
         "section": null,
         "required": false,
-        "componentDefault": "{ privateGroups: { free: 5, diamond: 25 }, publicGroups: 10, storageMultiplier: 10 }",
+        "componentDefault": "{ groups: { free: 5, diamond: 40, lifetime: 100 }, storageMultiplier: 10 }",
         "doc": "Group and storage limits shown in the comparison."
       },
       {
@@ -15367,7 +15367,18 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "false (the default) stops a private group being made public; making a public group private is always allowed."
+        "doc": "The default for `canGoPublic` and `canEditGates`."
+      },
+      {
+        "name": "canGoPublic",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Whether a private one can be made public (default: isDiamond); making a public one private is always allowed."
       },
       {
         "name": "onUpgrade",
@@ -21284,6 +21295,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Bot configuration; the row is hidden when absent."
+      },
+      {
+        "name": "onRegisterBot",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Register a bot, from the Bot configuration page; the button is hidden without it."
       },
       {
         "name": "platform",

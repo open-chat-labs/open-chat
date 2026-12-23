@@ -1,3 +1,7 @@
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Principal } from "@icp-sdk/core/principal";
 import { botId, forwardPriceChart, installBot } from "../fixtures/bots";
 import { groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageRow } from "../fixtures/messages";
@@ -297,6 +301,82 @@ test("a bot's price chart message shows its chart and where its prices are from"
     const message = messageRow(b, title);
     await expect(message.getByRole("slider", { name: title })).toBeVisible();
     await expect(message.getByRole("link", { name: "CoinGecko" })).toBeVisible();
+});
+
+/** Serves a bot's definition as a bot developer's own server does, until the callback is done. */
+async function servingBot(run: (endpoint: string) => Promise<void>): Promise<void> {
+    const permissions = { chat: 0, community: 0, message: 1 };
+    const server = createServer((_, res) => {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Content-Type", "application/json");
+        res.end(
+            JSON.stringify({
+                description: "Says hello",
+                commands: [{ name: "hello", description: "Say it", params: [], permissions }],
+            }),
+        );
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+        await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+    } finally {
+        server.close();
+    }
+}
+
+// #10984
+test("a bot is registered, updated and removed by its owner, from the commands @desktop-only", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("own bots"));
+    const name = `hello_${Date.now().toString(36)}`;
+    await openGroup(a, groupId);
+    const run = async (command: string) => (await offered(a, `/${command}`, command)).click();
+    const field = (dialog: ReturnType<typeof a.page.getByRole>, label: string) =>
+        dialog.getByRole("textbox", { name: label });
+
+    await servingBot(async (endpoint) => {
+        await run("register_bot");
+        const register = a.page.getByRole("dialog", { name: "Register a bot" });
+        const submit = register.getByRole("button", { name: "Register", exact: true });
+        await field(register, "Bot name").fill(name);
+        await field(register, "Principal").fill(
+            Principal.fromUint8Array(randomBytes(29)).toText(),
+        );
+        await field(register, "Bot endpoint").fill(endpoint);
+        await expect(submit).toBeDisabled();
+        await register.getByRole("button", { name: "Load definition" }).click();
+        await expect(register.getByText("/hello")).toBeVisible();
+        await submit.click();
+        await expect(register).toHaveCount(0);
+
+        // only its owner is offered it
+        const bot = (user: User) =>
+            user.page.getByRole("dialog").getByRole("button", { name: new RegExp(name) });
+        await openGroup(b, groupId);
+        await (await offered(b, "/update_bot", "update_bot")).click();
+        await expect(b.page.getByText(/not the owner of any registered bots/)).toBeVisible();
+        await b.page.keyboard.press("Escape");
+
+        await run("update_bot");
+        await bot(a).click();
+        const update = a.page.getByRole("dialog", { name: `Update ${name}` });
+        await update.getByRole("button", { name: "Load definition" }).click();
+        await update.getByRole("button", { name: "Update", exact: true }).click();
+        await expect(update).toHaveCount(0);
+
+        await run("remove_bot");
+        await bot(a).click();
+        await a.page
+            .getByRole("dialog", { name: `Remove ${name}?` })
+            .getByRole("button", { name: "Remove bot" })
+            .click();
+        await expect(a.page.getByRole("dialog")).toHaveCount(0);
+        await run("remove_bot");
+        await expect(a.page.getByText(/not the owner of any registered bots/)).toBeVisible();
+        await a.page.keyboard.press("Escape");
+    });
 });
 
 test("a message posted to a group's webhook reaches its members under the webhook's name", async ({

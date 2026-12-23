@@ -399,7 +399,8 @@
                 "nameCheckError": "Wystąpił błąd podczas sprawdzania nazwy bota",
                 "noCommands": "Bot musi zawierać co najmniej jedno polecenie",
                 "owner": "Musisz podać właściciela bota",
-                "principal": "Aby zidentyfikować bota, należy wprowadzić prawidłowy podmiot"
+                "principal": "Aby zidentyfikować bota, należy wprowadzić prawidłowy podmiot",
+                "definition": "Nie udało się wczytać definicji bota z jego punktu końcowego"
             },
             "iconLabel": "Ikona bota",
             "maxLengthLabel": "Maksymalna długość",
@@ -441,7 +442,9 @@
             "testContextExplanation": "Twojego bota będzie można zainstalować wyłącznie w określonym kontekście, aż do jego opublikowania, co musi nastąpić za pośrednictwem propozycji.",
             "testContextInfo": "Wybierz grupę lub społeczność, w której chcesz przetestować swojego bota",
             "title": "Zbuduj bota",
-            "uptoN": "do {n}"
+            "uptoN": "do {n}",
+            "registerFailed": "Przepraszamy, nie udało się zarejestrować bota",
+            "noTestContext": "Brak kontekstu testu"
         },
         "builtin": {
             "desc": "Ten bot zapewnia wbudowane polecenia OpenChat",
@@ -604,7 +607,10 @@
             "remove": "Wybierz bota do usunięcia",
             "removeDesc": "Usuń istniejącego bota OpenChat, jeśli jesteś jego właścicielem",
             "select": "Wybierz bota do aktualizacji",
-            "title": "Aktualizacja {name}"
+            "title": "Aktualizacja {name}",
+            "failed": "Przepraszamy, nie udało się zaktualizować bota",
+            "removeConfirm": "Usunąć {name}?",
+            "removeWarning": "Bot zostanie usunięty, także ze wszystkich miejsc, w których jest zainstalowany. Tej operacji nie można cofnąć."
         },
         "usedCommand": "{user} użył(a) /{command}",
         "view": {
@@ -1376,10 +1382,10 @@
     "failedToUnfreezeGroup": "Nie udało się odblokować grupy",
     "failedToUnsuspendUser": "Nie udało się cofnąć zawieszenia użytkownika",
     "faq": {
-        "airdrop_a": "W kwietniu do kwalifikujących się użytkowników Diamentu wysłano 1 milion tokenów CHAT. Szczegóły znajdziesz w <a href=\"/nsbx4-4iaaa-aaaar-afusa-cai/64\">tej propozycji wniosku</a>.<br><br>Jeszcze w tym roku zespół programistów OpenChat przedstawi propozycję wdrożenia system nagród dla użytkowników. Użytkownicy Diamentu będą mogli zdobywać tokeny CHAT w oparciu o swoją reputację w OpenChat. Nie ustalono dokładnie, w jaki sposób obliczana jest reputacja, ale zostaną podjęte wszelkie wysiłki, aby zapewnić karanie spamerów. Chcemy zachęcać do prawdziwego czatu i nie dawać botom ani pozbawionym skrupułów użytkownikom możliwości „farmienia” tokenów.",
+        "airdrop_a": "OpenChat przeprowadzał już airdropy. W pierwszym rozdano 1 mln CHAT uprawnionym użytkownikom Diamond: zobacz <a href=\"/nsbx4-4iaaa-aaaar-afusa-cai/64\">ten wniosek</a>. W kolejnych dzielono CHAT między użytkowników według zdobytych CHIT: zobacz <a href=\"/blog/chit\">ten wpis na blogu</a>. Nie ogłoszono nowego airdropu.",
         "airdrop_q": "Czy będzie zrzut?",
-        "android_app_a": "Jeśli chodzi o iOS (patrz wyżej), aplikacja internetowa OpenChat <em>działa</em> już działa na Androidzie i możesz „Dodaj do ekranu głównego” z menu przeglądarki. Daje to standardową ikonę do otwierania aplikacji, która wygląda bardziej jak aplikacja natywna bez paska adresu URL. Obsługa progresywnych aplikacji internetowych (PWA) jest bardzo dobra na Androidzie. Podobnie jak iOS obsługuje powiadomienia web push, ale także <em>obsługuje</em> odczytywanie kontaktów z telefonu (jeśli w każdym przypadku wyrazisz zgodę). Poza tym obsługa WebRTC jest znacznie lepsza. W związku z tym przypadek stworzenia natywnej aplikacji na Androida jest mniej przekonujący i pojawi się po natywnej aplikacji na iOS. Te same uwagi dotyczą tworzenia aplikacji na Androida i iOS pod względem dążenia do cienkiego, natywnego opakowania wokół podstawowej aplikacji internetowej oraz w odniesieniu do certyfikacji w sklepie Play dla Androida.",
-        "android_app_q": "Kiedy będzie aplikacja na Androida?",
+        "android_app_a": "Tak. Możesz <a target=\"_blank\" href=\"https://play.google.com/store/apps/details?id=com.oclabs.openchat\">zainstalować ją z Google Play</a>, gdzie jest na bieżąco aktualizowana, albo <a target=\"_blank\" href=\"https://github.com/open-chat-labs/open-chat/releases/latest\">pobrać plik APK z GitHuba</a>, który aktualizuje się sam. Wersja z GitHuba ma wszystko, w tym portfel i funkcje związane z tokenami. W wersji z Google Play brakuje kilku funkcji, aby spełniała zasady sklepu. Wybierz jedną, bo obu nie da się zainstalować jednocześnie.",
+        "android_app_q": "Czy jest aplikacja na Androida?",
         "buychat_a": "CHAT możesz kupić na różnych giełdach kryptowalut:<br><br><table><tr><th> Giełda</th><th> Styl</th><th> Kup z</th><th> CEX/DEX</th></tr><tr><td> <a target=\"_blank\" href=\"https://www.helixmarkets.io/trade/CHATUSDC\">Rynki Helix</a></td><td> Księga zamówień</td><td> USDC</td><td> Hybrydowy</td></tr><tr><td> <a target=\"_blank\" href=\"https://www.bitmart.com/trade?symbol=CHAT_USDT\">BitMart</a></td><td> Księga zamówień</td><td> USDT</td><td> CEX</td></tr><tr><td> <a target=\"_blank\" href=\"https://www.bitrue.com/trade/chat_usdt\">Bitrue</a></td><td> Księga zamówień</td><td> USDT</td><td> CEX</td></tr><tr><td> <a target=\"_blank\" href=\"https://www.coinstore.com/spot/chatusdt\">Sklep z monetami</a></td><td> Księga zamówień</td><td> USDT</td><td> CEX</td></tr><tr><td> <a target=\"_blank\" href=\"https://www.lbank.com/trade/chat_usdt\">Bankowość</a></td><td> Księga zamówień</td><td> USDT</td><td> CEX</td></tr><tr><td> <a target=\"_blank\" href=\"https://iclight.io/ICDex/CHAT/ICP\">ICDeks</a></td><td> Księga zamówień</td><td> ICP</td><td> ZDECYDOWANIE</td></tr><tr><td> <a target=\"_blank\" href=\"https://www.kongswap.io/?viewtab=swap&pool=CHAT_ckUSDT\">Zamiana Kongów</a></td><td> Zamiana (AMM)</td><td> USDT</td><td> ZDECYDOWANIE</td></tr><tr><td> <a target=\"_blank\" href=\"https://info.icpswap.com/swap/pool/details/ne2vj-6yaaa-aaaag-qb3ia-cai\">Wymiana ICP</a></td><td> Zamiana (AMM)</td><td> ICP</td><td> ZDECYDOWANIE</td></tr><tr><td> <a target=\"_blank\" href=\"https://app.sonic.ooo/?tokenin=ryjl3-tyaaa-aaaaa-aaaba-cai&tokenout=2ouva-viaaa-aaaaq-aaamq-cai\">Dźwiękowy</a></td><td> Zamiana (AMM)</td><td> ICP</td><td> ZDECYDOWANIE</td></tr></table><br> Możesz również wymienić tokeny na CHAT bezpośrednio ze swojego portfela OpenChat, który automatycznie skorzysta z giełdy oferującej najlepszą dostępną cenę.",
         "buychat_q": "Jak kupić tokeny CHAT?",
         "buyicp_a": "<ol><li>Możesz kupić tokeny ICP na głównych giełdach, takich jak Coinbase, Binance, Kraken i inne. Te platformy pozwalają handlować różnymi kryptowalutami za ICP.</li><li> Aplikacja Network Nervous System (NNS) oferuje funkcję zakupu ICP za pomocą karty kredytowej. Musisz zalogować się za pomocą swojej tożsamości internetowej i postępować zgodnie z instrukcjami, aby zakończyć transakcję <a target=\"_blank\" href=\"https://support.dfinity.org/hc/en-us/articles/21363667463828-How-do-I-purchase-ICP-from-within-the-NNS-dapp\">Często zadawane pytania &gt; Komputer internetowy &gt; Network Nervous System (NNS) &gt; Jak kupić ICP z poziomu aplikacji NNS?</a> .</li><li> Możesz używać zdecentralizowanych giełd (DEX) w Internecie Computer, aby wymieniać inne kryptowaluty na ICP. Na przykład:<ul><li> <a target=\"_blank\" href=\"https://iclight.io/ICDex/ckBTC/ICP\">ICDex.io</a> umożliwia wymianę Bitcoinów (w formie ckBTC) na ICP.</li><li> <a target=\"_blank\" href=\"https://info.icpswap.com/swap/token/details/ryjl3-tyaaa-aaaaa-aaaba-cai\">ICPSwap</a> oferuje handel parami walutowymi z ICP.</li></ul></li></ol>",
@@ -1391,8 +1397,8 @@
         "header": "Często Zadawane Pytania",
         "info_a": "Przejdź do naszej <a href=\"/home\">strony głównej</a> i znajdź linki do <a href=\"/features\">funkcji</a> OpenChat, <a href=\"/roadmap\">planu działania</a> , <a href=\"/whitepaper\">oficjalnych dokumentów</a> , <a href=\"/architecture\">architektury</a> i <a href=\"/blog\">bloga</a>",
         "info_q": "Gdzie mogę dowiedzieć się więcej o OpenChat?",
-        "ios_app_a": "Warto dodać, że aplikacja internetowa OpenChat <em>działa</em> już na iOS i opcję „Dodaj do ekranu głównego” można wykonać z menu przeglądarki. Daje to standardową ikonę do otwierania aplikacji, która wygląda bardziej jak aplikacja natywna bez paska adresu URL. Niedawno firma Apple dodała obsługę powiadomień web push, która jest kluczowa dla aplikacji do przesyłania wiadomości, jeśli jesteś offline lub nie korzystasz z aplikacji. Ogólnie rzecz biorąc, obsługa Apple dla tak zwanych progresywnych aplikacji internetowych (PWA) pozostaje w tyle za Androidem, ponieważ PWA zagrażają dominacji App Store. Brakuje mu wsparcia (w porównaniu z PWA na Androida) do odczytywania kontaktów telefonicznych, a implementacja WebRTC jest błędna (wymagana do połączeń głosowych/wideo typu peer to peer). Ze względu na te ograniczenia stworzenie natywnej aplikacji na iOS jest stosunkowo ważnym tematem w naszym programie. Chociaż na pierwszy rzut oka OpenChat jest „tylko aplikacją do czatowania”, w rzeczywistości jest dość skomplikowany ze względu na znaczną bazę kodu. Idealnym rozwiązaniem byłoby dla nas zamknięcie aplikacji internetowej OpenChat w cienkiej aplikacji natywnej, która komunikuje się z natywnymi interfejsami API telefonu w taki sposób, aby duża część bazy kodu pozostała wspólna bez pogarszania komfortu aplikacji natywnej. Badamy ten obszar, ale nie jest jeszcze jasne, czy będzie to możliwe i jak trudne będzie. Kolejną potencjalną przeszkodą jest proces certyfikacji App Store. Mając podstawową aplikację jako aplikację internetową, moglibyśmy wprowadzać zmiany w aplikacji OpenChat na iOS bez przechodzenia przez proces zatwierdzania, co może być nie do zaakceptowania. Jeśli jednak problemy te <em>zostaną</em> rozwiązane, możliwe, że aplikacja na iOS będzie gotowa w ciągu kilku miesięcy. W przeciwnym razie, jeśli będziemy musieli od nowa napisać (a następnie konserwować) natywny OpenChat dla systemu iOS, zajmie to znacznie więcej czasu...",
-        "ios_app_q": "Kiedy będzie aplikacja na iOS?",
+        "ios_app_a": "Jeszcze nie. Jest w przygotowaniu i pojawi się w TestFlight, gdy będzie gotowa. Do tego czasu OpenChat działa w Safari: otwórz oc.app i wybierz „Do ekranu początkowego” w menu udostępniania. Potem otwiera się jak aplikacja i może wysyłać powiadomienia.",
+        "ios_app_q": "Czy jest aplikacja na iOS?",
         "menu": "Często zadawane pytania",
         "referral_rewards_a": "Zarabiasz nagrody CHIT za każdego poleconego użytkownika, który zweryfikuje swoją unikalną osobowość lub zostanie członkiem Diamond. Jeśli polecony przez Ciebie użytkownik uzyska członkostwo Diamond, otrzymasz 5000 CHIT, jeśli udowodni swoją unikalną osobowość, otrzymasz 10 000 CHIT, a jeśli uzyska status Diamond na całe życie, otrzymasz 15 000 CHIT. Jeśli następnie przeprowadzi „weryfikację” o wyższej wartości, otrzymasz różnicę w CHIT. Link polecający znajdziesz w sekcji „zaproś znajomych/rodzinę” w „ustawieniach profilu” w menu głównym.<br><br> Jak możesz to zrobić? Jest wiele sposobów. Możesz opowiedzieć o tym znajomym i rodzinie, tweetować o OpenChat, stworzyć film o OpenChat, opisując, co w nim kochasz, i udostępnić go na TikToku lub YouTube. Możesz transmitować na Twitchu lub napisać post na blogu, stworzyć podcast, zorganizować przestrzeń na Twitterze, a nawet zorganizować spotkanie w prawdziwym życiu. Czekamy na wszystkie kreatywne pomysły, które wymyślisz, aby rozprzestrzenić wieści!",
         "referral_rewards_q": "Czym są nagrody za polecenie?",
@@ -1402,7 +1408,7 @@
         "send_tokens_q": "Dlaczego przy wysyłaniu tokenów pobierana jest opłata transakcyjna?",
         "shortcuts_a": "Istnieje kilka poleceń skrótów, których można używać w polu wprowadzania wiadomości.<br /><br /> `/poll` - aby utworzyć nową ankietę<br /> `/search xyz` – aby przeszukać bieżący czat pod kątem hasła „xyz”<br /> `/gif kocięta` - aby wyszukać gify z kotkami<br /> `/icp 0.1` - aby wysłać komuś 0.1 ICP<br /> `/faq question_id*` — aby utworzyć i opublikować sformatowany link do konkretnego pytania z często zadawanych pytań<br /> `/diament` - aby utworzyć i opublikować sformatowany link ze szczegółami członkostwa Diamond<br/><br/> Polecenia akceptujące argument można również stosować bez argumentu.<br /><br /> * Dostępne identyfikatory pytań FAQ to: airdrop, głosowanie, portfel, buychat, send_tokens, diament, ios_app, android_app, find_groups, style_messages, pamięć masowa, bezpieczeństwo, plan działania, skróty",
         "shortcuts_q": "Jakie polecenia skrótu są dostępne?",
-        "storage_a": "Wiadomości tekstowe zajmują niewiele miejsca i przez to kosztują nas stosunkowo niewiele. Obrazy zazwyczaj zajmują znacznie więcej miejsca, a koszty się sumują. Teraz trochę informacji o systemie OpenChat. Każdy użytkownik ma swój własny pojemnik, w którym znajdują się wszystkie wiadomości z jego bezpośrednich rozmów. Każda grupa ma także swój własny pojemnik, w którym znajdują się wszystkie wiadomości grupowe. Jednakże wszelkie dane <em>plików</em> powiązane z wiadomościami, takie jak obrazy i wideo, przechowujemy w <a target=\"_blank\" href=\"https://github.com/open-chat-labs/open-storage\">OpenStorage</a> . Każdy użytkownik ma przydział danych i kiedy wiadomość jest wysyłana, dane w pliku są pobierane z limitu <em>nadawcy</em> . Dotyczy to również wiadomości wysyłanych do grup, więc nie ma limitu danych grupowych, a jedynie indywidualny.<br/><br/> Każdy użytkownik OpenChat otrzyma 0,1 GB bezpłatnej przestrzeni dyskowej. Użytkownik może następnie opcjonalnie dokonać aktualizacji do wersji Diamond, aby otrzymać 1 GB przestrzeni dyskowej. Kiedy użytkownik osiągnie limit miejsca, jego najstarsze pliki automatycznie wygasną i zostaną odzyskane. Oznacza to, że użytkownikowi nigdy nie powinno zabraknąć miejsca na dane. Aby zminimalizować nasze koszty, pliki użytkowników z poziomu bezpłatnego zostaną również odzyskane po dziewięćdziesięciu dniach, niezależnie od wykorzystania przez nie miejsca. Należy pamiętać, że sama wiadomość, łącznie z podpisem i miniaturą obrazu, nigdy nie zostanie usunięta, dzięki czemu historia wiadomości zostanie zachowana.",
+        "storage_a": "Twoje czaty bezpośrednie są przechowywane w canisterze, który dzielisz z innymi użytkownikami. Każda grupa i każda społeczność ma własny canister. Pliki z wiadomości, takie jak zdjęcia i filmy, są przechowywane osobno, bo zajmują znacznie więcej miejsca niż tekst. Każdy plik wlicza się do limitu miejsca <em>nadawcy</em>. Dotyczy to też grup, więc grupa nie ma własnego limitu.<br/><br/>Każdy dostaje 100 MB darmowego miejsca, a członkowie Diamond 1 GB. Gdy osiągniesz limit, najstarsze pliki są usuwane, aby zrobić miejsce, więc nigdy go nie zabraknie. Jeśli nie masz członkostwa Diamond, Twoje pliki są też usuwane po 90 dniach. Same wiadomości pozostają, wraz z podpisem i miniaturą zdjęcia.",
         "storage_q": "Jak działa przechowywanie?",
         "style_messages_a": "Możesz dodawać podziały wierszy za pomocą klawisza Shift-Enter. Obsługujemy także większość aspektów przecen. <a target=\"_blank\" href=\"https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet\">Kliknij ten link, aby uzyskać dobre podsumowanie składni przecen</a> .",
         "style_messages_q": "Czy mogę stylizować wiadomości?",
@@ -2612,6 +2618,9 @@
                 "saved": "Profil zaktualizowany"
             },
             "diamond": {
+                "callsSub": "Do 2 godzin zamiast 1",
+                "publicGroupsSub": "Grupy, które każdy może znaleźć",
+                "groupsSub": "Do 40, a z dożywotnim do 100, zamiast 5",
                 "row": "Członkostwo Diamond",
                 "explore": "Poznaj Diamond",
                 "lifetime": "Dożywotnie",
@@ -2659,7 +2668,6 @@
                 "calls": "Połączenia",
                 "cameraOnHelp": "Kamera włącza się, gdy tylko dołączysz do połączenia.",
                 "micOnHelp": "Dołączasz do połączeń z włączonym mikrofonem.",
-                "speakerViewHelp": "Połączenia otwierają się z mówiącą osobą w dużym widoku zamiast siatki.",
                 "ringtone": "Dzwonek",
                 "ringtoneHelp": "Dla połączeń przychodzących. Wybrany dzwonek zostanie odtworzony.",
                 "ringtones": {
