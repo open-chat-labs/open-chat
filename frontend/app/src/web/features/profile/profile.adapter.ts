@@ -91,7 +91,6 @@ export type AppChatSettings = {
     hideBlocked: boolean;
     cameraOn: boolean;
     micOn: boolean;
-    speakerView: boolean;
     offensive: boolean;
     adult: boolean;
     underReview: boolean;
@@ -109,7 +108,6 @@ export function chatSettingsProps(s: AppChatSettings): ChatSettings {
         hideBlocked: s.hideBlocked,
         cameraOn: s.cameraOn,
         micOn: s.micOn,
-        activeSpeaker: s.speakerView,
         offensive: s.offensive,
         adult: s.adult,
         underReview: s.underReview,

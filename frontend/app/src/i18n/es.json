@@ -2659,7 +2659,6 @@
                 "calls": "Llamadas",
                 "cameraOnHelp": "Tu cámara se enciende en cuanto te unes a una llamada.",
                 "micOnHelp": "Te unes a las llamadas con el micrófono activado.",
-                "speakerViewHelp": "Las llamadas se abren mostrando en grande a quien habla, en lugar de una cuadrícula.",
                 "ringtone": "Tono de llamada",
                 "ringtoneHelp": "Para llamadas entrantes. Al elegir uno, suena.",
                 "ringtones": {

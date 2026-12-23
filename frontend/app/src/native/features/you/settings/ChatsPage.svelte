@@ -24,7 +24,6 @@
         lowBandwidth,
         videoCameraOn,
         videoMicOn,
-        videoSpeakerView,
     } from "@src/stores/settings";
     import {
         Ringtone,
@@ -106,11 +105,6 @@
         help={$_("native.you.chats.micOnHelp")}
         on={$videoMicOn}
         onChange={(on) => videoMicOn.set(on)} />
-    <SettingsSwitch
-        label={$_("profile.videoSpeakerView")}
-        help={$_("native.you.chats.speakerViewHelp")}
-        on={$videoSpeakerView}
-        onChange={(on) => videoSpeakerView.set(on)} />
     <SettingsValue
         label={$_("native.you.chats.ringtone")}
         help={$_("native.you.chats.ringtoneHelp")}
