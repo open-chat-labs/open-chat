@@ -399,7 +399,8 @@
                 "nameCheckError": "Đã xảy ra lỗi khi kiểm tra tên bot",
                 "noCommands": "Một bot phải chứa ít nhất một lệnh",
                 "owner": "Bạn phải nhập chủ sở hữu cho bot",
-                "principal": "Bạn phải nhập một nguyên tắc hợp lệ để xác định bot"
+                "principal": "Bạn phải nhập một nguyên tắc hợp lệ để xác định bot",
+                "definition": "Không thể tải định nghĩa của bot từ điểm cuối của nó"
             },
             "iconLabel": "Biểu tượng bot",
             "maxLengthLabel": "Chiều dài tối đa",
@@ -441,7 +442,9 @@
             "testContextExplanation": "Bot của bạn sẽ chỉ có thể cài đặt trong bối cảnh được chỉ định cho đến khi nó được phát hành, điều này phải được thực hiện thông qua một đề xuất.",
             "testContextInfo": "Chọn một nhóm hoặc cộng đồng để thử nghiệm bot của bạn",
             "title": "Xây dựng một bot",
-            "uptoN": "lên đến {n}"
+            "uptoN": "lên đến {n}",
+            "registerFailed": "Rất tiếc, chúng tôi không thể đăng ký bot",
+            "noTestContext": "Không có bối cảnh thử nghiệm"
         },
         "builtin": {
             "desc": "Bot này cung cấp các lệnh OpenChat tích hợp sẵn",
@@ -604,7 +607,10 @@
             "remove": "Chọn bot để xóa",
             "removeDesc": "Xóa bot OpenChat hiện có nếu bạn là chủ sở hữu",
             "select": "Chọn bot để cập nhật",
-            "title": "Cập nhật {name}"
+            "title": "Cập nhật {name}",
+            "failed": "Rất tiếc, chúng tôi không thể cập nhật bot",
+            "removeConfirm": "Xóa {name}?",
+            "removeWarning": "Bot sẽ bị xóa và gỡ khỏi mọi nơi đã cài đặt. Không thể hoàn tác thao tác này."
         },
         "usedCommand": "{user} đã dùng /{command}",
         "view": {

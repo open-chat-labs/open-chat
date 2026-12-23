@@ -399,7 +399,8 @@
                 "nameCheckError": "Si è verificato un errore durante il controllo del nome del bot",
                 "noCommands": "Un bot deve contenere almeno un comando",
                 "owner": "Devi inserire un proprietario per il bot",
-                "principal": "Devi inserire un'entità valida per identificare il bot"
+                "principal": "Devi inserire un'entità valida per identificare il bot",
+                "definition": "Impossibile caricare la definizione del bot dal suo endpoint"
             },
             "iconLabel": "Icona del bot",
             "maxLengthLabel": "Lunghezza massima",
@@ -441,7 +442,9 @@
             "testContextExplanation": "Il tuo bot sarà disponibile per l'installazione solo nel contesto specificato finché non verrà pubblicato, operazione che dovrà essere effettuata tramite una proposta.",
             "testContextInfo": "Seleziona un gruppo o una community in cui testare il tuo bot",
             "title": "Costruisci un bot",
-            "uptoN": "fino a {n}"
+            "uptoN": "fino a {n}",
+            "registerFailed": "Spiacenti, non siamo riusciti a registrare il bot",
+            "noTestContext": "Nessun contesto di prova"
         },
         "builtin": {
             "desc": "Questo bot fornisce i comandi OpenChat integrati",
@@ -604,7 +607,10 @@
             "remove": "Seleziona il bot da rimuovere",
             "removeDesc": "Rimuovi un bot OpenChat esistente se ne sei il proprietario",
             "select": "Seleziona il bot da aggiornare",
-            "title": "Aggiorna {name}"
+            "title": "Aggiorna {name}",
+            "failed": "Spiacenti, non siamo riusciti ad aggiornare il bot",
+            "removeConfirm": "Rimuovere {name}?",
+            "removeWarning": "Il bot verrà eliminato e rimosso ovunque sia installato. L'operazione non può essere annullata."
         },
         "usedCommand": "{user} ha usato /{command}",
         "view": {

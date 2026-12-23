@@ -911,7 +911,7 @@
                 permitted,
                 installedBots,
             },
-            (c) => carriesOutCommand(c.name, attachKinds),
+            (c) => carriesOutCommand(c.name, attachKinds, true),
         );
     });
     const commands = $derived(offeredCommands.map((c) => composerCommand(c, (key) => $_(key))));

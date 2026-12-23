@@ -2561,7 +2561,8 @@
         "host": "IC 主机 URL",
         "lead": "在开发 OpenChat 机器人？你需要此环境的以下值——每个值的用途请参阅{docs}。",
         "publicKey": "OpenChat 公钥",
-        "storage": "OpenStorage 索引 canister"
+        "storage": "OpenStorage 索引 canister",
+        "register": "注册机器人"
       },
       "chats": {
         "adult": "成人",

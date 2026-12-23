@@ -2561,7 +2561,8 @@
         "host": "URL del host del IC",
         "lead": "¿Estás creando un bot de OpenChat? Necesitarás estos valores para este entorno — consulta la {docs} para ver dónde va cada uno.",
         "publicKey": "Clave pública de OpenChat",
-        "storage": "Canister de índice de OpenStorage"
+        "storage": "Canister de índice de OpenStorage",
+        "register": "Registrar un bot"
       },
       "chats": {
         "adult": "Adulto",

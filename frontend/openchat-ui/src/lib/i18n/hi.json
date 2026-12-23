@@ -2561,7 +2561,8 @@
         "host": "IC होस्ट URL",
         "lead": "OpenChat बॉट बना रहे हैं? इस एनवायरनमेंट के लिए आपको ये मान चाहिए होंगे — हर एक कहाँ जाता है, यह {docs} में देखें।",
         "publicKey": "OpenChat पब्लिक की",
-        "storage": "OpenStorage इंडेक्स कैनिस्टर"
+        "storage": "OpenStorage इंडेक्स कैनिस्टर",
+        "register": "बॉट पंजीकृत करें"
       },
       "chats": {
         "adult": "वयस्क",

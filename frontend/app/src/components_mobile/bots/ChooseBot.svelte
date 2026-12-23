@@ -4,6 +4,7 @@
     import { i18nKey } from "../../i18n/i18n";
     import Translatable from "@shared_components/Translatable.svelte";
     import BotMatch from "./BotMatch.svelte";
+    import { ownedBots } from "@src/logic/bots/botBuilder.svelte";
 
     interface Props {
         onSelect: (bot: ExternalBot) => void;
@@ -14,7 +15,7 @@
 
     let bots = $derived(
         ownedOnly
-            ? [...botState.externalBots.values()].filter((b) => b.ownerId === $currentUserIdStore)
+            ? ownedBots(botState.externalBots.values(), $currentUserIdStore)
             : [...botState.externalBots.values()],
     );
 </script>

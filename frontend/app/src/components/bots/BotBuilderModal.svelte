@@ -1,14 +1,14 @@
 <script lang="ts">
     import {
         currentUserIdStore,
-        emptyBotInstance,
         mobileWidth,
         OpenChat,
         type ExternalBot,
     } from "@client";
-    import { getContext } from "svelte";
+    import { getContext, onDestroy, untrack } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import { toastStore } from "../../stores/toast";
+    import { BotBuilder as BotBuilderForm } from "@src/logic/bots/botBuilder.svelte";
     import Button from "../Button.svelte";
     import ButtonGroup from "../ButtonGroup.svelte";
     import FancyLoader from "../icons/FancyLoader.svelte";
@@ -26,71 +26,24 @@
 
     let { onClose, mode = "register" }: Props = $props();
 
-    let principal = $state("");
-    let valid = $state(false);
-    let schemaLoaded = $state(false);
-    let busy = $state(false);
-    let step: "choose" | "edit" = $state(
-        mode === "update" || mode === "remove" ? "choose" : "edit",
+    let removing = $state(false);
+    let form = $state.raw(
+        untrack(() =>
+            mode === "register"
+                ? new BotBuilderForm(client, { kind: "new", ownerId: $currentUserIdStore })
+                : undefined,
+        ),
     );
+    onDestroy(() => form?.destroy());
 
-    const botState = $state({
-        original: emptyBotInstance($currentUserIdStore),
-        current: emptyBotInstance($currentUserIdStore),
-    });
-
-    let ownerDirty = $derived(botState.original.ownerId !== botState.current.ownerId);
-    let nameDirty = $derived(botState.original.name !== botState.current.name);
-    let avatarDirty = $derived(botState.original.avatarUrl !== botState.current.avatarUrl);
-    let endpointDirty = $derived(botState.original.endpoint !== botState.current.endpoint);
-    // let dirty = $derived(ownerDirty || nameDirty || avatarDirty || endpointDirty);
-
-    function register() {
-        if (botState.current !== undefined && valid) {
-            busy = true;
-            client
-                .registerBot(principal, botState.current)
-                .then((success) => {
-                    if (!success) {
-                        toastStore.showFailureToast(i18nKey("Unable to register bot"));
-                    } else {
-                        console.log("Bot registered");
-                        onClose();
-                    }
-                })
-                .finally(() => (busy = false));
-        }
-    }
-
-    function update() {
-        if (botState.current !== undefined && valid) {
-            busy = true;
-            const { id, ownerId, avatarUrl, endpoint, definition } = $state.snapshot(
-                botState.current,
-            );
-            client
-                .updateRegisteredBot(
-                    id,
-                    principal !== "" ? principal : undefined,
-                    ownerDirty ? ownerId : undefined,
-                    avatarDirty ? avatarUrl : undefined,
-                    endpointDirty ? endpoint : undefined,
-                    definition,
-                )
-                .then((success) => {
-                    if (!success) {
-                        toastStore.showFailureToast(i18nKey("Unable to register test bot"));
-                    } else {
-                        console.log("Bot registered");
-                        onClose();
-                    }
-                })
-                .finally(() => (busy = false));
-        }
+    async function submit() {
+        const outcome = await form?.submit();
+        if (outcome?.kind === "saved") onClose();
+        if (outcome?.kind === "failed") toastStore.showFailureToast(outcome.message);
     }
 
     function remove(id: string) {
-        busy = true;
+        removing = true;
         client
             .removeBot(id)
             .then((success) => {
@@ -101,15 +54,13 @@
                     onClose();
                 }
             })
-            .finally(() => (busy = false));
+            .finally(() => (removing = false));
     }
 
     function selectBot(bot: ExternalBot) {
         if (bot.ownerId === $currentUserIdStore) {
-            botState.original = bot;
-            botState.current = structuredClone(bot);
             if (mode === "update") {
-                step = "edit";
+                form = new BotBuilderForm(client, bot);
             } else if (mode === "remove") {
                 remove(bot.id);
             }
@@ -121,9 +72,9 @@
             case "register":
                 return i18nKey("bots.builder.title");
             case "update":
-                return step === "choose"
+                return form === undefined
                     ? i18nKey("bots.update_bot.select")
-                    : i18nKey("bots.update_bot.title", { name: botState.current.name });
+                    : i18nKey("bots.update_bot.title", { name: form.name });
             case "remove":
                 return i18nKey("bots.update_bot.remove");
         }
@@ -138,23 +89,17 @@
     {/snippet}
     {#snippet body()}
         <div class="body">
-            {#if step === "choose"}
-                {#if !busy && (mode === "update" || mode === "remove")}
+            {#if form === undefined}
+                {#if !removing && (mode === "update" || mode === "remove")}
                     <ChooseBot ownedOnly onSelect={selectBot} />
                 {/if}
-                {#if mode === "remove" && busy}
+                {#if mode === "remove" && removing}
                     <div class="loader">
                         <FancyLoader />
                     </div>
                 {/if}
-            {:else if step === "edit" && botState.current !== undefined && mode !== "remove"}
-                <BotBuilder
-                    {nameDirty}
-                    {mode}
-                    bind:candidate={botState.current}
-                    bind:schemaLoaded
-                    bind:valid
-                    bind:principal />
+            {:else}
+                <BotBuilder {form} />
             {/if}
         </div>
     {/snippet}
@@ -166,9 +111,9 @@
                 </Button>
                 {#if mode !== "remove"}
                     <Button
-                        onClick={mode === "update" ? update : register}
-                        disabled={!valid || busy}
-                        loading={busy}
+                        onClick={submit}
+                        disabled={!form?.valid || form.busy}
+                        loading={form?.busy}
                         small={!$mobileWidth}
                         tiny={$mobileWidth}>
                         <Translatable

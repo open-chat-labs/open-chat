@@ -2561,7 +2561,8 @@
         "host": "نشانی میزبان IC",
         "lead": "در حال ساخت ربات OpenChat هستید؟ برای این محیط به این مقادیر نیاز دارید — برای جای هر کدام {docs} را ببینید.",
         "publicKey": "کلید عمومی OpenChat",
-        "storage": "کنیستر فهرست OpenStorage"
+        "storage": "کنیستر فهرست OpenStorage",
+        "register": "ثبت ربات"
       },
       "chats": {
         "adult": "بزرگسالان",

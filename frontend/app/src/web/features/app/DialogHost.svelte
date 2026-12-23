@@ -179,6 +179,16 @@
     });
     $effect(() => subscribe("profile", () => openLinked({ kind: "profile" })));
     $effect(() => subscribe("upgrade", () => openLinked({ kind: "diamond" })));
+    // the built-in /register_bot, /update_bot and /remove_bot
+    $effect(() =>
+        subscribe("registerBot", () => stack.open({ kind: "bot_builder", mode: "register" })),
+    );
+    $effect(() =>
+        subscribe("updateBot", () => stack.open({ kind: "bot_builder", mode: "update" })),
+    );
+    $effect(() =>
+        subscribe("removeBot", () => stack.open({ kind: "bot_builder", mode: "remove" })),
+    );
     // the old UI's way to a daily puzzle (a daily result message's Play …)
     $effect(() =>
         subscribe("dailyPuzzle", ({ gameId }) => {

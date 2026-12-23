@@ -213,6 +213,7 @@
   import Badge from '../../lib/components/Badge.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import { getI18n, segments, useT, type I18nParams } from '../../lib/i18n';
+  import Button from '../../lib/components/Button.svelte';
   import CopyButton from '../../lib/components/CopyButton.svelte';
   import LanguageSelect from './LanguageSelect.svelte';
   import Translate from '../../lib/components/Translate.svelte';
@@ -300,6 +301,8 @@
     icHost?: string;
     storageIndex?: string;
     publicKey?: string;
+    /** Register a bot, from the Bot configuration page; the button is hidden without it. */
+    onRegisterBot?: () => void;
     /** Base for the About links (`${aboutBaseUrl}/features` …). */
     aboutBaseUrl?: string;
     /** The About pages the host has (`features`, `roadmap`, `metrics` …), for one without them all; defaults to all. */
@@ -424,6 +427,7 @@
     publicKey,
     aboutBaseUrl = 'https://oc.app',
     aboutPages,
+    onRegisterBot,
     botDocsUrl = 'https://github.com/open-chat-labs/open-chat-bots',
     platform = 'Web',
     version = '',
@@ -1751,6 +1755,9 @@
               </div>
             {/each}
           </div>
+          {#if onRegisterBot}
+            <div><Button label="ui.profileDialog.bots.register" variant="secondary" icon="bot" onClick={onRegisterBot} /></div>
+          {/if}
         </div>
       {/if}
 

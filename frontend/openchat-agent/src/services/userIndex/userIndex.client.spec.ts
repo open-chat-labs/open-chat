@@ -231,3 +231,17 @@ describe("UserIndexClient.getUsers with migrated users", () => {
         expect(resp.migratedUserIds).toBeUndefined();
     });
 });
+
+// #10984 invariant 4: a bot update the backend refuses isn't reported as done
+test.each([
+    ["Success", true],
+    ["NotAuthorised", false],
+    ["PrincipalAlreadyUsed", false],
+])("updating a registered bot, answered %s, gives %s", async (answer, updated) => {
+    const client: UserIndexClient = Object.create(UserIndexClient.prototype);
+    Object.assign(client, {
+        update: async (_method: string, _args: unknown, map: (resp: unknown) => boolean) =>
+            map(answer),
+    });
+    expect(await client.updateRegisteredBot(LATEST)).toBe(updated);
+});
