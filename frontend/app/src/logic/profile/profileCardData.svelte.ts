@@ -2,6 +2,7 @@ import {
     allUsersStore,
     blockedUsersStore,
     currentUserIdStore,
+    isDeletedUser,
     profileBlock,
     selectedChatBlockedUsersStore,
     selectedChatSummaryStore,
@@ -22,15 +23,17 @@ export type ProfileCardShown = {
 };
 
 /**
- * A profile card's user and public profile, loaded as the card opens. `onGone` is called when
- * either can't be loaded, and the card closes. The user id is the one the card opened with, so a
- * card closed while loading never loads another user. A card opened again (back from the dialog
- * it handed off to) starts from what it showed (`shown`), so it shows at once, and loads them
- * again over it.
+ * A profile card's user and public profile, loaded as the card opens. `onGone` is called, and the
+ * card closes, when the profile can't be loaded, when loading the user fails, or when the user
+ * turns out to have deleted their account. The user id is the one the card opened with, so a card
+ * closed while loading never loads another user. A card opened again (back from the dialog it
+ * handed off to) starts from what it showed (`shown`), so it shows at once, and loads them again
+ * over it.
  *
  * Nothing waits for the user to be loaded again. The card starts from the user the app already
  * has, and asks for the profile and when they were last online at once: the profile's cached copy
- * comes from the device before the user's round trip to the UserIndex is back.
+ * comes from the device before the user's round trip to the UserIndex is back. Only a card with
+ * no user to start from holds the profile until the user has come, as every card used to.
  */
 export class ProfileCardData {
     #user = $state<UserSummary>();
@@ -76,35 +79,59 @@ export class ProfileCardData {
     }
 
     async #load(client: OpenChat, userId: string, onGone: () => void, loaded: () => void) {
-        // the card closes once, whichever of the two can't be loaded
+        // the card closes once, whichever of them it is that has gone
         let gone = false;
         const close = () => {
             if (gone) return;
             gone = true;
             onGone();
         };
+        const showProfile = (profile: PublicProfile | undefined) => {
+            this.#profile = profile;
+            if (profile === undefined) {
+                close();
+            } else {
+                loaded();
+            }
+        };
+        // A card with no user to start from shows the profile once the user has come, as it always
+        // did: the old modals open on the profile alone, and would open empty
+        let hasUser = this.#user !== undefined;
+        const held: (PublicProfile | undefined)[] = [];
         client.getPublicProfile(userId).subscribe({
             onResult: (profile) => {
                 if (gone) return;
-                this.#profile = profile;
-                if (profile === undefined) {
-                    close();
+                if (hasUser) {
+                    showProfile(profile);
                 } else {
-                    loaded();
+                    held.push(profile);
                 }
             },
         });
         // when a user was last online is only known for one the app has (getLastOnlineDate)
         const known = allUsersStore.value.has(userId);
         if (known) void this.#loadLastOnline(client, userId);
+        let user: UserSummary | undefined;
         try {
-            // a user the app has who can't be loaded again (offline, say) stays as they were
-            this.#user = (await client.getUser(userId)) ?? this.#user;
+            user = await client.getUser(userId);
         } catch (e) {
             client.logError("Failed to load user profile", e);
             close();
             return;
         }
+        if (user === undefined && isDeletedUser(allUsersStore.value.get(userId))) {
+            // Found only now to have deleted their account. The profile of a user known to be
+            // deleted comes back undefined, which closes the card, but this one was asked for
+            // before that was known.
+            this.#user = undefined;
+            this.#profile = undefined;
+            close();
+            return;
+        }
+        // a user the app has who can't be loaded again (offline, say) stays as they were
+        this.#user = user ?? this.#user;
+        hasUser = true;
+        if (!gone && held.length > 0) showProfile(held[held.length - 1]);
         if (!known) void this.#loadLastOnline(client, userId);
     }
 }

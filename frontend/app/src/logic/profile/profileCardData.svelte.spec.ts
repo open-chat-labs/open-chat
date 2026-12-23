@@ -1,4 +1,10 @@
-import { allUsersStore, type OpenChat, type PublicProfile, type UserSummary } from "@client";
+import {
+    allUsersStore,
+    deletedUser,
+    type OpenChat,
+    type PublicProfile,
+    type UserSummary,
+} from "@client";
 import { closeIfShowing, ProfileCardData } from "./profileCardData.svelte";
 
 const profile = { username: "alice", bio: "", created: 0n } as PublicProfile;
@@ -81,8 +87,10 @@ describe("a profile card's data", () => {
 describe("a profile card's data, while the user is loaded again", () => {
     const stored = { userId: "u", username: "stored" } as UserSummary;
 
-    // a client whose user comes back when the test says
-    function waitingClient(found: PublicProfile | undefined = profile) {
+    // a client whose user comes back when the test says, and whose profile is found unless the
+    // test says not (an argument left out and one that's undefined are the same to a default)
+    function waitingClient(profileIs: "found" | "not found" = "found") {
+        const found = profileIs === "found" ? profile : undefined;
         let answerUser: (user: UserSummary | undefined) => void = () => undefined;
         let failUser: (reason: Error) => void = () => undefined;
         const c = {
@@ -151,25 +159,80 @@ describe("a profile card's data, while the user is loaded again", () => {
         expect(gone).not.toHaveBeenCalled();
     });
 
-    test("asks for the profile of a user the app doesn't have yet without waiting for them", async () => {
+    // The old modals open on the profile alone, and would open empty, and be placed once, for an
+    // empty card. So the profile is asked for at once but shown with the user, as it always was.
+    test("asks for the profile of a user the app doesn't have at once, and shows it when they come", async () => {
         const { c, answerUser } = waitingClient();
         const card = new ProfileCardData(c, "u", () => undefined);
+        let loaded = false;
+        void card.loaded.then(() => (loaded = true));
 
-        await card.loaded;
+        await settle();
+        expect(c.getPublicProfile).toHaveBeenCalledWith("u");
         expect(card.user).toBeUndefined();
-        expect(card.profile).toEqual(profile);
+        expect(card.profile).toBeUndefined();
+        expect(loaded).toBe(false);
         // when they were last online is only known once the app has them
         expect(c.getLastOnlineDate).not.toHaveBeenCalled();
 
         appHas(stored);
         answerUser(stored);
+        await card.loaded;
         await settle();
         expect(card.shown).toEqual({ user: stored, profile, lastOnline: 7 });
         expect(c.getLastOnlineDate).toHaveBeenCalledOnce();
     });
 
+    test("a user the app doesn't have whose profile can't be loaded closes the card once they've come", async () => {
+        const { c, answerUser } = waitingClient("not found");
+        const gone = vi.fn();
+        new ProfileCardData(c, "u", gone);
+
+        await settle();
+        expect(gone).not.toHaveBeenCalled();
+
+        answerUser(stored);
+        await settle();
+        expect(gone).toHaveBeenCalledOnce();
+    });
+
+    // The profile of a user known to be deleted comes back undefined, which closes the card. A
+    // card that asks for the profile before the user is back asks before that's known: it showed
+    // the profile the device had, and went on showing a deleted user's card.
+    test("a user found to have deleted their account as the card loads closes it", async () => {
+        appHas(stored);
+        const { c, answerUser } = waitingClient();
+        const gone = vi.fn();
+        const card = new ProfileCardData(c, "u", gone);
+        await card.loaded;
+        expect(card.shown).toBeDefined();
+
+        // as the client leaves things for a user the UserIndex says is deleted
+        appHas(deletedUser("u"));
+        answerUser(undefined);
+        await settle();
+
+        expect(gone).toHaveBeenCalledOnce();
+        expect(card.user).toBeUndefined();
+        expect(card.profile).toBeUndefined();
+    });
+
+    test("closes the card once when the profile can't be loaded and the user has gone as well", async () => {
+        appHas(stored);
+        const { c, answerUser } = waitingClient("not found");
+        const gone = vi.fn();
+        new ProfileCardData(c, "u", gone);
+        expect(gone).toHaveBeenCalledOnce();
+
+        appHas(deletedUser("u"));
+        answerUser(undefined);
+        await settle();
+
+        expect(gone).toHaveBeenCalledOnce();
+    });
+
     test("closes the card once when neither the user nor their profile can be loaded", async () => {
-        const { c, failUser } = waitingClient(undefined);
+        const { c, failUser } = waitingClient("not found");
         const gone = vi.fn();
         new ProfileCardData(c, "u", gone);
 
