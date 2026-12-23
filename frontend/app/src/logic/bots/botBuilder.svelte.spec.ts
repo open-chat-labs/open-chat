@@ -28,6 +28,7 @@ const mine: ExternalBot = {
     id: "bot",
     ownerId: "me",
     name: "my_bot",
+    avatarUrl: "https://old.example/avatar",
     endpoint: "https://old.example",
     definition: definition("old"),
     registrationStatus: { kind: "private" },
@@ -93,6 +94,19 @@ describe("#10984 invariant 1: a bot is only sent with the definition of the endp
         expect(form.definitionStatus).toBe("needed");
         expect(form.bot.definition.description).toBe("");
     });
+
+    test("an update can't send the stored definition in place of one that didn't load", async () => {
+        const client = fakeClient();
+        const form = new BotBuilder(client, mine);
+        expect(await form.submit()).toEqual({ kind: "not_sent" });
+        client.getBotDefinition.mockResolvedValueOnce({
+            kind: "bot_definition_failure",
+            error: "offline",
+        });
+        expect(await form.loadDefinition()).toBeDefined();
+        expect(await form.submit()).toEqual({ kind: "not_sent" });
+        expect(client.updateRegisteredBot).not.toHaveBeenCalled();
+    });
 });
 
 describe("#10984 invariant 2: a bot is only registered under a name the backend says is free", () => {
@@ -108,6 +122,16 @@ describe("#10984 invariant 2: a bot is only registered under a name the backend 
         expect(form.errors.get("bot_name")[0]).toMatchObject({
             key: "bots.builder.errors.duplicateName",
         });
+    });
+
+    test("nor when the check itself fails", async () => {
+        const client = fakeClient();
+        const form = await newBot(client);
+        await form.loadDefinition();
+        client.checkUsername.mockRejectedValueOnce(new Error("offline"));
+        form.name = "other_bot";
+        await vi.runAllTimersAsync();
+        expect(form.valid).toBe(false);
     });
 
     test("an earlier name's answer says nothing of the one typed since", async () => {
@@ -141,15 +165,19 @@ describe("updating a bot", () => {
             loaded,
         );
 
+        form.principal = PRINCIPAL;
         form.ownerId = "friend";
+        form.avatarUrl = "data:image/png;base64,AAAA";
+        form.endpoint = "https://new.example";
+        await form.loadDefinition();
         await form.submit();
         expect(client.updateRegisteredBot).toHaveBeenLastCalledWith(
             "bot",
-            undefined,
+            PRINCIPAL,
             "friend",
-            undefined,
-            undefined,
-            loaded,
+            "data:image/png;base64,AAAA",
+            "https://new.example",
+            expect.objectContaining({ description: "https://new.example" }),
         );
     });
 
