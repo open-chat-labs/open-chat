@@ -1,5 +1,5 @@
 import type { DailyPuzzleRow, DailyPuzzleStatus, PublicDailyPuzzle, ResourceKey } from "@client";
-import { puzzleCardProps, puzzleHeading, puzzleTitle, shareItem } from "./puzzleCard";
+import { puzzleCardProps, puzzleHeading, shareItem } from "./puzzleCard";
 
 const NOW = 1_000_000_000;
 
@@ -96,16 +96,7 @@ describe("the CHIT dialog's puzzle card", () => {
     });
 });
 
-describe("the puzzle dialog's title", () => {
-    test("is the puzzle's number, game and tier, or The Daily with none", () => {
-        expect(puzzleTitle(puzzle("tents"), translate)).toBe(
-            'dailyPuzzle.number{"number":7} · dailyPuzzle.games.tents.name · dailyPuzzle.tier.0',
-        );
-        expect(puzzleTitle(undefined, translate)).toBe("dailyPuzzle.title");
-    });
-});
-
-describe("the native puzzle screen's header", () => {
+describe("the puzzle's header (native's screen, the web's dialog)", () => {
     test("is the number over the game and tier", () => {
         expect(puzzleHeading(puzzle("tents"), false, translate)).toEqual({
             title: 'dailyPuzzle.number{"number":7}',
@@ -120,7 +111,7 @@ describe("the native puzzle screen's header", () => {
         });
     });
 
-    test("says which step of the demo shows, where the screen steps through it", () => {
+    test("says which step of the demo shows, where the view steps through it", () => {
         expect(puzzleHeading(puzzle("tents"), true, translate, { index: 1, count: 6 })).toEqual({
             title: 'dailyPuzzle.howGameWorks{"game":"dailyPuzzle.games.tents.name"}',
             sub: 'dailyPuzzle.demoStep{"step":2,"count":6}',
