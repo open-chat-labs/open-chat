@@ -1,6 +1,7 @@
 import { SvelteMap } from "svelte/reactivity";
 
-// The lengths of the phone's videos the attach panel shows (06: each video tile with its length):
+// The lengths of the phone's videos the attach panel shows (06: each video tile with its length),
+// and of a chat's videos on screen (videoLength):
 // as the plugin lists them where it does (iOS), else each read from the file itself (its metadata), a few at a time in
 // the order shown, so a hundred don't load at once as the panel opens. Kept once read (`known`, the
 // next time the panel opens); one that can't be read isn't tried again while the panel's open.
@@ -53,6 +54,18 @@ export class VideoDurations {
         this.#next();
     }
 
+    /** One no longer shown: not read if it hasn't been, until it's asked for again. */
+    drop(id: string): void {
+        const reading = this.#reading.get(id);
+        const waiting = this.#queue.some((video) => video.id === id);
+        if (reading === undefined && !waiting) return;
+        this.#asked.delete(id);
+        this.#queue = this.#queue.filter((video) => video.id !== id);
+        this.#reading.delete(id);
+        reading?.abort();
+        this.#next();
+    }
+
     /** The panel's gone: those waiting aren't read, and those being read stop. */
     stop(): void {
         this.#queue = [];
@@ -78,7 +91,8 @@ export class VideoDurations {
         }
         if (reading.signal.aborted) return;
         this.#reading.delete(id);
-        if (seconds !== undefined && Number.isFinite(seconds)) this.#seconds.set(id, seconds);
+        if (seconds !== undefined && Number.isFinite(seconds) && seconds > 0)
+            this.#seconds.set(id, seconds);
         this.#next();
     }
 }

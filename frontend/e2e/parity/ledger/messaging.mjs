@@ -408,11 +408,10 @@ export const rows = [
         id: "msg-video-length",
         capability: "A video message shows how long it runs",
         legacy: ["components_mobile/home/VideoContent.svelte:170"],
-        desktop: {
-            difference: "the old desktop UI never had it",
-            decided: "nothing to carry over (triage, 2026-12-21)",
+        desktop: { untested: "built: logic/conversation/videoLength.svelte.ts" },
+        mobile: {
+            untested: "built: logic/conversation/videoLength.svelte.ts, shared with desktop",
         },
-        mobile: { missing: "#11208" },
     },
     {
         id: "msg-photo-fallback",
