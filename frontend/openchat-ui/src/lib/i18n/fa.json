@@ -1074,6 +1074,7 @@
       "extendTo": "تمدید تا {date}",
       "feature": {
         "createCommunities": "ایجاد انجمن",
+        "createGroups": "گروه‌هایی که می‌توانید بسازید",
         "diamondBadge": "نشان Diamond",
         "directChats": "چت‌های مستقیم",
         "gatedGroups": "گروه‌های دارای شرط",
@@ -1082,7 +1083,6 @@
         "notifications": "اعلان‌ها",
         "p2pSwaps": "مبادله‌های P2P",
         "polls": "نظرسنجی‌ها",
-        "privateGroups": "گروه‌های خصوصی",
         "publicGroups": "گروه‌های عمومی",
         "reactions": "واکنش‌ها",
         "reminders": "یادآوری‌ها",
@@ -1102,13 +1102,14 @@
         "media": "رسانه و فضای ذخیره‌سازی",
         "messaging": "پیام‌رسانی"
       },
-      "heroBody": "فضای بیشتر، گروه‌های بزرگ‌تر، تماس تصویری و ترجمه — به‌علاوهٔ نشان Diamond کنار نام شما.",
+      "heroBody": "فضای بیشتر، گروه‌های بیشتر، تماس تصویری طولانی‌تر و ترجمه — به‌علاوهٔ نشان Diamond کنار نام شما.",
       "heroMemberBody": "این همهٔ چیزهایی است که عضویت شما شامل می‌شود.",
       "heroMemberTitle": "از اینکه عضو Diamond هستید سپاسگزاریم",
       "heroTitle": "با OpenChat کارهای بیشتری انجام دهید",
       "highlight": {
-        "privateGroups": "گروه‌های خصوصی",
-        "publicGroups": "گروه‌های عمومی",
+        "calls": "تماس تصویری",
+        "callsValue": "۲ ساعت",
+        "groups": "گروه قابل ساخت",
         "storage": "فضای ذخیره‌سازی (۱ GB)"
       },
       "insufficientBody": "برای دریافت Diamond دست‌کم به {amount} نیاز دارید. توکن دیگری انتخاب کنید یا از شارژ برای گرفتن نشانی دریافت استفاده کنید.",
@@ -1154,6 +1155,9 @@
       "upgrade": "ارتقا به Diamond",
       "upgradeLifetime": "ارتقا به عضویت مادام‌العمر",
       "value": {
+        "callsDiamond": "تا ۲ ساعت",
+        "callsFree": "تا ۱ ساعت",
+        "groupsDiamond": "{diamond} ({lifetime} با مادام‌العمر)",
         "mediaDiamond": "۵ MB / ۵۰ MB",
         "mediaFree": "۱ MB / ۵ MB",
         "mobileDesktop": "موبایل و دسکتاپ",

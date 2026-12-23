@@ -182,10 +182,15 @@ const PERKS: DiamondPerk[] = [
     { icon: "diamond", label: "upgrade.diamondBadge", sub: "native.you.diamond.badgeSub" },
     { icon: "disk", label: "upgrade.storage", sub: "upgrade.diamondStorage" },
     { icon: "image", label: "upgrade.mediaMessages", sub: "upgrade.diamondMediaMessages" },
-    { icon: "chat", label: "upgrade.textMessages", sub: "upgrade.diamondTextMessages" },
-    // the backend's limit without Diamond is 5 (Membership::group_creation_limit)
-    { icon: "group", label: "upgrade.privateGroups", sub: "native.you.diamond.privateGroupsSub" },
-    { icon: "users", label: "upgrade.publicGroups", sub: "upgrade.diamondPublicGroups" },
+    // private and public groups count together (the backend's Membership::group_creation_limit)
+    {
+        icon: "group",
+        label: "ui.diamondDialog.feature.createGroups",
+        sub: "native.you.diamond.groupsSub",
+    },
+    { icon: "users", label: "upgrade.publicGroups", sub: "native.you.diamond.publicGroupsSub" },
+    // anyone can start a call: Diamond makes the longest one 2 hours instead of 1 (video-bridge)
+    { icon: "video", label: "upgrade.videoCalls", sub: "native.you.diamond.callsSub" },
     {
         icon: "community",
         label: "upgrade.createCommunities",
@@ -202,8 +207,7 @@ const PERKS: DiamondPerk[] = [
 /**
  * What Diamond gives, as the app's Diamond upgrade lists it (its `upgrade.*` strings): an icon, the
  * feature and Diamond's allowance, and translating messages from the prototype's list. The rest of
- * that list (1 GB uploads, 10 GB, unlimited groups) isn't what Diamond gives. Video calls aren't
- * here: anyone can start one.
+ * that list (1 GB uploads, 10 GB, unlimited groups) isn't what Diamond gives.
  */
 export const DIAMOND_PERKS: readonly DiamondPerk[] = diamondPerks(disableP2PSwapFeature);
 

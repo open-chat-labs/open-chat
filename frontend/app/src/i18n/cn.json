@@ -2612,6 +2612,9 @@
                 "saved": "个人资料已更新"
             },
             "diamond": {
+                "callsSub": "最长 2 小时，免费版为 1 小时",
+                "publicGroupsSub": "任何人都能找到的群组",
+                "groupsSub": "最多 40 个，终身会员 100 个，免费版为 5 个",
                 "row": "Diamond 会员",
                 "explore": "探索 Diamond",
                 "lifetime": "终身",
@@ -2623,7 +2626,6 @@
                 "until": "有效期至 {date}",
                 "inactiveSub": "分享的空间更大，能创建的也更多。",
                 "perks": "会员权益",
-                "privateGroupsSub": "超过免费版的 5 个",
                 "badgeSub": "在所有地方显示在你的名字旁",
                 "communitiesSub": "创建你自己的社区",
                 "gatedSub": "选择谁可以加入你的群组",

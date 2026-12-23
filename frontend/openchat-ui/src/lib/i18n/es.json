@@ -1074,6 +1074,7 @@
       "extendTo": "Ampliar hasta el {date}",
       "feature": {
         "createCommunities": "Crear comunidades",
+        "createGroups": "Grupos que puedes crear",
         "diamondBadge": "Insignia Diamond",
         "directChats": "Chats directos",
         "gatedGroups": "Grupos con requisitos",
@@ -1082,7 +1083,6 @@
         "notifications": "Notificaciones",
         "p2pSwaps": "Intercambios P2P",
         "polls": "Encuestas",
-        "privateGroups": "Grupos privados",
         "publicGroups": "Grupos públicos",
         "reactions": "Reacciones",
         "reminders": "Recordatorios",
@@ -1102,13 +1102,14 @@
         "media": "MULTIMEDIA Y ALMACENAMIENTO",
         "messaging": "MENSAJERÍA"
       },
-      "heroBody": "Más almacenamiento, grupos más grandes, videollamadas y traducciones — además de la insignia Diamond junto a tu nombre.",
+      "heroBody": "Más almacenamiento, más grupos, videollamadas más largas y traducciones — además de la insignia Diamond junto a tu nombre.",
       "heroMemberBody": "Esto es todo lo que incluye tu membresía.",
       "heroMemberTitle": "Gracias por ser miembro Diamond",
       "heroTitle": "Haz más con OpenChat",
       "highlight": {
-        "privateGroups": "grupos privados",
-        "publicGroups": "grupos públicos",
+        "calls": "videollamadas",
+        "callsValue": "2 h",
+        "groups": "grupos que puedes crear",
         "storage": "almacenamiento (1 GB)"
       },
       "insufficientBody": "Necesitas al menos {amount} para obtener Diamond. Elige otro token o usa Recargar para obtener tu dirección de recepción.",
@@ -1154,6 +1155,9 @@
       "upgrade": "Pásate a Diamond",
       "upgradeLifetime": "Pasarte a la membresía de por vida",
       "value": {
+        "callsDiamond": "Hasta 2 horas",
+        "callsFree": "Hasta 1 hora",
+        "groupsDiamond": "{diamond} ({lifetime} de por vida)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Móvil y ordenador",

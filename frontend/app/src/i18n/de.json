@@ -2612,6 +2612,9 @@
                 "saved": "Profil aktualisiert"
             },
             "diamond": {
+                "callsSub": "Bis zu 2 Stunden statt 1",
+                "publicGroupsSub": "Gruppen, die jeder finden kann",
+                "groupsSub": "Bis zu 40, mit Lebenslang 100, statt 5",
                 "row": "Diamond-Mitgliedschaft",
                 "explore": "Diamond entdecken",
                 "lifetime": "Lebenslang",
@@ -2623,7 +2626,6 @@
                 "until": "Bis {date}",
                 "inactiveSub": "Mehr Platz für das, was du teilst, und mehr, was du erstellen kannst.",
                 "perks": "Das bekommst du",
-                "privateGroupsSub": "Mehr als die 5 im kostenlosen Plan",
                 "badgeSub": "Überall neben deinem Namen",
                 "communitiesSub": "Gründe eigene Communitys",
                 "gatedSub": "Bestimme, wer deinen Gruppen beitreten kann",

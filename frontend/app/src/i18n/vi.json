@@ -2612,6 +2612,9 @@
                 "saved": "Đã cập nhật hồ sơ"
             },
             "diamond": {
+                "callsSub": "Tối đa 2 giờ, thay vì 1",
+                "publicGroupsSub": "Nhóm mà ai cũng có thể tìm thấy",
+                "groupsSub": "Tối đa 40, hoặc 100 với gói trọn đời, thay vì 5",
                 "row": "Hội viên Diamond",
                 "explore": "Khám phá Diamond",
                 "lifetime": "Trọn đời",
@@ -2623,7 +2626,6 @@
                 "until": "Đến {date}",
                 "inactiveSub": "Thêm chỗ cho những gì bạn chia sẻ, và tạo được nhiều hơn.",
                 "perks": "Quyền lợi của bạn",
-                "privateGroupsSub": "Nhiều hơn 5 nhóm của gói miễn phí",
                 "badgeSub": "Bên cạnh tên bạn ở mọi nơi",
                 "communitiesSub": "Tạo cộng đồng của riêng bạn",
                 "gatedSub": "Chọn ai có thể tham gia nhóm của bạn",

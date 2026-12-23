@@ -1074,6 +1074,7 @@
       "extendTo": "Продлить до {date}",
       "feature": {
         "createCommunities": "Создание сообществ",
+        "createGroups": "Сколько групп можно создать",
         "diamondBadge": "Значок Diamond",
         "directChats": "Личные чаты",
         "gatedGroups": "Группы с условиями доступа",
@@ -1082,7 +1083,6 @@
         "notifications": "Уведомления",
         "p2pSwaps": "Обмены P2P",
         "polls": "Опросы",
-        "privateGroups": "Приватные группы",
         "publicGroups": "Публичные группы",
         "reactions": "Реакции",
         "reminders": "Напоминания",
@@ -1102,13 +1102,14 @@
         "media": "МЕДИА И ХРАНИЛИЩЕ",
         "messaging": "СООБЩЕНИЯ"
       },
-      "heroBody": "Больше места, большие группы, видеозвонки и переводы — плюс значок Diamond рядом с вашим именем.",
+      "heroBody": "Больше места, больше групп, более долгие видеозвонки и переводы — плюс значок Diamond рядом с вашим именем.",
       "heroMemberBody": "Вот всё, что входит в ваше членство.",
       "heroMemberTitle": "Спасибо, что вы участник Diamond",
       "heroTitle": "Больше возможностей в OpenChat",
       "highlight": {
-        "privateGroups": "приватные группы",
-        "publicGroups": "публичные группы",
+        "calls": "видеозвонки",
+        "callsValue": "2 ч",
+        "groups": "групп можно создать",
         "storage": "хранилище (1 ГБ)"
       },
       "insufficientBody": "Для Diamond нужно не меньше {amount}. Выберите другой токен или нажмите «Пополнить», чтобы получить адрес для получения.",
@@ -1154,6 +1155,9 @@
       "upgrade": "Перейти на Diamond",
       "upgradeLifetime": "Перейти на пожизненное членство",
       "value": {
+        "callsDiamond": "До 2 часов",
+        "callsFree": "До 1 часа",
+        "groupsDiamond": "{diamond} ({lifetime} с пожизненным)",
         "mediaDiamond": "5 МБ / 50 МБ",
         "mediaFree": "1 МБ / 5 МБ",
         "mobileDesktop": "Мобильные и компьютер",

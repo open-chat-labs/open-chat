@@ -2612,6 +2612,9 @@
                 "saved": "Perfil actualizado"
             },
             "diamond": {
+                "callsSub": "Hasta 2 horas, en vez de 1",
+                "publicGroupsSub": "Grupos que cualquiera puede encontrar",
+                "groupsSub": "Hasta 40, o 100 de por vida, en vez de 5",
                 "row": "Membresía Diamond",
                 "explore": "Explorar Diamond",
                 "lifetime": "De por vida",
@@ -2623,7 +2626,6 @@
                 "until": "Hasta {date}",
                 "inactiveSub": "Más espacio para lo que compartes y más cosas que puedes crear.",
                 "perks": "Lo que obtienes",
-                "privateGroupsSub": "Más que los 5 del plan gratuito",
                 "badgeSub": "Junto a tu nombre en todas partes",
                 "communitiesSub": "Crea tus propias comunidades",
                 "gatedSub": "Elige quién puede unirse a tus grupos",
