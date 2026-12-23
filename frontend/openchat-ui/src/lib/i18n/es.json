@@ -1073,7 +1073,6 @@
       "extendNote": "Tu membresía termina dentro de {days}, el {date}. Las ampliaciones empiezan en esa fecha.",
       "extendTo": "Ampliar hasta el {date}",
       "feature": {
-        "airdrops": "Airdrops y recompensas",
         "createCommunities": "Crear comunidades",
         "diamondBadge": "Insignia Diamond",
         "directChats": "Chats directos",
@@ -1155,7 +1154,6 @@
       "upgrade": "Pásate a Diamond",
       "upgradeLifetime": "Pasarte a la membresía de por vida",
       "value": {
-        "eligible": "Elegible",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Móvil y ordenador",

@@ -1073,7 +1073,6 @@
       "extendNote": "عضویت شما {days} دیگر، در {date} پایان می‌یابد. تمدیدها از همان تاریخ شروع می‌شوند.",
       "extendTo": "تمدید تا {date}",
       "feature": {
-        "airdrops": "ایردراپ و پاداش",
         "createCommunities": "ایجاد انجمن",
         "diamondBadge": "نشان Diamond",
         "directChats": "چت‌های مستقیم",
@@ -1155,7 +1154,6 @@
       "upgrade": "ارتقا به Diamond",
       "upgradeLifetime": "ارتقا به عضویت مادام‌العمر",
       "value": {
-        "eligible": "واجد شرایط",
         "mediaDiamond": "۵ MB / ۵۰ MB",
         "mediaFree": "۱ MB / ۵ MB",
         "mobileDesktop": "موبایل و دسکتاپ",

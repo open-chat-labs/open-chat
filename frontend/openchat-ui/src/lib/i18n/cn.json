@@ -1073,7 +1073,6 @@
       "extendNote": "你的会员资格将在 {days}后（{date}）到期。延期从该日期开始计算。",
       "extendTo": "延长至 {date}",
       "feature": {
-        "airdrops": "空投和奖励",
         "createCommunities": "创建社区",
         "diamondBadge": "Diamond 徽章",
         "directChats": "私聊",
@@ -1155,7 +1154,6 @@
       "upgrade": "升级到 Diamond",
       "upgradeLifetime": "升级为终身会员",
       "value": {
-        "eligible": "有资格",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "手机和电脑",

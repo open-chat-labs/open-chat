@@ -1073,7 +1073,6 @@
       "extendNote": "आपकी सदस्यता {days} में, {date} को समाप्त होती है। विस्तार उसी तारीख से शुरू होते हैं।",
       "extendTo": "{date} तक बढ़ाएँ",
       "feature": {
-        "airdrops": "एयरड्रॉप और इनाम",
         "createCommunities": "समुदाय बनाएँ",
         "diamondBadge": "Diamond बैज",
         "directChats": "सीधी चैट",
@@ -1155,7 +1154,6 @@
       "upgrade": "Diamond में अपग्रेड करें",
       "upgradeLifetime": "आजीवन सदस्यता में अपग्रेड करें",
       "value": {
-        "eligible": "पात्र",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "मोबाइल और डेस्कटॉप",

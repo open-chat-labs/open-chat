@@ -1073,7 +1073,6 @@
       "extendNote": "Twoje członkostwo kończy się za {days}, {date}. Przedłużenia liczą się od tej daty.",
       "extendTo": "Przedłuż do {date}",
       "feature": {
-        "airdrops": "Airdropy i nagrody",
         "createCommunities": "Tworzenie społeczności",
         "diamondBadge": "Odznaka Diamond",
         "directChats": "Czaty prywatne",
@@ -1155,7 +1154,6 @@
       "upgrade": "Przejdź na Diamond",
       "upgradeLifetime": "Przejdź na członkostwo dożywotnie",
       "value": {
-        "eligible": "Kwalifikuje się",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Telefon i komputer",

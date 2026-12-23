@@ -1073,7 +1073,6 @@
       "extendNote": "Your membership ends in {days}, on {date}. Extensions start from that date.",
       "extendTo": "Extend to {date}",
       "feature": {
-        "airdrops": "Airdrops & rewards",
         "createCommunities": "Create communities",
         "diamondBadge": "Diamond badge",
         "directChats": "Direct chats",
@@ -1155,7 +1154,6 @@
       "upgrade": "Upgrade to Diamond",
       "upgradeLifetime": "Upgrade to lifetime membership",
       "value": {
-        "eligible": "Eligible",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Mobile & desktop",

@@ -1073,7 +1073,6 @@
       "extendNote": "تنتهي عضويتك بعد {days}، في {date}. تبدأ التمديدات من ذلك التاريخ.",
       "extendTo": "التمديد حتى {date}",
       "feature": {
-        "airdrops": "الإنزالات الجوية والمكافآت",
         "createCommunities": "إنشاء مجتمعات",
         "diamondBadge": "شارة Diamond",
         "directChats": "الدردشات المباشرة",
@@ -1155,7 +1154,6 @@
       "upgrade": "الترقية إلى Diamond",
       "upgradeLifetime": "الترقية إلى العضوية مدى الحياة",
       "value": {
-        "eligible": "مؤهل",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "الجوال وسطح المكتب",

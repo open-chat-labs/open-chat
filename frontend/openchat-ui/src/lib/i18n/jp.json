@@ -1073,7 +1073,6 @@
       "extendNote": "会員資格は {days}後の {date} に終了します。延長はその日から開始されます。",
       "extendTo": "{date} まで延長",
       "feature": {
-        "airdrops": "エアドロップと報酬",
         "createCommunities": "コミュニティの作成",
         "diamondBadge": "Diamond バッジ",
         "directChats": "ダイレクトチャット",
@@ -1155,7 +1154,6 @@
       "upgrade": "Diamond にアップグレード",
       "upgradeLifetime": "生涯会員にアップグレード",
       "value": {
-        "eligible": "対象",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "モバイルとデスクトップ",

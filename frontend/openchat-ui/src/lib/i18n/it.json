@@ -1073,7 +1073,6 @@
       "extendNote": "Il tuo abbonamento termina tra {days}, il {date}. Le estensioni partono da quella data.",
       "extendTo": "Estendi fino al {date}",
       "feature": {
-        "airdrops": "Airdrop e ricompense",
         "createCommunities": "Creare community",
         "diamondBadge": "Badge Diamond",
         "directChats": "Chat dirette",
@@ -1155,7 +1154,6 @@
       "upgrade": "Passa a Diamond",
       "upgradeLifetime": "Passa all’abbonamento a vita",
       "value": {
-        "eligible": "Idoneo",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Mobile e desktop",

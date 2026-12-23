@@ -643,7 +643,7 @@ export const rows = [
     {
         id: "profile-diamond-perks",
         capability:
-            "What Diamond gives lists video calls, more private groups, translation, swap offers and airdrops",
+            "What Diamond gives lists more private groups, translation and swap offers (swap offers not in an app store build)",
         legacy: [
             "components/home/upgrade/Features.svelte:103",
             "components_mobile/home/upgrade/Features.svelte:122",
@@ -652,7 +652,9 @@ export const rows = [
             untested:
                 "built: openchat-ui/src/features/components/DiamondContent.svelte (groupsFor's rows)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested: "built: native/features/you/you.adapter.ts (diamondPerks)",
+        },
     },
     {
         id: "profile-edit-diamond-upsell",

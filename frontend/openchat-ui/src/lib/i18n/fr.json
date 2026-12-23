@@ -1073,7 +1073,6 @@
       "extendNote": "Votre adhésion se termine dans {days}, le {date}. Les prolongations commencent à cette date.",
       "extendTo": "Prolonger jusqu'au {date}",
       "feature": {
-        "airdrops": "Airdrops et récompenses",
         "createCommunities": "Créer des communautés",
         "diamondBadge": "Badge Diamond",
         "directChats": "Chats directs",
@@ -1155,7 +1154,6 @@
       "upgrade": "Passer à Diamond",
       "upgradeLifetime": "Passer à l'adhésion à vie",
       "value": {
-        "eligible": "Éligible",
         "mediaDiamond": "5 Mo / 50 Mo",
         "mediaFree": "1 Mo / 5 Mo",
         "mobileDesktop": "Mobile et ordinateur",

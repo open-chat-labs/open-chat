@@ -1073,7 +1073,6 @@
       "extendNote": "Ваше членство закінчується через {days}, {date}. Продовження почнеться з цієї дати.",
       "extendTo": "Продовжити до {date}",
       "feature": {
-        "airdrops": "Аірдропи й нагороди",
         "createCommunities": "Створення спільнот",
         "diamondBadge": "Значок Diamond",
         "directChats": "Особисті чати",
@@ -1155,7 +1154,6 @@
       "upgrade": "Перейти на Diamond",
       "upgradeLifetime": "Перейти на довічне членство",
       "value": {
-        "eligible": "Доступно",
         "mediaDiamond": "5 МБ / 50 МБ",
         "mediaFree": "1 МБ / 5 МБ",
         "mobileDesktop": "Мобільні й комп’ютер",

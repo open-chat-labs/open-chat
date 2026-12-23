@@ -1073,7 +1073,6 @@
       "extendNote": "Hội viên của bạn kết thúc sau {days}, vào {date}. Thời gian gia hạn bắt đầu từ ngày đó.",
       "extendTo": "Gia hạn đến {date}",
       "feature": {
-        "airdrops": "Airdrop & phần thưởng",
         "createCommunities": "Tạo cộng đồng",
         "diamondBadge": "Huy hiệu Diamond",
         "directChats": "Trò chuyện trực tiếp",
@@ -1155,7 +1154,6 @@
       "upgrade": "Nâng cấp lên Diamond",
       "upgradeLifetime": "Nâng cấp lên hội viên trọn đời",
       "value": {
-        "eligible": "Đủ điều kiện",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Di động & máy tính",

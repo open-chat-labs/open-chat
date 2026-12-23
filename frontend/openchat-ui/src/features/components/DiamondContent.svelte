@@ -75,7 +75,6 @@
       rows: [
         ['ui.diamondDialog.feature.p2pSwaps', 'swap', false, true],
         ['ui.diamondDialog.feature.diamondBadge', 'gem', false, true],
-        ['ui.diamondDialog.feature.airdrops', 'party', false, 'ui.diamondDialog.value.eligible'],
       ],
     },
   ];

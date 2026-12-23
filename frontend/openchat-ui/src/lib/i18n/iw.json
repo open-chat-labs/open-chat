@@ -1073,7 +1073,6 @@
       "extendNote": "החברות שלך מסתיימת בעוד {days}, ב-{date}. הארכות מתחילות מהתאריך הזה.",
       "extendTo": "הארכה עד {date}",
       "feature": {
-        "airdrops": "איירדרופים ותגמולים",
         "createCommunities": "יצירת קהילות",
         "diamondBadge": "תג Diamond",
         "directChats": "צ'אטים ישירים",
@@ -1155,7 +1154,6 @@
       "upgrade": "שדרוג ל-Diamond",
       "upgradeLifetime": "שדרוג לחברות לכל החיים",
       "value": {
-        "eligible": "זכאי",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "נייד ומחשב",
