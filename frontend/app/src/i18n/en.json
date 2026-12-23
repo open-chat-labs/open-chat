@@ -3834,9 +3834,7 @@
         "reinstallTitle": "Please reinstall OpenChat",
         "reinstallMessage": "This copy of OpenChat can no longer be updated and will stop working at some point. Download the current version to keep receiving updates.",
         "reinstallUninstallOld": "Once you have installed it, uninstall this one. Running both means every notification arrives twice.",
-        "reinstallDownload": "Download the current version",
-        "failedTitle": "Update failed",
-        "failedMessage": "The update could not be downloaded. OpenChat keeps working as it is and will try again in a minute."
+        "reinstallDownload": "Download the current version"
     },
     "fullScreenCalls": {
         "title": "Full-screen calls",

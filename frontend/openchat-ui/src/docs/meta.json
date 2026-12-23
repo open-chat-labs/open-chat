@@ -29463,5 +29463,40 @@
       }
     ],
     "group": "pages"
+  },
+  {
+    "name": "UpdateRow",
+    "source": "Native Prototype.dc.html, by hand (2026-12-23)",
+    "hash": "",
+    "description": "The over-the-air update's 48px row above the tab bar: the download's progress as a line along its top edge, then Update ready with a Reload pill. Its height is the host's `--update-row`, which `--tab-bar-h` counts in.",
+    "preview": {
+      "width": 402,
+      "height": 48
+    },
+    "group": "native",
+    "props": [
+      {
+        "name": "update",
+        "type": "UpdateRowState | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The update to show, or undefined for none (the host closes the row with `--update-row`)."
+      },
+      {
+        "name": "onReload",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Reload was pressed."
+      }
+    ]
   }
 ]

@@ -2300,6 +2300,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Delete"
+      },
+      "updateRow": {
+        "updating": "Updating OpenChat",
+        "ready": "Update ready",
+        "reload": "Reload"
       }
     },
     "navRail": {

@@ -177,7 +177,7 @@ export const rows = [
         desktop: APPS,
         mobile: {
             untested:
-                "built: native/shell/AppUpdateSheet.svelte (downloading; utils/version.svelte.spec.ts, native/shell/appUpdate.adapter.spec.ts)",
+                "built: native/shell/Shell.svelte (UpdateRow above the tab bar; utils/version.svelte.spec.ts, logic/appUpdate/bundleUpdate.svelte.spec.ts)",
         },
     },
     {
@@ -199,7 +199,7 @@ export const rows = [
         desktop: APPS,
         mobile: {
             untested:
-                "built: native/shell/AppUpdateSheet.svelte (failed, with Retry; utils/version.svelte.spec.ts)",
+                "built: native/shell/Shell.svelte (UpdateRow closes, and the tries after it are quiet; utils/version.svelte.spec.ts, logic/appUpdate/bundleUpdate.svelte.spec.ts)",
         },
     },
     {

@@ -302,9 +302,7 @@
         "reinstallTitle": "OpenChatを再インストールしてください",
         "reinstallMessage": "このOpenChatは更新できなくなり、いずれ動作しなくなります。更新を受け取り続けるには、現在のバージョンをダウンロードしてください。",
         "reinstallUninstallOld": "新しいバージョンをインストールしたら、こちらはアンインストールしてください。両方を残すと通知が二重に届きます。",
-        "reinstallDownload": "現在のバージョンをダウンロード",
-        "failedTitle": "アップデートに失敗しました",
-        "failedMessage": "アップデートをダウンロードできませんでした。OpenChat はこのまま使えます。1 分後にもう一度試します。"
+        "reinstallDownload": "現在のバージョンをダウンロード"
     },
     "fullScreenCalls": {
         "title": "全画面での着信",

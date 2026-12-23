@@ -154,10 +154,11 @@
 /* The native shell kit (src/native, native notes §1 and §2). The root also carries data-os="ios" or "android": touch
    targets are 44pt on iOS and 48dp on Android. Bars at the bottom (the tab bar, a pinned footer) pad by the safe
    area, at least 12px (the prototype's Android gesture bar); --tab-bar-h is the tab bar's height, which toasts and
-   the FAB sit above. Veils and shadows are the prototype's, the same in both themes. */
+   the FAB sit above, with the update row's over it while it's open (--update-row, UpdateRow). Veils and shadows are
+   the prototype's, the same in both themes. */
 [data-platform="native"]{
   --touch-target:44px; --bar-end:max(var(--safe-bottom),12px);
-  --tab-bar-h:calc(10px + var(--touch-target) + var(--bar-end));
+  --tab-bar-h:calc(10px + var(--touch-target) + var(--bar-end) + var(--update-row,0px));
   --veil-sheet:rgba(0,0,0,.55); --veil-lift:rgba(0,0,0,.42);
   --shadow-sheet:0 -12px 40px rgba(0,0,0,.45); --shadow-menu:0 12px 36px rgba(0,0,0,.55); --shadow-lift:0 14px 40px rgba(0,0,0,.55);
   --shadow-push:-12px 0 32px rgba(0,0,0,.35); --shadow-fab:0 8px 24px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);

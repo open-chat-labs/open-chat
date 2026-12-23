@@ -2300,6 +2300,11 @@
       "pinPad": {
         "label": "رمز PIN",
         "delete": "حذف"
+      },
+      "updateRow": {
+        "updating": "جارٍ تحديث OpenChat",
+        "ready": "التحديث جاهز",
+        "reload": "إعادة التحميل"
       }
     },
     "navRail": {
