@@ -46,6 +46,13 @@ export type PuzzleHost = {
     onFailure(reason: ResourceKey, detail?: unknown): void;
     translate(key: string): string;
     locale(): string;
+    /**
+     * Keeps a solve made here as it is once it's accepted: the board that was submitted, and that
+     * it's solved, whatever the store holds till the server's copy is back (the last grid fetched,
+     * or a fetch sent before the solve). For the trees that celebrate over the board (the web and
+     * native ones); the old UIs show what the store holds, as they always have.
+     */
+    holdsOwnSolve?: boolean;
 };
 
 const NO_HOST: PuzzleHost = {
@@ -238,6 +245,8 @@ export class DailyPuzzleGame {
     submitting = $state(false);
     /** The solve came from this session's own check, not from another device or before it opened. */
     solvedHere = $state(false);
+    // that solve, for a host that holds it (`holdsOwnSolve`)
+    #ownSolve = $state.raw<DailyPuzzleSolved | undefined>(undefined);
     // A reset needs a confirming second tap; any edit in between disarms it (#9361 invariant 5)
     resetArmed = $state(false);
     // The player asked for the tutorial over a started game. It only takes effect while the game
@@ -301,7 +310,10 @@ export class DailyPuzzleGame {
                 this.replaced = true;
             } else {
                 // the client writes an accepted check to the store before it answers `submit`
-                if (this.submitting && this.solved !== undefined) this.solvedHere = true;
+                if (this.submitting && this.solved !== undefined) {
+                    this.solvedHere = true;
+                    if (this.host.holdsOwnSolve) this.#ownSolve = this.solved;
+                }
                 this.#showSolvedGrid();
             }
         });
@@ -324,6 +336,7 @@ export class DailyPuzzleGame {
         this.#lastMistake = undefined;
         this.resetArmed = false;
         this.solvedHere = false;
+        this.#ownSolve = undefined;
         this.#tutorialRequested = false;
         this.#outOfHints = false;
         this.#undo = [];
@@ -336,6 +349,7 @@ export class DailyPuzzleGame {
     // save, because the solve happened on another device while this one had the game open, would
     // read as solved with marks missing, so it is replaced by the solved grid.
     #showSolvedGrid(): void {
+        if (this.#ownSolve !== undefined) return;
         const state = this.userState;
         if (state?.solved === undefined || state.grid.length === 0) return;
         if (state.gameId !== this.puzzle.gameId || state.number !== this.puzzle.number) return;
@@ -366,7 +380,7 @@ export class DailyPuzzleGame {
     }
 
     get solved(): DailyPuzzleSolved | undefined {
-        return this.userState?.solved;
+        return this.userState?.solved ?? this.#ownSolve;
     }
 
     get streak(): number {

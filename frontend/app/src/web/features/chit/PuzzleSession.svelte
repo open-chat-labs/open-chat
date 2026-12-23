@@ -96,10 +96,13 @@
         // read once: PuzzleDialogScreen makes a new session for another game or view
         untrack(() => gameId),
         $currentUserIdStore,
-        toastingPuzzleHost(
-            (key) => $_(key),
-            () => $locale,
-        ),
+        {
+            ...toastingPuzzleHost(
+                (key) => $_(key),
+                () => $locale,
+            ),
+            holdsOwnSolve: true,
+        },
     );
     const { def, game } = opened;
     if (untrack(() => how)) game?.openTutorial();

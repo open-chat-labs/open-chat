@@ -89,6 +89,7 @@
             onFailure: (reason) => onFailure(tr(reason)),
             translate: (key) => $_(key),
             locale: () => $locale ?? "en",
+            holdsOwnSolve: true,
         },
     );
     const { def, game } = opened;
