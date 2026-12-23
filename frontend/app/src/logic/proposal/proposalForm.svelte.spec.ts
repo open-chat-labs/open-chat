@@ -260,6 +260,8 @@ describe("making a proposal", () => {
         const { client, makeProposal } = fakeClient();
         const refused = async (type: ProposalForm["type"], spoil: (f: ProposalForm) => void) => {
             const f = form(client);
+            // so that it isn't the wallet that keeps it back
+            cryptoBalanceStore.setBalance(LEDGER_CANISTER_CHAT, 10n ** 18n);
             f.type = type;
             f.next();
             fillToken(f);
