@@ -28,6 +28,7 @@
   import DailyResultMessage from './DailyResultMessage.svelte';
   import { BAR_W, barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
   import { atStartEdge } from '../edgeSwipe';
+  import { WHEEL_END_MS, wheelSwipe } from '../wheelSwipe';
   import ReactionChips from './ReactionChips.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import FileMessage from './FileMessage.svelte';
@@ -197,7 +198,7 @@
   let justSwiped = 0;
   let gesture: { x: number; y: number; i: number; swiping: boolean; fromEdge: boolean; id: number; type: string } | null = null;
   let swipe: { i: number; d: number; past: boolean } | null = null;
-  let wheel: { i: number; dx: number } | null = null;
+  let wheeled: { i: number; m: GroupMessage } | null = null;
   let group = $state<HTMLDivElement>();
   onDestroy(() => {
     clearTimeout(hoverTimer);
@@ -236,7 +237,7 @@
     if (!wrap) return null;
     const W = wrap.getBoundingClientRect();
     let el: Element | null | undefined = [...wrap.children].find(
-      (c) => !c.hasAttribute('data-msg-acts') && !c.hasAttribute('data-swipe-hint') && !c.hasAttribute('data-swipe-hint-end') && !c.hasAttribute('data-msg-mark'),
+      (c) => !c.hasAttribute('data-msg-acts') && !c.hasAttribute('data-swipe-hint') && !c.hasAttribute('data-swipe-hint-end') && !c.hasAttribute('data-msg-mark') && !c.classList.contains('byline'),
     );
     for (let n = 0; el && n < 8; n++) {
       const r = el.getBoundingClientRect();
@@ -398,18 +399,16 @@
     onReactPicker?.(i, pos(i, { anchor: rectOf(bar ?? emojis[i]), align: 'end' }));
   }
 
+  function pointerOverBubble(e: MouseEvent, i: number, beside: boolean): boolean {
+    const w = rows[i], b = bubbleOf(w);
+    return !!w && !!b && overBubble(e.clientX - w.getBoundingClientRect().left, b, beside, mirrored, barW);
+  }
+
   // the bar belongs to the bubble: show it only while the cursor is over the bubble (or the bar itself)
   function mouseMove(e: MouseEvent, i: number, m: GroupMessage) {
     if (!barred(m) || touch) return;
     const target = e.target as Element;
-    let over = !!target.closest?.('[data-msg-acts]');
-    if (!over) {
-      const w = rows[i], b = bubbleOf(w);
-      if (w && b) {
-        const x = e.clientX - w.getBoundingClientRect().left;
-        over = overBubble(x, b, besideBar(m), mirrored, barW);
-      }
-    }
+    const over = !!target.closest?.('[data-msg-acts]') || pointerOverBubble(e, i, besideBar(m));
     if (over && hover !== i) {
       // short intent delay so the bar doesn't flicker while the cursor passes over the chat
       if (pending !== i) {
@@ -552,17 +551,19 @@
     swipeEnd(i, m);
   }
 
-  // trackpad: two-finger horizontal scroll drives the same swipe; ends ~140ms after the last wheel event
+  // trackpad: a two-finger gesture that's clearly sideways, started over the bubble, drives the same swipe (wheelSwipe.ts)
   function onWheel(e: WheelEvent, i: number, m: GroupMessage) {
-    if (!menuable(m) || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 1) return;
-    const w = wheel && wheel.i === i ? wheel : (wheel = { i, dx: 0 });
-    w.dx -= e.deltaX;
-    swipeTo(i, w.dx, m);
+    const d = wheelSwipe.wheel(e.deltaX, e.deltaY, e.timeStamp, () => menuable(m) && pointerOverBubble(e, i, false));
+    if (d === undefined) return;
+    // the message it started on, whichever is under the pointer now
+    const w = (wheeled ??= { i, m });
+    swipeTo(w.i, d, w.m);
     clearTimeout(wheelTimer);
     wheelTimer = setTimeout(() => {
-      wheel = null;
-      swipeEnd(i, m);
-    }, 140);
+      wheeled = null;
+      wheelSwipe.end();
+      swipeEnd(w.i, w.m);
+    }, WHEEL_END_MS);
   }
 
   // a mouse drag that swiped must not also click whatever it ended over
