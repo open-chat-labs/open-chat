@@ -49,6 +49,7 @@ declare global {
                 isPreviewing(chatId: GroupId): boolean;
                 lookupChatSummary(chatId: GroupId):
                     | {
+                          name?: string;
                           membership?: { latestThreads?: { readUpTo?: number }[] };
                           permissions?: { mentionAllMembers: number };
                           latestMessage?: { event: { messageIndex: number } };
