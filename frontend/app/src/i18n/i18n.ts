@@ -171,7 +171,11 @@ export async function setLocale(code: string): Promise<void> {
     picked.set(code);
     try {
         // Loaded before it's set: while `set` waits for a load, svelte-i18n says it's loading, which
-        // takes the whole app down, and any dialog and form that was open with it
+        // takes the whole app down, and any dialog and form that was open with it.
+        // The language first: its load may already be under way (loadEnglish), which a wait for
+        // one of its dialects doesn't join. Set before its strings came, the dialect would show,
+        // and keep, the fallback's.
+        await waitLocale(languageCode(code));
         await waitLocale(code);
     } catch (err) {
         console.error("Locale failed to load", code, err);
@@ -239,15 +243,17 @@ export function fallbackLocale(code: string): string {
 /**
  * Loads English beside the app's language, for a screen that shows a string's English with its
  * translation: nothing else loads it for a page that started in a language with translations.
- * Until it's loaded, the English of a string is what the app's language has for it.
+ * Until it's loaded, the English of a string is what the app's language has for it. Rejects if it
+ * can't be loaded, and can then be tried again.
  */
 export async function loadEnglish(): Promise<void> {
     try {
         await waitLocale("en");
     } catch (err) {
-        console.error("English failed to load", err);
-        // svelte-i18n drops the loaders it tried
+        // svelte-i18n drops the loaders it tried, and until there is one to try it answers every
+        // later wait for the locale with this failure
         registerLocaleLoaders();
+        throw err;
     }
 }
 
@@ -275,8 +281,16 @@ export function interpolateNewUi(formatter: MessageFormatter, resourceKey: Resou
 export const editmode = writable<boolean>(false);
 // a correction is suggested beside the string's English (EditLabel)
 editmode.subscribe((on) => {
-    if (on) void loadEnglish();
+    if (on) void loadEnglishForEditing();
 });
+
+async function loadEnglishForEditing(): Promise<void> {
+    try {
+        await loadEnglish();
+    } catch (err) {
+        console.error("English failed to load", err);
+    }
+}
 export const editingLabel = writable<ResourceKey | undefined>(undefined);
 export const reviewingTranslations = writable<boolean>(false);
 

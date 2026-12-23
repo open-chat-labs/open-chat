@@ -5,8 +5,8 @@ import type {
     ResourceKey,
     TranslationCorrection,
 } from "@client";
-import { i18nKey } from "@i18n/i18n";
-import { locale, waitLocale } from "svelte-i18n";
+import { i18nKey, loadEnglish } from "@i18n/i18n";
+import { locale } from "svelte-i18n";
 import { SvelteSet } from "svelte/reactivity";
 
 // The operator console's translation corrections (the old desktop's
@@ -58,7 +58,7 @@ export async function loadLocales(locales: string[]): Promise<void> {
         await locale.set(l);
     }
     await locale.set(currentLocale);
-    await waitLocale("en");
+    await loadEnglish();
 }
 
 export class TranslationCorrections {

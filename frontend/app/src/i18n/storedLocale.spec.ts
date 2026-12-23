@@ -9,13 +9,15 @@ async function loadPage(browserLanguage = "sv-SE") {
     vi.resetModules();
     vi.spyOn(navigator, "language", "get").mockReturnValue(browserLanguage);
     const { _, dictionary, isLoading, json, locale, register } = await import("svelte-i18n");
-    const { editmode, hasEditableTranslations, menuLocale, setLocale } = await import("./i18n");
+    const { editmode, hasEditableTranslations, loadEnglish, menuLocale, setLocale } =
+        await import("./i18n");
     const { toastStore } = await import("../stores/toast");
     const { rtlStore } = await import("../stores/rtl");
     await vi.waitFor(() => expect(get(locale)).toBeTruthy());
     return {
         setLocale,
         editmode,
+        loadEnglish,
         close: () => get(_)("close"),
         closeInEnglish: () => get(_)("close", { locale: "en" }),
         // whether a language's file has been loaded (a language is registered with no strings)
@@ -155,6 +157,41 @@ describe("English is loaded only when it's shown", () => {
 
         await vi.waitFor(() => expect(page.closeInEnglish()).toBe("Close"));
         expect(page.close()).toBe("Fermer");
+    });
+
+    // svelte-i18n drops a loader it has tried, and answers every later wait for a locale whose
+    // load failed with that failure, so the corrections console's Retry could never succeed
+    test("English that fails to load can be loaded at the next time of asking", async () => {
+        localStorage.setItem(configKeys.locale, "fr");
+        const page = await loadPage();
+        // fails with the app's own loader for English, once
+        page.register("en", () => Promise.reject(new Error("offline")));
+
+        await expect(page.loadEnglish()).rejects.toThrow("offline");
+        expect(page.loaded("en")).toBe(false);
+
+        await page.loadEnglish();
+
+        expect(page.closeInEnglish()).toBe("Close");
+    });
+
+    // The wait for "en-US" doesn't join a load of "en" that's under way. Set before English came,
+    // "en-US" showed the fallback's French, and svelte-i18n kept showing it: strings it has
+    // looked up are kept per locale, and English arriving only clears those of "en".
+    test("English picked while it's still loading for edit mode waits for it", async () => {
+        localStorage.setItem(configKeys.locale, "fr");
+        const page = await loadPage("en-US");
+        expect(page.close()).toBe("Fermer");
+        page.register("en", async () => {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+            return {};
+        });
+        page.editmode.set(true);
+
+        await page.setLocale("en");
+
+        expect(page.locale()).toBe("en-US");
+        expect(page.close()).toBe("Close");
     });
 });
 
