@@ -1073,8 +1073,8 @@
       "extendNote": "Votre adhésion se termine dans {days}, le {date}. Les prolongations commencent à cette date.",
       "extendTo": "Prolonger jusqu'au {date}",
       "feature": {
-        "airdrops": "Airdrops et récompenses",
         "createCommunities": "Créer des communautés",
+        "createGroups": "Groupes que vous pouvez créer",
         "diamondBadge": "Badge Diamond",
         "directChats": "Chats directs",
         "gatedGroups": "Groupes avec conditions",
@@ -1083,7 +1083,6 @@
         "notifications": "Notifications",
         "p2pSwaps": "Échanges P2P",
         "polls": "Sondages",
-        "privateGroups": "Groupes privés",
         "publicGroups": "Groupes publics",
         "reactions": "Réactions",
         "reminders": "Rappels",
@@ -1103,13 +1102,14 @@
         "media": "MÉDIAS ET STOCKAGE",
         "messaging": "MESSAGERIE"
       },
-      "heroBody": "Plus de stockage, des groupes plus grands, les appels vidéo et les traductions — et le badge Diamond à côté de votre nom.",
+      "heroBody": "Plus de stockage, plus de groupes, des appels vidéo plus longs et les traductions — et le badge Diamond à côté de votre nom.",
       "heroMemberBody": "Voici tout ce que comprend votre adhésion.",
       "heroMemberTitle": "Merci d'être membre Diamond",
       "heroTitle": "Faites-en plus avec OpenChat",
       "highlight": {
-        "privateGroups": "groupes privés",
-        "publicGroups": "groupes publics",
+        "calls": "appels vidéo",
+        "callsValue": "2 h",
+        "groups": "groupes à créer",
         "storage": "stockage (1 Go)"
       },
       "insufficientBody": "Il vous faut au moins {amount} pour obtenir Diamond. Choisissez un autre jeton, ou utilisez Recharger pour obtenir votre adresse de réception.",
@@ -1155,7 +1155,9 @@
       "upgrade": "Passer à Diamond",
       "upgradeLifetime": "Passer à l'adhésion à vie",
       "value": {
-        "eligible": "Éligible",
+        "callsDiamond": "Jusqu'à 2 heures",
+        "callsFree": "Jusqu'à 1 heure",
+        "groupsDiamond": "{diamond} ({lifetime} à vie)",
         "mediaDiamond": "5 Mo / 50 Mo",
         "mediaFree": "1 Mo / 5 Mo",
         "mobileDesktop": "Mobile et ordinateur",

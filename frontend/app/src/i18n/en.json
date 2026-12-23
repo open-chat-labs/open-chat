@@ -2511,6 +2511,9 @@
                 "saved": "Profile updated"
             },
             "diamond": {
+                "callsSub": "Up to 2 hours, instead of 1",
+                "publicGroupsSub": "Groups anyone can find",
+                "groupsSub": "Up to 40, or 100 with lifetime, instead of 5",
                 "row": "Diamond membership",
                 "explore": "Explore Diamond",
                 "lifetime": "Lifetime",

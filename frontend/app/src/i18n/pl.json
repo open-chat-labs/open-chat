@@ -2618,6 +2618,9 @@
                 "saved": "Profil zaktualizowany"
             },
             "diamond": {
+                "callsSub": "Do 2 godzin zamiast 1",
+                "publicGroupsSub": "Grupy, które każdy może znaleźć",
+                "groupsSub": "Do 40, a z dożywotnim do 100, zamiast 5",
                 "row": "Członkostwo Diamond",
                 "explore": "Poznaj Diamond",
                 "lifetime": "Dożywotnie",

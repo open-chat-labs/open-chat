@@ -2618,6 +2618,9 @@
                 "saved": "Đã cập nhật hồ sơ"
             },
             "diamond": {
+                "callsSub": "Tối đa 2 giờ, thay vì 1",
+                "publicGroupsSub": "Nhóm mà ai cũng có thể tìm thấy",
+                "groupsSub": "Tối đa 40, hoặc 100 với gói trọn đời, thay vì 5",
                 "row": "Hội viên Diamond",
                 "explore": "Khám phá Diamond",
                 "lifetime": "Trọn đời",
