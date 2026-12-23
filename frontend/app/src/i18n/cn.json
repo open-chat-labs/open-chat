@@ -399,7 +399,8 @@
                 "nameCheckError": "检查机器人名称时出错",
                 "noCommands": "机器人必须至少包含一个命令",
                 "owner": "您必须输入机器人的所有者",
-                "principal": "您必须输入有效的主体来识别机器人"
+                "principal": "您必须输入有效的主体来识别机器人",
+                "definition": "无法从端点加载机器人的定义"
             },
             "iconLabel": "机器人图标",
             "maxLengthLabel": "最大长度",
@@ -441,7 +442,9 @@
             "testContextExplanation": "您的机器人只能在指定的环境中安装，直到它被发布，这必须通过提案来完成。",
             "testContextInfo": "选择要测试机器人的群组或社区",
             "title": "构建机器人",
-            "uptoN": "最多 {n}"
+            "uptoN": "最多 {n}",
+            "registerFailed": "抱歉，我们无法注册该机器人",
+            "noTestContext": "无测试上下文"
         },
         "builtin": {
             "desc": "该机器人提供内置的 OpenChat 命令",
@@ -604,7 +607,10 @@
             "remove": "选择要移除的机器人",
             "removeDesc": "如果您是所有者，请删除现有的 OpenChat 机器人",
             "select": "选择要更新的机器人",
-            "title": "更新 {name}"
+            "title": "更新 {name}",
+            "failed": "抱歉，我们无法更新该机器人",
+            "removeConfirm": "移除 {name}？",
+            "removeWarning": "该机器人将被删除，并从所有已安装的位置移除。此操作无法撤消。"
         },
         "usedCommand": "{user} 使用了 /{command}",
         "view": {
@@ -1376,10 +1382,10 @@
     "failedToUnfreezeGroup": "解冻群聊失败",
     "failedToUnsuspendUser": "无法取消暂停用户",
     "faq": {
-        "airdrop_a": "4 月，向符合条件的钻石用户空投了 100 万个 CHAT 代币。有关详细信息，请参阅<a href=\"/nsbx4-4iaaa-aaaar-afusa-cai/64\">此动议提案</a>。<br><br>今年晚些时候，OpenChat 开发团队将提出一项实施提案用户奖励计划。钻石用户将能够根据他们在 OpenChat 中的声誉得分获得 CHAT 代币。具体如何计算声誉尚未确定，但将付出巨大努力确保垃圾邮件发送者受到惩罚。我们希望鼓励真正的聊天，而不是为机器人或不道德的用户提供“农场”令牌的机会。",
+        "airdrop_a": "OpenChat 过去举行过空投。第一次向符合条件的 Diamond 用户发放了 100 万 CHAT：请参阅<a href=\"/nsbx4-4iaaa-aaaar-afusa-cai/64\">此动议提案</a>。之后的空投根据用户获得的 CHIT 分配 CHAT：请参阅<a href=\"/blog/chit\">这篇博客文章</a>。目前没有宣布新的空投。",
         "airdrop_q": "会有空投吗？",
-        "android_app_a": "至于 iOS（见上文），OpenChat Web 应用程序<em>确实</em>已经可以在 Android 上运行，并且您可以从浏览器菜单中“添加到主屏幕”。这为您提供了一个标准图标来打开应用程序，它看起来更像是没有网址栏的本机应用程序。 Android 上的渐进式 Web 应用程序 (PWA) 支持非常好。与 iOS 一样，它支持网络推送通知，但也支持从手机读取联系人信息（如果您在每种情况下都授予权限）。除此之外，对 WebRTC 的支持要好得多。因此，开发原生 Android 应用程序的吸引力较小，将在原生 iOS 应用程序之后出现。同样的考虑因素也适用于构建像 iOS 一样的 Android 应用程序，目的是围绕核心 Web 应用程序提供精简的本机包装，以及 Android Play 商店的认证。",
-        "android_app_q": "什么时候会有安卓应用？",
+        "android_app_a": "有。您可以<a target=\"_blank\" href=\"https://play.google.com/store/apps/details?id=com.oclabs.openchat\">从 Google Play 安装</a>，它会保持最新版本；也可以<a target=\"_blank\" href=\"https://github.com/open-chat-labs/open-chat/releases/latest\">从 GitHub 下载 APK</a>，它会自动更新。GitHub 版本包含全部功能，包括钱包和代币功能。Google Play 版本为遵守商店规定，去掉了少数功能。请选择其中一个，因为两者不能同时安装。",
+        "android_app_q": "有 Android 应用吗？",
         "buychat_a": "您可以在各种加密货币交易所购买 CHAT：<br><br><table><tr><th>交换</th><th>风格</th><th>购买</th><th>去中心化交易所/去中心化交易所</th></tr><tr><td><a target=\"_blank\" href=\"https://www.helixmarkets.io/trade/CHATUSDC\">Helix 市场</a></td><td>订单簿</td><td>美国货币基金组织</td><td>杂交种</td></tr><tr><td><a target=\"_blank\" href=\"https://www.bitmart.com/trade?symbol=CHAT_USDT\">比特市场</a></td><td>订单簿</td><td>USDT</td><td>中远海运能源</td></tr><tr><td><a target=\"_blank\" href=\"https://www.bitrue.com/trade/chat_usdt\">比特鲁</a></td><td>订单簿</td><td>USDT</td><td>中远海运能源</td></tr><tr><td><a target=\"_blank\" href=\"https://www.coinstore.com/spot/chatusdt\">Coinstore</a></td><td>订单簿</td><td>USDT</td><td>中远海运能源</td></tr><tr><td><a target=\"_blank\" href=\"https://www.lbank.com/trade/chat_usdt\">银行</a></td><td>订单簿</td><td>USDT</td><td>中远海运能源</td></tr><tr><td><a target=\"_blank\" href=\"https://iclight.io/ICDex/CHAT/ICP\">信息中心</a></td><td>订单簿</td><td>电感耦合等离子体</td><td>去中心化交易所</td></tr><tr><td><a target=\"_blank\" href=\"https://www.kongswap.io/?viewtab=swap&pool=CHAT_ckUSDT\">KongSwap</a></td><td>掉期（AMM）</td><td> USDT</td><td>去中心化交易所</td></tr><tr><td><a target=\"_blank\" href=\"https://info.icpswap.com/swap/pool/details/ne2vj-6yaaa-aaaag-qb3ia-cai\">ICPSwap</a></td><td>掉期（AMM）</td><td>电感耦合等离子体</td><td>去中心化交易所</td></tr><tr><td><a target=\"_blank\" href=\"https://app.sonic.ooo/?tokenin=ryjl3-tyaaa-aaaaa-aaaba-cai&tokenout=2ouva-viaaa-aaaaq-aaamq-cai\">索尼克</a></td><td>掉期（AMM）</td><td>电感耦合等离子体</td><td>去中心化交易所</td></tr></table><br>您还可以直接从 OpenChat 钱包将代币兑换为 CHAT，它将自动使用具有最佳可用价格的兑换交易所。",
         "buychat_q": "我如何购买 CHAT 代币？",
         "buyicp_a": "<ol><li>您可以在 Coinbase、Binance、Kraken 等主要交易所购买 ICP 代币。这些平台允许您使用各种加密货币交易 ICP。</li><li>网络神经系统 (NNS) dapp 提供使用信用卡购买 ICP 的功能。您需要使用您的互联网身份登录并按照提示完成交易<a target=\"_blank\" href=\"https://support.dfinity.org/hc/en-us/articles/21363667463828-How-do-I-purchase-ICP-from-within-the-NNS-dapp\">常见问题 &gt; 互联网计算机 &gt; 网络神经系统 (NNS) &gt; 如何从 NNS dapp 内购买 ICP？</a> .</li><li>您可以使用互联网计算机上的去中心化交易所（DEX）将其他加密货币兑换为ICP。例如：<ul><li> <a target=\"_blank\" href=\"https://iclight.io/ICDex/ckBTC/ICP\">ICDex.io</a>允许您将比特币（以 ckBTC 的形式）兑换为 ICP。</li><li> <a target=\"_blank\" href=\"https://info.icpswap.com/swap/token/details/ryjl3-tyaaa-aaaaa-aaaba-cai\">ICPSwap</a>提供与 ICP 的交易对。</li></ul></li></ol>",
@@ -1391,8 +1397,8 @@
         "header": "经常问的问题",
         "info_a": "转到我们的<a href=\"/home\">主页</a>并找到指向 OpenChat <a href=\"/features\">功能</a>、<a href=\"/roadmap\">路线图</的链接a>、<a href=\"/whitepaper\">白皮书</a>、<a href=\"/architecture\">架构</a>和<a href=\"/blog\">博客</a>",
         "info_q": "我在哪里可以找到有关 OpenChat 的更多信息？",
-        "ios_app_a": "值得一提的是，OpenChat Web 应用程序<em>确实</em>已经在 iOS 上运行，您可以从浏览器菜单中“添加到主屏幕”。这为您提供了一个标准图标来打开应用程序，它看起来更像是没有网址栏的本机应用程序。最近，苹果还增加了对网络推送通知的支持，如果您离线或不使用消息传递应用程序，这对于该应用程序至关重要。总体而言，Apple 对所谓的渐进式 Web 应用程序 (PWA) 的支持落后于 Android，因为 PWA 威胁到了 App Store 的主导地位。它缺乏对读取电话联系人的支持（与 Android PWA 相比），并且 WebRTC 实现存在缺陷（点对点语音/视频通话所需）。由于这些限制，制作原生 iOS 应用程序在我们的议程中相对较重要。尽管从表面上看 OpenChat“只是一个聊天应用程序”，但实际上相当复杂，具有重要的代码库。对我们来说，一个理想的解决方案是将 OpenChat Web 应用程序包装在一个精简的本机应用程序中，该应用程序与本机电话 API 进行通信，从而使大部分代码库保持通用，而不会影响本机应用程序体验。我们正在研究这一领域，但尚不清楚这是否可能或有多困难。另一个潜在的障碍是 App Store 认证流程。通过将核心应用程序作为 Web 应用程序，我们可以对 OpenChat iOS 应用程序进行更改，而无需经过可能不可接受的审批流程。然而，如果这些问题能够得到解决，那么 iOS 应用程序可能会在几个月内准备就绪。否则，如果我们需要从头开始重写（然后维护）原生 iOS OpenChat，那么这将花费更长的时间......",
-        "ios_app_q": "什么时候会有 iOS 应用程序？",
+        "ios_app_a": "还没有。应用正在开发中，完成后将通过 TestFlight 发布。在此之前，您可以在 Safari 中使用 OpenChat：打开 oc.app，然后在分享菜单中选择“添加到主屏幕”。之后它会像应用一样打开，并可以向您发送通知。",
+        "ios_app_q": "有 iOS 应用吗？",
         "menu": "常问问题",
         "referral_rewards_a": "您推荐的每位用户验证其独特身份或成为钻石会员，您都会获得 CHIT 奖励。如果您推荐的用户成为钻石会员，您将获得 5,000 CHIT；如果他们证明其独特身份，则获得 10,000 CHIT；如果他们成为终身钻石会员，则获得 15,000 CHIT。如果他们随后进行了更高价值的“验证”，您将获得 CHIT 差额。您可以在主菜单中“个人资料设置”的“邀请朋友/家人”部分中找到您的推荐链接。<br><br>你会怎么做呢？有很多方法。你可以告诉朋友和家人，发推文介绍 OpenChat，制作一个关于 OpenChat 的视频，描述你喜欢它的原因，然后分享到 TikTok 或 YouTube。你可以在 Twitch 上直播，写一篇博客文章，创建一个播客，主持一个 Twitter 空间，甚至举行一次现实生活中的聚会。我们期待看到你为传播这个消息而提出的所有创意！",
         "referral_rewards_q": "什么是推荐奖励？",
@@ -1402,7 +1408,7 @@
         "send_tokens_q": "为什么发送代币时要收取交易费？",
         "shortcuts_a": "您可以从消息条目输入框中使用多个快捷命令。 <br /><br /> `/poll` - 创建一个新的投票 <br /> `/search xyz` - 在当前聊天中搜索术语“xyz” <br />`/gif kittens` - 到搜索小猫 gif 图片<br />`/icp 0.1` - 向某人发送 0.1 ICP <br />`/faq question_id*` - 创建并发布特定常见问题解答问题的格式化链接<br />`/diamond ` - 创建和发布带有钻石会员详细信息的格式化链接<br/> <br/>接受参数的命令也可以在没有参数的情况下使用。<br /><br />*可用的常见问题 ID 是: airdrop, voting, wallet, buychat, send_tokens, diamond, ios_app, android_app, find_groups, style_messages, storage, security, roadmap, shortcuts",
         "shortcuts_q": "有哪些快捷命令可用？",
-        "storage_a": "短信占用的空间很小，因此我们花费的成本相对较低。图像通常会占用更多空间并且成本会增加。现在介绍 OpenChat 系统的一些背景知识。每个用户都有自己的容器，其中包含他们直接聊天的所有消息。每个组也有自己的容器，用于保存所有组消息。但是，我们将与消息相关的任何<em>文件</em>数据（例如图像和视频）存储在 <a target=\"_blank\" href=\"https://github.com/open-chat-labs/open-storage \">打开存储</a>。每个用户都有数据滚动限额，当发送消息时，任何文件数据都会超出<em>发件人</em>限额。这也适用于发送给群组的消息，因此没有群组数据限额，只有个人数据。 <br/><br/>每个 OpenChat 用户将获得 0.1GB 的免费存储空间。然后用户可以选择升级到 Diamond 以获得 1GB 的存储空间。当用户达到他们的存储限制时，他们最旧的文件将自动过期并被回收。这意味着用户永远不会用完存储空间。为了最大限度地降低我们的成本，免费套餐用户的文件也将在九十天后回收，无论他们的存储使用情况如何。请注意，消息本身（包括任何标题和图像缩略图）永远不会被删除，因此消息历史记录将得到保留。",
+        "storage_a": "您的私聊存储在您与其他用户共用的 canister 中。每个群组和每个社区都有自己的 canister。消息中的文件（如图片和视频）会单独存储，因为它们比文字占用更多空间。每个文件都计入<em>发送者</em>的存储额度。在群组中也是如此，因此群组没有自己的额度。<br/><br/>每个人都有 100MB 的免费存储空间，Diamond 会员有 1GB。达到上限时，您最旧的文件会被删除以腾出空间，因此空间永远不会用完。如果您不是 Diamond 会员，您的文件还会在 90 天后被删除。消息本身会保留，包括说明文字和图片缩略图。",
         "storage_q": "存储如何工作？",
         "style_messages_a": "您可以使用 Shift-Enter 添加换行符，我们也支持 Markdown 的大多数方面。<a target=\"_blank\" href=\"https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet\">请点击此链接以获取 Markdown 语法的详细摘要</a>。",
         "style_messages_q": "我可以设置消息样式吗？",
@@ -2632,6 +2638,9 @@
                 "saved": "个人资料已更新"
             },
             "diamond": {
+                "callsSub": "最长 2 小时，免费版为 1 小时",
+                "publicGroupsSub": "任何人都能找到的群组",
+                "groupsSub": "最多 40 个，终身会员 100 个，免费版为 5 个",
                 "row": "Diamond 会员",
                 "explore": "探索 Diamond",
                 "lifetime": "终身",
@@ -2679,7 +2688,6 @@
                 "calls": "通话",
                 "cameraOnHelp": "加入通话时摄像头立即开启。",
                 "micOnHelp": "加入通话时不静音。",
-                "speakerViewHelp": "通话开始时放大显示正在说话的人，而不是网格视图。",
                 "ringtone": "铃声",
                 "ringtoneHelp": "用于来电。选择后会播放试听。",
                 "ringtones": {

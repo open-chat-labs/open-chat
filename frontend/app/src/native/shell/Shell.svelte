@@ -61,7 +61,10 @@
     import { MediaQuery } from "svelte/reactivity";
     import { _ } from "svelte-i18n";
     import { minimizeApp } from "tauri-plugin-oc-api";
+    import { activeVideoCall } from "@src/stores/video";
+    import { screenBackground, type ScreenBackground } from "../browserBars";
     import ScreenHost from "../features/app/ScreenHost.svelte";
+    import { callScreenShows } from "../features/call/call.adapter";
     import CallHost from "../features/call/CallHost.svelte";
     import AchievementToastHost from "../features/chit/AchievementToastHost.svelte";
     import FullScreenRingAlert from "../features/call/FullScreenRingAlert.svelte";
@@ -106,6 +109,7 @@
     import { atStartEdge, backProgress } from "@openchat/ui/src/lib/edgeSwipe";
     import { tauriApp } from "../systemBars";
     import { providePushScreen } from "./pushScreen";
+    import { scrollToTop } from "./scrollToTop";
     import { Overlays, useOverlay } from "./overlays.svelte";
     import { tabBarTabs } from "./tabBar.adapter";
     import { TabBarHides } from "./tabBarHides.svelte";
@@ -128,6 +132,13 @@
     import RecoveryEmailPrompt from "./RecoveryEmailPrompt.svelte";
     import NotificationsPrompt from "./NotificationsPrompt.svelte";
     import TermsSheet from "./TermsSheet.svelte";
+
+    type Props = {
+        /** The background showing, now and as it changes: what a browser's bars take. */
+        onBackground: (background: ScreenBackground) => void;
+    };
+
+    let { onBackground }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
@@ -363,6 +374,12 @@
     // screen's say (ScreenContext.hideTabBar)
     const hides = new TabBarHides();
     const barHidden = $derived(hides.hidden(stacks.steps[stacks.steps.length - 1]?.key));
+    // only a browser's bars ask, where the app draws the calls itself
+    const background = $derived(
+        screenBackground(location.area, stacks.steps, callScreenShows($activeVideoCall, true)),
+    );
+    $effect(() => onBackground(background));
+
     // the tab bar stays under pushed screens, but not inside a conversation
     const barShown = $derived(showsTabBar(stacks.steps, barHidden));
     // The root reaches the window's bottom as soon as the bar starts down, so what it shows takes
@@ -682,19 +699,26 @@
             const atRoot = !stacks.popLocals() && stacks.steps.length === 1;
             const root = stacks.root(tab);
             if (root !== undefined && stacks.steps.length > 1) navigate(root.url, "dismiss");
-            if (atRoot) scrollToTop(panes[tab]);
+            if (atRoot) paneToTop(panes[tab]);
             return;
         }
         navigate(stacks.topUrl(tab) ?? tabRootUrl(tab, communityShown() ?? defaultCommunityId));
     }
 
     // each screen has its own scroller, so whichever ones in the pane have moved
-    function scrollToTop(pane: HTMLElement | undefined) {
-        const behavior = reducedMotion() ? "instant" : "smooth";
-        for (const el of pane?.querySelectorAll("*") ?? []) {
-            if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior });
+    let toTop: (() => void)[] = [];
+    function paneToTop(pane: HTMLElement | undefined) {
+        stopToTop();
+        const reduced = reducedMotion();
+        for (const el of pane?.querySelectorAll<HTMLElement>("*") ?? []) {
+            if (el.scrollTop > 0) toTop.push(scrollToTop(el, reduced));
         }
     }
+    function stopToTop() {
+        for (const stop of toTop) stop();
+        toTop = [];
+    }
+    onDestroy(stopToTop);
 
     // ---- iOS's edge swipe back (native design notes §2; edgeSwipe.ts): a touch drag from the
     // window's inline start edge drags the top pushed screen off over the one under it, the push
@@ -937,6 +961,7 @@
 {#if location.area === "tabs"}
     <div
         class="shell"
+        data-fills-window
         style:--underneath-ms={underneath}
         style:--tab-bar-hide-ms="{TAB_BAR_HIDE_MS}ms"
     >
@@ -1069,7 +1094,7 @@
         <TermsSheet {overlays} />
     </div>
 {:else if location.area === "signed_out"}
-    <div class="outside">
+    <div class="outside" data-fills-window>
         {#if entry === "loading"}
             <!-- a normal start is over within a second: until then only the background shows -->
             <Spinner delay={1000} />
@@ -1106,7 +1131,7 @@
     <!-- a marketing page, which has opened in the browser: nothing while the app steps back -->
 {:else}
     <!-- not found -->
-    <div class="outside">
+    <div class="outside" data-fills-window>
         <EmptyState
             preset="no-results"
             title={$_("pageNotFound")}

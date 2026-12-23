@@ -273,7 +273,7 @@ export const rows = [
     },
     {
         id: "profile-call-settings",
-        capability: "Choose how calls start (camera, microphone, speaker view) and the ringtone",
+        capability: "Choose how calls start (camera, microphone) and the ringtone",
         legacy: [
             "components/home/profile/VideoCallSettings.svelte:33",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:82",
@@ -580,7 +580,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/MessageArea.svelte (user_referral_card, with InviteQrCode)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (user_referral_card, with QRCode)",
+        },
     },
     {
         id: "profile-referral-rewards",
@@ -643,7 +646,7 @@ export const rows = [
     {
         id: "profile-diamond-perks",
         capability:
-            "What Diamond gives lists video calls, more private groups, translation, swap offers and airdrops",
+            "What Diamond gives lists more private groups, translation and swap offers (swap offers not in an app store build)",
         legacy: [
             "components/home/upgrade/Features.svelte:103",
             "components_mobile/home/upgrade/Features.svelte:122",
@@ -652,7 +655,9 @@ export const rows = [
             untested:
                 "built: openchat-ui/src/features/components/DiamondContent.svelte (groupsFor's rows)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested: "built: native/features/you/you.adapter.ts (diamondPerks)",
+        },
     },
     {
         id: "profile-edit-diamond-upsell",

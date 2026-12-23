@@ -1073,8 +1073,8 @@
       "extendNote": "Deine Mitgliedschaft endet in {days}, am {date}. Verlängerungen beginnen ab diesem Datum.",
       "extendTo": "Bis {date} verlängern",
       "feature": {
-        "airdrops": "Airdrops & Belohnungen",
         "createCommunities": "Communitys erstellen",
+        "createGroups": "Gruppen, die du erstellen kannst",
         "diamondBadge": "Diamond-Abzeichen",
         "directChats": "Direktchats",
         "gatedGroups": "Gruppen mit Zugangstoren",
@@ -1083,7 +1083,6 @@
         "notifications": "Benachrichtigungen",
         "p2pSwaps": "P2P-Tausch",
         "polls": "Umfragen",
-        "privateGroups": "Private Gruppen",
         "publicGroups": "Öffentliche Gruppen",
         "reactions": "Reaktionen",
         "reminders": "Erinnerungen",
@@ -1103,13 +1102,14 @@
         "media": "MEDIEN & SPEICHER",
         "messaging": "NACHRICHTEN"
       },
-      "heroBody": "Mehr Speicher, größere Gruppen, Videoanrufe und Übersetzungen – dazu das Diamond-Abzeichen neben deinem Namen.",
+      "heroBody": "Mehr Speicher, mehr Gruppen, längere Videoanrufe und Übersetzungen – dazu das Diamond-Abzeichen neben deinem Namen.",
       "heroMemberBody": "Das ist alles in deiner Mitgliedschaft enthalten.",
       "heroMemberTitle": "Danke, dass du Diamond-Mitglied bist",
       "heroTitle": "Mehr machen mit OpenChat",
       "highlight": {
-        "privateGroups": "private Gruppen",
-        "publicGroups": "öffentliche Gruppen",
+        "calls": "Videoanrufe",
+        "callsValue": "2 Std.",
+        "groups": "Gruppen zum Erstellen",
         "storage": "Speicher (1 GB)"
       },
       "insufficientBody": "Du brauchst mindestens {amount}, um Diamond zu bekommen. Wähle einen anderen Token oder nutze „Aufladen“, um deine Empfangsadresse zu erhalten.",
@@ -1155,7 +1155,9 @@
       "upgrade": "Upgrade auf Diamond",
       "upgradeLifetime": "Upgrade auf lebenslange Mitgliedschaft",
       "value": {
-        "eligible": "Berechtigt",
+        "callsDiamond": "Bis zu 2 Stunden",
+        "callsFree": "Bis zu 1 Stunde",
+        "groupsDiamond": "{diamond} ({lifetime} mit Lebenslang)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Mobil & Desktop",
@@ -2561,11 +2563,10 @@
         "host": "IC-Host-URL",
         "lead": "Du baust einen OpenChat-Bot? Du brauchst diese Werte für diese Umgebung – in der {docs} steht, wohin jeder gehört.",
         "publicKey": "Öffentlicher Schlüssel von OpenChat",
-        "storage": "OpenStorage-Index-Canister"
+        "storage": "OpenStorage-Index-Canister",
+        "register": "Bot registrieren"
       },
       "chats": {
-        "activeSpeaker": "In der Sprecheransicht starten",
-        "activeSpeakerHint": "Anrufe zeigen die sprechende Person groß an statt eines Rasters.",
         "adult": "Erwachsene",
         "adultHint": "Communitys und Gruppen anzeigen, die als Inhalte für Erwachsene markiert sind.",
         "cameraOn": "Mit eingeschalteter Kamera starten",

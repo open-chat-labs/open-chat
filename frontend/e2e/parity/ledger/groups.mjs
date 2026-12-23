@@ -29,7 +29,7 @@ export const rows = [
             "components/home/communities/GroupChatsMenu.svelte:57",
             "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:295",
             "components_mobile/home/NewMessage.svelte:180",
-            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:392",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:393",
         ],
         ...both(CREATE),
     },
@@ -37,9 +37,9 @@ export const rows = [
         id: "group-public",
         capability: "Make a group public (Diamond) or private, at creation or later, asked first",
         legacy: [
-            "components/home/VisibilityControl.svelte:118",
+            "components/home/VisibilityControl.svelte:119",
             "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:148",
-            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:235",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:236",
         ],
         ...both({ untested: "not yet" }),
     },
@@ -47,15 +47,15 @@ export const rows = [
         id: "group-history",
         capability: "Hide the chat history from new members, at creation",
         legacy: [
-            "components/home/VisibilityControl.svelte:138",
-            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:251",
+            "components/home/VisibilityControl.svelte:139",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:252",
         ],
         ...both({ untested: "not yet" }),
     },
     {
         id: "group-preview-non-members",
         capability: "Let non-members see a public group's messages",
-        legacy: ["components/home/VisibilityControl.svelte:184"],
+        legacy: ["components/home/VisibilityControl.svelte:185"],
         desktop: { missing: "#11013" },
         mobile: { missing: "#11013" },
     },
@@ -63,8 +63,8 @@ export const rows = [
         id: "group-disappearing",
         capability: "Disappearing messages for a group, at creation or later (owners)",
         legacy: [
-            "components/home/VisibilityControl.svelte:161",
-            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:258",
+            "components/home/VisibilityControl.svelte:162",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:259",
         ],
         ...both({ untested: "not yet" }),
     },
@@ -362,7 +362,9 @@ export const rows = [
         desktop: {
             untested: "built: web/features/conversation/ConversationScreen.svelte (verified)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            untested: "built: native/features/conversation/ConversationScreen.svelte (verified)",
+        },
     },
     {
         id: "group-verified-list",
@@ -396,7 +398,7 @@ export const rows = [
         id: "group-public-upgrade",
         capability: "Someone without Diamond making a group is offered it beside the Public switch",
         legacy: [
-            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:226",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:227",
             "components_mobile/home/DiamondUpgradeBox.svelte:20",
         ],
         desktop: {
@@ -409,12 +411,11 @@ export const rows = [
         id: "group-public-edit",
         capability:
             "Make a group or channel public while editing it without Diamond, which is asked for only when making a group",
-        legacy: ["components/home/VisibilityControl.svelte:45"],
-        desktop: { missing: "#11235" },
-        mobile: {
+        legacy: ["components/home/VisibilityControl.svelte:46"],
+        ...both({
             untested:
-                "built: native/features/groupSettings/NewGroupScreen.svelte (publicNeedsDiamond, only when making a group)",
-        },
+                "built: logic/groupOrCommunity/visibility.ts (canMakePublic, unit tested), read by web/features/group/ManageSettings.svelte and native/features/groupSettings/GeneralPage.svelte",
+        }),
     },
     {
         id: "group-details-owner",

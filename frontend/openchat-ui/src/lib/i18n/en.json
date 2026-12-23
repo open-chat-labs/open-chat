@@ -1073,8 +1073,8 @@
       "extendNote": "Your membership ends in {days}, on {date}. Extensions start from that date.",
       "extendTo": "Extend to {date}",
       "feature": {
-        "airdrops": "Airdrops & rewards",
         "createCommunities": "Create communities",
+        "createGroups": "Groups you can create",
         "diamondBadge": "Diamond badge",
         "directChats": "Direct chats",
         "gatedGroups": "Gated groups",
@@ -1083,7 +1083,6 @@
         "notifications": "Notifications",
         "p2pSwaps": "P2P swaps",
         "polls": "Polls",
-        "privateGroups": "Private groups",
         "publicGroups": "Public groups",
         "reactions": "Reactions",
         "reminders": "Reminders",
@@ -1103,13 +1102,14 @@
         "media": "MEDIA & STORAGE",
         "messaging": "MESSAGING"
       },
-      "heroBody": "More storage, bigger groups, video calls and translations — plus the Diamond badge next to your name.",
+      "heroBody": "More storage, more groups, longer video calls and translations — plus the Diamond badge next to your name.",
       "heroMemberBody": "Here’s everything your membership includes.",
       "heroMemberTitle": "Thanks for being a Diamond member",
       "heroTitle": "Do more with OpenChat",
       "highlight": {
-        "privateGroups": "private groups",
-        "publicGroups": "public groups",
+        "calls": "video calls",
+        "callsValue": "2 h",
+        "groups": "groups you can create",
         "storage": "storage (1 GB)"
       },
       "insufficientBody": "You need at least {amount} to get Diamond. Pick another token, or use Top up to get your receiving address.",
@@ -1155,7 +1155,9 @@
       "upgrade": "Upgrade to Diamond",
       "upgradeLifetime": "Upgrade to lifetime membership",
       "value": {
-        "eligible": "Eligible",
+        "callsDiamond": "Up to 2 hours",
+        "callsFree": "Up to 1 hour",
+        "groupsDiamond": "{diamond} ({lifetime} with lifetime)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Mobile & desktop",
@@ -2561,11 +2563,10 @@
         "host": "IC host URL",
         "lead": "Building an OpenChat bot? You’ll need these values for this environment — see the {docs} for where each one goes.",
         "publicKey": "OpenChat public key",
-        "storage": "OpenStorage index canister"
+        "storage": "OpenStorage index canister",
+        "register": "Register a bot"
       },
       "chats": {
-        "activeSpeaker": "Start in speaker view",
-        "activeSpeakerHint": "Calls open with whoever is talking shown large, instead of a grid.",
         "adult": "Adult",
         "adultHint": "Show communities and groups flagged as adult content.",
         "cameraOn": "Start with camera on",

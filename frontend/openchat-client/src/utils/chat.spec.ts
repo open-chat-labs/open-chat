@@ -24,6 +24,7 @@ import {
     type GiphyContent,
     type GroupChatSummary,
     type Message,
+    MessageMap,
     type MultiUserChatIdentifier,
     type PollConfig,
     type PollContent,
@@ -31,7 +32,9 @@ import {
     type UserLookup,
     type UserSummary,
 } from "@shared";
+import DRange from "drange";
 import { localUpdates } from "../state";
+import { MessageLocalUpdates } from "../state/message/localUpdates";
 import { currentChatVisit, startChatVisit } from "../state/selectedChat";
 import {
     addVoteToPoll,
@@ -45,11 +48,13 @@ import {
     isPreviewingOrLapsed,
     isUninitialisedDirectChat,
     mergeChatMetrics,
+    mergeEventsAndLocalUpdates,
     mergeUnconfirmedThreadsIntoSummary,
     messageContentDimensions,
     messageReadByThem,
     navigationAfterArchivingOpenChat,
     readByThemNowConfirmed,
+    removeVoteFromPoll,
     unconfirmedReadReceipt,
     sameUser,
     sortByTimestampThenEventIndex,
@@ -408,6 +413,193 @@ describe("updating poll votes", () => {
     });
 });
 
+describe("removing a poll vote", () => {
+    const votesOf = (total: PollVotes["total"]): PollVotes => ({ total, user: [0] });
+    const each: [string, PollVotes, PollVotes["total"]["votes"]][] = [
+        [
+            "anonymous",
+            votesOf({ kind: "anonymous_poll_votes", votes: { 0: 5, 1: 2 } }),
+            { 0: 4, 1: 2 },
+        ],
+        ["hidden", votesOf({ kind: "hidden_poll_votes", votes: 5 }), 4],
+        [
+            "visible",
+            votesOf({ kind: "visible_poll_votes", votes: { 0: ["me", "them"], 1: ["them"] } }),
+            { 0: ["them"], 1: ["them"] },
+        ],
+    ];
+
+    test.each(each)(
+        "takes it off %s votes, and leaves the votes it was given as they were",
+        (_, votes, left) => {
+            const before = structuredClone(votes);
+
+            const updated = removeVoteFromPoll("me", 0, votes);
+
+            expect(updated).toEqual({ total: { kind: votes.total.kind, votes: left }, user: [] });
+            expect(votes).toEqual(before);
+        },
+    );
+
+    // what the server has once it has the removal, while the app still has it to apply
+    test.each(each)("is nothing to do for %s votes the user hasn't cast", (_, votes) => {
+        const removed = removeVoteFromPoll("me", 0, structuredClone(votes));
+        const expected = structuredClone(removed);
+
+        expect(removeVoteFromPoll("me", 0, removed)).toEqual(expected);
+        expect(removeVoteFromPoll("me", 1, structuredClone(votes))).toEqual(votes);
+    });
+});
+
+describe("merging local updates into events", () => {
+    const me = "me";
+
+    function messageEvent(messageId: bigint, extra: Partial<Message>): EventWrapper<Message> {
+        return {
+            index: Number(messageId),
+            timestamp: 0n,
+            event: {
+                kind: "message",
+                messageId,
+                messageIndex: Number(messageId),
+                sender: "them",
+                content: { kind: "text_content", text: "hello" },
+                reactions: [],
+                tips: {},
+                edited: false,
+                forwarded: false,
+                deleted: false,
+                blockLevelMarkdown: false,
+                ...extra,
+            },
+        } as EventWrapper<Message>;
+    }
+
+    function merge(
+        events: EventWrapper<ChatEvent>[],
+        updates: MessageMap<MessageLocalUpdates>,
+        translations = new MessageMap<string>(),
+        blocked = new Set<string>(),
+    ): EventWrapper<Message>[] {
+        return mergeEventsAndLocalUpdates(
+            events,
+            [],
+            new DRange(),
+            translations,
+            blocked,
+            updates,
+            new MessageMap(),
+            [],
+        ) as EventWrapper<Message>[];
+    }
+
+    function updatesFor(messageId: bigint, change: (u: MessageLocalUpdates) => void) {
+        const updates = new MessageLocalUpdates();
+        change(updates);
+        return new MessageMap<MessageLocalUpdates>().set(messageId, updates);
+    }
+
+    // The events are merged again each time anything local changes, and the vote stays to apply
+    // for a minute. Taken off the server's own votes, an anonymous poll lost a vote each time.
+    test("a poll vote removed is taken off once, however many times they're merged", () => {
+        const poll = messageEvent(1n, {
+            content: {
+                kind: "poll_content",
+                votes: { total: { kind: "anonymous_poll_votes", votes: { 0: 5 } }, user: [0] },
+                config: {
+                    allowMultipleVotesPerUser: false,
+                    allowUserToChangeVote: true,
+                    text: "Which?",
+                    showVotesBeforeEndDate: true,
+                    endDate: undefined,
+                    anonymous: true,
+                    options: ["this"],
+                },
+                ended: false,
+            },
+        });
+        const before = structuredClone(poll);
+        const updates = updatesFor(1n, (u) =>
+            u.pollVotes.push({ answerIndex: 0, type: "delete", userId: me }),
+        );
+        const votes = (events: EventWrapper<Message>[]) =>
+            events[0].event.content.kind === "poll_content"
+                ? events[0].event.content.votes
+                : undefined;
+
+        const once = votes(merge([poll], updates));
+        const again = votes(merge([poll], updates));
+
+        expect(once).toEqual({
+            total: { kind: "anonymous_poll_votes", votes: { 0: 4 } },
+            user: [],
+        });
+        expect(again).toEqual(once);
+        expect(poll).toEqual(before);
+    });
+
+    describe("into what a message replies to", () => {
+        const quoted = { kind: "text_content", text: "bonjour" } as const;
+        const reply = () =>
+            messageEvent(2n, {
+                repliesTo: {
+                    kind: "rehydrated_reply_context",
+                    content: quoted,
+                    senderId: "someone",
+                    messageId: 1n,
+                    messageIndex: 1,
+                    eventIndex: 1,
+                    edited: false,
+                    isThreadRoot: false,
+                    sourceContext: { chatId: { kind: "group_chat", groupId: "g" } },
+                },
+            });
+        const quoteOf = (events: EventWrapper<Message>[]) =>
+            events[0].event.repliesTo?.kind === "rehydrated_reply_context"
+                ? events[0].event.repliesTo.content
+                : undefined;
+        const none = new MessageMap<MessageLocalUpdates>();
+
+        // The quote was written into the server's event, where it stayed
+        test("a translation of it goes when the translation is taken off", () => {
+            const event = reply();
+
+            const translated = merge([event], none, new MessageMap<string>().set(1n, "hello"));
+            expect(quoteOf(translated)).toEqual({ kind: "text_content", text: "hello" });
+
+            expect(quoteOf(merge([event], none))).toEqual(quoted);
+            expect(quoteOf([event])).toEqual(quoted);
+        });
+
+        test("an edit or a deletion of it goes when it's undone", () => {
+            const event = reply();
+            const edited = { kind: "text_content", text: "salut" } as const;
+
+            const withEdit = merge(
+                [event],
+                updatesFor(1n, (u) => (u.editedContent = edited)),
+            );
+            expect(quoteOf(withEdit)).toEqual(edited);
+            const withDeletion = merge(
+                [event],
+                updatesFor(1n, (u) => (u.deleted = { deletedBy: me, timestamp: 1n })),
+            );
+            expect(quoteOf(withDeletion)?.kind).toBe("deleted_content");
+
+            expect(quoteOf(merge([event], none))).toEqual(quoted);
+        });
+
+        test("its sender blocked goes when they're unblocked", () => {
+            const event = reply();
+
+            const blocked = merge([event], none, undefined, new Set(["someone"]));
+            expect(quoteOf(blocked)?.kind).toBe("blocked_content");
+
+            expect(quoteOf(merge([event], none))).toEqual(quoted);
+        });
+    });
+});
+
 describe("get members string for group chat", () => {
     const withFewerThanSix = ["a", "b", "c", "d", "z"];
     const withUnknown = ["a", "b", "x", "d", "z"];
@@ -677,9 +869,9 @@ describe("a DM not on the server yet", () => {
         const undo = localUpdates.addUninitialisedDirectChat(them);
         const placeholder = localUpdates.uninitialisedDirectChats.value.get(them);
         undo();
-        expect(placeholder && isUninitialisedDirectChat({ ...placeholder, latestEventIndex: 3 })).toBe(
-            false,
-        );
+        expect(
+            placeholder && isUninitialisedDirectChat({ ...placeholder, latestEventIndex: 3 }),
+        ).toBe(false);
         expect(isUninitialisedDirectChat({ ...defaultGroupChat, latestEventIndex: 0 })).toBe(false);
     });
 });

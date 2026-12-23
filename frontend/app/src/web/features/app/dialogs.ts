@@ -115,6 +115,8 @@ export type LocalDialog =
           /** The step it opens on, when not the bot's details. */
           step?: "configure" | "remove";
       }
+    // registering a bot, or updating or removing one the user owns (#10984)
+    | { kind: "bot_builder"; mode: "register" | "update" | "remove" }
     | {
           kind: "webhook";
           chatId: MultiUserChatIdentifier;
@@ -283,6 +285,9 @@ export const dialogs: Dialogs = {
 
     // a bot's details, installing it, changing its permissions or removing it (4b)
     bot: () => import("../group/BotDialogScreen.svelte"),
+
+    // registering a bot, or updating or removing one the user owns (#10984)
+    bot_builder: () => import("../bots/BotBuilderDialogScreen.svelte"),
 
     // registering or editing a group's or channel's webhook (4b)
     webhook: () => import("../group/WebhookDialogScreen.svelte"),

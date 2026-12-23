@@ -75,4 +75,20 @@ describe("the lengths of the videos the attach panel shows", () => {
         await settled();
         expect(read).toHaveBeenCalledTimes(1);
     });
+
+    test("one dropped before it's read is let go, and is read when asked for again (#11208 invariant 3)", async () => {
+        const { read, reads } = reader();
+        const durations = new VideoDurations(read, new SvelteMap(), 1);
+        durations.want(videos("a", "b", "c"));
+        durations.drop("b");
+        durations.drop("a");
+        expect(reads[0].signal.aborted).toBe(true);
+        expect(reads.map((r) => r.url)).toEqual(["file:a", "file:c"]);
+        reads[1].settle(5);
+        await settled();
+        durations.drop("c");
+        durations.want(videos("a", "c"));
+        expect(reads.map((r) => r.url)).toEqual(["file:a", "file:c", "file:a"]);
+        expect(durations.of("c")).toBe(5);
+    });
 });

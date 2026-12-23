@@ -469,7 +469,10 @@ export const rows = [
             "components/home/communities/details/BrowseChannels.svelte:36",
             "components_mobile/home/communities/OtherChannels.svelte:37",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "the list stops at the first 100, and search looks only among those",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the list stops at the first 100, and search asks the server for the rest",
             decided: "Julian 2026-12-22",
@@ -596,7 +599,7 @@ export const rows = [
     {
         id: "community-channel-create-members",
         capability: "Pick community members for a new private channel while making it",
-        legacy: ["components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:262"],
+        legacy: ["components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:263"],
         desktop: {
             untested:
                 "built: web/features/group/CreateChannelDialogScreen.svelte (members picked are added)",
