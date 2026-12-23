@@ -2109,7 +2109,9 @@ function mergeLocalUpdates(
     }
 
     if (localUpdates?.reactions !== undefined) {
-        let reactions = message.reactions.map((r) => ({ ...r }));
+        // each with its own set of users: applyLocalReaction adds to and takes from the set, and
+        // the message's own belongs to the server's chat
+        let reactions = message.reactions.map((r) => ({ ...r, userIds: new Set(r.userIds) }));
         for (const localReaction of localUpdates.reactions) {
             reactions = applyLocalReaction(localReaction, reactions);
         }
