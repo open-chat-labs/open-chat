@@ -6,10 +6,7 @@ import { measureVideo, videoToMeasure, withVideoLength } from "./videoLength.sve
 
 const observed = new Map<unknown, (entry: { isIntersecting: boolean }) => void>();
 vi.mock("@src/utils/sharedIntersectionObserver", () => ({
-    observeIntersection: (
-        node: unknown,
-        handler: (entry: { isIntersecting: boolean }) => void,
-    ) => {
+    observeIntersection: (node: unknown, handler: (entry: { isIntersecting: boolean }) => void) => {
         observed.set(node, handler);
         return () => observed.delete(node);
     },
