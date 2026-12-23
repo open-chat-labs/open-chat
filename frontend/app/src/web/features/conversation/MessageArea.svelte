@@ -2072,6 +2072,7 @@
                 {readonly}
                 maintainScroll={thread === undefined}
                 visible
+                followOwnMessages
                 bind:initialised
                 stickyDateElTop={stickyTop}
                 bind:stickyDateTimestamp={stickyDate}
