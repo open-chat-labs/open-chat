@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAT_ONLY_PROPOSAL_TYPES, proposalTypesFor } from "./proposalTypes";
+import { CHAT_ONLY_PROPOSAL_TYPES, proposalTypesFor, v3ProposalTypesFor } from "./proposalTypes";
 
 describe("proposalTypesFor", () => {
     /** Invariant: an SNS other than CHAT is never offered a CHAT-only proposal type. */
@@ -19,5 +19,16 @@ describe("proposalTypesFor", () => {
             "advance_sns_target_version",
             ...CHAT_ONLY_PROPOSAL_TYPES,
         ]);
+    });
+});
+
+describe("v3ProposalTypesFor", () => {
+    // #11199 invariant 9, the rest of which is proposalTypesFor's above
+    it("offers what the SNS can carry out, and never a bot's publication or removal", () => {
+        expect(v3ProposalTypesFor("DKP")).toEqual(proposalTypesFor("DKP"));
+        const chat = v3ProposalTypesFor("CHAT");
+        expect(chat).toContain("add_token");
+        expect(chat).not.toContain("publish_bot");
+        expect(chat).not.toContain("remove_bot");
     });
 });

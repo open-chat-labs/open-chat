@@ -15,9 +15,9 @@ export const rows = [
             "Make a proposal from a proposals group's menu where its nervous system takes them (a motion, an SNS funds transfer, a token, an achievement, a verification), seeing what it costs first",
         legacy: [
             "components/home/CurrentChatMenu.svelte:97",
-            "components/home/proposal/MakeProposalModal.svelte:124",
+            "components/home/proposal/MakeProposalModal.svelte:123",
             "components_mobile/home/CurrentChatMenu.svelte:45",
-            "components_mobile/home/proposal/MakeProposalModal.svelte:100",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:99",
         ],
         ...both({ missing: "#11199" }),
     },

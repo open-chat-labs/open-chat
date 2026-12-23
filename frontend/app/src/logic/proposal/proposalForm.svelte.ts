@@ -8,6 +8,7 @@ import {
     executionPaymentAmount,
     formatTokens,
     pinNumberFailureStore,
+    PROPOSAL_EXECUTION_WINDOW,
     proposalFundsRequired,
     routeForChatIdentifier,
     type CandidateProposalAction,
@@ -28,6 +29,7 @@ import {
     createRegisterExternalAchievementPayload,
     createUpdateTokenPayload,
 } from "@src/utils/sns";
+import { TransferSnsFundsForm } from "./transferSnsFunds.svelte";
 
 export const MIN_TITLE_LENGTH = 3;
 export const MAX_TITLE_LENGTH = 120;
@@ -36,12 +38,24 @@ export const MIN_SUMMARY_LENGTH = 3;
 export const MAX_SUMMARY_LENGTH = 10000;
 export const MIN_ACHIEVEMENT_NAME_LENGTH = 3;
 export const MAX_ACHIEVEMENT_NAME_LENGTH = 45;
+export const MAX_ACHIEVEMENT_URL_LENGTH = 100;
+export const MAX_ACHIEVEMENT_LOGO_LENGTH = 50000;
 export const MIN_CHIT_REWARD = 5000;
+export const MAX_CHIT_REWARD = 99_999;
 export const MIN_AWARDS = 200;
+// The user index multiplies the reward by the awards as 32 bit numbers
+export const MAX_CHIT_BUDGET = 2 ** 32 - 1;
+export const MAX_TOKEN_INFO_URL_LENGTH = 100;
+export const MAX_TRANSACTION_URL_FORMAT_LENGTH = 200;
 export const CANISTER_ID_LENGTH = 27;
 // A press this soon after the warning about paying twice is part of the press that brought it up
 export const RESUBMIT_PAUSE_MS = 1000;
 const ONE_MONTH = 1000 * 60 * 60 * 24 * 30;
+
+// A whole number typed out in digits, or NaN
+function wholeNumber(text: string): number {
+    return /^\d+$/.test(text.trim()) ? Number(text) : NaN;
+}
 
 const balances = reactiveValue(cryptoBalanceStore);
 
@@ -72,7 +86,7 @@ export class ProposalForm {
     #chat: MultiUserChat;
     #nervousSystem: NervousSystemDetails;
 
-    type = $state<ProposalType>();
+    #type = $state<ProposalType>();
     title = $state("");
     url = $state("");
     summary = $state("");
@@ -80,14 +94,15 @@ export class ProposalForm {
     achievementUrl = $state("");
     achievementLogo = $state("");
     awardingAchievementCanisterId = $state("");
-    chitRewardText = $state("5000");
-    maxAwardsText = $state("200");
+    chitRewardText = $state(String(MIN_CHIT_REWARD));
+    maxAwardsText = $state(String(MIN_AWARDS));
     achievementExpiry = $state(BigInt(ONE_MONTH));
     achievementExpiryValid = $state(true);
     tokenLedgerCanisterId = $state("");
     tokenInfoUrl = $state("");
     tokenTransactionUrlFormat = $state("");
     selectedBot = $state<ExternalBot>();
+    #transfer = $state.raw() as TransferSnsFundsForm;
     // The form for the fields of the proposal's type, when it has its own, and whether it is valid
     subForm = $state.raw<ProposalSubForm>();
     subFormValid = $state(false);
@@ -106,27 +121,30 @@ export class ProposalForm {
     #token = $derived.by(() => this.#nervousSystem.token);
     #balance = $derived.by(() => balances().get(this.#token.ledger) ?? 0n);
     #fundsRequired = $derived.by(() => proposalFundsRequired(this.#nervousSystem));
-    #chitReward = $derived(Number(this.chitRewardText));
-    #maxAwards = $derived(Number(this.maxAwardsText));
+    #chitReward = $derived(wholeNumber(this.chitRewardText));
+    #maxAwards = $derived(wholeNumber(this.maxAwardsText));
+    // Nothing until the reward and awards are ones it can be worked out from
     #executionPayment = $derived.by<ProposalExecutionPayment | undefined>(() => {
         switch (this.type) {
             case "add_token":
                 return { kind: "token_listing" };
             case "register_external_achievement":
-                return {
-                    kind: "achievement",
-                    chitReward: this.#chitReward,
-                    maxAwards: this.#maxAwards,
-                };
+                return this.chitRewardValid && this.maxAwardsValid
+                    ? {
+                          kind: "achievement",
+                          chitReward: this.#chitReward,
+                          maxAwards: this.#maxAwards,
+                      }
+                    : undefined;
         }
     });
     #insufficientFunds = $derived(this.#balance < this.#fundsRequired);
-    #insufficientFundsForPayment = $derived.by(
+    #fundsNeeded = $derived.by(
         () =>
-            this.#balance <
             this.#fundsRequired +
-                executionPaymentAmount(this.#executionPayment, this.#token.transferFee),
+            executionPaymentAmount(this.#executionPayment, this.#token.transferFee),
     );
+    #insufficientFundsForPayment = $derived(this.#balance < this.#fundsNeeded);
     #titleValid = $derived(
         this.title.length >= MIN_TITLE_LENGTH && this.title.length <= MAX_TITLE_LENGTH,
     );
@@ -138,7 +156,16 @@ export class ProposalForm {
         this.achievementName.length >= MIN_ACHIEVEMENT_NAME_LENGTH &&
             this.achievementName.length <= MAX_ACHIEVEMENT_NAME_LENGTH,
     );
-    #logoValid = $derived(this.achievementLogo.length === 0 || isUrl(this.achievementLogo));
+    #logoValid = $derived(
+        this.achievementLogo.length === 0 ||
+            (this.achievementLogo.length <= MAX_ACHIEVEMENT_LOGO_LENGTH &&
+                isUrl(this.achievementLogo)),
+    );
+    #tokenFieldsValid = $derived(
+        isPrincipalValid(this.tokenLedgerCanisterId) &&
+            this.tokenInfoUrl.length <= MAX_TOKEN_INFO_URL_LENGTH &&
+            this.tokenTransactionUrlFormat.length <= MAX_TRANSACTION_URL_FORMAT_LENGTH,
+    );
     #actionValid = $derived.by(() => {
         switch (this.type) {
             case undefined:
@@ -148,8 +175,9 @@ export class ProposalForm {
                 return true;
             case "publish_bot":
                 return this.selectedBot !== undefined;
-            case "remove_bot":
             case "transfer_sns_funds":
+                return this.#transfer.valid;
+            case "remove_bot":
             case "set_community_verification":
             case "set_group_verification":
             case "revoke_community_verification":
@@ -158,18 +186,27 @@ export class ProposalForm {
             case "register_external_achievement":
                 return (
                     this.#achievementNameValid &&
-                    this.#chitReward >= MIN_CHIT_REWARD &&
-                    this.#maxAwards >= MIN_AWARDS &&
+                    this.chitRewardValid &&
+                    this.maxAwardsValid &&
                     this.achievementExpiryValid &&
+                    // else it could expire before the vote on it ends, its CHAT already spent
+                    this.achievementExpiry >= PROPOSAL_EXECUTION_WINDOW &&
                     this.#logoValid &&
                     this.achievementUrl.length > 0 &&
+                    this.achievementUrl.length <= MAX_ACHIEVEMENT_URL_LENGTH &&
                     isPrincipalValid(this.awardingAchievementCanisterId)
                 );
             case "add_token":
-            case "update_token":
                 return (
-                    isPrincipalValid(this.tokenLedgerCanisterId) &&
+                    this.#tokenFieldsValid &&
+                    this.tokenInfoUrl.length > 0 &&
                     this.tokenTransactionUrlFormat.length > 0
+                );
+            case "update_token":
+                // one left empty isn't changed, so there has to be something that is
+                return (
+                    this.#tokenFieldsValid &&
+                    (this.tokenInfoUrl.length > 0 || this.tokenTransactionUrlFormat.length > 0)
                 );
         }
     });
@@ -194,9 +231,38 @@ export class ProposalForm {
         this.#client = client;
         this.#chat = chat;
         this.#nervousSystem = nervousSystem;
+        this.#transfer = new TransferSnsFundsForm(nervousSystem.token);
         if (proposalsInDoubt.has(nervousSystem.governanceCanisterId)) {
             this.#resubmit = { kind: "ask" };
         }
+    }
+
+    get type(): ProposalType | undefined {
+        return this.#type;
+    }
+
+    // Each type starts with its fields empty, so nothing written for one goes into another's proposal
+    set type(type: ProposalType | undefined) {
+        if (type === this.#type) return;
+        this.#type = type;
+        this.#transfer = new TransferSnsFundsForm(this.#token);
+        this.achievementName = "";
+        this.achievementUrl = "";
+        this.achievementLogo = "";
+        this.awardingAchievementCanisterId = "";
+        this.chitRewardText = String(MIN_CHIT_REWARD);
+        this.maxAwardsText = String(MIN_AWARDS);
+        this.achievementExpiry = BigInt(ONE_MONTH);
+        this.achievementExpiryValid = true;
+        this.tokenLedgerCanisterId = "";
+        this.tokenInfoUrl = "";
+        this.tokenTransactionUrlFormat = "";
+        this.selectedBot = undefined;
+    }
+
+    // The fields of a transfer of SNS funds
+    get transfer(): TransferSnsFundsForm {
+        return this.#transfer;
     }
 
     get step(): ProposalStep {
@@ -303,11 +369,18 @@ export class ProposalForm {
     }
 
     get chitRewardValid(): boolean {
-        return this.#chitReward >= MIN_CHIT_REWARD;
+        return this.#chitReward >= MIN_CHIT_REWARD && this.#chitReward <= MAX_CHIT_REWARD;
     }
 
     get maxAwardsValid(): boolean {
-        return this.#maxAwards >= MIN_AWARDS;
+        return this.#maxAwards >= MIN_AWARDS && this.#maxAwards <= this.maxAwardsLimit;
+    }
+
+    // The most awards there can be of the reward given
+    get maxAwardsLimit(): number {
+        return Math.floor(
+            MAX_CHIT_BUDGET / (this.chitRewardValid ? this.#chitReward : MIN_CHIT_REWARD),
+        );
     }
 
     // The wallet, once checked, doesn't hold what submitting the proposal takes
@@ -315,9 +388,27 @@ export class ProposalForm {
         return this.#step !== "loading" && this.#insufficientFunds;
     }
 
-    // What the proposal's execution takes once it passes, on top of the fee for submitting it
-    get executionPaymentAmount(): bigint {
-        return executionPaymentAmount(this.#executionPayment, this.#token.transferFee);
+    // Everything the user approves on submitting the proposal, the payment its execution takes
+    // included, as a number of tokens
+    get approved(): string {
+        return formatTokens(this.#fundsNeeded, this.#token.decimals);
+    }
+
+    // At the step for the type's fields, what the proposal's execution takes once it passes, on top of
+    // the fee for submitting it
+    get paymentMessage(): ResourceKey | undefined {
+        const payment = this.#executionPayment;
+        if (this.#step !== "action" || payment === undefined) return undefined;
+        const { decimals, symbol, transferFee } = this.#token;
+        return i18nKey(
+            payment.kind === "token_listing"
+                ? "proposal.maker.addTokenChatCost"
+                : "proposal.maker.achievementChatCost",
+            {
+                cost: formatTokens(executionPaymentAmount(payment, transferFee), decimals),
+                chat: symbol,
+            },
+        );
     }
 
     get insufficientFundsForPayment(): boolean {
@@ -472,6 +563,7 @@ export class ProposalForm {
             case "advance_sns_target_version":
                 return { kind: this.type };
             case "transfer_sns_funds":
+                return this.#transfer.action();
             case "remove_bot":
             case "set_community_verification":
             case "set_group_verification":

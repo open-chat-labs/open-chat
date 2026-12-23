@@ -2,8 +2,8 @@
      type, title, link and summary (with its preview), on the form every tree shares (ProposalForm). What it costs shows all along, by the wallet's balance; a wallet
      that can't cover it shows where to deposit, with Refresh in place of the form. A proposal that
      fails says why and stays here, as it was. One that may have been made says so, and the button
-     warns that it may pay twice before it sends it again (#11294). So far it offers the types with no fields of
-     their own: #11199 has the ones left.
+     warns that it may pay twice before it sends it again (#11294). Next goes on to the fields a type
+     has of its own (ProposalTypeFields). Verification is left to build (#11199).
      TODO(design): the design has no proposal dialog; DialogShell with the library's fields. -->
 <script lang="ts">
     import {
@@ -21,6 +21,7 @@
     import TextArea from "@openchat/ui/src/lib/components/TextArea.svelte";
     import TextInput from "@openchat/ui/src/lib/components/TextInput.svelte";
     import Markdown from "@src/core/Markdown.svelte";
+    import ProposalTypeFields from "@src/core/proposal/ProposalTypeFields.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import {
         MAX_SUMMARY_LENGTH,
@@ -32,7 +33,7 @@
     import { icNetwork } from "@src/logic/wallet/receiveAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { toastStore } from "@src/stores/toast";
-    import { FIELDLESS_PROPOSAL_TYPES, proposalTypeLabel } from "@src/utils/proposalTypes";
+    import { proposalTypeLabel, v3ProposalTypesFor } from "@src/utils/proposalTypes";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
@@ -63,12 +64,13 @@
     );
     receive.selectedNetwork = icNetwork(receive.networks);
 
+    const types = v3ProposalTypesFor(symbol);
     const typeOptions = $derived([
         // the placeholder, until a type is picked
         ...(form.type === undefined
             ? [{ value: "", label: $_("proposal.maker.selectType") }]
             : []),
-        ...FIELDLESS_PROPOSAL_TYPES.map((value) => ({
+        ...types.map((value) => ({
             value,
             label: interpolateNewUi($_, proposalTypeLabel(value)),
         })),
@@ -88,6 +90,7 @@
 
     async function primary() {
         if (form.needsRefresh) return form.refreshBalance();
+        if (!form.canSubmit) return form.next();
         const outcome = await form.submit();
         if (outcome.kind === "submitted" && !closed) onClose();
         // Back can still take the dialog away
@@ -119,12 +122,14 @@
                     </p>
                 {/if}
                 <p class="note">{$_("tokenTransfer.makeDeposit")}</p>
+            {:else if form.step === "action"}
+                <ProposalTypeFields {form} />
             {:else}
                 <SelectInput
                     label={$_("proposal.maker.type")}
                     value={form.type ?? ""}
                     options={typeOptions}
-                    onChange={(v) => (form.type = FIELDLESS_PROPOSAL_TYPES.find((t) => t === v))} />
+                    onChange={(v) => (form.type = types.find((t) => t === v))} />
                 <TextInput
                     label={$_("proposal.maker.title")}
                     aside={count(form.title, MAX_TITLE_LENGTH)}
@@ -167,6 +172,11 @@
             {/if}
         </div>
         <div class="foot">
+            {#if form.paymentMessage !== undefined}
+                <p class="note" class:short={form.insufficientFundsForPayment}>
+                    {interpolateNewUi($_, form.paymentMessage)}
+                </p>
+            {/if}
             <p class="note" class:short={form.insufficientFunds}>
                 {interpolateNewUi($_, form.costMessage)}
                 {$_("cryptoAccount.shortBalanceLabel")}
