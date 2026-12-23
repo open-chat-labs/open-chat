@@ -15367,7 +15367,18 @@
         "section": null,
         "required": false,
         "componentDefault": "false",
-        "doc": "false (the default) stops a private group being made public; making a public group private is always allowed."
+        "doc": "The default for `canGoPublic` and `canEditGates`."
+      },
+      {
+        "name": "canGoPublic",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Whether a private one can be made public (default: isDiamond); making a public one private is always allowed."
       },
       {
         "name": "onUpgrade",

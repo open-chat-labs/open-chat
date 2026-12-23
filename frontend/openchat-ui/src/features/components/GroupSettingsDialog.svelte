@@ -121,8 +121,9 @@
   interface Props {
     value?: Partial<GroupSettings> | null;
     initialTab?: Section;
-    /** false (the default) stops a private group being made public; making a public group private is always allowed. */
     isDiamond?: boolean;
+    /** Whether a private one can be made public (default: isDiamond); making a public one private is always allowed. */
+    canGoPublic?: boolean;
     onUpgrade?: () => void;
     /** Tokens (ledger canisters) and nervous systems (governance canisters) the gate editor offers. */
     gateTokens?: GateAsset[];
@@ -193,6 +194,7 @@
     gateBalanceTokens,
     gateTypes,
     gateMax,
+    canGoPublic,
     canEditGates,
     onUpgrade,
     noun = 'group',
@@ -596,16 +598,17 @@
 
   const ringOf = (on: boolean) => (on ? '0 0 0 2px var(--surface-1), 0 0 0 4px var(--accent)' : 'inset 0 0 0 1px var(--line-2)');
 
+  const mayGoPublic = $derived(canGoPublic ?? isDiamond);
   const switches = $derived([
     {
       title: t('ui.groupSettingsDialog.publicGroup', { noun }),
       hint: t(isPublic ? 'ui.groupSettingsDialog.publicHintOn' : 'ui.groupSettingsDialog.publicHintOff', { noun }),
       on: isPublic,
-      // going public needs Diamond; going private never does
-      locked: !isDiamond && !isPublic && !lockedSection('visibility'),
+      // going public can need Diamond (canGoPublic); going private never does
+      locked: !mayGoPublic && !isPublic && !lockedSection('visibility'),
       fixed: lockedSection('visibility'),
       set: (v: boolean) => {
-        if ((v && !isDiamond) || lockedSection('visibility')) return;
+        if ((v && !mayGoPublic) || lockedSection('visibility')) return;
         isPublic = v;
       },
       timed: false,
