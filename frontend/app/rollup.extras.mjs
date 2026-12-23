@@ -358,8 +358,10 @@ export const WEB_FONTS_URL =
 // Neither is linked from index.html. A stylesheet the parser finds in the <head> holds back every
 // script after it, the entry module included, until it has loaded, so the app could not start
 // before Google had answered, even with all of its own files cached. The startup script asks for
-// the fonts instead (a stylesheet a script adds holds nothing back), and main.ts makes sure of
-// those of the tree it mounts (utils/fonts.ts). Both new trees use the web fonts.
+// the fonts instead, as a stylesheet for print until it has loaded: one a script adds holds
+// nothing back in Chromium, but in WebKit (Safari, every browser on iOS, the iOS app) any
+// stylesheet that applies to the screen does. main.ts makes sure of the fonts of the tree it
+// mounts (utils/fonts.ts). Both new trees use the web fonts.
 
 // The template <profile-link> (web-components/profileLink.ts) copies its inline style from: one
 // copy for both builds' HTML (index.html through vite, the production page in rollup.config.mjs).
@@ -444,8 +446,15 @@ export function generateStartupScript({
 
     // A head <link> for the fonts of the tree the build is likely to mount, so they're asked for
     // while the entry chunks are still in flight. main.ts links the right ones anyway.
+    // For print until it has loaded: WebKit holds every later script back, the entry included, for
+    // a stylesheet that applies to the screen, whoever added it.
     const fontsHint = `var fonts = document.createElement("link");
     fonts.rel = "stylesheet";
+    fonts.media = "print";
+    fonts.onload = function () {
+        fonts.onload = null;
+        fonts.media = "all";
+    };
     fonts.href = web || native ? ${JSON.stringify(WEB_FONTS_URL)} : ${JSON.stringify(APP_FONTS_URL)};
     document.head.appendChild(fonts);`;
 

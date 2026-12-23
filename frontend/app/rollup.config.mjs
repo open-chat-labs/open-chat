@@ -403,7 +403,8 @@ export default {
 
                 // Goes behind the entry's preloads in the <head>, so that what has to run first is
                 // asked for first. No stylesheet may be linked ahead of it, or of the entry: a
-                // script does not run until every stylesheet linked before it has loaded.
+                // script does not run until every stylesheet linked before it has loaded. In
+                // WebKit that goes for one a script adds too (see the fonts in rollup.extras.mjs).
                 const webLayout = webLayoutFlag() === "v3";
                 const nativeLayout = nativeLayoutFlag() === "v4";
                 const startupScript = generateStartupScript({

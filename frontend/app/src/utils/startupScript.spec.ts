@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { linkFonts } from "./fonts";
 import { selectLayout, type LayoutInputs } from "./layout";
 
 // vitest resolves with the "browser" condition, which maps the bare "url" import in
@@ -443,7 +444,35 @@ describe("the font stylesheet", () => {
         );
     }
 
-    // never linked from the html, where it would hold the entry back until it had loaded
+    // #11372: in WebKit a stylesheet that applies to the screen holds back every script after it
+    // until it has loaded, the entry included, even when it was a script that added it
+    test("is for print, so that it holds no script back, until it has loaded", () => {
+        configure(undefined, 1200);
+        new Function(generateStartupScript({ chunks, version: "1.2.3", mobileLayout }))();
+        const fonts = document.head.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!;
+        expect(fonts.media).toBe("print");
+
+        fonts.dispatchEvent(new Event("load"));
+
+        expect(fonts.media).toBe("all");
+        // linkFonts finds it either way, and adds no second link
+        linkFonts(APP_FONTS_URL);
+        expect(document.head.querySelectorAll("link[rel=stylesheet]")).toHaveLength(1);
+    });
+
+    // where the parser would find it, and hold the entry back until it had loaded
+    test("is never linked from the html", () => {
+        const pages = import.meta.glob<string>(["../../index.html", "../../rollup.config.mjs"], {
+            query: "?raw",
+            import: "default",
+            eager: true,
+        });
+        expect(Object.keys(pages)).toHaveLength(2);
+        for (const [file, text] of Object.entries(pages)) {
+            expect(text, file).not.toMatch(/rel=["']?stylesheet/);
+        }
+    });
+
     test("is asked for by the startup script in a build without the new web UI", () => {
         for (const width of [767, 768]) {
             document.head.innerHTML = "";
