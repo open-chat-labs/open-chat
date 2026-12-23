@@ -194,6 +194,25 @@ export class SafeMap<K, V> {
         return this.#map.size;
     }
 
+    /**
+     * Whether `other` holds the same keys in the same order, each with the same value: the very
+     * same one, unless `sameValue` says what else counts.
+     */
+    sameAs(
+        other: SafeMap<K, V>,
+        sameValue: (value: V, otherValue: V) => boolean = (a, b) => a === b,
+    ): boolean {
+        if (this.#map.size !== other.#map.size) return false;
+        const others = other.#map.entries();
+        for (const [key, [, value]] of this.#map) {
+            const next = others.next();
+            if (next.done) return false;
+            const [otherKey, [, otherValue]] = next.value;
+            if (key !== otherKey || !sameValue(value, otherValue)) return false;
+        }
+        return true;
+    }
+
     toMap(): MapLike<Primitive, V> {
         const map = new Map<Primitive, V>();
         for (const [k, [, v]] of this.#map.entries()) {
