@@ -473,6 +473,24 @@ describe("the font stylesheet", () => {
         }
     });
 
+    // the startup script asks for the stylesheet, so the hints only come first if they're above it
+    test("is asked for after the page's hints to connect to the fonts' hosts", () => {
+        const [template] = Object.values(
+            import.meta.glob<string>("../../rollup.config.mjs", {
+                query: "?raw",
+                import: "default",
+                eager: true,
+            }),
+        );
+        const startupScript = template.indexOf("<script>${startupScript}</script>");
+        expect(startupScript).toBeGreaterThan(-1);
+        for (const host of ["https://fonts.googleapis.com", "https://fonts.gstatic.com"]) {
+            const hint = template.indexOf(`<link rel="preconnect" href="${host}"`);
+            expect(hint, host).toBeGreaterThan(-1);
+            expect(hint, host).toBeLessThan(startupScript);
+        }
+    });
+
     test("is asked for by the startup script in a build without the new web UI", () => {
         for (const width of [767, 768]) {
             document.head.innerHTML = "";
