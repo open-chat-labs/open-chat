@@ -469,7 +469,10 @@ export const rows = [
             "components/home/communities/details/BrowseChannels.svelte:36",
             "components_mobile/home/communities/OtherChannels.svelte:37",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "the list stops at the first 100, and search looks only among those",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the list stops at the first 100, and search asks the server for the rest",
             decided: "Julian 2026-12-22",
