@@ -746,6 +746,11 @@
     @use "@openchat/ui/src/lib/styles/mixins" as *;
 
     .chats {
+        --fab-size: 56px;
+        // The FAB's distance from the screen's bottom. The tab bar hidden, or coming back up (the
+        // search open, and closing): the screen reaches the window's bottom (the shell's
+        // --tab-bar-room), so the FAB stays where it was as it fades, rather than dropping
+        --fab-bottom: calc(var(--space-16) + var(--tab-bar-room, 0px));
         position: relative;
         display: flex;
         flex-direction: column;
@@ -846,11 +851,14 @@
         flex: 1;
         min-height: 0;
 
-        // the list scrolls clear of the FAB (notes §3.2: 104px at the end)
+        // the list scrolls clear of the FAB: its own height and place, and 32px over it (notes
+        // §3.2: 104px at the end). The virtual list is 100% high, so without border-box the
+        // padding would make it taller than the screen, and its end would be cut off
         :global(svelte-virtual-list-viewport) {
             position: absolute;
             inset: 0;
-            padding: 0 var(--space-6) 104px;
+            box-sizing: border-box;
+            padding: 0 var(--space-6) calc(var(--fab-bottom) + var(--fab-size) + var(--space-32));
             scrollbar-width: none;
         }
     }
@@ -875,13 +883,10 @@
     .fab {
         position: absolute;
         inset-inline-end: var(--space-16);
-        // The tab bar hidden, or coming back up (the search open, and closing): the screen
-        // reaches the window's bottom (the shell's --tab-bar-room), so the FAB stays where it
-        // was as it fades, rather than dropping
-        bottom: calc(var(--space-16) + var(--tab-bar-room, 0px));
+        bottom: var(--fab-bottom);
         z-index: 2;
-        width: 56px;
-        height: 56px;
+        width: var(--fab-size);
+        height: var(--fab-size);
         @include flex-center;
         padding: 0;
         border: 0;
