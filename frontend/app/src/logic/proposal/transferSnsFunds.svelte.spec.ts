@@ -65,4 +65,11 @@ describe("a transfer of SNS funds", () => {
         form.recipientSubaccount = "xyz";
         expect(form.action()).toBeUndefined();
     });
+
+    test("gives no action for an OpenChat user's id, which would lose the funds (#11199 invariant 10)", () => {
+        const form = filled("1");
+        form.recipientOwner = "qp43m-xeaaa-aaaaa-qaama-daa";
+        expect(form.action()).toBeUndefined();
+        expect(form.recipientOwnerError?.key).toBe("cryptoAccount.sendToUserId");
+    });
 });

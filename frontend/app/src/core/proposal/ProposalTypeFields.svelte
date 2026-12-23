@@ -32,7 +32,7 @@
     const t = useT();
     const transfer = $derived(form.transfer);
 
-    const EXPIRIES = ["1 day", "1 week", "1 month", "3 months", "1 year"];
+    const EXPIRIES = ["1 week", "1 month", "3 months", "1 year"];
     const expiry = $derived(
         EXPIRIES.find((id) => BigInt(durationMs(id)) === form.achievementExpiry) ?? "",
     );
@@ -61,7 +61,9 @@
         mono
         paste
         value={transfer.recipientOwner}
-        error={principalError(transfer.recipientOwner)}
+        error={transfer.recipientOwnerError === undefined
+            ? ""
+            : text(transfer.recipientOwnerError)}
         disabled={form.busy}
         onInput={(v) => (transfer.recipientOwner = v)} />
     <TextInput

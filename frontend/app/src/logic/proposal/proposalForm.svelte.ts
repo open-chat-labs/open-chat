@@ -8,6 +8,7 @@ import {
     executionPaymentAmount,
     formatTokens,
     pinNumberFailureStore,
+    PROPOSAL_EXECUTION_WINDOW,
     proposalFundsRequired,
     routeForChatIdentifier,
     type CandidateProposalAction,
@@ -188,6 +189,8 @@ export class ProposalForm {
                     this.chitRewardValid &&
                     this.maxAwardsValid &&
                     this.achievementExpiryValid &&
+                    // else it could expire before the vote on it ends, its CHAT already spent
+                    this.achievementExpiry >= PROPOSAL_EXECUTION_WINDOW &&
                     this.#logoValid &&
                     this.achievementUrl.length > 0 &&
                     this.achievementUrl.length <= MAX_ACHIEVEMENT_URL_LENGTH &&

@@ -4,6 +4,7 @@ import {
     formatExactTokens,
     formatTokens,
     i18nKey,
+    isAccountOfMultiUserCanisterUserId,
     isPrincipalValid,
     isSubAccountValid,
     type NervousSystemDetails,
@@ -37,9 +38,15 @@ export class TransferSnsFundsForm {
         const match = AMOUNT_REGEX.exec(text);
         if (match === null || (match[1]?.length ?? 0) > this.#token.decimals) return undefined;
         const amount = amountUnits(text, this.#token.decimals);
-        return amount >= this.#token.transferFee && amount <= MAX_AMOUNT ? amount : undefined;
+        return amount > 0n && amount >= this.#token.transferFee && amount <= MAX_AMOUNT
+            ? amount
+            : undefined;
     });
-    #recipientOwnerValid = $derived(isPrincipalValid(this.recipientOwner));
+    // a user's id is a principal that nobody can sign for, so what's sent to it is lost
+    #recipientIsUserId = $derived(isAccountOfMultiUserCanisterUserId(this.recipientOwner));
+    #recipientOwnerValid = $derived(
+        isPrincipalValid(this.recipientOwner) && !this.#recipientIsUserId,
+    );
     #recipientSubaccountValid = $derived(
         this.recipientSubaccount.length === 0 || isSubAccountValid(this.recipientSubaccount),
     );
@@ -84,6 +91,16 @@ export class TransferSnsFundsForm {
 
     get recipientOwnerValid(): boolean {
         return this.#recipientOwnerValid;
+    }
+
+    // Why the recipient typed can't be used
+    get recipientOwnerError(): ResourceKey | undefined {
+        if (this.recipientOwner.length === 0 || this.#recipientOwnerValid) return undefined;
+        return i18nKey(
+            this.#recipientIsUserId
+                ? "cryptoAccount.sendToUserId"
+                : "proposal.maker.invalidPrincipal",
+        );
     }
 
     get recipientSubaccountValid(): boolean {
