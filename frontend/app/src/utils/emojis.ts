@@ -71,11 +71,10 @@ const joinedTestEmojis: Record<number, string> = {
 
 let emojiSupportLevel: number | undefined;
 
-// emoji-picker-element shows no emoji until it has worked out which emoji version the device
-// supports, and it only does that in a requestIdleCallback with no timeout. Just after a cold start
-// the app can keep the main thread busy for long enough that the picker opens empty. So the pickers
-// make the same check here instead, synchronously and once, and pass the result in as their
-// emojiVersion, which skips the library's own check.
+// What each emoji reacted with is called, looked up once: in the old trees every reaction chip asks
+// as it mounts, and each lookup is a read of the emoji database in IndexedDB
+const nativeShortcodes = new Map<string, Promise<string>>();
+
 /**
  * What a reaction is called in its popover's "reacted with …" (as the old trees' reaction tooltips):
  * ":code:" for a custom emoji, else the emoji's last shortcode, else its annotation in quotes.
@@ -83,6 +82,22 @@ let emojiSupportLevel: number | undefined;
 export async function reactionShortcode(reaction: string): Promise<string> {
     const custom = reactionCustomEmoji(reaction, allCustomEmojis);
     if (custom !== undefined) return `:${custom.code}:`;
+
+    let lookup = nativeShortcodes.get(reaction);
+    if (lookup === undefined) {
+        lookup = nativeShortcode(reaction);
+        nativeShortcodes.set(reaction, lookup);
+    }
+    try {
+        return await lookup;
+    } catch (err) {
+        // the emoji database couldn't be read, so the next to ask looks it up again
+        if (nativeShortcodes.get(reaction) === lookup) nativeShortcodes.delete(reaction);
+        throw err;
+    }
+}
+
+async function nativeShortcode(reaction: string): Promise<string> {
     const emoji = (await getEmojiDatabase().getEmojiByUnicodeOrName(reaction)) as
         | NativeEmoji
         | undefined;
@@ -100,6 +115,11 @@ export async function reactedWith(
     return `${translate("reactions.reactedWith")} ${await reactionShortcode(reaction)}`;
 }
 
+// emoji-picker-element shows no emoji until it has worked out which emoji version the device
+// supports, and it only does that in a requestIdleCallback with no timeout. Just after a cold start
+// the app can keep the main thread busy for long enough that the picker opens empty. So the pickers
+// make the same check here instead, synchronously and once, and pass the result in as their
+// emojiVersion, which skips the library's own check.
 export function getEmojiSupportLevel(): number {
     emojiSupportLevel ??= detectEmojiSupportLevel();
     return emojiSupportLevel;

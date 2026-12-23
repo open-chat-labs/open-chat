@@ -10,6 +10,8 @@ const constructed = vi.fn();
 // how many of the next Databases fail their first load, like the real one does
 // when IndexedDB is empty and the emoji CDN errors
 const failingLoads = { remaining: 0 };
+// what the Database says an emoji is, when it's looked up by its unicode
+const emojiLookup = vi.fn((_emoji: string): Promise<unknown> => Promise.resolve(undefined));
 
 vi.mock("emoji-picker-element", () => {
     class Database {
@@ -31,8 +33,8 @@ vi.mock("emoji-picker-element", () => {
         getEmojiBySearchQuery() {
             return this._ready.then(() => [{ unicode: "😀", version: 1, shortcodes: ["grin"] }]);
         }
-        getEmojiByUnicodeOrName() {
-            return Promise.resolve(undefined);
+        getEmojiByUnicodeOrName(emoji: string) {
+            return emojiLookup(emoji);
         }
         getTopFavoriteEmoji() {
             return Promise.resolve([]);
@@ -274,6 +276,53 @@ function libraryEmojiSupportCheck(): { versions: [string, number][]; fontFamily:
         .join("");
     return { versions, fontFamily };
 }
+
+describe("reactionShortcode", () => {
+    beforeEach(() => {
+        vi.resetModules();
+        vi.unstubAllGlobals();
+        emojiLookup.mockReset();
+        emojiLookup.mockResolvedValue(undefined);
+    });
+
+    test("is the emoji's last shortcode, or its annotation, or failing both the emoji itself", async () => {
+        emojiLookup.mockImplementation((emoji) =>
+            Promise.resolve(
+                {
+                    "👍": { shortcodes: ["thumbsup", "+1"], annotation: "thumbs up" },
+                    "🫨": { annotation: "shaking face" },
+                }[emoji],
+            ),
+        );
+        const { reactionShortcode } = await import("./emojis");
+
+        expect(await reactionShortcode("👍")).toBe(":+1:");
+        expect(await reactionShortcode("🫨")).toBe('"shaking face"');
+        expect(await reactionShortcode("🦄")).toBe("🦄");
+    });
+
+    // every reaction chip in the old trees asks as it mounts, a screenful of them at once
+    test("looks an emoji up once, however many ask and whenever they ask", async () => {
+        emojiLookup.mockResolvedValue({ shortcodes: ["thumbsup"] });
+        const { reactionShortcode } = await import("./emojis");
+
+        const together = await Promise.all([reactionShortcode("👍"), reactionShortcode("👍")]);
+        const later = await reactionShortcode("👍");
+        await reactionShortcode("🎉");
+
+        expect([...together, later]).toEqual([":thumbsup:", ":thumbsup:", ":thumbsup:"]);
+        expect(emojiLookup.mock.calls).toEqual([["👍"], ["🎉"]]);
+    });
+
+    test("looks an emoji up again after a lookup that failed", async () => {
+        emojiLookup.mockRejectedValueOnce(new Error("Failed to fetch: emoji data: 500"));
+        emojiLookup.mockResolvedValue({ shortcodes: ["thumbsup"] });
+        const { reactionShortcode } = await import("./emojis");
+
+        await expect(reactionShortcode("👍")).rejects.toThrow("Failed to fetch");
+        expect(await reactionShortcode("👍")).toBe(":thumbsup:");
+    });
+});
 
 describe("getEmojiSupportLevel", () => {
     beforeEach(() => {
