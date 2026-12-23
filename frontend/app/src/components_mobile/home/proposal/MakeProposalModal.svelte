@@ -15,7 +15,6 @@
         TextArea,
     } from "component-lib";
     import {
-        formatTokens,
         type MultiUserChat,
         type NervousSystemDetails,
         type OpenChat,
@@ -243,10 +242,7 @@
                 {:else if form.type === "remove_bot"}
                     <RemoveBot bind:this={form.subForm} bind:valid={form.subFormValid}></RemoveBot>
                 {:else if form.type === "transfer_sns_funds"}
-                    <TransferSnsFunds
-                        bind:valid={form.subFormValid}
-                        bind:this={form.subForm}
-                        {nervousSystem} />
+                    <TransferSnsFunds fields={form.transfer} />
                 {:else if form.type === "register_external_achievement"}
                     <Input
                         autofocus
@@ -421,19 +417,9 @@
 
         <!-- Footer -->
         <Column gap={"lg"} padding={["zero", "md"]}>
-            {#if (form.type === "register_external_achievement" || form.type === "add_token") && form.step === "action"}
+            {#if form.paymentMessage !== undefined}
                 <Body colour={form.insufficientFundsForPayment ? "validationError" : "textSecondary"}>
-                    <Translatable
-                        resourceKey={i18nKey(
-                            "proposal.maker." +
-                                (form.type === "add_token"
-                                    ? "addTokenChatCost"
-                                    : "achievementChatCost"),
-                            {
-                                cost: formatTokens(form.executionPaymentAmount, 8),
-                                chat: "CHAT",
-                            },
-                        )} />
+                    <Translatable resourceKey={form.paymentMessage} />
                 </Body>
             {/if}
             <Body colour={form.depositError ? "validationError" : "textSecondary"}>

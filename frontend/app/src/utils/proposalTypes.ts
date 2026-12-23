@@ -43,6 +43,22 @@ export function proposalTypesFor(symbol: string): ProposalType[] {
         : ANY_SNS_PROPOSAL_TYPES;
 }
 
+// The types v3's forms don't have fields for yet: publishing and removing a bot wait on #10984, and
+// verification is #11199
+const NOT_IN_V3: ProposalType[] = [
+    "publish_bot",
+    "remove_bot",
+    "set_community_verification",
+    "set_group_verification",
+    "revoke_community_verification",
+    "revoke_group_verification",
+];
+
+// The proposal types v3's forms offer for an SNS
+export function v3ProposalTypesFor(symbol: string): ProposalType[] {
+    return proposalTypesFor(symbol).filter((type) => !NOT_IN_V3.includes(type));
+}
+
 export function proposalTypeLabel(type: ProposalType): ResourceKey {
     switch (type) {
         case "motion":

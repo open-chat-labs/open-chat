@@ -114,7 +114,11 @@ export {
     type MiniAppCardView,
 } from "./utils/miniApp";
 export type { MiniAppGameListener } from "./utils/miniAppService";
-export { executionPaymentAmount, proposalFundsRequired } from "./utils/proposal";
+export {
+    executionPaymentAmount,
+    PROPOSAL_EXECUTION_WINDOW,
+    proposalFundsRequired,
+} from "./utils/proposal";
 export {
     IC_DASHBOARD_URL,
     isCriticalProposal,

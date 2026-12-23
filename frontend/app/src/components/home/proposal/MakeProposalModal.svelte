@@ -1,7 +1,6 @@
 <script lang="ts">
     import BotPublisher from "@src/components/bots/BotPublisher.svelte";
     import {
-        formatTokens,
         iconSize,
         mobileWidth,
         type MultiUserChat,
@@ -217,10 +216,7 @@
                     {:else if form.type === "remove_bot"}
                         <RemoveBot bind:this={form.subForm} bind:valid={form.subFormValid}></RemoveBot>
                     {:else if form.type === "transfer_sns_funds"}
-                        <TransferSnsFunds
-                            bind:valid={form.subFormValid}
-                            bind:this={form.subForm}
-                            {nervousSystem} />
+                        <TransferSnsFunds fields={form.transfer} />
                     {:else if form.type === "register_external_achievement"}
                         <div>
                             <section>
@@ -370,19 +366,9 @@
     {/snippet}
     {#snippet footer()}
         <span class="footer">
-            {#if (form.type === "register_external_achievement" || form.type === "add_token") && form.step === "action"}
+            {#if form.paymentMessage !== undefined}
                 <p class="message" class:error={form.insufficientFundsForPayment}>
-                    <Translatable
-                        resourceKey={i18nKey(
-                            "proposal.maker." +
-                                (form.type === "add_token"
-                                    ? "addTokenChatCost"
-                                    : "achievementChatCost"),
-                            {
-                                cost: formatTokens(form.executionPaymentAmount, 8),
-                                chat: "CHAT",
-                            },
-                        )} />
+                    <Translatable resourceKey={form.paymentMessage} />
                 </p>
             {/if}
             <p class="message" class:error={form.depositError}>
