@@ -132,6 +132,22 @@ export function stopRingingForRemoteCall(messageId: bigint) {
     }
 }
 
+/**
+ * A ringing call whose chat goes away (deleted, or the user removed from it) stops ringing. It
+ * doesn't ring again if the chat comes back: `set` remembers its message. `before` and `after` are
+ * the chats either side of a change, and only a chat that was there and now isn't counts (#11363).
+ */
+export function stopRingingForGoneChats(
+    before: { has(id: ChatIdentifier): boolean },
+    after: { has(id: ChatIdentifier): boolean },
+): void {
+    const ringing = get(incomingStore);
+    if (ringing === undefined) return;
+    if (before.has(ringing.chatId) && !after.has(ringing.chatId)) {
+        incomingStore.set(undefined);
+    }
+}
+
 export const incomingVideoCall = {
     subscribe: (subscriber: Subscriber<IncomingVideoCall | undefined>, invalidate?: () => void) =>
         incomingStore.subscribe(subscriber, invalidate),
