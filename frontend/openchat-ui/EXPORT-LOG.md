@@ -378,6 +378,11 @@
 - `state` gains `pending` (taken, not yet settled: `doneText` says how, in a quiet segment with no check) and `cancelled` (dimmed like `expired`, headed "Cancelled"); the design had only open, done and expired, so a cancelled offer would have read "Expired" and one being settled had nothing to show. Strings `ui.swapOffer.cancelled` and `ui.swapOffer.inProgress`. `caption` shows the offer's message under the card, as `TransferMessage` does; the design had none. `canAct` (default true) leaves the action out for a reader who can't take it (previewing the chat). `meta.json` updated.
 - Not in the design export: to go back to it.
 
+## 2026-12-23 — AchievementToast: a reward of 0, by hand (#10654)
+- `AchievementToast`: `showZeroReward` (optional, off by default) plays a reward of 0 as any other: the chip with "+0", its count's timing, pulse and confetti, and "plus 0 CHIT" in the announcement. Without it 0 hides the chip, as before. `meta.json`.
+- Used by the app: the daily puzzle's "Challenge solved" banner, web and native. The achievements' own toasts don't ask for it.
+- Not in the design export: to take back to it.
+
 ## 2026-10-27 — pass 5, ported by hand
 - From the pass 5 export (13 components and the icon set); its `.logic.js` and demo data not taken. `WalletPanel`'s rows are ported with the wallet (6a).
 - Icons: `backspace`, `keyboard` and `minus` added; `screen-share` and `phone-off` redrawn; `calendar`, `video-off`, `maximize` and `minimize` take the export's path order. Ours keeps `moon`, `sun`, `smartphone`, `pause-filled` and `play-filled`, which the export doesn't have (154 icons).

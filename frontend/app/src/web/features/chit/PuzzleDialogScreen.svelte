@@ -95,6 +95,7 @@
     onBack={back}
     leftOver={session?.leftOver}
     foot={session?.banner === undefined ? undefined : banner}
+    board={session?.board}
     {onClose}>
     {#snippet children(close)}
         {#if available}
@@ -119,15 +120,18 @@
     {#if session?.banner !== undefined}
         <!-- the session says it, once -->
         <div class="banner" aria-hidden="true" use:noHover {@attach bottomAnchorFor("banner")}>
-            <AchievementToast
-                kicker={session.banner.kicker}
-                title={session.banner.title}
-                reward={session.banner.reward}
-                icon="trophy"
-                speed={1.25}
-                outroSpeed={1.8}
-                onClick={session.skipBanner}
-                onDone={session.bannerDone} />
+            <div class="toast">
+                <AchievementToast
+                    kicker={session.banner.kicker}
+                    title={session.banner.title}
+                    reward={session.banner.reward}
+                    showZeroReward
+                    icon="trophy"
+                    speed={1.25}
+                    outroSpeed={1.8}
+                    onClick={session.skipBanner}
+                    onDone={session.bannerDone} />
+            </div>
         </div>
     {/if}
 {/snippet}
@@ -135,6 +139,11 @@
 <style lang="scss">
     .banner {
         height: 100%;
+    }
+
+    .toast {
+        position: relative;
+        height: 64px;
 
         > :global(*) {
             pointer-events: auto;

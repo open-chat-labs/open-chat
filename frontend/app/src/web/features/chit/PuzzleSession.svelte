@@ -30,6 +30,8 @@
         view: "none" | "tutorial" | "play" | "solved";
         /** A solve made here, while its banner plays. */
         banner: { kicker: string; title: string; reward: number } | undefined;
+        /** The board in play, which the banner keeps in view if it can. */
+        board: HTMLElement | undefined;
         /** Ends the banner: it has played out, or was clicked (`skip`, unless left over). */
         bannerDone: () => void;
         skipBanner: () => void;
@@ -132,6 +134,7 @@
         return new SolveReveal(untrack(() => game?.solved !== undefined));
     });
     $effect.pre(() => reveal.observe(solved !== undefined, game?.solvedHere));
+    let board = $state<HTMLElement>();
     const celebrating = $derived(solved !== undefined && reveal.view === "banner");
     const banner = $derived(
         celebrating && solved !== undefined && current !== undefined
@@ -207,6 +210,7 @@
             puzzle: current,
             view,
             banner,
+            board,
             bannerDone: () => reveal.bannerDone(),
             skipBanner,
             leftOver: () => (celebrating || view === "solved") && !guard.allows(),
@@ -360,7 +364,7 @@
         <!-- there before it has anything to say, so a screen reader hears it -->
         <span class="announcement" role="status">
             {banner !== undefined
-                ? t(`ui.achievementToast.announce${banner.reward > 0 ? "Reward" : ""}`, banner)
+                ? t("ui.achievementToast.announceReward", banner)
                 : ""}
         </span>
         <div class="stats">
@@ -382,7 +386,7 @@
         </div>
         <div class="grid" class:wide>
             <!-- every game's board, whose colours are its own in either theme, on the same card -->
-            <div class="board" class:pending={!game.started} class:checking-board={game.submitting} aria-busy={game.submitting}>
+            <div bind:this={board} class="board" class:pending={!game.started} class:checking-board={game.submitting} aria-busy={game.submitting}>
                 <game.board.Board
                     board={game.board}
                     violations={game.violations}
