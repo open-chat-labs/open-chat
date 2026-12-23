@@ -9,7 +9,7 @@ import { i18nKey } from "@src/i18n/i18n";
 import { formatSolveTime, gameNameKey, tierKey } from "./dailyPuzzle.svelte";
 
 // Today's puzzle as the web's CHIT dialog's card (ChitDialog) and the native CHIT screen's puzzle
-// row show it, from today's rota (playableDailyPuzzleRows); the puzzle's title; and what the chat
+// row show it, from today's rota (playableDailyPuzzleRows); the puzzle's heading; and what the chat
 // picker says it's sharing. Moved from the web's puzzle adapter for the native tree (N11).
 
 /** The card's props, as ChitDialog takes them (its puzzle card's). */
@@ -74,26 +74,11 @@ export function puzzleCardProps(
 }
 
 /**
- * The puzzle dialog's title: the puzzle's number, game and tier, as the old puzzle screens head
- * it, or "The Daily" with no puzzle. Given translated (`translate`).
- */
-export function puzzleTitle(
-    puzzle: PublicDailyPuzzle | undefined,
-    translate: (key: ResourceKey) => string,
-): string {
-    if (puzzle === undefined) return translate(i18nKey("dailyPuzzle.title"));
-    return [
-        translate(i18nKey("dailyPuzzle.number", { number: puzzle.number })),
-        translate(i18nKey(gameNameKey(puzzle.gameId))),
-        translate(i18nKey(tierKey(puzzle.tier))),
-    ].join(" · ");
-}
-
-/**
- * The native puzzle screen's header (the prototype's): the puzzle's number over its game and
- * tier ("The Daily #12" over "Bridges · Easy"); while its tutorial shows, "How Bridges works"
- * over the number, or over "Step 2 of 6" where the screen steps through the demo (`step`). Before
- * the puzzle is known, "The Daily" alone. Given translated (`translate`).
+ * The header of the native puzzle screen and the web's puzzle dialog (the prototype's): the
+ * puzzle's number over its game and tier ("The Daily #12" over "Bridges · Easy"); while its
+ * tutorial shows, "How Bridges works" over the number, or over "Step 2 of 6" where the view steps
+ * through the demo (`step`). Before the puzzle is known, "The Daily" alone. Given translated
+ * (`translate`).
  */
 export function puzzleHeading(
     puzzle: PublicDailyPuzzle | undefined,
@@ -108,7 +93,7 @@ export function puzzleHeading(
     const game = translate(i18nKey(gameNameKey(puzzle.gameId)));
     if (tutorial) {
         const title = translate(i18nKey("dailyPuzzle.howGameWorks", { game }));
-        // the demo's step, where the screen steps through it (native), else the puzzle's number
+        // the demo's step, where the view steps through it, else the puzzle's number
         const sub =
             step === undefined
                 ? number

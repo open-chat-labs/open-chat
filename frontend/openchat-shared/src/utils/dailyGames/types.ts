@@ -98,4 +98,12 @@ export interface DailyGame<M, S> {
      * sentence (`technique.<id>`) is shown.
      */
     hintCaption?(model: M, state: S, step: HintStep): HintCaption | undefined;
+    /**
+     * Optional. How far the board is, for a game with parts that are each finished on their own
+     * (Bridges: the islands with exactly their number).
+     */
+    progress?(model: M, state: S): GameProgress;
 }
+
+/** The parts of a board that are finished, of all of them. */
+export type GameProgress = { done: number; total: number };

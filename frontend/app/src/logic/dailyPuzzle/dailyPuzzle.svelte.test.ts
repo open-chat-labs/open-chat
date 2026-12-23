@@ -881,6 +881,109 @@ describe("reset (#9361)", () => {
 });
 
 // #9370: Bridges hint keys are cells, its marks are edges, and the key spaces overlap
+describe("undo (the web's puzzle dialog)", () => {
+    test("takes back one move at a time, and saves the board it leaves", () => {
+        const client = fakeClient();
+        const g = build(userState(), client);
+        expect(g.canUndo).toBe(false);
+        g.tap(0);
+        g.tap(4);
+        g.undo();
+        expect(g.board.filled()).toEqual([[0, 1]]);
+        // the device's copy is the board as it now is
+        expect(build(userState(), client).board.filled()).toEqual([[0, 1]]);
+        g.flushSave();
+        expect(client.dailyPuzzleSaveGrid).toHaveBeenLastCalledWith("light_up", g.board.toBytes());
+        g.undo();
+        expect(g.board.filled()).toEqual([]);
+        expect(g.canUndo).toBe(false);
+        g.undo();
+        expect(g.board.filled()).toEqual([]);
+    });
+
+    test("brings back a board that was reset", () => {
+        const g = build(userState());
+        g.tap(0);
+        g.tap(4);
+        const before = g.board.filled();
+        g.reset();
+        g.reset();
+        expect(g.board.filled()).toEqual([]);
+        g.undo();
+        expect(g.board.filled()).toEqual(before);
+    });
+
+    test("a reset taken back shows the mistake these marks were answered with, not a new question", async () => {
+        const mistake: ServedHint = {
+            hint: { technique: 0, focus: [0], target: [], conclusions: [] },
+            level: 1,
+            mistake: true,
+        };
+        const client = hintClient(mistake);
+        const g = build(userState(), client);
+        g.tap(0);
+        await g.hint();
+        expect(g.hintButton.kind).toBe("mistake");
+        g.reset();
+        g.reset();
+        expect(g.mistakes.size).toBe(0);
+        g.undo();
+        expect([...g.mistakes]).toEqual([0]);
+        expect(g.hintButton.kind).toBe("mistake");
+        await g.hint();
+        expect(client.dailyPuzzleHint).toHaveBeenCalledTimes(1);
+        // and not on any other marks
+        g.undo();
+        expect(g.mistakes.size).toBe(0);
+    });
+
+    test("a tap that changes nothing is not a move, and undo disarms a reset", () => {
+        const g = build(userState());
+        g.tap(99);
+        expect(g.canUndo).toBe(false);
+        g.tap(0);
+        g.tap(4);
+        g.reset();
+        g.undo();
+        expect(g.resetArmed).toBe(false);
+        expect(g.board.filled()).toEqual([[0, 1]]);
+    });
+
+    test("nothing to undo while a call is under way, or on a puzzle that took this one's place", () => {
+        const g = build(userState());
+        g.tap(0);
+        g.busy = true;
+        g.undo();
+        expect(g.board.filled()).toEqual([[0, 1]]);
+        g.busy = false;
+        expect(g.canUndo).toBe(true);
+        dailyPuzzleStore.set({
+            puzzles: [{ ...puzzle, number: NUMBER + 1 }],
+            states: [userState({ number: NUMBER + 1 })],
+        });
+        expect(g.replaced).toBe(true);
+        expect(g.canUndo).toBe(false);
+    });
+});
+
+describe("a complete board whose check failed", () => {
+    test("can be sent again, unchanged", async () => {
+        const client = fakeClient({
+            dailyPuzzleSubmit: vi.fn(async () => ({ kind: "error", code: 0 })),
+        });
+        const g = build(userState(), client);
+        g.tap(0);
+        g.tap(4);
+        expect(g.canCheckAgain).toBe(false);
+        g.tap(8);
+        // being checked
+        expect(g.canCheckAgain).toBe(false);
+        await vi.waitFor(() => expect(g.canCheckAgain).toBe(true));
+        await g.submit();
+        expect(client.dailyPuzzleSubmit).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe("a Bridges hint clears in its own key space (#9370)", () => {
     // 0 . 2 / . . . / 6 . 8: the edge 0 -> 2 (key 0) runs over cell 1; the edge 0 -> 6 (key 1)
     // runs over cell 3, so a hint naming cell 1 collides with that edge's key
@@ -1232,7 +1335,7 @@ describe("the hint button's label", () => {
     });
 });
 
-describe("the native hint button's parts", () => {
+describe("the hint button's parts (native's screen, the web's dialog)", () => {
     const text = ({ key, params }: { key: string; params?: object }) =>
         params === undefined ? key : `${key}${JSON.stringify(params)}`;
 
