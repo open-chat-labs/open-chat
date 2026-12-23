@@ -273,7 +273,7 @@ export const rows = [
     },
     {
         id: "profile-call-settings",
-        capability: "Choose how calls start (camera, microphone, speaker view) and the ringtone",
+        capability: "Choose how calls start (camera, microphone) and the ringtone",
         legacy: [
             "components/home/profile/VideoCallSettings.svelte:33",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:82",

@@ -2659,7 +2659,6 @@
                 "calls": "通話",
                 "cameraOnHelp": "通話に参加するとすぐにカメラがオンになります。",
                 "micOnHelp": "ミュートせずに通話に参加します。",
-                "speakerViewHelp": "通話はグリッドではなく、話している人を大きく表示して始まります。",
                 "ringtone": "着信音",
                 "ringtoneHelp": "着信時に鳴ります。選ぶと再生されます。",
                 "ringtones": {

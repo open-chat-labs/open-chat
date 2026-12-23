@@ -2659,7 +2659,6 @@
                 "calls": "通话",
                 "cameraOnHelp": "加入通话时摄像头立即开启。",
                 "micOnHelp": "加入通话时不静音。",
-                "speakerViewHelp": "通话开始时放大显示正在说话的人，而不是网格视图。",
                 "ringtone": "铃声",
                 "ringtoneHelp": "用于来电。选择后会播放试听。",
                 "ringtones": {

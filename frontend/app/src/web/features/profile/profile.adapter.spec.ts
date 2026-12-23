@@ -49,7 +49,6 @@ const settings: AppChatSettings = {
     hideBlocked: true,
     cameraOn: false,
     micOn: true,
-    speakerView: false,
     offensive: false,
     adult: true,
     underReview: false,
@@ -99,7 +98,6 @@ describe("the profile dialog's props", () => {
         expect(props.ringtone).toBe("twostep");
         expect(props.doubleClick).toBe(false);
         expect(props.emoticons).toBe(false);
-        expect(props.activeSpeaker).toBe(false);
         expect(ringtoneKeyOf("twostep")).toBe("garage");
         expect(ringtoneKeyOf("siren")).toBe("siren");
     });
