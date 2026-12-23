@@ -78,6 +78,37 @@ describe("requiredLocales", () => {
     });
 });
 
+// Each correction is shown beside its string's English. English is every language's fallback
+// only for a page that starts in a language with no translations (i18n.ts's fallbackLocale), so
+// nothing else loads it for a reviewer whose language has them.
+describe("loadLocales", () => {
+    test("loads the corrections' locales and English, and leaves the locale as it was", async () => {
+        vi.resetModules();
+        vi.spyOn(navigator, "language", "get").mockReturnValue("fr-FR");
+        const i18n = await import("svelte-i18n");
+        // the app's own locales, on a page that starts in French
+        await import("@src/i18n/i18n");
+        const { loadLocales } = await import("./translationCorrections.svelte");
+        let closeIn = (_locale: string): string => "";
+        let current: string | null | undefined;
+        const stop = [
+            i18n._.subscribe((format) => (closeIn = (locale) => format("close", { locale }))),
+            i18n.locale.subscribe((locale) => (current = locale)),
+        ];
+        await vi.waitFor(() => expect(current).toBe("fr-FR"));
+
+        await loadLocales(["de"]);
+
+        expect(current).toBe("fr-FR");
+        expect(closeIn("fr")).toBe("Fermer");
+        expect(closeIn("de")).toBe((await import("@src/i18n/de.json")).default.close);
+        // as the corrections' own English column asks for it
+        expect(closeIn("en-GB")).toBe("Close");
+        stop.forEach((unsubscribe) => unsubscribe());
+        vi.restoreAllMocks();
+    });
+});
+
 describe("TranslationCorrections", () => {
     test("load loads the corrections' locales before showing them", async () => {
         const order: string[] = [];

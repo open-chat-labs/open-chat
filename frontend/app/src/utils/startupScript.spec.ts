@@ -282,24 +282,35 @@ describe("the startup script in index.html", () => {
         expect(run(script)).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
     });
 
-    test("preloads the stored locale as well as the English fallback", () => {
+    // English is only the fallback of a language with no translations (i18n.ts's fallbackLocale),
+    // so it isn't downloaded beside one that has them
+    test("preloads the stored locale and not English as well", () => {
         localStorage.setItem("openchat_locale", "fr");
-        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/fr.js"]);
     });
 
     test("falls back to the browser's language, ignoring its region", () => {
         vi.spyOn(navigator, "language", "get").mockReturnValue("fr-CA");
-        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/fr.js"]);
+    });
+
+    test("preloads English for a language there are no translations for", () => {
+        localStorage.setItem("openchat_locale", "sv");
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
+        document.head.innerHTML = "";
+        localStorage.clear();
+        vi.spyOn(navigator, "language", "get").mockReturnValue("sv-SE");
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
     });
 
     // #10797: a UI that doesn't use @openchat/ui (the legacy desktop and v2 mobile trees) never
     // downloads its strings
     test("preloads @openchat/ui's strings in the stored locale for a v3 tree only", () => {
         localStorage.setItem("openchat_locale", "fr");
-        expect(run(withWebLayout()).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        expect(run(withWebLayout()).slice(-2)).toEqual(["/fr.js", "/ui-fr.js"]);
         document.head.innerHTML = "";
         configure("v2", 1200, true);
-        expect(run(withLayouts(true, true)).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        expect(run(withLayouts(true, true)).slice(-2)).toEqual(["/fr.js", "/ui-fr.js"]);
         document.head.innerHTML = "";
         configure("v2", 400);
         expect(run()).not.toContain("/ui-fr.js");

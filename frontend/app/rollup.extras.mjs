@@ -501,8 +501,8 @@ export function generateStartupScript({
         locale = localStorage.getItem("openchat_locale");
     } catch (e) {}
     locale = (locale || navigator.language || "en").split("-")[0];
-    preload(locales.en);
-    if (locale !== "en" && locales[locale]) preload(locales[locale]);
+    // English is only loaded for a language with no translations of its own (i18n.ts's fallbackLocale)
+    preload(locales[locale] || locales.en);
     if ((native || web) && locale !== "en" && uiLocales[locale]) preload(uiLocales[locale]);
     ${webLayout || nativeLayout ? fontsHint : ""}
     try {

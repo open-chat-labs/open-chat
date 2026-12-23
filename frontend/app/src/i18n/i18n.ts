@@ -224,11 +224,37 @@ function setDialectIfMatchesBrowserLocale(code: string): string {
 // Set when no locale could be loaded at all, so the app shows a plain reload prompt instead
 export const localeLoadFailed = writable(false);
 
+/**
+ * What svelte-i18n falls back to for a string the app's language hasn't got, when the page starts
+ * in `code`. It loads a locale's fallback along with the locale, and every language has every
+ * string (locales.spec.ts), so a language with translations is its own fallback and doesn't
+ * download English as well. Only a language with none (eg. "sv-SE", which a browser set to
+ * Swedish starts on) falls back to English.
+ */
+export function fallbackLocale(code: string): string {
+    const language = languageCode(code);
+    return supportedLanguages.some((l) => l.code === language) ? language : "en";
+}
+
+/**
+ * Loads English beside the app's language, for a screen that shows a string's English with its
+ * translation: nothing else loads it for a page that started in a language with translations.
+ * Until it's loaded, the English of a string is what the app's language has for it.
+ */
+export async function loadEnglish(): Promise<void> {
+    try {
+        await waitLocale("en");
+    } catch (err) {
+        console.error("English failed to load", err);
+        // svelte-i18n drops the loaders it tried
+        registerLocaleLoaders();
+    }
+}
+
+const initialLocale = getStoredLocale();
+
 withEnglishFallback(
-    init({
-        fallbackLocale: "en",
-        initialLocale: getStoredLocale(),
-    }),
+    init({ fallbackLocale: fallbackLocale(initialLocale), initialLocale }),
     registerLocaleLoaders,
 ).then((loaded) => localeLoadFailed.set(!loaded));
 
@@ -247,6 +273,10 @@ export function interpolateNewUi(formatter: MessageFormatter, resourceKey: Resou
 }
 
 export const editmode = writable<boolean>(false);
+// a correction is suggested beside the string's English (EditLabel)
+editmode.subscribe((on) => {
+    if (on) void loadEnglish();
+});
 export const editingLabel = writable<ResourceKey | undefined>(undefined);
 export const reviewingTranslations = writable<boolean>(false);
 

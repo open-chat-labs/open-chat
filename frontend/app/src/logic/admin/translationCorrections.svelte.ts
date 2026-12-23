@@ -6,7 +6,7 @@ import type {
     TranslationCorrection,
 } from "@client";
 import { i18nKey } from "@i18n/i18n";
-import { locale } from "svelte-i18n";
+import { locale, waitLocale } from "svelte-i18n";
 import { SvelteSet } from "svelte/reactivity";
 
 // The operator console's translation corrections (the old desktop's
@@ -48,7 +48,9 @@ export function requiredLocales(corrections: TranslationCorrection[]): string[] 
 }
 
 // Since the locales are lazy loaded, we load the current translations of each locale we have
-// corrections for (by switching to it), then switch back to the locale in use.
+// corrections for (by switching to it), then switch back to the locale in use. English too, which
+// each correction is shown beside: nothing else loads it for a reviewer whose language has
+// translations.
 export async function loadLocales(locales: string[]): Promise<void> {
     let currentLocale: string | null | undefined;
     locale.subscribe((l) => (currentLocale = l))();
@@ -56,6 +58,7 @@ export async function loadLocales(locales: string[]): Promise<void> {
         await locale.set(l);
     }
     await locale.set(currentLocale);
+    await waitLocale("en");
 }
 
 export class TranslationCorrections {

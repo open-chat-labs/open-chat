@@ -8,14 +8,18 @@ import { configKeys } from "@shared";
 async function loadPage(browserLanguage = "sv-SE") {
     vi.resetModules();
     vi.spyOn(navigator, "language", "get").mockReturnValue(browserLanguage);
-    const { _, isLoading, json, locale, register } = await import("svelte-i18n");
-    const { hasEditableTranslations, menuLocale, setLocale } = await import("./i18n");
+    const { _, dictionary, isLoading, json, locale, register } = await import("svelte-i18n");
+    const { editmode, hasEditableTranslations, menuLocale, setLocale } = await import("./i18n");
     const { toastStore } = await import("../stores/toast");
     const { rtlStore } = await import("../stores/rtl");
     await vi.waitFor(() => expect(get(locale)).toBeTruthy());
     return {
         setLocale,
+        editmode,
         close: () => get(_)("close"),
+        closeInEnglish: () => get(_)("close", { locale: "en" }),
+        // whether a language's file has been loaded (a language is registered with no strings)
+        loaded: (code: string) => get(dictionary)[code]?.close !== undefined,
         json: (key: string) => get(json)(key),
         locale: () => get(locale),
         menuLocale: () => get(menuLocale),
@@ -96,6 +100,61 @@ describe("the stored locale", () => {
 
         expect(page.locale()).toBe("en");
         expect(page.close()).toBe("Close");
+    });
+});
+
+// English was every language's fallback, and svelte-i18n loads a locale's fallback with it, so
+// every other language downloaded English's strings as well as its own. Every language has every
+// string (locales.spec.ts), so only a language with no translations needs English.
+describe("English is loaded only when it's shown", () => {
+    test("a language with translations doesn't load English as well", async () => {
+        localStorage.setItem(configKeys.locale, "fr");
+        const page = await loadPage();
+
+        expect(page.close()).toBe("Fermer");
+        expect(page.loaded("fr")).toBe(true);
+        expect(page.loaded("en")).toBe(false);
+    });
+
+    test("nor does a dialect of one, or the language switched to", async () => {
+        const page = await loadPage("fr-CA");
+        expect(page.close()).toBe("Fermer");
+
+        await page.setLocale("de");
+
+        expect(page.close()).toBe(await translationOfClose("de"));
+        expect(page.loaded("en")).toBe(false);
+    });
+
+    test("English is loaded when it's the language switched to", async () => {
+        localStorage.setItem(configKeys.locale, "fr");
+        const page = await loadPage();
+
+        await page.setLocale("en");
+
+        expect(page.close()).toBe("Close");
+    });
+
+    test("a language switched to from one with no translations is shown in full", async () => {
+        const page = await loadPage("sv-SE");
+        expect(page.close()).toBe("Close");
+
+        await page.setLocale("fr");
+
+        expect(page.close()).toBe("Fermer");
+    });
+
+    // EditLabel shows a string's English beside the correction being suggested, and checks the
+    // suggestion has the English's placeholders
+    test("turning translation edit mode on loads English beside the language in use", async () => {
+        localStorage.setItem(configKeys.locale, "fr");
+        const page = await loadPage();
+        expect(page.closeInEnglish()).toBe("Fermer");
+
+        page.editmode.set(true);
+
+        await vi.waitFor(() => expect(page.closeInEnglish()).toBe("Close"));
+        expect(page.close()).toBe("Fermer");
     });
 });
 
