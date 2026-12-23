@@ -4,10 +4,11 @@ import type { Box, WindowSize } from "./bottomPlacement";
 // What the app's toasts and the achievement toast place themselves by (bottomPlacement): the
 // middle panel (Shell), its composer (a chat's own, MessageArea), the right column, docked or a
 // sheet (Shell), and a thread's composer in it (MessageArea), and the app's toast layer while a
-// toast shows (shell/Toasts). Each element says it's there with an attachment, and is forgotten
+// toast shows (shell/Toasts), and the daily puzzle's solve banner at the window's bottom
+// (PuzzleDialogScreen), which the achievement toast stacks above. Each element says it's there with an attachment, and is forgotten
 // when it goes, unless another has taken its place (a chat opened as the last one goes).
 
-export type BottomAnchor = "middle" | "composer" | "right" | "rightComposer" | "toasts";
+export type BottomAnchor = "middle" | "composer" | "right" | "rightComposer" | "toasts" | "banner";
 
 const anchors = $state<Record<BottomAnchor, HTMLElement | undefined>>({
     middle: undefined,
@@ -15,6 +16,7 @@ const anchors = $state<Record<BottomAnchor, HTMLElement | undefined>>({
     right: undefined,
     rightComposer: undefined,
     toasts: undefined,
+    banner: undefined,
 });
 
 /** The element for `name`, if one is there; reactive. */

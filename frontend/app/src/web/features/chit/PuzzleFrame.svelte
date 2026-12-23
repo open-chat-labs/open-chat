@@ -6,7 +6,8 @@
      closes it while `locked` (a paid call or the board's check under way), as the other dialogs'
      calls. The body gets that close, for its Done. When the body changes (`content`) and takes the
      focused button with it, focus goes to the dialog itself, never to the button that takes its
-     place: a key still held would press it. Eager-safe: DialogFrame draws it while the
+     place: a key still held would press it. A `foot` (the solve's banner) sits at the bottom of the
+     window over the backdrop; the card moves up, and gets shorter if it must, to stay clear of it. Eager-safe: DialogFrame draws it while the
      puzzle's code loads, so it imports the library's basics only. -->
 <script lang="ts">
     import { DialogFlow } from "@openchat/ui/src/lib/behaviours/dialog.svelte";
@@ -22,6 +23,11 @@
         locked?: boolean;
         /** What the body shows, by a key that changes with it. */
         content?: string;
+        /** Shown at the bottom of the window, under the card, 64px tall. */
+        foot?: Snippet;
+        /** Whether a press is left over from what was there before: one on the backdrop then
+         *  doesn't close the dialog. */
+        leftOver?: () => boolean;
         /** The tutorial's way out: Skip, or Back to puzzle. */
         leave?: { label: string; run: () => void };
         onHowToPlay?: () => void;
@@ -36,6 +42,8 @@
         wide = false,
         locked = false,
         content,
+        foot,
+        leftOver,
         leave,
         onHowToPlay,
         onBack,
@@ -60,6 +68,10 @@
         if (!locked) flow.dismiss(onClose);
     }
 
+    function closeFromBackdrop() {
+        if (!leftOver?.()) close();
+    }
+
     function back() {
         if (!locked) flow.handOff(onBack);
     }
@@ -68,13 +80,14 @@
 <div
     class="layer oc-dialog-layer"
     class:closing={flow.closing}
+    class:footed={foot !== undefined}
     role="dialog"
     aria-modal="true"
     aria-label={title}
     tabindex="-1"
     bind:this={layer}
     use:modal={flow.closing ? undefined : close}>
-    <div class="oc-veil" onclick={close} aria-hidden="true"></div>
+    <div class="oc-veil" onclick={closeFromBackdrop} aria-hidden="true"></div>
     <div class="card" class:wide>
         <div class="head">
             {#if onBack !== undefined}
@@ -105,14 +118,48 @@
         </div>
         {@render children(close)}
     </div>
+    {#if foot !== undefined}
+        <div class="foot">{@render foot()}</div>
+    {/if}
 </div>
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
 
     .layer {
+        --foot-bottom: calc(var(--space-22) + var(--safe-bottom, 0px));
+
         z-index: 74;
         outline: none;
+        // the card in the middle, between two equal rooms
+        flex-direction: column;
+
+        &::before,
+        &::after {
+            content: "";
+            flex: 1 0 0;
+            // the foot's 64px and as much air over it, only where the card would come that low
+            min-height: 0;
+            transition: min-height var(--duration-slow) var(--ease-out);
+        }
+
+        &.footed::after {
+            min-height: calc(64px + var(--space-14) + var(--safe-bottom, 0px));
+        }
+    }
+
+    // outside the card, whose scrolling would trap it. Clicks beside it are the backdrop's
+    .foot {
+        position: absolute;
+        inset-inline: 0;
+        bottom: var(--foot-bottom);
+        height: 64px;
+        pointer-events: none;
+
+        .closing & {
+            opacity: 0;
+            transition: opacity 170ms var(--ease-standard);
+        }
     }
 
     .card {
@@ -122,6 +169,7 @@
         gap: var(--space-16);
         width: 100%;
         max-width: 520px;
+        min-height: 0;
         max-height: 100%;
         overflow-y: auto;
         box-sizing: border-box;

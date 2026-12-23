@@ -93,6 +93,8 @@ export function toastSpot(
  *
  * - `toasts`: how tall the app's toasts are while one shows (their layer: one, or two one above
  *   the other), else undefined or 0.
+ * - `banner`: the daily puzzle's solve banner, at the window's bottom while it plays: this one
+ *   sits above it, with or without a middle panel.
  */
 export function achievementSpot(
     window: WindowSize,
@@ -100,8 +102,10 @@ export function achievementSpot(
     composer: Box | undefined,
     popups: Box[],
     toasts: number | undefined,
+    banner?: Box,
 ): AchievementSpot {
     const spot = toastSpot(window, middle, composer, popups, toasts ?? 0);
     const y = toasts !== undefined && toasts > 0 ? spot.y - toasts - BOTTOM_GAP : spot.y;
-    return { x: spot.left + spot.width / 2, y: belowTop(y, ACHIEVEMENT_HEIGHT) };
+    const clear = shown(banner) ? Math.min(y, banner.top - BOTTOM_GAP) : y;
+    return { x: spot.left + spot.width / 2, y: belowTop(clear, ACHIEVEMENT_HEIGHT) };
 }

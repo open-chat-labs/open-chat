@@ -6,13 +6,15 @@
      (a reload or a link lands before the first fetch) and only its body changes: "no puzzle"
      until the store holds one (a later poll may bring it), then a session, a new one for another
      game or view. The header is the session's. Share (a solve) opens the chat picker in its
-     place (PuzzleShareDialogScreen, ?chit=share:<gameId>), its back arrow returning here. -->
+     place (PuzzleShareDialogScreen, ?chit=share:<gameId>), its back arrow returning here. A solve's
+     banner plays at the bottom of the window, over the backdrop and clear of the card. -->
 <script lang="ts">
     import {
         dailyPuzzleStore,
         type OpenChat,
         type ResourceKey,
     } from "@client";
+    import AchievementToast from "@openchat/ui/src/features/components/AchievementToast.svelte";
     import PuzzleFrame from "./PuzzleFrame.svelte";
     import PuzzleLoading from "./PuzzleLoading.svelte";
     import { openablePuzzle } from "@src/core/dailyPuzzle/registry";
@@ -21,6 +23,7 @@
     import { _ } from "svelte-i18n";
     import type { DialogProps, LinkedDialog } from "../app/dialogs";
     import { canGoBack, goBack, openFromDialog } from "../app/linkedDialogs.svelte";
+    import { bottomAnchorFor } from "../../shell/bottomAnchors.svelte";
     import { puzzleHeading } from "@src/logic/dailyPuzzle/puzzleCard";
     import PuzzleSession, { type PuzzleSessionInfo } from "./PuzzleSession.svelte";
 
@@ -69,6 +72,14 @@
         ),
     );
 
+    // The banner holds for as long as the pointer is on it, which here would keep the player from
+    // the solved view: it never hears of the pointer
+    function noHover(node: HTMLElement) {
+        const stop = (e: Event) => e.stopPropagation();
+        node.addEventListener("mouseenter", stop, true);
+        return { destroy: () => node.removeEventListener("mouseenter", stop, true) };
+    }
+
     // opened from the CHIT dialog: its back arrow returns to it in its place
     const back = $derived(canGoBack() ? goBack : undefined);
 </script>
@@ -82,6 +93,8 @@
     leave={session?.leaveTutorial}
     onHowToPlay={session?.howToPlay}
     onBack={back}
+    leftOver={session?.leftOver}
+    foot={session?.banner === undefined ? undefined : banner}
     {onClose}>
     {#snippet children(close)}
         {#if available}
@@ -102,7 +115,32 @@
     {/snippet}
 </PuzzleFrame>
 
+{#snippet banner()}
+    {#if session?.banner !== undefined}
+        <!-- the session says it, once -->
+        <div class="banner" aria-hidden="true" use:noHover {@attach bottomAnchorFor("banner")}>
+            <AchievementToast
+                kicker={session.banner.kicker}
+                title={session.banner.title}
+                reward={session.banner.reward}
+                icon="trophy"
+                speed={1.25}
+                outroSpeed={1.8}
+                onClick={session.skipBanner}
+                onDone={session.bannerDone} />
+        </div>
+    {/if}
+{/snippet}
+
 <style lang="scss">
+    .banner {
+        height: 100%;
+
+        > :global(*) {
+            pointer-events: auto;
+        }
+    }
+
     .text {
         margin: 0;
         text-align: center;

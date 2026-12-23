@@ -195,6 +195,23 @@ describe("where the achievement toast plays", () => {
     });
 });
 
+describe("while the daily puzzle's solve banner plays at the window's bottom", () => {
+    const banner: Box = { left: 0, top: 814, width: 1400, height: 64 };
+
+    test("the achievement sits above it, with a middle panel or without", () => {
+        for (const panel of [middle, hidden, undefined]) {
+            expect(achievementSpot(window, panel, undefined, [], undefined, banner).y).toBe(
+                814 - BOTTOM_GAP,
+            );
+        }
+    });
+
+    test("and stays where it was if that's higher already", () => {
+        const spot = achievementSpot(window, middle, composer, [picker], undefined);
+        expect(achievementSpot(window, middle, composer, [picker], undefined, banner)).toEqual(spot);
+    });
+});
+
 describe("in a short window with a tall popup open", () => {
     // a 600px window: the composer at 530, the emoji picker's top at 130 above it
     const short = { width: 1400, height: 600, safeBottom: 0 };
