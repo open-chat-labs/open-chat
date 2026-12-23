@@ -307,6 +307,8 @@
     aboutBaseUrl?: string;
     /** The About pages the host has (`features`, `roadmap`, `metrics` …), for one without them all; defaults to all. */
     aboutPages?: string[];
+    /** Where Metrics opens, for a page on another site; defaults to `${aboutBaseUrl}/metrics`. */
+    metricsUrl?: string;
     /** "Bot docs" link on the Bot configuration page. */
     botDocsUrl?: string;
     platform?: string;
@@ -427,6 +429,7 @@
     publicKey,
     aboutBaseUrl = 'https://oc.app',
     aboutPages,
+    metricsUrl,
     botDocsUrl = 'https://github.com/open-chat-labs/open-chat-bots',
     platform = 'Web',
     version = '',
@@ -1834,7 +1837,7 @@
               <span class="caps">{t(group.label)}</span>
               <div class="list">
                 {#each group.keys as k, i}
-                  <a class="about-link" class:ruled={i > 0} href="{aboutBaseUrl}/{k}" target="_blank" rel="noopener">
+                  <a class="about-link" class:ruled={i > 0} href={(k === 'metrics' && metricsUrl) || `${aboutBaseUrl}/${k}`} target="_blank" rel="noopener noreferrer">
                     {@render glyph(ABOUT_LINKS[k][1], 'about-glyph')}
                     <span class="about-label">{t(ABOUT_LINKS[k][0])}</span>
                     {@render glyph('external', 'external-glyph')}

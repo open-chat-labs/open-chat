@@ -28,7 +28,12 @@
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { botPermissions, commandNeeds, grantedFromDialog, grantedKeys } from "@src/logic/bots/botPermissions";
+    import {
+        botPermissions,
+        commandNeeds,
+        grantedFromDialog,
+        permissionToggles,
+    } from "@src/logic/bots/botPermissions";
     import { swatchFor } from "@src/logic/swatch";
     import { navigate } from "@src/utils/navigation";
 
@@ -83,7 +88,8 @@
             about: c.description ?? "",
             needs: commandNeeds(c.permissions, location),
         })),
-        granted: installed === undefined ? undefined : grantedKeys(installed),
+        // all it asks for on a new install, what it has once installed
+        granted: permissionToggles(installed, permissions.perms, {}),
     });
 
     // the bot rights where it's installed; a guest has none. A user installs a bot in their own

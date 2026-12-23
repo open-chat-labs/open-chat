@@ -10159,7 +10159,7 @@
         "section": null,
         "required": true,
         "componentDefault": null,
-        "doc": "The bot's definition: id, name, creator, description, color, its picture (`avatarUrl`, in place of the color), the permissions it asks for, its commands and (installed) what it is granted now."
+        "doc": "The bot's definition: id, name, creator, description, color, its picture (`avatarUrl`, in place of the color), the permissions it asks for, its commands and what its permission switches start from (`granted`: what an installed bot has now, or what is on to begin with for a new install)."
       },
       {
         "name": "groupName",
@@ -21108,6 +21108,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "The About pages the host has (`features`, `roadmap`, `metrics` …), for one without them all; defaults to all."
+      },
+      {
+        "name": "metricsUrl",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Where Metrics opens, for a page on another site; defaults to `${aboutBaseUrl}/metrics`."
       },
       {
         "name": "botDocsUrl",

@@ -563,7 +563,7 @@ export const rows = [
             "components/home/nav/MainMenu.svelte:138",
             "components_mobile/home/user_profile/About.svelte:126",
         ],
-        desktop: { missing: "#11239" },
+        desktop: "the profile's About links to OpenChat's metrics, in a new tab",
         mobile: { difference: "About has no metrics page", decided: "Julian 2026-12-22" },
     },
 
@@ -637,8 +637,15 @@ export const rows = [
             "components/home/upgrade/Features.svelte:125",
             "components_mobile/home/upgrade/Feature.svelte:52",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference:
+                "the comparison gives the limits, and doesn't explain them or say that free files expire",
+            decided: "Julian 2026-12-23",
+        },
+        mobile: {
+            difference: "the perks list doesn't explain the limits or say that free files expire",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "profile-diamond-perks",

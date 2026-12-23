@@ -674,7 +674,10 @@ export const rows = [
             "components/home/communities/explore/CommunityCard.svelte:89",
             "components_mobile/home/communities/explore/CommunityCard.svelte:117",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "Explore shows descriptions as plain text",
+            decided: "Julian 2026-12-23",
+        },
         mobile: {
             difference: "Explore shows descriptions as plain text",
             decided: "Julian 2026-12-22",

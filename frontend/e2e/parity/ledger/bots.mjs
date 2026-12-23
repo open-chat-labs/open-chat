@@ -410,7 +410,10 @@ export const rows = [
             difference: "the dialog lists command names and descriptions only",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "a bot's screen lists command names and descriptions only",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "bot-permissions-explained",
@@ -436,7 +439,7 @@ export const rows = [
             "components/bots/install/BotInstaller.svelte:35",
             "components_mobile/bots/install/BotInstaller.svelte:56",
         ],
-        desktop: { missing: "#11233" },
+        desktop: COMMAND,
         mobile: {
             untested:
                 "built: native/features/botsSettings/BotScreen.svelte (logic/bots/botPermissions.ts permissionToggles)",
@@ -493,7 +496,10 @@ export const rows = [
             "components/bots/install/BotProperties.svelte:72",
             "components_mobile/bots/install/BotProperties.svelte:72",
         ],
-        desktop: { missing: "#11233" },
+        desktop: {
+            difference: "a bot's details don't show its id, to its owner or anyone else",
+            decided: "Julian 2026-12-23",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -522,7 +528,10 @@ export const rows = [
             "components/home/ChatSummary.svelte:342",
             "components_mobile/home/ChatSummary.svelte:437",
         ],
-        desktop: { missing: "#11233" },
+        desktop: {
+            difference: "a bot's chat looks like any other in the list",
+            decided: "Julian 2026-12-23",
+        },
         mobile: {
             difference: "a bot's chat looks like any other in the list",
             decided: "Julian 2026-12-22",
