@@ -1,3 +1,4 @@
+import { DOMPurifyDefault } from "@src/utils/domPurify";
 import { describe, expect, test, vi } from "vitest";
 import {
     escapeHtml,
@@ -226,11 +227,88 @@ describe("renderMarkdown (full parse + sanitise pipeline)", () => {
         );
     });
 
-    test("sanitise runs on every call (no caching)", () => {
+    test("a mention is rendered for the users given, each time", () => {
         const a = renderMarkdown(input("@UserId(abc-1)"), noop);
         const b = renderMarkdown(input("@UserId(abc-1)", { users: [] }), noop);
         expect(a).toContain("profile-link");
         expect(b).toBe("@UserId(abc-1)");
+    });
+});
+
+describe("renderMarkdown, text rendered before", () => {
+    // no mentions or cashtags, so nothing but the text and the flags decides the html
+    function plain(text: string, extra: Partial<RenderMarkdownInput> = {}): RenderMarkdownInput {
+        return input(text, { users: [], userGroups: [], ...extra });
+    }
+
+    function countSanitising(): { count: () => number; restore: () => void } {
+        const spy = vi.spyOn(DOMPurifyDefault, "sanitize");
+        return { count: () => spy.mock.calls.length, restore: () => spy.mockRestore() };
+    }
+
+    test("is parsed and sanitised once, and gives the same html", () => {
+        const sanitising = countSanitising();
+
+        const first = renderMarkdown(plain("once **only**"), noop);
+        const second = renderMarkdown(plain("once **only**"), noop);
+
+        expect(sanitising.count()).toBe(1);
+        expect(second).toBe(first);
+        expect(second).toBe("once <strong>only</strong>");
+        sanitising.restore();
+    });
+
+    test("is rendered again for each way of rendering it", () => {
+        expect(renderMarkdown(plain("each\nway"), noop)).toBe("each<br>way");
+        expect(renderMarkdown(plain("each\nway", { oneLine: true }), noop)).toBe("each\nway");
+        expect(renderMarkdown(plain("each\nway", { inline: false }), noop)).toBe(
+            "<p>each<br>way</p>\n",
+        );
+    });
+
+    // a name can change between two renders, so html with a name in it is never kept
+    test("is rendered again when it mentions someone, with their name as it is now", () => {
+        const sanitising = countSanitising();
+        const mention = (username: string) =>
+            plain("hi @UserId(abc-1)", { users: [{ id: "abc-1", userId: "abc-1", username }] });
+
+        expect(renderMarkdown(mention("alice"), noop)).toContain(`text="alice"`);
+        expect(renderMarkdown(mention("alicia"), noop)).toContain(`text="alicia"`);
+        expect(renderMarkdown(mention("alicia"), noop)).toContain(`text="alicia"`);
+
+        expect(sanitising.count()).toBe(3);
+        sanitising.restore();
+    });
+
+    test("is rendered again after a render that failed", () => {
+        const logError = vi.fn();
+        const spy = vi.spyOn(DOMPurifyDefault, "sanitize").mockImplementationOnce(() => {
+            throw new Error("refusing to sanitize");
+        });
+
+        expect(renderMarkdown(plain("fails _once_"), logError)).toBe("unsafe");
+        expect(renderMarkdown(plain("fails _once_"), logError)).toBe("fails <em>once</em>");
+
+        expect(logError).toHaveBeenCalledTimes(1);
+        spy.mockRestore();
+    });
+
+    test("is forgotten, least recently used first, once more than a million characters are kept", () => {
+        const long = (n: number) => `${n} `.padEnd(50_000, "x");
+        renderMarkdown(plain(long(0)), noop);
+        renderMarkdown(plain(long(1)), noop);
+        // ten more, each about 100,000 characters of text and html, with the first used in between
+        for (let n = 2; n < 12; n++) {
+            renderMarkdown(plain(long(n)), noop);
+            renderMarkdown(plain(long(0)), noop);
+        }
+        const sanitising = countSanitising();
+
+        renderMarkdown(plain(long(0)), noop);
+        expect(sanitising.count()).toBe(0);
+        renderMarkdown(plain(long(1)), noop);
+        expect(sanitising.count()).toBe(1);
+        sanitising.restore();
     });
 });
 
