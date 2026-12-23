@@ -1817,6 +1817,26 @@
             }
         },
         "verified": {
+            "verify": {
+                "group": "Verifica gruppo",
+                "channel": "Verifica canale",
+                "community": "Verifica comunità"
+            },
+            "revoke": {
+                "group": "Revoca la verifica del gruppo",
+                "channel": "Revoca la verifica del canale",
+                "community": "Revoca la verifica della comunità"
+            },
+            "choose": {
+                "group": "Scegli il gruppo da verificare",
+                "channel": "Scegli il canale da verificare",
+                "community": "Scegli la comunità da verificare"
+            },
+            "rename": {
+                "group": "Se un altro gruppo sta attualmente utilizzando il tuo nome preferito, inseriscilo qui. Se hai già il tuo nome preferito, dovresti lasciarlo così com'è.",
+                "channel": "Se un altro canale sta attualmente utilizzando il tuo nome preferito, inseriscilo qui. Se hai già il tuo nome preferito, dovresti lasciarlo così com'è.",
+                "community": "Se un'altra comunità sta attualmente utilizzando il tuo nome preferito, inseriscilo qui. Se hai già il tuo nome preferito, dovresti lasciarlo così com'è."
+            },
             "nameChangeWarning": {
                 "group": "Se cambi il nome di questo gruppo perderai il tuo stato verificato!",
                 "channel": "Se cambi il nome di questo canale perderai il tuo stato verificato!",

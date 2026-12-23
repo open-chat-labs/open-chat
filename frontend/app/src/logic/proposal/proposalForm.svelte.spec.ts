@@ -5,6 +5,7 @@ import {
     i18nKey,
     LEDGER_CANISTER_CHAT,
     pinNumberFailureStore,
+    type GroupMatch,
     type MakeProposalOutcome,
     type MultiUserChat,
     type NervousSystemDetails,
@@ -16,7 +17,6 @@ import {
     ProposalForm,
     proposalsInDoubt,
     RESUBMIT_PAUSE_MS,
-    type ProposalSubForm,
 } from "@src/logic/proposal/proposalForm.svelte";
 
 const nervousSystem = {
@@ -30,13 +30,11 @@ const chat = {
     id: { kind: "group_chat", groupId: "rrkah-fqaaa-aaaaa-aaaaq-cai" },
 } as unknown as MultiUserChat;
 
-const revoke: ProposalSubForm = {
-    convertAction: () => ({
-        kind: "execute_generic_nervous_system_function",
-        functionId: 1017n,
-        payload: new Uint8Array([1]),
-    }),
-};
+const groupMatch = {
+    kind: "group_match",
+    chatId: { kind: "group_chat", groupId: "rrkah-fqaaa-aaaaa-aaaaq-cai" },
+    name: "Group",
+} as GroupMatch;
 
 function fakeClient() {
     const makeProposal = vi.fn<OpenChat["makeProposal"]>(async () => ({ kind: "submitted" }));
@@ -129,8 +127,7 @@ describe("making a proposal", () => {
         const f = form(client);
         f.type = "revoke_group_verification";
         f.next();
-        f.subForm = revoke;
-        f.subFormValid = true;
+        f.verification?.select(groupMatch);
 
         expect(f.valid).toBe(true);
         expect((await f.submit()).kind).toBe("submitted");
@@ -303,6 +300,12 @@ describe("making a proposal", () => {
             "",
             false,
         ]);
+
+        f.type = "set_group_verification";
+        f.verification?.select(groupMatch);
+        expect(f.valid).toBe(true);
+        f.type = "revoke_group_verification";
+        expect([f.verification?.selected, f.valid]).toEqual([undefined, false]);
         expect([f.title, f.summary]).toEqual(["Title", "Summary"]);
     });
 
@@ -460,8 +463,7 @@ describe("making a proposal", () => {
         const { client, makeProposal } = fakeClient();
         const f = form(client);
         f.type = "revoke_group_verification";
-        f.subForm = revoke;
-        f.subFormValid = true;
+        f.verification?.select(groupMatch);
         f.next();
         makeProposal.mockResolvedValueOnce({
             kind: "unconfirmed",

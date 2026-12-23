@@ -1817,6 +1817,26 @@
             }
         },
         "verified": {
+            "verify": {
+                "group": "Xác minh nhóm",
+                "channel": "Xác minh kênh",
+                "community": "Xác minh cộng đồng"
+            },
+            "revoke": {
+                "group": "Thu hồi xác minh nhóm",
+                "channel": "Thu hồi xác minh kênh",
+                "community": "Thu hồi xác minh cộng đồng"
+            },
+            "choose": {
+                "group": "Chọn nhóm để xác minh",
+                "channel": "Chọn kênh để xác minh",
+                "community": "Chọn cộng đồng để xác minh"
+            },
+            "rename": {
+                "group": "Nếu nhóm khác hiện đang sử dụng tên bạn muốn, hãy nhập tên đó vào đây. Nếu bạn đã có tên bạn muốn, bạn nên để nguyên tên đó.",
+                "channel": "Nếu kênh khác hiện đang sử dụng tên bạn muốn, hãy nhập tên đó vào đây. Nếu bạn đã có tên bạn muốn, bạn nên để nguyên tên đó.",
+                "community": "Nếu cộng đồng khác hiện đang sử dụng tên bạn muốn, hãy nhập tên đó vào đây. Nếu bạn đã có tên bạn muốn, bạn nên để nguyên tên đó."
+            },
             "nameChangeWarning": {
                 "group": "Nếu bạn thay đổi tên nhóm này, bạn sẽ mất trạng thái đã xác minh!",
                 "channel": "Nếu bạn thay đổi tên kênh này, bạn sẽ mất trạng thái đã xác minh!",

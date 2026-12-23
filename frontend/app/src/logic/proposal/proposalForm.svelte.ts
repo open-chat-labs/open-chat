@@ -29,6 +29,7 @@ import {
     createUpdateTokenPayload,
 } from "@src/utils/sns";
 import { TransferSnsFundsForm } from "./transferSnsFunds.svelte";
+import { isVerificationType, VerificationForm } from "./verification.svelte";
 
 export const MIN_TITLE_LENGTH = 3;
 export const MAX_TITLE_LENGTH = 120;
@@ -68,13 +69,6 @@ export type ProposalStep = "loading" | "deposit" | "details" | "action";
 // A form for a proposal type with fields of its own, which builds that type's action
 export type ProposalSubForm = { convertAction(): CandidateProposalAction | undefined };
 
-const VERIFICATION_TYPES: ProposalType[] = [
-    "set_community_verification",
-    "set_group_verification",
-    "revoke_community_verification",
-    "revoke_group_verification",
-];
-
 // The governance canisters a proposal may have been made and paid for without this page knowing: a
 // submission still on its way, or one whose outcome was never known. Kept here so that closing the
 // form and opening it again still warns before paying again. Nothing renders it
@@ -102,6 +96,7 @@ export class ProposalForm {
     tokenTransactionUrlFormat = $state("");
     selectedBot = $state<ExternalBot>();
     #transfer = $state.raw() as TransferSnsFundsForm;
+    #verification = $state.raw<VerificationForm>();
     // The form for the fields of the proposal's type, when it has its own, and whether it is valid
     subForm = $state.raw<ProposalSubForm>();
     subFormValid = $state(false);
@@ -177,11 +172,12 @@ export class ProposalForm {
             case "transfer_sns_funds":
                 return this.#transfer.valid;
             case "remove_bot":
+                return this.subFormValid;
             case "set_community_verification":
             case "set_group_verification":
             case "revoke_community_verification":
             case "revoke_group_verification":
-                return this.subFormValid;
+                return this.#verification?.valid ?? false;
             case "register_external_achievement":
                 return (
                     this.#achievementNameValid &&
@@ -243,6 +239,7 @@ export class ProposalForm {
         if (type === this.#type) return;
         this.#type = type;
         this.#transfer = new TransferSnsFundsForm(this.#token);
+        this.#verification = isVerificationType(type) ? new VerificationForm(type) : undefined;
         this.achievementName = "";
         this.achievementUrl = "";
         this.achievementLogo = "";
@@ -260,6 +257,11 @@ export class ProposalForm {
     // The fields of a transfer of SNS funds
     get transfer(): TransferSnsFundsForm {
         return this.#transfer;
+    }
+
+    // The fields of a verification, when that's the type
+    get verification(): VerificationForm | undefined {
+        return this.#verification;
     }
 
     get step(): ProposalStep {
@@ -417,7 +419,7 @@ export class ProposalForm {
     }
 
     get isVerification(): boolean {
-        return this.type !== undefined && VERIFICATION_TYPES.includes(this.type);
+        return this.#verification !== undefined;
     }
 
     // The label and placeholder for the summary, which is the evidence or the reason for some types
@@ -562,11 +564,12 @@ export class ProposalForm {
             case "transfer_sns_funds":
                 return this.#transfer.action();
             case "remove_bot":
+                return this.subForm?.convertAction();
             case "set_community_verification":
             case "set_group_verification":
             case "revoke_community_verification":
             case "revoke_group_verification":
-                return this.subForm?.convertAction();
+                return this.#verification?.action();
             case "add_token":
                 return {
                     kind: "execute_generic_nervous_system_function",

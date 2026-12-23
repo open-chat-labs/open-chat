@@ -1786,6 +1786,26 @@
             }
         },
         "verified": {
+            "verify": {
+                "group": "Verify group",
+                "channel": "Verify channel",
+                "community": "Verify community"
+            },
+            "revoke": {
+                "group": "Revoke group verification",
+                "channel": "Revoke channel verification",
+                "community": "Revoke community verification"
+            },
+            "choose": {
+                "group": "Choose the group to verify",
+                "channel": "Choose the channel to verify",
+                "community": "Choose the community to verify"
+            },
+            "rename": {
+                "group": "If another group is currently using your preferred name, enter that name here. If you already have your preferred name you should leave the name as it is.",
+                "channel": "If another channel is currently using your preferred name, enter that name here. If you already have your preferred name you should leave the name as it is.",
+                "community": "If another community is currently using your preferred name, enter that name here. If you already have your preferred name you should leave the name as it is."
+            },
             "nameChangeWarning": {
                 "group": "If you change the name of this group you will lose your verified status!",
                 "channel": "If you change the name of this channel you will lose your verified status!",

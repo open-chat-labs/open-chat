@@ -2,6 +2,7 @@
     import { _ } from "svelte-i18n";
     import { i18nKey } from "../../../i18n/i18n";
     import Search from "../../Search.svelte";
+    import { findGroups } from "@src/logic/proposal/verification.svelte";
     import { groupSearchState } from "../../../stores/search.svelte";
     import { getContext } from "svelte";
     import { AvatarSize, OpenChat, type GroupMatch } from "@client";
@@ -11,7 +12,6 @@
     import MenuItem from "../../MenuItem.svelte";
 
     const client = getContext<OpenChat>("client");
-    const PAGE_SIZE = 15;
 
     interface Props {
         onSelect: (group: GroupMatch | undefined) => void;
@@ -28,10 +28,10 @@
         groupSearchState.term = term;
         groupSearchState.reset();
 
-        client.searchGroups(groupSearchState.term, PAGE_SIZE).then((results) => {
-            if (results.kind === "success") {
-                groupSearchState.results = results.matches;
-                groupSearchState.total = results.total;
+        findGroups(client, term).then((found) => {
+            if (found !== undefined) {
+                groupSearchState.results = found.matches;
+                groupSearchState.total = found.total;
             }
         });
     }

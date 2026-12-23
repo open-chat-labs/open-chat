@@ -4,11 +4,11 @@
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import { i18nKey, interpolate } from "../../../i18n/i18n";
+    import { findGroups } from "@src/logic/proposal/verification.svelte";
     import { groupSearchState } from "../../../stores/search.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
 
     const client = getContext<OpenChat>("client");
-    const PAGE_SIZE = 15;
 
     interface Props {
         onSelect: (group: GroupMatch | undefined) => void;
@@ -25,10 +25,10 @@
         groupSearchState.term = term;
         groupSearchState.reset();
 
-        client.searchGroups(groupSearchState.term, PAGE_SIZE).then((results) => {
-            if (results.kind === "success") {
-                groupSearchState.results = results.matches;
-                groupSearchState.total = results.total;
+        findGroups(client, term).then((found) => {
+            if (found !== undefined) {
+                groupSearchState.results = found.matches;
+                groupSearchState.total = found.total;
             }
         });
     }

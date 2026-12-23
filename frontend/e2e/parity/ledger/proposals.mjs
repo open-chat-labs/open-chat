@@ -19,7 +19,14 @@ export const rows = [
             "components_mobile/home/CurrentChatMenu.svelte:45",
             "components_mobile/home/proposal/MakeProposalModal.svelte:99",
         ],
-        ...both({ missing: "#11199" }),
+        desktop: {
+            untested:
+                "built: web/features/builders/MakeProposalDialogScreen.svelte (logic/proposal/proposalForm.svelte.ts)",
+        },
+        mobile: {
+            untested:
+                "built: native/features/builders/MakeProposalScreen.svelte (logic/proposal/proposalForm.svelte.ts)",
+        },
     },
     {
         id: "proposal-filters",

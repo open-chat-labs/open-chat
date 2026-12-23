@@ -2,6 +2,7 @@
     import { _ } from "svelte-i18n";
     import { i18nKey } from "../../../i18n/i18n";
     import Search from "../../Search.svelte";
+    import { findCommunities } from "@src/logic/proposal/verification.svelte";
     import { communitySearchState } from "../../../stores/search.svelte";
     import { getContext } from "svelte";
     import { AvatarSize, OpenChat, type CommunityMatch } from "@client";
@@ -11,7 +12,6 @@
     import MenuItem from "../../MenuItem.svelte";
 
     const client = getContext<OpenChat>("client");
-    const PAGE_SIZE = 15;
 
     interface Props {
         onSelect: (community: CommunityMatch | undefined) => void;
@@ -28,20 +28,12 @@
         communitySearchState.term = term;
         communitySearchState.reset();
 
-        client
-            .exploreCommunities(
-                communitySearchState.term === "" ? undefined : communitySearchState.term,
-                communitySearchState.index,
-                PAGE_SIZE,
-                0,
-                [],
-            )
-            .then((results) => {
-                if (results.kind === "success") {
-                    communitySearchState.results = results.matches;
-                    communitySearchState.total = results.total;
-                }
-            });
+        findCommunities(client, term).then((found) => {
+            if (found !== undefined) {
+                communitySearchState.results = found.matches;
+                communitySearchState.total = found.total;
+            }
+        });
     }
 
     function reset(clearSelected: boolean) {
