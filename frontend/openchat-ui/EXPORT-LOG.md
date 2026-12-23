@@ -2190,3 +2190,8 @@
 - `MessageGroup`: two fingers swipe a message only when the gesture starts over its bubble, not beside it in the row, and is clearly sideways: 30px, and twice as far as up or down. A scroll that drifts sideways stays a scroll. A message with a `byline` has its hover bar over its bubble, no longer at the row's end.
 - `lib/wheelSwipe.ts` (new, spec'd): that decision, shared by every message. Not exported from the package.
 - Not in the design export: to take back to it.
+
+## 2026-12-23 — UserDialog: the badges have a line of their own, by hand
+- `UserDialog`: `userBadges` (Diamond, streak, CHIT earned) are drawn under the name, handle and last seen, spelled out, as `DmPanel` and native's profile sheet draw them. They were short chips after the name, which cut a long name off sooner. They wrap where the card is narrow. The verified and Suspended tags stay beside the name, and the roles stay on the row below. No prop changes. `meta.json`.
+- Used by the app: the web's user card, wherever it's opened from.
+- Not in the design export: to take back to it.
