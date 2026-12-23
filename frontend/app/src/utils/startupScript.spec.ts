@@ -303,6 +303,17 @@ describe("the startup script in index.html", () => {
         expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
     });
 
+    // every object has a "constructor" and a "__proto__", which aren't the files of a locale
+    test("preloads English for a stored locale that's a property of every object", () => {
+        for (const stored of ["constructor", "__proto__", "toString"]) {
+            document.head.innerHTML = "";
+            localStorage.setItem("openchat_locale", stored);
+            expect(run(), stored).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
+            document.head.innerHTML = "";
+            expect(run(withWebLayout()).slice(-1), stored).toEqual(["/en.js"]);
+        }
+    });
+
     // #10797: a UI that doesn't use @openchat/ui (the legacy desktop and v2 mobile trees) never
     // downloads its strings
     test("preloads @openchat/ui's strings in the stored locale for a v3 tree only", () => {
