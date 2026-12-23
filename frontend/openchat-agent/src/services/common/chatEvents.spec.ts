@@ -1,4 +1,14 @@
-import { emptyEventsResponse, ResponseTooLargeError, type Stream } from "@shared";
+import {
+    emptyEventsResponse,
+    isSuccessfulEventsResponse,
+    mergeEventStreamResponses,
+    ResponseTooLargeError,
+    type ChatEvent,
+    type EventsResponse,
+    type EventsSuccessResult,
+    type EventWrapper,
+    type Stream,
+} from "@shared";
 import { describe, expect, test, vi } from "vitest";
 import type { ChatsDb } from "../../utils/chatsDb";
 import { CachedChatEventsReader, type IChatEventsReader } from "./chatEvents";
@@ -80,5 +90,55 @@ describe("loading a chat's events, when it fails", () => {
         expect(await errorFrom(reader.chatEventsWindow(GROUP, [0, 100], 50, undefined, 1n))).toBe(
             failure,
         );
+    });
+});
+
+describe("loading a chat's events, with some already cached", () => {
+    function response(...indexes: number[]): EventsSuccessResult<ChatEvent> {
+        return {
+            events: indexes.map((index) => ({ index }) as EventWrapper<ChatEvent>),
+            expiredEventRanges: [],
+            latestEventIndex: undefined,
+        };
+    }
+
+    // The final result of a stream merged the way the agent merges every events stream
+    function merged(
+        stream: Stream<EventsResponse<ChatEvent>>,
+    ): Promise<EventsSuccessResult<ChatEvent>> {
+        return new Promise((resolve, reject) =>
+            stream
+                .aggregate(mergeEventStreamResponses, emptyEventsResponse<ChatEvent>())
+                .subscribe({
+                    onResult: (value, final) => {
+                        if (final) resolve(value);
+                    },
+                    onError: reject,
+                }),
+        );
+    }
+
+    test("only the events fetched are written to the cache, though the result has them all", async () => {
+        const written: number[] = [];
+        const reader = eventsReader(
+            { chatEventsByIndex: () => Promise.resolve(response(4)) },
+            {
+                getCachedEvents: () =>
+                    Promise.resolve([response(3, 2, 1), new Set([4]), new Set<number>()]),
+                // like the real one, which reads the response only once the database is open
+                setCachedEvents: async (_chatId, resp) => {
+                    await Promise.resolve();
+                    if (isSuccessfulEventsResponse(resp)) {
+                        written.push(...resp.events.map((e) => e.index));
+                    }
+                },
+            },
+        );
+
+        const result = await merged(reader.chatEvents(GROUP, [0, 100], 4, false, undefined, 1n));
+        await Promise.resolve();
+
+        expect(result.events.map((e) => e.index)).toEqual([4, 3, 2, 1]);
+        expect(written).toEqual([4]);
     });
 });
