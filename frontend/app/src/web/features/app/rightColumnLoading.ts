@@ -1,10 +1,3 @@
-export {
-    deepLinkedThreadRoot,
-    rootChat,
-    type RootChat,
-    type ThreadRoot,
-} from "@src/logic/threads/threadRoot";
-
 /**
  * Whether the right column shows the thread's loading state (#10705): the URL has a thread open,
  * but rightPanelView has nothing to show yet. On a deep link or a reload on `/…/:mi/:tmi` the

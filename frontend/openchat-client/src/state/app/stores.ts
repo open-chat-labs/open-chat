@@ -710,6 +710,9 @@ selectedThreadIdStore.subscribe((thread) => startThreadVisit(thread));
 
 export const chatListScopeStore = derived(routeStore, (route) => route.scope, dequal);
 export const chatsInitialisedStore = writable(false);
+// Whether the chats' summaries are up to date with the server: false from a session's start, or the
+// app coming back, until the next pass over the chats is in (CatchUpGate)
+export const chatsCaughtUpStore = writable(true);
 // The user whose chats' initial load has folded in, cleared whenever the chats start afresh. A new
 // account's chats count as loaded (chatsInitialisedStore) all along, the anonymous session's
 // standing in until its own come in; what has to act on the account's own chats (a guest's join

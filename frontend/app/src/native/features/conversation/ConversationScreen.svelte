@@ -32,6 +32,7 @@
         chatIdentifiersEqual,
         publish,
         chatIdentifierToString,
+        chatsCaughtUpStore,
         chatsInitialisedStore,
         chitStateStore,
         currentUserStore,
@@ -402,7 +403,7 @@
             screen.route.threadMessageIndex !== undefined,
             $eventsStore,
             $eventIndexesLoadedStore,
-            rootChat(chat),
+            rootChat(chat, $chatsCaughtUpStore),
         );
         return threadRootGone(state);
     });

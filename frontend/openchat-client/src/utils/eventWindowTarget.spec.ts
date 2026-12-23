@@ -77,6 +77,18 @@ describe("CatchUpGate", () => {
         expect(gate.caughtUp).toBe(true);
     });
 
+    // #11362: what the UI is told (chatsCaughtUpStore) goes with the gate
+    test("announces falling behind and catching up", () => {
+        const told: boolean[] = [];
+        const gate = new CatchUpGate((caughtUp) => told.push(caughtUp));
+        gate.settle(gate.startPass(true)!);
+        expect(told).toEqual([false, true]);
+        gate.owe();
+        expect(told.at(-1)).toBe(false);
+        gate.settle(gate.startPass(false)!);
+        expect(told.at(-1)).toBe(true);
+    });
+
     test("a pass superseded by a newer one doesn't count", () => {
         const gate = new CatchUpGate();
         const first = gate.startPass(true)!;

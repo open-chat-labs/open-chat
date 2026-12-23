@@ -31,14 +31,17 @@ export type RootChat = {
     minVisibleMessageIndex: number;
     /** The chat's latest event, as its summary has it (which may lag behind the events). */
     latestEventIndex: number;
+    /** The summary is up to date with the server (`chatsCaughtUpStore`), not one from before now. */
+    caughtUp: boolean;
 };
 
-export function rootChat(chat: ChatSummary): RootChat {
+export function rootChat(chat: ChatSummary, caughtUp: boolean): RootChat {
     const [minVisibleEventIndex, latestEventIndex] = indexRangeForChat(chat);
     return {
         minVisibleEventIndex,
         minVisibleMessageIndex: chat.kind === "direct_chat" ? 0 : chat.minVisibleMessageIndex,
         latestEventIndex,
+        caughtUp,
     };
 }
 
@@ -52,7 +55,9 @@ export function rootChat(chat: ChatSummary): RootChat {
  * - `deleted`: deleted, with no replies: there's nothing to open;
  * - `not_found`: no such message for the user: below the first message they may see, or missing
  *   from events loaded all the way between its neighbours (or the chat's ends, for a root past
- *   the first or last message loaded): it expired, or it isn't there yet;
+ *   the first or last message loaded): it expired, or it isn't there. A root past the last message
+ *   loaded may be newer than a chat's summary that hasn't caught up with the server, so it's
+ *   `loading` until the summary has;
  * - `loading`: none of these yet.
  *
  * Nothing is decided from the chat's summary alone, which may be the cached one or lag behind a
@@ -112,6 +117,9 @@ export function deepLinkedThreadRoot(
     }
     if (rootIndex < 0) return { kind: "not_found" };
     if (chat !== undefined && rootIndex < chat.minVisibleMessageIndex) return { kind: "not_found" };
+    // past the last message loaded, it may have been posted since the summary: a notification tapped
+    // as the app comes back, say
+    if (after === undefined && chat?.caughtUp === false) return { kind: "loading" };
     // the events where it would be, between the messages either side of it, or the chat's ends
     // where there's no message loaded on that side
     const low = before?.index ?? chat?.minVisibleEventIndex;
