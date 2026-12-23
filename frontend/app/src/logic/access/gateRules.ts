@@ -9,6 +9,7 @@ import {
 } from "@client";
 import type { AccessGateRule } from "@openchat/ui/src/lib/types";
 import { i18nKey } from "@src/i18n/i18n";
+import { canMakePublic } from "@src/logic/groupOrCommunity/visibility";
 import {
     balanceGateOf,
     chitGateOf,
@@ -107,12 +108,11 @@ export function gateCountProblem(gate: AccessGate): ResourceKey | undefined {
 }
 
 /**
- * Whether gates can be added or changed: Diamond's only when a group or community is created
- * (never a channel), as the old editors had it. Editing an existing one's gates doesn't ask for it,
- * and the backend doesn't check it.
+ * Whether gates can be added or changed: the same rule as making it public (`canMakePublic`), as
+ * the old editors had it. The backend doesn't check it.
  */
 export function canAddGates(isDiamond: boolean, creating: boolean, level: Level): boolean {
-    return isDiamond || !creating || level === "channel";
+    return canMakePublic(isDiamond, creating, level);
 }
 
 /**

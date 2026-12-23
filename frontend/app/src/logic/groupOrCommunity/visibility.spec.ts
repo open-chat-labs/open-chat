@@ -3,7 +3,7 @@ import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, test } from "vitest";
 import de from "../../i18n/de.json";
 import en from "../../i18n/en.json";
-import { visibilityLabel } from "./visibility";
+import { canMakePublic, visibilityLabel } from "./visibility";
 
 const locales = import.meta.glob<Record<string, unknown>>("../../i18n/*.json", {
     eager: true,
@@ -33,6 +33,15 @@ const kinds = [
     [true, "community"],
     [false, "community"],
 ] as const;
+
+// #11235
+test("making a group or channel public needs Diamond only when creating a group", () => {
+    expect(canMakePublic(false, false, "group")).toBe(true);
+    expect(canMakePublic(false, false, "channel")).toBe(true);
+    expect(canMakePublic(false, true, "group")).toBe(false);
+    expect(canMakePublic(false, true, "channel")).toBe(true);
+    expect(canMakePublic(true, true, "group")).toBe(true);
+});
 
 describe("visibilityLabel", () => {
     test.each([

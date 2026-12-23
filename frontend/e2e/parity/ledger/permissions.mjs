@@ -157,7 +157,7 @@ export const rows = [
         capability: "Set a group's permissions while creating it",
         legacy: [
             "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:216",
-            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:348",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:349",
         ],
         ...both({ untested: "not yet" }),
     },
