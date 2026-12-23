@@ -281,7 +281,7 @@
     return { right: has(map.right), left: m.swipeLeft ? !!onSwipeLeft : has(map.left) };
   }
 
-  // the run's avatar and name, which go with its first message when that's swiped
+  // the run's avatar, and its name with the badges after it, which go with its first message when that's swiped
   function head(i: number): HTMLElement[] {
     return i === 0 && group ? [...group.querySelectorAll<HTMLElement>('[data-group-head]')] : [];
   }
@@ -593,9 +593,9 @@
   <div class="column">
     {#if showName}
       {#if onSenderClick}
-        <span class="name-row"><span class="name sender" class:badged={botBadge} data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
+        <span class="name-row" data-group-head><span class="name sender" class:badged={botBadge} onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
       {:else}
-        <span class="name-row"><span class="name" class:badged={botBadge} data-group-head><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
+        <span class="name-row" data-group-head><span class="name" class:badged={botBadge}><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
       {/if}
     {/if}
     {#each messages as m, i (m.id ?? i)}
@@ -830,6 +830,7 @@
     text-align: start;
   }
 
+  /* the name and the sender's badges, on one centre line, at the column's inline start: only as wide as they are */
   .name-row {
     align-self: flex-start;
     max-width: 100%;
@@ -837,10 +838,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-4);
-
-    .name {
-      min-width: 0;
-    }
   }
 
   .sender-badges {
@@ -849,10 +846,7 @@
   }
 
   .name {
-    /* only the name is its hit target (the column would stretch it across the chat): at the
-       inline start, as wide as it is, truncated past the column */
-    align-self: flex-start;
-    max-width: 100%;
+    /* only the name is its hit target: as wide as it is, truncated past the room its badges leave */
     min-width: 0;
     box-sizing: border-box;
     padding: 0 var(--space-4);
@@ -998,7 +992,7 @@
     justify-items: end;
   }
 
-  .mirrored .name {
+  .mirrored .name-row {
     align-self: flex-end;
   }
 
