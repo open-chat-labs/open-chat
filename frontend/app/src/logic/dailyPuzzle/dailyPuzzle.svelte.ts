@@ -236,6 +236,8 @@ export class DailyPuzzleGame {
     );
     busy = $state(false);
     submitting = $state(false);
+    /** The solve came from this session's own check, not from another device or before it opened. */
+    solvedHere = $state(false);
     // A reset needs a confirming second tap; any edit in between disarms it (#9361 invariant 5)
     resetArmed = $state(false);
     // The player asked for the tutorial over a started game. It only takes effect while the game
@@ -298,6 +300,8 @@ export class DailyPuzzleGame {
                 this.#load(next);
                 this.replaced = true;
             } else {
+                // the client writes an accepted check to the store before it answers `submit`
+                if (this.submitting && this.solved !== undefined) this.solvedHere = true;
                 this.#showSolvedGrid();
             }
         });
@@ -319,6 +323,7 @@ export class DailyPuzzleGame {
         this.#caption = undefined;
         this.#lastMistake = undefined;
         this.resetArmed = false;
+        this.solvedHere = false;
         this.#tutorialRequested = false;
         this.#outOfHints = false;
         this.#undo = [];

@@ -984,6 +984,64 @@ describe("a complete board whose check failed", () => {
     });
 });
 
+describe("whether the solve was made here", () => {
+    const solved = {
+        solvedAt: 1n,
+        solveTimeMs: 60_000n,
+        reward: 250,
+        hintsUsed: 0,
+        streak: 1,
+    };
+    // the client's own order: the solve goes to the store, then the call answers
+    function acceptingClient() {
+        return fakeClient({
+            dailyPuzzleSubmit: vi.fn(async () => {
+                dailyPuzzleStore.set({ puzzles: [puzzle], states: [userState({ solved })] });
+                return { kind: "success", solved };
+            }),
+        });
+    }
+
+    test("it was once this session's check is accepted, by the time the solve shows", async () => {
+        const g = build(userState(), acceptingClient());
+        g.tap(0);
+        g.tap(4);
+        expect(g.solvedHere).toBe(false);
+        g.tap(8);
+        await vi.waitFor(() => expect(g.solved).toBeDefined());
+        expect(g.solvedHere).toBe(true);
+    });
+
+    test("not for one solved before it opened, or on another device while it's open", () => {
+        expect(build(userState({ solved })).solvedHere).toBe(false);
+        const g = build(userState());
+        dailyPuzzleStore.set({ puzzles: [puzzle], states: [userState({ solved })] });
+        expect(g.solved).toBeDefined();
+        expect(g.solvedHere).toBe(false);
+    });
+
+    test("not after a check that failed", async () => {
+        const failing = fakeClient({
+            dailyPuzzleSubmit: vi.fn(async () => ({ kind: "error", code: 0 })),
+        });
+        const failed = build(userState(), failing);
+        [0, 4, 8].forEach((k) => failed.tap(k));
+        await vi.waitFor(() => expect(failed.canCheckAgain).toBe(true));
+        expect(failed.solvedHere).toBe(false);
+    });
+
+    test("not on the puzzle that takes this one's place", async () => {
+        const g = build(userState(), acceptingClient());
+        [0, 4, 8].forEach((k) => g.tap(k));
+        await vi.waitFor(() => expect(g.solvedHere).toBe(true));
+        dailyPuzzleStore.set({
+            puzzles: [{ ...puzzle, number: NUMBER + 1 }],
+            states: [userState({ number: NUMBER + 1 })],
+        });
+        expect(g.solvedHere).toBe(false);
+    });
+});
+
 describe("a Bridges hint clears in its own key space (#9370)", () => {
     // 0 . 2 / . . . / 6 . 8: the edge 0 -> 2 (key 0) runs over cell 1; the edge 0 -> 6 (key 1)
     // runs over cell 3, so a hint naming cell 1 collides with that edge's key
