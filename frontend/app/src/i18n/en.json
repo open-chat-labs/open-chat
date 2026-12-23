@@ -2552,7 +2552,6 @@
                 "calls": "Calls",
                 "cameraOnHelp": "Your camera is on as soon as you join a call.",
                 "micOnHelp": "You join calls unmuted.",
-                "speakerViewHelp": "Calls open with whoever is talking shown large, instead of a grid.",
                 "ringtone": "Ringtone",
                 "ringtoneHelp": "For incoming calls. Picking one plays it.",
                 "ringtones": {

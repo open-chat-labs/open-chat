@@ -2564,8 +2564,6 @@
         "storage": "Canister indice di OpenStorage"
       },
       "chats": {
-        "activeSpeaker": "Inizia con la vista oratore",
-        "activeSpeakerHint": "Le chiamate si aprono mostrando in grande chi parla, invece di una griglia.",
         "adult": "Per adulti",
         "adultHint": "Mostra community e gruppi segnalati come contenuti per adulti.",
         "cameraOn": "Inizia con la fotocamera accesa",
