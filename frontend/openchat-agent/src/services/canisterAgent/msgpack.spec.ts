@@ -233,36 +233,73 @@ describe("acceptedRequestPolling", () => {
         vi.useRealTimers();
     });
 
-    // How long the strategy waits before the next time of asking
-    async function nextWait(strategy: polling.PollStrategy): Promise<number> {
+    // When a strategy asks again, in ms after it was made, where each asking takes `roundTrip`
+    async function askTimes(
+        strategy: polling.PollStrategy,
+        count: number,
+        roundTrip = 0,
+    ): Promise<number[]> {
         const start = Date.now();
-        const waited = strategy(canisterId, requestId, RequestStatusResponseStatus.Processing);
-        await vi.runAllTimersAsync();
-        await waited;
-        return Date.now() - start;
+        const times: number[] = [];
+        for (let i = 0; i < count; i++) {
+            await vi.advanceTimersByTimeAsync(roundTrip);
+            const waited = strategy(canisterId, requestId, RequestStatusResponseStatus.Processing);
+            await vi.runAllTimersAsync();
+            await waited;
+            times.push(Date.now() - start);
+        }
+        return times;
     }
 
-    test("asks again after half a second, then at gaps growing from 300 ms", async () => {
-        const strategy = acceptedRequestPolling();
-        const waits = [];
-        for (let i = 0; i < 6; i++) waits.push(Math.round(await nextWait(strategy)));
+    test("asks every half second for 2 s, then halfway through each of the SDK's waits", async () => {
+        const times = await askTimes(acceptedRequestPolling(), 10);
 
-        expect(waits).toEqual([500, 300, 390, 507, 659, 856]);
-        // five more times of asking in the first 3.3 s; the SDK's own strategy asks once, at 2 s
-        expect(waits.reduce((total, w) => total + w, 0)).toBeLessThan(3_300);
+        expect(times.map(Math.round)).toEqual([
+            500, 1000, 1500, 2000, 2600, 3200, 3920, 4640, 5504, 6368,
+        ]);
+    });
+
+    // No answer is seen later than it was: this is what a strategy with gaps of its own, however
+    // short, can't promise
+    test("asks whenever the SDK's own strategy would, and once more in between", async () => {
+        const sdk = await askTimes(polling.defaultStrategy(), 12);
+        const ours = await askTimes(acceptedRequestPolling(), 26);
+
+        // the SDK's waits are each cut short by the timer; ours are by the clock
+        const asksAt = (time: number) => ours.filter((t) => Math.abs(t - time) <= sdk.length);
+        expect(sdk.map((time) => asksAt(time).length)).toEqual(sdk.map(() => 1));
+        const between = sdk.map(
+            (time, i) =>
+                ours.filter((t) => t > (sdk[i - 1] ?? 0) + sdk.length && t < time - sdk.length)
+                    .length,
+        );
+        expect(between).toEqual([3, ...sdk.slice(1).map(() => 1)]);
+    });
+
+    // The SDK waits from when it has its answer, so a strategy that did the same but asked more
+    // often would fall behind it by the time its extra askings took
+    test("the time each asking takes doesn't put the later ones back", async () => {
+        const times = await askTimes(acceptedRequestPolling(), 6, 150);
+
+        expect(times).toEqual([500, 1000, 1500, 2000, 2600, 3200]);
+    });
+
+    test("asks again at once when an answer took longer than the wait for the next", async () => {
+        const times = await askTimes(acceptedRequestPolling(), 3, 700);
+
+        expect(times).toEqual([700, 1400, 2100]);
     });
 
     test("each request starts from the first wait", async () => {
         const first = acceptedRequestPolling();
-        await nextWait(first);
-        await nextWait(first);
+        await askTimes(first, 5);
 
-        expect(await nextWait(acceptedRequestPolling())).toBe(500);
+        expect(await askTimes(acceptedRequestPolling(), 1)).toEqual([500]);
     });
 
     test("gives up after five minutes, as the SDK's own strategy does", async () => {
         const strategy = acceptedRequestPolling();
-        await nextWait(strategy);
+        await askTimes(strategy, 1);
         vi.setSystemTime(Date.now() + 5 * 60 * 1000);
 
         const gaveUp = expect(

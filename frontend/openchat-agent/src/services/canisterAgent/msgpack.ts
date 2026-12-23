@@ -19,9 +19,14 @@ import { typeboxValidate } from "../../utils/typebox";
 import { toCanisterResponseError } from "../error";
 import { CanisterAgent } from "./base";
 
-const FIRST_POLL_WAIT_MS = 500;
-const NEXT_POLL_WAIT_MS = 300;
-const POLL_WAIT_GROWTH = 1.3;
+// The SDK's own strategy (polling.defaultStrategy) waits 2 s before it asks again, then 1.2 s, and
+// 1.2 times as long each time after
+const SDK_FIRST_WAIT_MS = 2000;
+const SDK_SECOND_WAIT_MS = 1200;
+const SDK_WAIT_GROWTH = 1.2;
+// How many times acceptedRequestPolling asks in each of those waits, the last when the SDK would
+const ASKS_IN_FIRST_WAIT = 4;
+const ASKS_IN_LATER_WAITS = 2;
 const POLLING_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
@@ -30,16 +35,31 @@ const POLLING_TIMEOUT_MS = 5 * 60 * 1000;
  *
  * The SDK asks once at the start, before the request can have run, and its own strategy then waits
  * 2 s before it asks again, so a message answered within a second showed as sending for twice
- * that. This one waits 500 ms, then 300 ms, and 1.3 times as long each time after, for as long as
- * the SDK's does.
+ * that. This one asks whenever the SDK's would, so no answer is seen later than it was, and in
+ * between as well: every 500 ms for the first 2 s, then halfway through each of the SDK's waits.
+ * It gives up when the SDK's does, after five minutes.
  */
 export function acceptedRequestPolling(): polling.PollStrategy {
-    let wait = FIRST_POLL_WAIT_MS;
-    let next = NEXT_POLL_WAIT_MS;
+    const start = Date.now();
+    // when the SDK would last have asked (ms after the start), and its wait from then
+    let sdkAsked = 0;
+    let sdkWait = SDK_FIRST_WAIT_MS;
+    let nextSdkWait = SDK_SECOND_WAIT_MS;
+    let asks = ASKS_IN_FIRST_WAIT;
+    let asked = 0;
     const waits: polling.PollStrategy = async () => {
-        await new Promise((resolve) => setTimeout(resolve, wait));
-        wait = next;
-        next *= POLL_WAIT_GROWTH;
+        asked += 1;
+        const at = start + sdkAsked + (sdkWait * asked) / asks;
+        if (asked === asks) {
+            sdkAsked += sdkWait;
+            sdkWait = nextSdkWait;
+            nextSdkWait *= SDK_WAIT_GROWTH;
+            asks = ASKS_IN_LATER_WAITS;
+            asked = 0;
+        }
+        // By the clock, so that the time each asking takes doesn't put the later ones back: the
+        // SDK's own waits start when it has its answer, so this is never behind it
+        await new Promise((resolve) => setTimeout(resolve, Math.max(0, at - Date.now())));
     };
     return polling.strategy.chain(waits, polling.strategy.timeout(POLLING_TIMEOUT_MS));
 }
