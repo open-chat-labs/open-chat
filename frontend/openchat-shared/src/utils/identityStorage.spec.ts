@@ -31,7 +31,8 @@ describe("IdentityStorage.getKeyAndChain", () => {
         const loaded = await storage.getKeyAndChain();
 
         expect(loaded).toBeUndefined();
-        expect(await storage.getKeyAndChain()).toBeUndefined();
+        expect(await storage.storage.get("identity")).toBeNull();
+        expect(await storage.storage.get("delegation")).toBeNull();
     });
 
     test("a key and delegation stored together by set still load", async () => {
