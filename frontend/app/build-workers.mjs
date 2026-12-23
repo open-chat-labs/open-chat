@@ -5,7 +5,7 @@
 // service worker pull agent/shared from source.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "vite";
+import { build, transformWithEsbuild } from "vite";
 import { ocPackageAliases } from "./oc-package-aliases.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +29,27 @@ const targets = [
     },
 ];
 
+// The language level the workers are built for, the one the page's own bundle already needs: it
+// keeps its private class fields as they are written. Built for anything older, each of the
+// workers' private fields becomes a WeakMap, and every read of one a call to look it up.
+const LANGUAGE_TARGET = "es2022";
+
+// Vite never takes the whitespace out of a library built as an ES module, whatever `minify` says,
+// since a library's importer needs the pure annotations in it to drop what it doesn't use. Nothing
+// imports a worker, so this takes it out of each one once Vite has finished with it.
+const minifyWhitespace = {
+    name: "oc-minify-whitespace",
+    async renderChunk(code, chunk) {
+        const { code: minified, map } = await transformWithEsbuild(code, chunk.fileName, {
+            loader: "js",
+            target: LANGUAGE_TARGET,
+            charset: "utf8",
+            minifyWhitespace: true,
+        });
+        return { code: minified, map };
+    },
+};
+
 for (const target of targets) {
     await build({
         configFile: false,
@@ -42,7 +63,7 @@ for (const target of targets) {
         build: {
             outDir: path.resolve(__dirname, target.outDir),
             emptyOutDir: false,
-            target: "es2020",
+            target: LANGUAGE_TARGET,
             minify: true,
             sourcemap: true,
             lib: {
@@ -50,6 +71,8 @@ for (const target of targets) {
                 formats: ["es"],
                 fileName: () => target.fileName,
             },
+            // an output plugin, so it runs after Vite's own minifying
+            rollupOptions: { output: { plugins: [minifyWhitespace] } },
         },
     });
 }
