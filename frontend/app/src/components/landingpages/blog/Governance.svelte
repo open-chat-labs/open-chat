@@ -134,28 +134,25 @@
         At the time of writing the easiest way to vote is from within OpenChat. Coming soon it will
         also be possible to vote from the NNS dapp. If you took part in the decentralization sale
         using the NNS dapp your CHAT neurons will be controlled by your <em>NNS dapp principal</em>.
-        Before you can vote on OpenChat you must first configure your <em>OpenChat User Id</em> as a
+        Before you can vote on OpenChat you must first configure your <em>OpenChat principal</em> as a
         <em>hot-key</em> for your neurons. In the future, if you end up buying more CHAT tokens and staking
-        them into new neurons, remember to add the OpenChat User Id as a hot-key to these neurons too.
-        To find your OpenChat User Id...
+        them into new neurons, remember to add your OpenChat principal as a hot-key to these neurons too.
+        To find your OpenChat principal...
     </p>
     <ul>
         <li><Link path="">Launch the app</Link> and open the main menu</li>
         <li>Select "profile settings"</li>
         <li>
-            At the bottom of the your "profile settings" you should find an "Advanced" section
-            showing your User Id
+            At the bottom of your "profile settings" you should find an "Advanced" section. Copy the
+            "Hotkey for voting on proposals", which is your principal. It isn't the same as your
+            User Id, which won't work
         </li>
     </ul>
-    <BlogScreenshot
-        caption="Finding your userId in OpenChat"
-        desktopUrl={"/assets/blog/desktop_finduserid.png"}
-        mobileUrl={"/assets/blog/mobile_finduserid.png"} />
     <p>
         If you took part in the decentralization sale your neurons are configured to <em>follow</em>
         the neuron with the longest dissolve delay which means if you vote with that neuron the other
         neurons will implicitly vote the same way. This also means you only need to add your OpenChat
-        User Id as a hot-key to this one neuron and the rest will follow.
+        principal as a hot-key to this one neuron and the rest will follow.
     </p>
     <ul>
         <li>
@@ -165,14 +162,14 @@
         <li>"Select Nervous System" OpenChat</li>
         <li>If your neurons are configured to follow your oldest neuron then select that neuron</li>
         <li>At the bottom of the neuron page press the button "Add Hotkey"</li>
-        <li>At the prompt paste in your OpenChat User Id</li>
+        <li>At the prompt paste in your OpenChat principal</li>
     </ul>
     <p>
         If your neurons aren't already configured to follow your oldest neuron, then either do that
-        first, or instead you can add your OpenChat User Id as a hotkey to each of your neurons.
+        first, or instead you can add your OpenChat principal as a hotkey to each of your neurons.
     </p>
     <BlogScreenshot
-        caption="Adding your userId as a hotkey"
+        caption="Adding your OpenChat principal as a hotkey"
         desktopUrl={"/assets/blog/desktop_addhotkey.png"}
         mobileUrl={"/assets/blog/mobile_addhotkey.png"} />
 </section>
