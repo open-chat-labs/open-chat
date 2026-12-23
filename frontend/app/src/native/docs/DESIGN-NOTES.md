@@ -69,7 +69,7 @@ Same screens and content, with our own components and font.
 ### 3.2 Chats
 - **Header:** "Chats" 21px extra-bold (all tab titles), CHIT button (bolt, CHIT colour, dot when claimable), kebab → menu: New group, Mark all as read.
 - **Search:** tapping the field lifts it into a search screen (field slides into the title row, Cancel slides in, results fade in; Cancel reverses). Empty: "Search for: Chats · People · Messages". Results: Chats, People (not yet a chat), Messages (newest first, snippet around the match, match in bold), 3 / 3 / 5 with Show all. A message result opens the chat in search mode on it.
-- **List:** compact filter (`SegmentedTabs` 40px), 14px gap, pinned first (accent pin). Row icons for favourite, muted; forward icon before the preview when the last message was forwarded. Live call → "Voice call in progress".
+- **List:** compact filter (`SegmentedTabs` 40px), 14px gap, scrolling away with the chats under the fixed search field; pinned first (accent pin). Row icons for favourite, muted; forward icon before the preview when the last message was forwarded. Live call → "Voice call in progress".
 - **FAB:** Chats root only; 56px, 18px radius, accent +; 16px from the edge above the tab bar; fades out on scroll down and when anything covers it. List bottom padding 104px. Opens **New chat**: user search, New group row, Frequently contacted (or empty state). Picking someone opens the chat and the New chat screen drops out of the stack.
 - **Row long-press:** Pin, Favourite, Mute (1 hour / 8 hours / 1 week / ever), Mark read/unread, Archive; red Leave group / Delete chat.
 
