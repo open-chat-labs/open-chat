@@ -501,9 +501,13 @@ export function generateStartupScript({
         locale = localStorage.getItem("openchat_locale");
     } catch (e) {}
     locale = (locale || navigator.language || "en").split("-")[0];
-    preload(locales.en);
-    if (locale !== "en" && locales[locale]) preload(locales[locale]);
-    if ((native || web) && locale !== "en" && uiLocales[locale]) preload(uiLocales[locale]);
+    // a locale's file, if it has one: a stored locale can be anything, "constructor" included
+    function fileOf(files) {
+        return Object.prototype.hasOwnProperty.call(files, locale) ? files[locale] : undefined;
+    }
+    // English is only loaded for a language with no translations of its own (i18n.ts's fallbackLocale)
+    preload(fileOf(locales) || locales.en);
+    if ((native || web) && locale !== "en" && fileOf(uiLocales)) preload(fileOf(uiLocales));
     ${webLayout || nativeLayout ? fontsHint : ""}
     try {
         window.OC_PRESTARTED_WORKER = new Worker(${JSON.stringify(`/worker.js?v=${version}`)}, { type: "module" });
