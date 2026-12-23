@@ -990,12 +990,15 @@ export const userMetricsStore = derived(allServerChatsStore, (allServerChats) =>
     }, empty);
 });
 
+// The unread counts are worked out again each time anything is marked as read, and each store's
+// counts change only when the chat it was read in is one of its own, and then not always
 export const unreadFavouriteCountsStore = derived(
     [serverFavouritesStore, allServerChatsStore, messagesRead],
     ([serverFavourites, allServerChats, _]) => {
         const chats = [...serverFavourites.values()].map((id) => allServerChats.get(id));
         return messagesRead.combinedUnreadCountForChats(chats);
     },
+    dequal,
 );
 
 export const favouritesVideoCallCountsStore = derived(
@@ -1058,6 +1061,28 @@ function applyLocalUpdatesToChat(chat: Immutable<ChatSummary>, updates?: ChatSum
     });
 }
 
+// Equality checks for derived stores that build a new collection each time they run. A store keeps
+// the value it has while its check says the next one is the same, so nothing that reads it re-runs.
+
+// The same keys in the same order, each with the very same value
+function sameEntries<K, V>(next: SafeMap<K, V>, current: SafeMap<K, V> | undefined): boolean {
+    return current !== undefined && next.sameAs(current);
+}
+
+// The same keys in the same order, each with a value that says the same
+function equalEntries<K, V>(next: SafeMap<K, V>, current: SafeMap<K, V> | undefined): boolean {
+    return current !== undefined && next.sameAs(current, dequal);
+}
+
+// The very same items in the same order
+function sameItems<T>(next: readonly T[], current: readonly T[] | undefined): boolean {
+    return (
+        current !== undefined &&
+        next.length === current.length &&
+        next.every((item, i) => item === current[i])
+    );
+}
+
 export const selectedChatBlockedOrSuspendedUsersStore = derived(
     [
         blockedUsersStore,
@@ -1085,6 +1110,11 @@ export const selectedChatBlockedOrSuspendedUsersStore = derived(
     (a, b) => a?.size === b?.size && [...a].every((u) => b.has(u)),
 );
 
+// The chats as allChatsStore last built them. A chat with something local to apply is built anew
+// each time, so the one built last time is kept while it says the same, and whatever holds it (a
+// chat-list row, the selected chat) has nothing to redo.
+let lastAllChats = new ChatMap<ChatSummary>();
+
 // this is all server chats (which already include previews) + local updates applied.
 export const allChatsStore = derived(
     [
@@ -1108,7 +1138,7 @@ export const allChatsStore = derived(
         unconfirmed,
     ]) => {
         const withUpdates = localChats.apply(allServerChats);
-        return [...withUpdates.entries()].reduce((result, [chatId, chat]) => {
+        const chats = [...withUpdates.entries()].reduce((result, [chatId, chat]) => {
             const immutable = new Immutable(chat, shallowCloneChat);
             applyLocalUpdatesToChat(immutable, localUpdates.get(chat.id));
             mergeUnconfirmedIntoSummary(
@@ -1120,10 +1150,18 @@ export const allChatsStore = derived(
                 messageFilters,
                 unconfirmed,
             );
-            result.set(chatId, immutable.value());
+            const built = immutable.value();
+            // with nothing local to apply, it is the server's own chat
+            const last = built === chat ? undefined : lastAllChats.get(chatId);
+            result.set(chatId, last !== undefined && dequal(last, built) ? last : built);
             return result;
         }, new ChatMap<ChatSummary>());
+        lastAllChats = chats;
+        return chats;
     },
+    // This runs whenever a message anywhere is changed locally (a reaction, an edit, the undo
+    // timer of either running out), which nearly always leaves every chat as it was
+    sameEntries,
 );
 
 export const favouritesStore = derived(
@@ -1138,12 +1176,15 @@ export const favouritesStore = derived(
 export const chatSummariesStore = derived(
     [chatListScopeStore, allChatsStore, favouritesStore],
     ([chatListScope, allChats, favourites]) => chatsInScope(chatListScope, allChats, favourites),
+    // a change to a chat outside the scope leaves the scope's chats as they were
+    sameEntries,
 );
 
 export const chatSummariesListStore = derived(
     [pinnedChatsStore, chatListScopeStore, chatSummariesStore],
     ([pinnedChats, chatListScope, chatSummaries]) =>
         chatListOrder(pinnedChats.get(chatListScope.kind) ?? [], chatSummaries),
+    sameItems,
 );
 
 export const selectedChatSummaryStore = derived(
@@ -1201,22 +1242,30 @@ export const isProposalGroupStore = derived(selectedChatSummaryStore, (selectedC
     );
 });
 
+// No equality check, on purpose: this publishes whenever a chat in the scope changes, though the
+// threads followed are as they were. The thread lists load their previews again each time it does,
+// which is how an edit, deletion or reaction in a thread reaches them: none of those changes what
+// the chat says of the thread.
 export const threadsByChatStore = derived(chatSummariesStore, followedThreadsByChat);
 
 export const numberOfThreadsStore = derived(threadsByChatStore, (threadsByChat) =>
     threadsByChat.map((_, ts) => ts.length).reduce((total, [_, n]) => total + n, 0),
 );
 
-export const threadsFollowedByMeStore = derived(threadsByChatStore, (threadsByChat) => {
-    return threadsByChat.reduce<ChatMap<Set<number>>>((result, [chatId, threads]) => {
-        const set = new Set<number>();
-        for (const thread of threads) {
-            set.add(thread.threadRootMessageIndex);
-        }
-        result.set(chatId, set);
-        return result;
-    }, new ChatMap<Set<number>>());
-});
+export const threadsFollowedByMeStore = derived(
+    threadsByChatStore,
+    (threadsByChat) => {
+        return threadsByChat.reduce<ChatMap<Set<number>>>((result, [chatId, threads]) => {
+            const set = new Set<number>();
+            for (const thread of threads) {
+                set.add(thread.threadRootMessageIndex);
+            }
+            result.set(chatId, set);
+            return result;
+        }, new ChatMap<Set<number>>());
+    },
+    equalEntries,
+);
 
 // The selected DM's other user, for what may be sent to them (whether they're suspended). It re-runs
 // on every change to the users, but that's one lookup, and it only publishes when that user is
@@ -1364,11 +1413,13 @@ export const directChatBotsStore = derived(
     },
 );
 
+// As unreadFavouriteCountsStore: these stores' counts change with few of the times they're worked out
 export const unreadGroupCountsStore = derived(
     [serverGroupChatsStore, messagesRead],
     ([serverGroupChats, _]) => {
         return messagesRead.combinedUnreadCountForChats(serverGroupChats.values());
     },
+    dequal,
 );
 
 export const unreadDirectCountsStore = derived(
@@ -1376,6 +1427,7 @@ export const unreadDirectCountsStore = derived(
     ([serverDirectChats, _]) => {
         return messagesRead.combinedUnreadCountForChats(serverDirectChats.values());
     },
+    dequal,
 );
 
 export const unreadDirectAndGroupCountsStore = derived(
@@ -1393,6 +1445,7 @@ export const unreadCommunityChannelCountsStore = derived(
             return map;
         }, new CommunityMap<CombinedUnreadCounts>());
     },
+    equalEntries,
 );
 
 export const globalUnreadCountStore = derived(

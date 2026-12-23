@@ -129,6 +129,43 @@ roundTrip("ChatMap", () => new ChatMap<number>(), chatIds);
 roundTrip("MessageContextMap", () => new MessageContextMap<number>(), contexts);
 roundTrip("ChatListScopeMap", () => new ChatListScopeMap<number>(), scopes);
 
+describe("sameAs", () => {
+    const [a, b, c] = [{ n: 1 }, { n: 2 }, { n: 3 }];
+    const chats = (...entries: [ChatIdentifier, { n: number }][]) =>
+        entries.reduce((map, [k, v]) => map.set(k, v), new ChatMap<{ n: number }>());
+
+    test("the same keys in the same order with the very same values", () => {
+        // a key is the same if it says the same, whichever object says it
+        const copyOfDirect: ChatIdentifier = { kind: "direct_chat", userId: "user-1" };
+
+        expect(chats([direct, a], [group, b]).sameAs(chats([copyOfDirect, a], [group, b]))).toBe(
+            true,
+        );
+        expect(chats().sameAs(chats())).toBe(true);
+    });
+
+    test("not with a key more, a key fewer or another key", () => {
+        const map = chats([direct, a], [group, b]);
+
+        expect(map.sameAs(chats([direct, a], [group, b], [channel, c]))).toBe(false);
+        expect(map.sameAs(chats([direct, a]))).toBe(false);
+        expect(map.sameAs(chats([direct, a], [channel, b]))).toBe(false);
+    });
+
+    test("not with the keys in another order", () => {
+        expect(chats([direct, a], [group, b]).sameAs(chats([group, b], [direct, a]))).toBe(false);
+    });
+
+    test("not with another value, though it says the same, unless told what counts as the same", () => {
+        const map = chats([direct, a], [group, b]);
+        const other = chats([direct, a], [group, { n: 2 }]);
+
+        expect(map.sameAs(other)).toBe(false);
+        expect(map.sameAs(other, (x, y) => x.n === y.n)).toBe(true);
+        expect(map.sameAs(chats([direct, a], [group, c]), (x, y) => x.n === y.n)).toBe(false);
+    });
+});
+
 describe("key collisions", () => {
     test("chat identifier kinds never collide", () => {
         const map = new ChatMap<string>();
