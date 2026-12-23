@@ -206,9 +206,34 @@ describe("while the daily puzzle's solve banner plays at the window's bottom", (
         }
     });
 
-    test("and stays where it was if that's higher already", () => {
+    test("so do the app's toasts, across the same width as without it", () => {
+        for (const panel of [middle, hidden, undefined]) {
+            expect(toastSpot(window, panel, undefined, [], 48, banner)).toEqual({
+                ...toastSpot(window, panel, undefined, [], 48),
+                y: 814 - BOTTOM_GAP,
+            });
+        }
+        // a composer lower than the banner's top doesn't bring them down to it
+        const low: Box = { ...composer, top: 830, height: 58 };
+        expect(toastSpot(window, middle, low, [], 48, banner).y).toBe(814 - BOTTOM_GAP);
+        expect(toastSpot(window, middle, composer, [picker], 48, banner)).toEqual(
+            toastSpot(window, middle, composer, [picker], 48),
+        );
+    });
+
+    test("with a toast too, they stack: the banner, the toast, the achievement", () => {
+        for (const panel of [middle, hidden]) {
+            expect(achievementSpot(window, panel, undefined, [], 48, banner).y).toBe(
+                814 - BOTTOM_GAP - 48 - BOTTOM_GAP,
+            );
+        }
+    });
+
+    test("the achievement stays where it was if that's higher already", () => {
         const spot = achievementSpot(window, middle, composer, [picker], undefined);
-        expect(achievementSpot(window, middle, composer, [picker], undefined, banner)).toEqual(spot);
+        expect(achievementSpot(window, middle, composer, [picker], undefined, banner)).toEqual(
+            spot,
+        );
     });
 });
 

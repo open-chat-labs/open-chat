@@ -5,8 +5,9 @@ import type { Box, WindowSize } from "./bottomPlacement";
 // middle panel (Shell), its composer (a chat's own, MessageArea), the right column, docked or a
 // sheet (Shell), and a thread's composer in it (MessageArea), and the app's toast layer while a
 // toast shows (shell/Toasts), and the daily puzzle's solve banner at the window's bottom
-// (PuzzleDialogScreen), which the achievement toast stacks above. Each element says it's there with an attachment, and is forgotten
-// when it goes, unless another has taken its place (a chat opened as the last one goes).
+// (PuzzleDialogScreen), which the app's toasts and the achievement toast stack above. Each
+// element says it's there with an attachment, and is forgotten when it goes, unless another has
+// taken its place (a chat opened as the last one goes).
 
 export type BottomAnchor = "middle" | "composer" | "right" | "rightComposer" | "toasts" | "banner";
 
