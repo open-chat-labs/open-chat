@@ -19,6 +19,31 @@ import { typeboxValidate } from "../../utils/typebox";
 import { toCanisterResponseError } from "../error";
 import { CanisterAgent } from "./base";
 
+const FIRST_POLL_WAIT_MS = 500;
+const NEXT_POLL_WAIT_MS = 300;
+const POLL_WAIT_GROWTH = 1.3;
+const POLLING_TIMEOUT_MS = 5 * 60 * 1000;
+
+/**
+ * When to ask again for the answer to a request the IC has accepted, where the caller is told of
+ * the acceptance: a message being sent, which shows as sending until the answer comes.
+ *
+ * The SDK asks once at the start, before the request can have run, and its own strategy then waits
+ * 2 s before it asks again, so a message answered within a second showed as sending for twice
+ * that. This one waits 500 ms, then 300 ms, and 1.3 times as long each time after, for as long as
+ * the SDK's does.
+ */
+export function acceptedRequestPolling(): polling.PollStrategy {
+    let wait = FIRST_POLL_WAIT_MS;
+    let next = NEXT_POLL_WAIT_MS;
+    const waits: polling.PollStrategy = async () => {
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        wait = next;
+        next *= POLL_WAIT_GROWTH;
+    };
+    return polling.strategy.chain(waits, polling.strategy.timeout(POLLING_TIMEOUT_MS));
+}
+
 abstract class MsgpackCanisterAgent extends CanisterAgent {
     constructor(identity: Identity, agent: HttpAgent, canisterName: string) {
         super(identity, agent, canisterName);
@@ -216,10 +241,15 @@ abstract class MsgpackCanisterAgent extends CanisterAgent {
                     onRequestAccepted();
                 }
 
+                // one told of the acceptance was sent without waiting for the answer, so it
+                // always comes here
                 const { reply } = await polling.pollForResponse(
                     this.agent,
                     canisterIdPrincipal,
                     requestId,
+                    onRequestAccepted !== undefined
+                        ? { strategy: acceptedRequestPolling() }
+                        : undefined,
                 );
                 return Promise.resolve(
                     mapper(MsgpackCanisterAgent.deserializeResponse(reply, responseValidator)),

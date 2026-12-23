@@ -6,13 +6,15 @@ import {
     LookupPathStatus,
     polling,
     type RequestId,
+    RequestStatusResponseStatus,
 } from "@icp-sdk/core/agent";
+import { Principal } from "@icp-sdk/core/principal";
 import { Type } from "@sinclair/typebox";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { REDACTED, TypeboxValidationError } from "@shared";
 import { CommunitySendMessageResponse, UnitResult, UserSetPinNumberArgs } from "../../typebox";
 import { serializeToMsgPack } from "../../utils/msgpack";
-import { SingleCanisterMsgpackAgent } from "./msgpack";
+import { acceptedRequestPolling, SingleCanisterMsgpackAgent } from "./msgpack";
 
 vi.mock("@icp-sdk/core/agent", async (importOriginal) => {
     const original = await importOriginal<typeof import("@icp-sdk/core/agent")>();
@@ -74,13 +76,14 @@ describe("MsgpackCanisterAgent.executeMsgpackUpdate", () => {
             super({} as Identity, agent, "rrkah-fqaaa-aaaaa-aaaaq-cai", "test");
         }
 
-        send(): Promise<unknown> {
+        send(onRequestAccepted?: () => void): Promise<unknown> {
             return this.update(
                 "send_message",
                 {},
                 (resp) => resp,
                 Type.Object({}),
                 CommunitySendMessageResponse,
+                onRequestAccepted,
             );
         }
     }
@@ -133,6 +136,35 @@ describe("MsgpackCanisterAgent.executeMsgpackUpdate", () => {
             Success: { event_index: 1, message_index: 2, timestamp: BigInt(3) },
         });
         expect(polling.pollForResponse).toHaveBeenCalledTimes(1);
+        // at the SDK's own pace
+        expect(vi.mocked(polling.pollForResponse).mock.calls[0][3]).toBeUndefined();
+    });
+
+    // A message being sent: the caller hears that the IC has the request, then its answer, which
+    // is asked for sooner than the SDK would
+    test("a request whose acceptance the caller is told of is polled at its own pace", async () => {
+        const told: string[] = [];
+        vi.mocked(polling.pollForResponse).mockImplementation(async () => {
+            told.push("polled");
+            return {
+                reply: serializeToMsgPack({
+                    Success: { event_index: 1, message_index: 2, timestamp: 3 },
+                }),
+            } as Awaited<ReturnType<typeof polling.pollForResponse>>;
+        });
+
+        const agent = agentReturning(202, undefined);
+        const out = await new TestAgent(agent).send(() => told.push("accepted"));
+
+        expect(out).toEqual({
+            Success: { event_index: 1, message_index: 2, timestamp: BigInt(3) },
+        });
+        expect(told).toEqual(["accepted", "polled"]);
+        // sent without waiting for the answer, or the acceptance would come with it
+        expect(vi.mocked(agent.call).mock.calls[0][1].callSync).toBe(false);
+        expect(vi.mocked(polling.pollForResponse).mock.calls[0][3]?.strategy).toBeTypeOf(
+            "function",
+        );
     });
 
     // Invariant 2 (#9703): an update response no branch handles throws an error whose message
@@ -188,6 +220,58 @@ class FailingUserAgent extends SingleCanisterMsgpackAgent {
         );
     }
 }
+
+describe("acceptedRequestPolling", () => {
+    const canisterId = Principal.fromText("rrkah-fqaaa-aaaaa-aaaaq-cai");
+    const requestId = new Uint8Array([1, 2, 3]) as unknown as RequestId;
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    // How long the strategy waits before the next time of asking
+    async function nextWait(strategy: polling.PollStrategy): Promise<number> {
+        const start = Date.now();
+        const waited = strategy(canisterId, requestId, RequestStatusResponseStatus.Processing);
+        await vi.runAllTimersAsync();
+        await waited;
+        return Date.now() - start;
+    }
+
+    test("asks again after half a second, then at gaps growing from 300 ms", async () => {
+        const strategy = acceptedRequestPolling();
+        const waits = [];
+        for (let i = 0; i < 6; i++) waits.push(Math.round(await nextWait(strategy)));
+
+        expect(waits).toEqual([500, 300, 390, 507, 659, 856]);
+        // five more times of asking in the first 3.3 s; the SDK's own strategy asks once, at 2 s
+        expect(waits.reduce((total, w) => total + w, 0)).toBeLessThan(3_300);
+    });
+
+    test("each request starts from the first wait", async () => {
+        const first = acceptedRequestPolling();
+        await nextWait(first);
+        await nextWait(first);
+
+        expect(await nextWait(acceptedRequestPolling())).toBe(500);
+    });
+
+    test("gives up after five minutes, as the SDK's own strategy does", async () => {
+        const strategy = acceptedRequestPolling();
+        await nextWait(strategy);
+        vi.setSystemTime(Date.now() + 5 * 60 * 1000);
+
+        const gaveUp = expect(
+            strategy(canisterId, requestId, RequestStatusResponseStatus.Processing),
+        ).rejects.toThrow(/timed out/);
+        await vi.runAllTimersAsync();
+        await gaveUp;
+    });
+});
 
 describe("MsgpackCanisterAgent logging", () => {
     function logged(spy: { mock: { calls: unknown[][] } }): string {
