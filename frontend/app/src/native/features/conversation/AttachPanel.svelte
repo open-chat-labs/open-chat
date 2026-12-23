@@ -40,7 +40,7 @@
         readVideoDuration,
         VideoDurations,
         type WantedVideo,
-    } from "./videoDurations.svelte";
+    } from "@src/logic/conversation/videoDurations.svelte";
 
     type Props = {
         panel: KeyboardPanelState;
