@@ -87,6 +87,8 @@ import {
     serverGroupChatsStore,
     serverPinnedChatsStore,
     threadPermissionsForSelectedChatStore,
+    threadsByChatStore,
+    threadsFollowedByMeStore,
     translationsStore,
     unreadCommunityChannelCountsStore,
     unreadFavouriteCountsStore,
@@ -1352,6 +1354,35 @@ describe("the chat stores publish only what has changed", () => {
         expect(get(allChatsStore).get(g2)?.latestMessage?.event.messageId).toBe(3n);
         expect(get(allChatsStore).get(g1)).toBe(before.get(g1));
         publishes.stop();
+    });
+
+    // An edit, deletion or reaction in a thread changes the chat but nothing the chat says of its
+    // threads, and the thread lists load their previews again on this store publishing
+    test("the followed threads are published again when a chat in the scope changes, though they are as they were", () => {
+        const thread = {
+            threadRootMessageIndex: 5,
+            lastUpdated: 100n,
+            latestEventIndex: 3,
+            latestMessageIndex: 2,
+        };
+        const withThread = (latest: EventWrapper<Message>) => {
+            const chat = groupChat("g1", latest);
+            return { ...chat, membership: { ...chat.membership, latestThreads: [thread] } };
+        };
+        serverGroupChatsStore.update((map) => map.set(g1, withThread(message(1n, 10))));
+        const publishes = { threads: 0, followed: 0 };
+        const unsubs = [
+            threadsByChatStore.subscribe(() => publishes.threads++),
+            threadsFollowedByMeStore.subscribe(() => publishes.followed++),
+        ];
+        expect(get(threadsByChatStore).get(g1)).toEqual([thread]);
+
+        serverGroupChatsStore.update((map) => map.set(g1, withThread(message(1n, 11))));
+
+        expect(get(threadsByChatStore).get(g1)).toEqual([thread]);
+        // which threads are followed is read for its value alone, and that hasn't changed
+        expect(publishes).toEqual({ threads: 2, followed: 1 });
+        unsubs.forEach((u) => u());
     });
 
     test("a change to a chat outside the scope on screen leaves the scope's chats as they were", () => {

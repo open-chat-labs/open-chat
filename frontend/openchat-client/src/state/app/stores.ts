@@ -1242,8 +1242,11 @@ export const isProposalGroupStore = derived(selectedChatSummaryStore, (selectedC
     );
 });
 
-// a chat's latest message changing, say, leaves the threads followed in it as they were
-export const threadsByChatStore = derived(chatSummariesStore, followedThreadsByChat, equalEntries);
+// No equality check, on purpose: this publishes whenever a chat in the scope changes, though the
+// threads followed are as they were. The thread lists load their previews again each time it does,
+// which is how an edit, deletion or reaction in a thread reaches them: none of those changes what
+// the chat says of the thread.
+export const threadsByChatStore = derived(chatSummariesStore, followedThreadsByChat);
 
 export const numberOfThreadsStore = derived(threadsByChatStore, (threadsByChat) =>
     threadsByChat.map((_, ts) => ts.length).reduce((total, [_, n]) => total + n, 0),
