@@ -401,7 +401,10 @@ export function mergeEventStreamResponses<T extends ChatEvent>(
 ): EventsSuccessResult<T> {
     assertSuccessfulEventsResponse(next);
 
-    const events = next.events;
+    // A new array, never `next.events` itself: `next` is still its sender's. The agent writes each
+    // response from the backend to the cache once it has given it to the stream, and would write
+    // back every event merged into it here too.
+    const events = [...next.events];
     const indexes = new Set(events.map((e) => e.index));
     for (const event of current.events) {
         if (!indexes.has(event.index)) {
