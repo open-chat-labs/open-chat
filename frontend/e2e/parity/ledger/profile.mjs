@@ -580,7 +580,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/MessageArea.svelte (user_referral_card, with InviteQrCode)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (user_referral_card, with QRCode)",
+        },
     },
     {
         id: "profile-referral-rewards",
