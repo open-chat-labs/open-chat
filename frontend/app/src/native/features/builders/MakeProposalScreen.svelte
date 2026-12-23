@@ -4,8 +4,9 @@
      the wallet's balance, over the button. A wallet that can't cover it gets a way to Receive, and
      Refresh in the button's place. A proposal that fails says why and stays here, as it was. One
      that may have been made says so, and the button warns that it may pay twice before it sends it
-     again (#11294). So far
-     it offers the types with no fields of their own: #11199 has the ones left. Never in an app store build.
+     again (#11294). Next
+     goes on to the fields a type has of its own (ProposalTypeFields). Verification is left to build
+     (#11199). Never in an app store build.
      TODO(design): the design has no proposal screen; a builder's frame with the library's fields. -->
 <script lang="ts">
     import { formatTokens, pinNumberRequiredStore, type OpenChat } from "@client";
@@ -16,6 +17,7 @@
     import TextInput from "@openchat/ui/src/lib/components/TextInput.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import Markdown from "@src/core/Markdown.svelte";
+    import ProposalTypeFields from "@src/core/proposal/ProposalTypeFields.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { tokenRef } from "@src/logic/builders/payment";
     import {
@@ -25,7 +27,7 @@
         ProposalForm,
     } from "@src/logic/proposal/proposalForm.svelte";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
-    import { FIELDLESS_PROPOSAL_TYPES, proposalTypeLabel } from "@src/utils/proposalTypes";
+    import { proposalTypeLabel, v3ProposalTypesFor } from "@src/utils/proposalTypes";
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { aboveKeyboard } from "../../aboveKeyboard.svelte";
@@ -46,12 +48,13 @@
 
     let preview = $state(false);
 
+    const types = v3ProposalTypesFor(symbol);
     const typeOptions = $derived([
         // the placeholder, until a type is picked
         ...(form.type === undefined
             ? [{ value: "", label: $_("proposal.maker.selectType") }]
             : []),
-        ...FIELDLESS_PROPOSAL_TYPES.map((value) => ({
+        ...types.map((value) => ({
             value,
             label: interpolateNewUi($_, proposalTypeLabel(value)),
         })),
@@ -67,7 +70,7 @@
     // what the PIN sheet says the PIN confirms
     function pinChip(): PinChip {
         const { mark, gradient } = tokenRef(nervousSystem.token);
-        const amount = `${form.cost} ${symbol}`;
+        const amount = `${form.approved} ${symbol}`;
         return {
             text: `${$_("proposal.makeProposal")}: ${amount}`,
             amount,
@@ -75,8 +78,8 @@
         };
     }
 
-    // Back, the header's or the system's, goes to how to top up when the wallet has run short since
-    // it was checked, and nowhere while the proposal is on its way: its outcome has to be seen
+    // Back, the header's or the system's, goes from a type's fields to the title and summary, from there
+    // to how to top up when the wallet has run short since it was checked, and nowhere while the proposal is on its way: its outcome has to be seen
     const sending = $derived(form.submitting && pinAction.pastPin);
     useOverlay(
         untrack(() => context.overlays),
@@ -93,6 +96,7 @@
 
     async function primary() {
         if (form.needsRefresh) return form.refreshBalance();
+        if (!form.canSubmit) return form.next();
         const outcome = await pinAction.during(
             pinChip(),
             () => form.submit(),
@@ -120,12 +124,14 @@
                 size="lg"
                 fullWidth
                 onClick={() => void context.push(receiveScreen(form.ledger))} />
+        {:else if form.step === "action"}
+            <ProposalTypeFields {form} />
         {:else}
             <SelectInput
                 label={$_("proposal.maker.type")}
                 value={form.type ?? ""}
                 options={typeOptions}
-                onChange={(v) => (form.type = FIELDLESS_PROPOSAL_TYPES.find((t) => t === v))} />
+                onChange={(v) => (form.type = types.find((t) => t === v))} />
             <TextInput
                 label={$_("proposal.maker.title")}
                 aside={count(form.title, MAX_TITLE_LENGTH)}
@@ -169,6 +175,11 @@
     </div>
 
     <div class="foot">
+        {#if form.paymentMessage !== undefined}
+            <p class="note" class:short={form.insufficientFundsForPayment}>
+                {interpolateNewUi($_, form.paymentMessage)}
+            </p>
+        {/if}
         <p class="note" class:short={form.insufficientFunds}>
             {interpolateNewUi($_, form.costMessage)}
             {$_("native.walletFlows.balance", {

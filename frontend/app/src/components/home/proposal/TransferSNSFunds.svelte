@@ -1,60 +1,18 @@
 <script lang="ts">
-    import {
-        isPrincipalValid,
-        isSubAccountValid,
-        type NervousSystemDetails,
-        type Treasury,
-        type TransferSnsFunds,
-    } from "@client";
+    import type { TransferSnsFundsForm } from "@src/logic/proposal/transferSnsFunds.svelte";
     import { i18nKey } from "../../../i18n/i18n";
     import Legend from "../../Legend.svelte";
     import Radio from "../../Radio.svelte";
     import Input from "../../Input.svelte";
 
     interface Props {
-        nervousSystem: NervousSystemDetails;
-        valid: boolean;
+        fields: TransferSnsFundsForm;
     }
 
-    let { nervousSystem, valid = $bindable() }: Props = $props();
+    let { fields }: Props = $props();
 
-    let treasury: Treasury = $state("SNS");
-    const busy = $state(false);
-    let recipientOwner = $state("");
-    let recipientSubaccount = $state("");
-    let amountText = $state("");
-    let tokenDetails = $derived(nervousSystem.token);
-    let transferFee = $derived(tokenDetails.transferFee);
-    let amount = $derived(Number(amountText) * Number(Math.pow(10, tokenDetails.decimals)));
-    let amountValid = $derived(amount >= transferFee);
-    let symbol = $derived(tokenDetails.symbol);
-    let recipientOwnerValid = $derived(isPrincipalValid(recipientOwner));
-    let recipientSubaccountValid = $derived(
-        recipientSubaccount.length === 0 || isSubAccountValid(recipientSubaccount),
-    );
-    let token = $derived(treasury === "SNS" ? symbol : "ICP");
-    let isValid = $derived(amountValid && recipientOwnerValid && recipientSubaccountValid);
-
-    $effect(() => {
-        if (valid !== isValid) {
-            valid = isValid;
-        }
-    });
-
-    export function convertAction(): TransferSnsFunds {
-        return {
-            kind: "transfer_sns_funds",
-            recipient: {
-                owner: recipientOwner,
-                subaccount:
-                    recipientSubaccount.length > 0
-                        ? recipientSubaccount.padStart(64, "0")
-                        : undefined,
-            },
-            amount: BigInt(Math.floor(amount)),
-            treasury,
-        };
-    }
+    let symbol = $derived(fields.treasuries[0].symbol);
+    let token = $derived(fields.token);
 </script>
 
 <div>
@@ -65,25 +23,22 @@
             group="treasury"
             value={symbol}
             label={i18nKey(symbol)}
-            disabled={busy}
-            checked={treasury === "SNS"}
-            onChange={() => (treasury = "SNS")} />
+            checked={fields.treasury === "SNS"}
+            onChange={() => (fields.treasury = "SNS")} />
         <Radio
             id="icp_treasury"
             group="treasury"
             value="ICP"
             label={i18nKey("ICP")}
-            disabled={busy}
-            checked={treasury === "ICP"}
-            onChange={() => (treasury = "ICP")} />
+            checked={fields.treasury === "ICP"}
+            onChange={() => (fields.treasury = "ICP")} />
     </section>
     <section>
         <Legend label={i18nKey("proposal.maker.recipientOwner")} required />
         <Input
-            disabled={busy}
-            invalid={recipientOwner.length > 0 && !recipientOwnerValid}
+            invalid={fields.recipientOwner.length > 0 && !fields.recipientOwnerValid}
             maxlength={63}
-            bind:value={recipientOwner}
+            bind:value={fields.recipientOwner}
             placeholder={i18nKey("proposal.maker.enterRecipientOwner")} />
     </section>
     <section>
@@ -91,10 +46,9 @@
             label={i18nKey("proposal.maker.recipientSubaccount")}
             rules={i18nKey("proposal.maker.recipientSubaccountRules")} />
         <Input
-            disabled={busy}
-            invalid={!recipientSubaccountValid}
+            invalid={!fields.recipientSubaccountValid}
             maxlength={64}
-            bind:value={recipientSubaccount}
+            bind:value={fields.recipientSubaccount}
             placeholder={i18nKey("proposal.maker.enterRecipientSubaccount")} />
     </section>
     <section>
@@ -103,11 +57,10 @@
             rules={i18nKey("proposal.maker.amountRules", { token })}
             required />
         <Input
-            disabled={busy}
-            invalid={amountText.length > 0 && !amountValid}
+            invalid={fields.amountText.length > 0 && !fields.amountValid}
             minlength={1}
             maxlength={20}
-            bind:value={amountText}
+            bind:value={fields.amountText}
             placeholder={i18nKey("proposal.maker.enterAmount", {
                 token,
             })} />

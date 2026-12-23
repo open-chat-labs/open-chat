@@ -10,6 +10,7 @@ import {
     type NervousSystemDetails,
     type OpenChat,
 } from "@client";
+import { IDL } from "@icp-sdk/core/candid";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
     ProposalForm,
@@ -57,6 +58,60 @@ function form(client: OpenChat): ProposalForm {
     form.summary = "Summary";
     return form;
 }
+
+const TOKEN_LEDGER = "ryjl3-tyaaa-aaaaa-aaaba-cai";
+const USER = "dfdal-2uaaa-aaaaa-qaama-cai";
+
+function fillToken(f: ProposalForm) {
+    f.tokenLedgerCanisterId = TOKEN_LEDGER;
+    f.tokenInfoUrl = "https://token.com/info";
+    f.tokenTransactionUrlFormat = "https://token.com/{transaction_index}";
+}
+
+function fillAchievement(f: ProposalForm) {
+    f.achievementName = "Achievement";
+    f.achievementUrl = "https://myapp.xyz/register";
+    f.awardingAchievementCanisterId = TOKEN_LEDGER;
+    f.chitRewardText = "6000";
+    f.maxAwardsText = "300";
+}
+
+// The function a proposal runs, and the fields it is given that aren't left out
+function sent(makeProposal: ReturnType<typeof fakeClient>["makeProposal"]) {
+    const action = makeProposal.mock.lastCall?.[1].action;
+    if (action?.kind !== "execute_generic_nervous_system_function") throw new Error("not sent");
+    const { Principal, Text, Nat32, Nat64, Opt, Record } = IDL;
+    const types: Record<string, IDL.Type> = {
+        "7000": Record({
+            ledger_canister_id: Principal,
+            payer: Opt(Principal),
+            info_url: Text,
+            transaction_url_format: Text,
+        }),
+        "7001": Record({
+            ledger_canister_id: Principal,
+            name: Opt(Text),
+            symbol: Opt(Text),
+            info_url: Opt(Text),
+            transaction_url_format: Opt(Text),
+        }),
+        "1012": Record({
+            submitted_by: Principal,
+            name: Text,
+            url: Text,
+            logo: Text,
+            canister_id: Principal,
+            chit_reward: Nat32,
+            max_awards: Nat32,
+            expires: Nat64,
+        }),
+    };
+    const functionId = action.functionId.toString();
+    const [args] = IDL.decode([types[functionId]], action.payload);
+    return { functionId, args: JSON.parse(JSON.stringify(args, asText)) };
+}
+
+const asText = (_: string, v: unknown) => (typeof v === "bigint" ? v.toString() : v);
 
 describe("making a proposal", () => {
     afterEach(() => {
@@ -106,10 +161,12 @@ describe("making a proposal", () => {
         f.summary = "Summary";
         f.type = "add_token";
         f.next();
-        f.tokenLedgerCanisterId = "ryjl3-tyaaa-aaaaa-aaaba-cai";
-        f.tokenTransactionUrlFormat = "https://token.com/{transaction_index}";
+        fillToken(f);
 
         expect(f.step).toBe("action");
+        // it says so, and the PIN is asked for all of it
+        expect(f.paymentMessage?.params).toEqual({ cost: "500.001", chat: "CHAT" });
+        expect(f.approved).toBe("504.004");
         expect(f.valid).toBe(false);
         expect((await f.submit()).kind).toBe("invalid");
         expect(makeProposal).not.toHaveBeenCalled();
@@ -118,23 +175,19 @@ describe("making a proposal", () => {
     // Invariant: the payment a proposal's execution takes reaches the client, so it gets approved
     test("a token listing and an achievement pass their execution payment on, an update doesn't", async () => {
         // The payloads name the user as the payer
-        currentUserStore.set({ ...anonymousUser(), userId: "dfdal-2uaaa-aaaaa-qaama-cai" });
+        currentUserStore.set({ ...anonymousUser(), userId: USER });
         const { client, makeProposal } = fakeClient();
         const f = form(client);
         f.next();
-        f.tokenLedgerCanisterId = "ryjl3-tyaaa-aaaaa-aaaba-cai";
-        f.tokenTransactionUrlFormat = "https://token.com/{transaction_index}";
 
         f.type = "add_token";
+        fillToken(f);
         await f.submit();
         f.type = "update_token";
+        fillToken(f);
         await f.submit();
         f.type = "register_external_achievement";
-        f.achievementName = "Achievement";
-        f.achievementUrl = "https://myapp.xyz/register";
-        f.awardingAchievementCanisterId = "ryjl3-tyaaa-aaaaa-aaaba-cai";
-        f.chitRewardText = "6000";
-        f.maxAwardsText = "300";
+        fillAchievement(f);
         await f.submit();
 
         expect(makeProposal.mock.calls.map((call) => call[2])).toEqual([
@@ -142,6 +195,113 @@ describe("making a proposal", () => {
             undefined,
             { kind: "achievement", chitReward: 6000, maxAwards: 300 },
         ]);
+    });
+
+    // #11199 invariant 6
+    test("a token's or an achievement's proposal carries exactly what was typed", async () => {
+        vi.useFakeTimers({ now: 1_000 });
+        currentUserStore.set({ ...anonymousUser(), userId: USER });
+        const { client, makeProposal } = fakeClient();
+        const f = form(client);
+        f.next();
+        const ledger = { __principal__: TOKEN_LEDGER };
+
+        f.type = "add_token";
+        fillToken(f);
+        await f.submit();
+        expect(sent(makeProposal)).toEqual({
+            functionId: "7000",
+            args: {
+                ledger_canister_id: ledger,
+                payer: [{ __principal__: USER }],
+                info_url: "https://token.com/info",
+                transaction_url_format: "https://token.com/{transaction_index}",
+            },
+        });
+
+        // what's left empty stays as the token has it
+        f.type = "update_token";
+        f.tokenLedgerCanisterId = TOKEN_LEDGER;
+        f.tokenInfoUrl = "https://token.com/new";
+        await f.submit();
+        expect(sent(makeProposal)).toEqual({
+            functionId: "7001",
+            args: {
+                ledger_canister_id: ledger,
+                name: [],
+                symbol: [],
+                info_url: ["https://token.com/new"],
+                transaction_url_format: [],
+            },
+        });
+
+        f.type = "register_external_achievement";
+        fillAchievement(f);
+        f.achievementExpiry = 86_400_000n;
+        await f.submit();
+        expect(sent(makeProposal)).toEqual({
+            functionId: "1012",
+            args: {
+                submitted_by: { __principal__: USER },
+                name: "Achievement",
+                url: "https://myapp.xyz/register",
+                logo: "",
+                canister_id: ledger,
+                chit_reward: 6000,
+                max_awards: 300,
+                expires: "86401000",
+            },
+        });
+    });
+
+    // #11199 invariant 7
+    test("a field that can't be used keeps the proposal from being submitted", async () => {
+        currentUserStore.set({ ...anonymousUser(), userId: USER });
+        const { client, makeProposal } = fakeClient();
+        const refused = async (type: ProposalForm["type"], spoil: (f: ProposalForm) => void) => {
+            const f = form(client);
+            f.type = type;
+            f.next();
+            fillToken(f);
+            fillAchievement(f);
+            expect(f.primaryEnabled).toBe(true);
+            spoil(f);
+            expect(f.primaryEnabled).toBe(false);
+            expect((await f.submit()).kind).toBe("invalid");
+        };
+        await refused("add_token", (f) => (f.tokenLedgerCanisterId = "not-a-canister"));
+        await refused("add_token", (f) => (f.tokenInfoUrl = ""));
+        await refused("update_token", (f) => (f.tokenInfoUrl = f.tokenTransactionUrlFormat = ""));
+        const achievement = "register_external_achievement";
+        await refused(achievement, (f) => (f.awardingAchievementCanisterId = "not-a-canister"));
+        await refused(achievement, (f) => (f.chitRewardText = "5000.5"));
+        await refused(achievement, (f) => (f.maxAwardsText = "199"));
+        // together more CHIT than the user index's 32 bits hold
+        await refused(achievement, (f) => (f.maxAwardsText = "715828"));
+        expect(makeProposal).not.toHaveBeenCalled();
+    });
+
+    // #11199 invariant 8
+    test("changing the type starts its fields empty, and keeps the title and summary", () => {
+        const f = form(fakeClient().client);
+        f.type = "add_token";
+        f.next();
+        fillToken(f);
+        f.type = "update_token";
+        expect([f.tokenLedgerCanisterId, f.tokenInfoUrl, f.valid]).toEqual(["", "", false]);
+
+        f.type = "transfer_sns_funds";
+        f.transfer.recipientOwner = TOKEN_LEDGER;
+        f.transfer.amountText = "5";
+        expect(f.valid).toBe(true);
+        f.type = "motion";
+        f.type = "transfer_sns_funds";
+        expect([f.transfer.recipientOwner, f.transfer.amountText, f.valid]).toEqual([
+            "",
+            "",
+            false,
+        ]);
+        expect([f.title, f.summary]).toEqual(["Title", "Summary"]);
     });
 
     // #11199 invariant 2: the cost shown before a proposal is sent is all that submitting it takes:
