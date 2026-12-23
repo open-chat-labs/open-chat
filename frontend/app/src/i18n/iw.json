@@ -2618,6 +2618,9 @@
                 "saved": "הפרופיל עודכן"
             },
             "diamond": {
+                "callsSub": "עד שעתיים במקום שעה",
+                "publicGroupsSub": "קבוצות שכל אחד יכול למצוא",
+                "groupsSub": "עד 40, או 100 עם לכל החיים, במקום 5",
                 "row": "מינוי Diamond",
                 "explore": "לגלות את Diamond",
                 "lifetime": "לכל החיים",

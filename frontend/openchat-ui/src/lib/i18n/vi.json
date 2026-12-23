@@ -1073,8 +1073,8 @@
       "extendNote": "Hội viên của bạn kết thúc sau {days}, vào {date}. Thời gian gia hạn bắt đầu từ ngày đó.",
       "extendTo": "Gia hạn đến {date}",
       "feature": {
-        "airdrops": "Airdrop & phần thưởng",
         "createCommunities": "Tạo cộng đồng",
+        "createGroups": "Số nhóm bạn có thể tạo",
         "diamondBadge": "Huy hiệu Diamond",
         "directChats": "Trò chuyện trực tiếp",
         "gatedGroups": "Nhóm có cổng",
@@ -1083,7 +1083,6 @@
         "notifications": "Thông báo",
         "p2pSwaps": "Hoán đổi P2P",
         "polls": "Thăm dò",
-        "privateGroups": "Nhóm riêng tư",
         "publicGroups": "Nhóm công khai",
         "reactions": "Cảm xúc",
         "reminders": "Lời nhắc",
@@ -1103,13 +1102,14 @@
         "media": "ĐA PHƯƠNG TIỆN & LƯU TRỮ",
         "messaging": "NHẮN TIN"
       },
-      "heroBody": "Thêm dung lượng, nhóm lớn hơn, cuộc gọi video và bản dịch — cùng huy hiệu Diamond bên cạnh tên bạn.",
+      "heroBody": "Thêm dung lượng, thêm nhóm, cuộc gọi video dài hơn và bản dịch — cùng huy hiệu Diamond bên cạnh tên bạn.",
       "heroMemberBody": "Đây là mọi thứ hội viên của bạn bao gồm.",
       "heroMemberTitle": "Cảm ơn bạn đã là hội viên Diamond",
       "heroTitle": "Làm được nhiều hơn với OpenChat",
       "highlight": {
-        "privateGroups": "nhóm riêng tư",
-        "publicGroups": "nhóm công khai",
+        "calls": "cuộc gọi video",
+        "callsValue": "2 giờ",
+        "groups": "nhóm bạn có thể tạo",
         "storage": "dung lượng lưu trữ (1 GB)"
       },
       "insufficientBody": "Bạn cần ít nhất {amount} để nhận Diamond. Hãy chọn token khác, hoặc dùng Nạp tiền để lấy địa chỉ nhận.",
@@ -1155,7 +1155,9 @@
       "upgrade": "Nâng cấp lên Diamond",
       "upgradeLifetime": "Nâng cấp lên hội viên trọn đời",
       "value": {
-        "eligible": "Đủ điều kiện",
+        "callsDiamond": "Tối đa 2 giờ",
+        "callsFree": "Tối đa 1 giờ",
+        "groupsDiamond": "{diamond} ({lifetime} với gói trọn đời)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Di động & máy tính",

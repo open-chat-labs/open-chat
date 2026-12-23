@@ -1073,8 +1073,8 @@
       "extendNote": "你的会员资格将在 {days}后（{date}）到期。延期从该日期开始计算。",
       "extendTo": "延长至 {date}",
       "feature": {
-        "airdrops": "空投和奖励",
         "createCommunities": "创建社区",
+        "createGroups": "可创建的群组",
         "diamondBadge": "Diamond 徽章",
         "directChats": "私聊",
         "gatedGroups": "设有加入条件的群组",
@@ -1083,7 +1083,6 @@
         "notifications": "通知",
         "p2pSwaps": "P2P 兑换",
         "polls": "投票",
-        "privateGroups": "私密群组",
         "publicGroups": "公开群组",
         "reactions": "回应",
         "reminders": "提醒",
@@ -1103,13 +1102,14 @@
         "media": "媒体与存储",
         "messaging": "消息"
       },
-      "heroBody": "更多存储空间、更大的群组、视频通话和翻译——还有显示在你名字旁的 Diamond 徽章。",
+      "heroBody": "更多存储空间、更多群组、更长的视频通话和翻译——还有显示在你名字旁的 Diamond 徽章。",
       "heroMemberBody": "以下是你的会员资格包含的所有内容。",
       "heroMemberTitle": "感谢你成为 Diamond 会员",
       "heroTitle": "用 OpenChat 做更多事",
       "highlight": {
-        "privateGroups": "私密群组",
-        "publicGroups": "公开群组",
+        "calls": "视频通话",
+        "callsValue": "2 小时",
+        "groups": "可创建的群组",
         "storage": "存储空间（1 GB）"
       },
       "insufficientBody": "你至少需要 {amount} 才能获取 Diamond。请选择其他代币，或使用“充值”获取你的收款地址。",
@@ -1155,7 +1155,9 @@
       "upgrade": "升级到 Diamond",
       "upgradeLifetime": "升级为终身会员",
       "value": {
-        "eligible": "有资格",
+        "callsDiamond": "最长 2 小时",
+        "callsFree": "最长 1 小时",
+        "groupsDiamond": "{diamond}（终身 {lifetime}）",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "手机和电脑",

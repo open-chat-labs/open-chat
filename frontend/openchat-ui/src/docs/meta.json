@@ -13041,7 +13041,7 @@
         "options": null,
         "section": null,
         "required": false,
-        "componentDefault": "{ privateGroups: { free: 5, diamond: 25 }, publicGroups: 10, storageMultiplier: 10 }",
+        "componentDefault": "{ groups: { free: 5, diamond: 40, lifetime: 100 }, storageMultiplier: 10 }",
         "doc": "Group and storage limits shown in the comparison."
       },
       {

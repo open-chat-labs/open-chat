@@ -1073,8 +1073,8 @@
       "extendNote": "تنتهي عضويتك بعد {days}، في {date}. تبدأ التمديدات من ذلك التاريخ.",
       "extendTo": "التمديد حتى {date}",
       "feature": {
-        "airdrops": "الإنزالات الجوية والمكافآت",
         "createCommunities": "إنشاء مجتمعات",
+        "createGroups": "المجموعات التي يمكنك إنشاؤها",
         "diamondBadge": "شارة Diamond",
         "directChats": "الدردشات المباشرة",
         "gatedGroups": "مجموعات بشروط",
@@ -1083,7 +1083,6 @@
         "notifications": "الإشعارات",
         "p2pSwaps": "مبادلات P2P",
         "polls": "استطلاعات",
-        "privateGroups": "مجموعات خاصة",
         "publicGroups": "مجموعات عامة",
         "reactions": "التفاعلات",
         "reminders": "التذكيرات",
@@ -1103,13 +1102,14 @@
         "media": "الوسائط والتخزين",
         "messaging": "المراسلة"
       },
-      "heroBody": "مساحة تخزين أكبر، ومجموعات أكبر، ومكالمات فيديو وترجمات — إضافة إلى شارة Diamond بجانب اسمك.",
+      "heroBody": "مساحة تخزين أكبر، ومجموعات أكثر، ومكالمات فيديو أطول وترجمات — إضافة إلى شارة Diamond بجانب اسمك.",
       "heroMemberBody": "إليك كل ما تتضمنه عضويتك.",
       "heroMemberTitle": "شكرًا لكونك عضوًا في Diamond",
       "heroTitle": "افعل المزيد مع OpenChat",
       "highlight": {
-        "privateGroups": "مجموعات خاصة",
-        "publicGroups": "مجموعات عامة",
+        "calls": "مكالمات الفيديو",
+        "callsValue": "ساعتان",
+        "groups": "مجموعات يمكنك إنشاؤها",
         "storage": "التخزين (1 GB)"
       },
       "insufficientBody": "تحتاج إلى {amount} على الأقل للحصول على Diamond. اختر رمزًا آخر، أو استخدم الشحن للحصول على عنوان الاستلام.",
@@ -1155,7 +1155,9 @@
       "upgrade": "الترقية إلى Diamond",
       "upgradeLifetime": "الترقية إلى العضوية مدى الحياة",
       "value": {
-        "eligible": "مؤهل",
+        "callsDiamond": "حتى ساعتين",
+        "callsFree": "حتى ساعة واحدة",
+        "groupsDiamond": "{diamond} ({lifetime} مع مدى الحياة)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "الجوال وسطح المكتب",

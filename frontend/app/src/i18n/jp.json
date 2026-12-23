@@ -2618,6 +2618,9 @@
                 "saved": "プロフィールを更新しました"
             },
             "diamond": {
+                "callsSub": "1時間ではなく最長2時間",
+                "publicGroupsSub": "誰でも見つけられるグループ",
+                "groupsSub": "5件ではなく最大40件、生涯なら100件",
                 "row": "Diamond メンバーシップ",
                 "explore": "Diamond を見る",
                 "lifetime": "永久",

@@ -19,8 +19,8 @@
   }
 
   export interface DiamondLimits {
-    privateGroups: { free: number; diamond: number };
-    publicGroups: number;
+    /** How many groups someone can create, private and public together. */
+    groups: { free: number; diamond: number; lifetime: number };
     /** Storage multiplier over the free plan, e.g. 10 (shown as "10×"). */
     storageMultiplier: number;
   }
@@ -48,7 +48,7 @@
         ['ui.diamondDialog.feature.polls', 'poll', true, true],
         ['ui.diamondDialog.feature.reminders', 'clock', true, true],
         ['ui.diamondDialog.feature.sendCrypto', 'coin', true, true],
-        ['ui.diamondDialog.feature.videoCalls', 'video', false, true],
+        ['ui.diamondDialog.feature.videoCalls', 'video', 'ui.diamondDialog.value.callsFree', 'ui.diamondDialog.value.callsDiamond'],
         ['ui.diamondDialog.feature.translations', 'lang', false, true],
         ['ui.diamondDialog.feature.notifications', 'bell', 'ui.diamondDialog.value.mobileDesktop', 'ui.diamondDialog.value.mobileDesktop'],
       ],
@@ -64,8 +64,8 @@
       label: 'ui.diamondDialog.group.groups',
       rows: [
         ['ui.diamondDialog.feature.directChats', 'dm', true, true],
-        ['ui.diamondDialog.feature.privateGroups', 'lock', String(l.privateGroups.free), String(l.privateGroups.diamond)],
-        ['ui.diamondDialog.feature.publicGroups', 'globe', false, String(l.publicGroups)],
+        ['ui.diamondDialog.feature.createGroups', 'users', String(l.groups.free), t('ui.diamondDialog.value.groupsDiamond', l.groups)],
+        ['ui.diamondDialog.feature.publicGroups', 'globe', false, true],
         ['ui.diamondDialog.feature.gatedGroups', 'gate', false, true],
         ['ui.diamondDialog.feature.createCommunities', 'community', false, true],
       ],
@@ -75,7 +75,6 @@
       rows: [
         ['ui.diamondDialog.feature.p2pSwaps', 'swap', false, true],
         ['ui.diamondDialog.feature.diamondBadge', 'gem', false, true],
-        ['ui.diamondDialog.feature.airdrops', 'party', false, 'ui.diamondDialog.value.eligible'],
       ],
     },
   ];
@@ -87,7 +86,7 @@
     { key: '1y', months: 12 },
     { key: 'life', months: 0 },
   ];
-  const DEFAULT_LIMITS: DiamondLimits = { privateGroups: { free: 5, diamond: 25 }, publicGroups: 10, storageMultiplier: 10 };
+  const DEFAULT_LIMITS: DiamondLimits = { groups: { free: 5, diamond: 40, lifetime: 100 }, storageMultiplier: 10 };
   const DAY = 86400000;
   // dates in the host's locale; plain 'en' keeps the day-month order ('28 Sep 2026')
   const dateLocale = () => (i18n.locale && i18n.locale !== 'en' ? i18n.locale : 'en-GB');
@@ -415,7 +414,7 @@
       )}
 
       <div class="highlights">
-        {#each [{ value: `${limits.storageMultiplier}×`, label: 'ui.diamondDialog.highlight.storage' }, { value: String(limits.privateGroups.diamond), label: 'ui.diamondDialog.highlight.privateGroups' }, { value: String(limits.publicGroups), label: 'ui.diamondDialog.highlight.publicGroups' }] as h}
+        {#each [{ value: `${limits.storageMultiplier}×`, label: 'ui.diamondDialog.highlight.storage' }, { value: String(lifetime ? limits.groups.lifetime : limits.groups.diamond), label: 'ui.diamondDialog.highlight.groups' }, { value: t('ui.diamondDialog.highlight.callsValue'), label: 'ui.diamondDialog.highlight.calls' }] as h}
           <div class="highlight">
             <span class="highlight-value">{h.value}</span>
             <span class="highlight-label">{t(h.label)}</span>

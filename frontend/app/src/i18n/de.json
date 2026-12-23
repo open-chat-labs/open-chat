@@ -2618,6 +2618,9 @@
                 "saved": "Profil aktualisiert"
             },
             "diamond": {
+                "callsSub": "Bis zu 2 Stunden statt 1",
+                "publicGroupsSub": "Gruppen, die jeder finden kann",
+                "groupsSub": "Bis zu 40, mit Lebenslang 100, statt 5",
                 "row": "Diamond-Mitgliedschaft",
                 "explore": "Diamond entdecken",
                 "lifetime": "Lebenslang",

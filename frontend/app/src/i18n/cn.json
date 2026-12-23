@@ -2618,6 +2618,9 @@
                 "saved": "个人资料已更新"
             },
             "diamond": {
+                "callsSub": "最长 2 小时，免费版为 1 小时",
+                "publicGroupsSub": "任何人都能找到的群组",
+                "groupsSub": "最多 40 个，终身会员 100 个，免费版为 5 个",
                 "row": "Diamond 会员",
                 "explore": "探索 Diamond",
                 "lifetime": "终身",

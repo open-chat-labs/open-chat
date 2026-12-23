@@ -1073,8 +1073,8 @@
       "extendNote": "החברות שלך מסתיימת בעוד {days}, ב-{date}. הארכות מתחילות מהתאריך הזה.",
       "extendTo": "הארכה עד {date}",
       "feature": {
-        "airdrops": "איירדרופים ותגמולים",
         "createCommunities": "יצירת קהילות",
+        "createGroups": "קבוצות שאפשר ליצור",
         "diamondBadge": "תג Diamond",
         "directChats": "צ'אטים ישירים",
         "gatedGroups": "קבוצות עם תנאי כניסה",
@@ -1083,7 +1083,6 @@
         "notifications": "התראות",
         "p2pSwaps": "החלפות P2P",
         "polls": "סקרים",
-        "privateGroups": "קבוצות פרטיות",
         "publicGroups": "קבוצות ציבוריות",
         "reactions": "תגובות",
         "reminders": "תזכורות",
@@ -1103,13 +1102,14 @@
         "media": "מדיה ואחסון",
         "messaging": "הודעות"
       },
-      "heroBody": "יותר אחסון, קבוצות גדולות יותר, שיחות וידאו ותרגומים — וגם תג Diamond ליד השם שלך.",
+      "heroBody": "יותר אחסון, יותר קבוצות, שיחות וידאו ארוכות יותר ותרגומים — וגם תג Diamond ליד השם שלך.",
       "heroMemberBody": "הנה כל מה שהחברות שלך כוללת.",
       "heroMemberTitle": "תודה שאתם חברי Diamond",
       "heroTitle": "לעשות יותר עם OpenChat",
       "highlight": {
-        "privateGroups": "קבוצות פרטיות",
-        "publicGroups": "קבוצות ציבוריות",
+        "calls": "שיחות וידאו",
+        "callsValue": "שעתיים",
+        "groups": "קבוצות שאפשר ליצור",
         "storage": "אחסון (1 GB)"
       },
       "insufficientBody": "צריך לפחות {amount} כדי לקבל Diamond. בחרו טוקן אחר, או השתמשו ב'הטענה' כדי לקבל את כתובת הקבלה שלכם.",
@@ -1155,7 +1155,9 @@
       "upgrade": "שדרוג ל-Diamond",
       "upgradeLifetime": "שדרוג לחברות לכל החיים",
       "value": {
-        "eligible": "זכאי",
+        "callsDiamond": "עד שעתיים",
+        "callsFree": "עד שעה",
+        "groupsDiamond": "{diamond} ({lifetime} עם לכל החיים)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "נייד ומחשב",

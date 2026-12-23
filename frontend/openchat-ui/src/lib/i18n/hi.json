@@ -1073,8 +1073,8 @@
       "extendNote": "आपकी सदस्यता {days} में, {date} को समाप्त होती है। विस्तार उसी तारीख से शुरू होते हैं।",
       "extendTo": "{date} तक बढ़ाएँ",
       "feature": {
-        "airdrops": "एयरड्रॉप और इनाम",
         "createCommunities": "समुदाय बनाएँ",
+        "createGroups": "आप कितने ग्रुप बना सकते हैं",
         "diamondBadge": "Diamond बैज",
         "directChats": "सीधी चैट",
         "gatedGroups": "शर्तों वाले ग्रुप",
@@ -1083,7 +1083,6 @@
         "notifications": "सूचनाएँ",
         "p2pSwaps": "P2P स्वैप",
         "polls": "पोल",
-        "privateGroups": "निजी ग्रुप",
         "publicGroups": "सार्वजनिक ग्रुप",
         "reactions": "प्रतिक्रियाएँ",
         "reminders": "रिमाइंडर",
@@ -1103,13 +1102,14 @@
         "media": "मीडिया और स्टोरेज",
         "messaging": "मैसेजिंग"
       },
-      "heroBody": "ज़्यादा स्टोरेज, बड़े ग्रुप, वीडियो कॉल और अनुवाद — साथ में आपके नाम के पास Diamond बैज।",
+      "heroBody": "ज़्यादा स्टोरेज, ज़्यादा ग्रुप, लंबे वीडियो कॉल और अनुवाद — साथ में आपके नाम के पास Diamond बैज।",
       "heroMemberBody": "आपकी सदस्यता में शामिल सब कुछ यहाँ है।",
       "heroMemberTitle": "Diamond सदस्य बनने के लिए धन्यवाद",
       "heroTitle": "OpenChat के साथ और ज़्यादा करें",
       "highlight": {
-        "privateGroups": "निजी ग्रुप",
-        "publicGroups": "सार्वजनिक ग्रुप",
+        "calls": "वीडियो कॉल",
+        "callsValue": "2 घंटे",
+        "groups": "ग्रुप बना सकते हैं",
         "storage": "स्टोरेज (1 GB)"
       },
       "insufficientBody": "Diamond लेने के लिए आपको कम से कम {amount} चाहिए। कोई दूसरा टोकन चुनें, या अपना प्राप्ति पता पाने के लिए टॉप अप इस्तेमाल करें।",
@@ -1155,7 +1155,9 @@
       "upgrade": "Diamond में अपग्रेड करें",
       "upgradeLifetime": "आजीवन सदस्यता में अपग्रेड करें",
       "value": {
-        "eligible": "पात्र",
+        "callsDiamond": "2 घंटे तक",
+        "callsFree": "1 घंटे तक",
+        "groupsDiamond": "{diamond} (आजीवन के साथ {lifetime})",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "मोबाइल और डेस्कटॉप",
