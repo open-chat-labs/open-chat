@@ -39,32 +39,57 @@ export function withVideoLength(
     });
 }
 
+/** How many tiles on screen each video being read is for: the same one can show in two places. */
+const onScreen = new Map<string, number>();
+
 /**
  * Reads a video's length (`videoToMeasure`) once its row is on screen. One scrolled away before
- * it's read is let go, so scrolling through a chat doesn't read every video on the way.
+ * it's read is let go, so scrolling through a chat doesn't read every video on the way, unless it's
+ * on screen somewhere else too.
  */
-export function measureVideo(node: HTMLElement, url: string | undefined) {
+export function measureVideo(
+    node: HTMLElement,
+    url: string | undefined,
+    from: Pick<VideoDurations, "want" | "drop"> = lengths,
+) {
     let watched = url;
-    let stop = watch(node, url);
+    let stop = watch(node, url, from);
     return {
         update(next: string | undefined) {
             if (next === watched) return;
             stop?.();
             watched = next;
-            stop = watch(node, next);
+            stop = watch(node, next, from);
         },
         destroy: () => stop?.(),
     };
 }
 
-function watch(node: HTMLElement, url: string | undefined): (() => void) | undefined {
+function watch(
+    node: HTMLElement,
+    url: string | undefined,
+    from: Pick<VideoDurations, "want" | "drop">,
+): (() => void) | undefined {
     if (url === undefined) return undefined;
-    const unobserve = observeIntersection(node, (entry) => {
-        if (entry.isIntersecting) lengths.want([{ id: url, url }]);
-        else lengths.drop(url);
-    });
+    let shown = false;
+    const show = (now: boolean) => {
+        if (now === shown) return;
+        shown = now;
+        const count = (onScreen.get(url) ?? 0) + (now ? 1 : -1);
+        if (count > 0) {
+            onScreen.set(url, count);
+        } else {
+            onScreen.delete(url);
+        }
+        if (now) {
+            from.want([{ id: url, url }]);
+        } else if (count === 0) {
+            from.drop(url);
+        }
+    };
+    const unobserve = observeIntersection(node, (entry) => show(entry.isIntersecting));
     return () => {
         unobserve();
-        lengths.drop(url);
+        show(false);
     };
 }
