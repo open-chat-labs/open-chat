@@ -688,7 +688,7 @@ export const rows = [
             "Messages can be set to disappear after any length of time (old desktop) or one of fifteen (old mobile)",
         legacy: [
             "components/home/DurationPicker.svelte:85",
-            "components/home/VisibilityControl.svelte:173",
+            "components/home/VisibilityControl.svelte:174",
             "components/home/groupdetails/DirectChatDetails.svelte:233",
             "components_mobile/home/DisappearingDuration.svelte:26",
         ],

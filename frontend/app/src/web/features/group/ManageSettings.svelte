@@ -53,7 +53,7 @@
         showsAddMembers,
         type ManageAccess,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
-    import { visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
+    import { canMakePublic, visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
     import {
         MAX_NAME_LENGTH,
         MIN_NAME_LENGTH,
@@ -410,6 +410,7 @@
         embedded
         {section}
         isDiamond={$isDiamondStore}
+        canGoPublic={canMakePublic($isDiamondStore, false, target.level)}
         canEditGates={canAddGates($isDiamondStore, false, target.level)}
         onUpgrade={() => publish("upgrade")}
         {...assets}

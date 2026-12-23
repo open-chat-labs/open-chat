@@ -23,10 +23,10 @@ export const rows = [
         capability:
             "Set a group's, channel's or community's gates when making it, and change them later",
         legacy: [
-            "components/home/VisibilityControl.svelte:197",
+            "components/home/VisibilityControl.svelte:198",
             "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:193",
             "components/home/communities/edit/Edit.svelte:163",
-            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:299",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:300",
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:284",
             "components_mobile/home/SlidingModals.svelte:720",
         ],
@@ -37,7 +37,7 @@ export const rows = [
         id: "gate-diamond-only",
         capability: "Only Diamond members can add gates",
         legacy: [
-            "components/home/VisibilityControl.svelte:45",
+            "components/home/VisibilityControl.svelte:46",
             "components_mobile/home/access_gates/AccessGates.svelte:122",
         ],
         ...both({

@@ -599,7 +599,7 @@ export const rows = [
     {
         id: "community-channel-create-members",
         capability: "Pick community members for a new private channel while making it",
-        legacy: ["components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:262"],
+        legacy: ["components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:263"],
         desktop: {
             untested:
                 "built: web/features/group/CreateChannelDialogScreen.svelte (members picked are added)",
