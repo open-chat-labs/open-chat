@@ -284,12 +284,16 @@ let renderedChars = 0;
 // messages of the usual length
 const MAX_RENDERED_CHARS = 1_000_000;
 
-// What the html of this input is kept under, if it is kept. Text with a mention or a cashtag in it
-// isn't: its html changes with a name or a price, and Markdown.svelte already re-renders it only
-// when one does.
+// What the html of this input is kept under, if it is kept. Text rendered with a user, a user
+// group or a token to fill in isn't: its html changes with a name or a price, and Markdown.svelte
+// already re-renders it only when one does. Text that mentions someone the app hasn't got yet is
+// kept as it is rendered then, with nobody to fill in; once they've come it's rendered with them,
+// and so not from here.
 function renderedKey(input: RenderMarkdownInput): string | undefined {
     if (input.users.length + input.userGroups.length + input.tokens.length > 0) return undefined;
-    // one digit, so a key can't be read as another's text
+    // One digit, so a key can't be read as another's text. suppressLinks only changes the html of
+    // a mention or a cashtag today, which kept text hasn't got; it's in the key all the same, so
+    // that html it comes to change is never given for the other setting.
     const flags = (input.inline ? 1 : 0) + (input.oneLine ? 2 : 0) + (input.suppressLinks ? 4 : 0);
     return `${flags}${input.text}`;
 }

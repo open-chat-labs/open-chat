@@ -314,6 +314,20 @@ describe("reactionShortcode", () => {
         expect(emojiLookup.mock.calls).toEqual([["👍"], ["🎉"]]);
     });
 
+    // #11369: a database with older data answers from it while it updates in the background, so
+    // an emoji it didn't know when a chip first asked may be one it knows the next time
+    test("looks an emoji up again after a lookup that didn't find it", async () => {
+        emojiLookup.mockResolvedValueOnce(undefined);
+        emojiLookup.mockResolvedValue({ shortcodes: ["phoenix"] });
+        const { reactionShortcode } = await import("./emojis");
+
+        const together = await Promise.all([reactionShortcode("🐦‍🔥"), reactionShortcode("🐦‍🔥")]);
+        expect(together).toEqual(["🐦‍🔥", "🐦‍🔥"]);
+        expect(await reactionShortcode("🐦‍🔥")).toBe(":phoenix:");
+        expect(await reactionShortcode("🐦‍🔥")).toBe(":phoenix:");
+        expect(emojiLookup).toHaveBeenCalledTimes(2);
+    });
+
     test("looks an emoji up again after a lookup that failed", async () => {
         emojiLookup.mockRejectedValueOnce(new Error("Failed to fetch: emoji data: 500"));
         emojiLookup.mockResolvedValue({ shortcodes: ["thumbsup"] });
