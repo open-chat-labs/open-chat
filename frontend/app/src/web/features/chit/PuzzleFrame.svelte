@@ -6,8 +6,11 @@
      closes it while `locked` (a paid call or the board's check under way), as the other dialogs'
      calls. The body gets that close, for its Done. When the body changes (`content`) and takes the
      focused button with it, focus goes to the dialog itself, never to the button that takes its
-     place: a key still held would press it. Eager-safe: DialogFrame draws it while the
-     puzzle's code loads, so it imports the library's basics only. -->
+     place: a key still held would press it. A `foot` (the solve's banner) sits near the bottom of the
+     window over the backdrop; the card moves up, and gets shorter if it must, to stay clear of it.
+     It sits 44px up, or less (22px at least) where that would hide some of the board (`board`).
+     Eager-safe: DialogFrame draws it while the puzzle's code loads, so it imports the library's
+     basics only. -->
 <script lang="ts">
     import { DialogFlow } from "@openchat/ui/src/lib/behaviours/dialog.svelte";
     import { modal } from "@openchat/ui/src/lib/behaviours/modal";
@@ -22,6 +25,14 @@
         locked?: boolean;
         /** What the body shows, by a key that changes with it. */
         content?: string;
+        /** Shown near the bottom of the window, under the card: 64px tall, at the top of a box that
+         *  goes on to the window's bottom (so the box resizes as it moves). */
+        foot?: Snippet;
+        /** The board in the body, which the foot keeps in view if it can. */
+        board?: HTMLElement;
+        /** Whether a press is left over from what was there before: one on the backdrop then
+         *  doesn't close the dialog. */
+        leftOver?: () => boolean;
         /** The tutorial's way out: Skip, or Back to puzzle. */
         leave?: { label: string; run: () => void };
         onHowToPlay?: () => void;
@@ -36,12 +47,18 @@
         wide = false,
         locked = false,
         content,
+        foot,
+        board,
+        leftOver,
         leave,
         onHowToPlay,
         onBack,
         onClose,
         children,
     }: Props = $props();
+
+    // the card's bottom padding, px
+    const CARD_PADDING = 20;
 
     const t = useT();
     const flow = new DialogFlow();
@@ -56,8 +73,25 @@
         if (active === null || active === document.body) layer?.focus({ preventScroll: true });
     });
 
+    // how far down the card the board goes, with the card's own padding under it
+    let boardEnd: number | undefined = $state();
+    $effect(() => {
+        if (foot === undefined || board === undefined) return;
+        const el = board;
+        const sizes = new ResizeObserver(() => {
+            // from the card's top, however it's scrolled (it's the board's offset parent)
+            boardEnd = el.offsetTop + el.offsetHeight + CARD_PADDING;
+        });
+        sizes.observe(el);
+        return () => sizes.disconnect();
+    });
+
     function close() {
         if (!locked) flow.dismiss(onClose);
+    }
+
+    function closeFromBackdrop() {
+        if (!leftOver?.()) close();
     }
 
     function back() {
@@ -68,13 +102,15 @@
 <div
     class="layer oc-dialog-layer"
     class:closing={flow.closing}
+    class:footed={foot !== undefined}
+    style:--board-end={boardEnd === undefined ? undefined : `${boardEnd}px`}
     role="dialog"
     aria-modal="true"
     aria-label={title}
     tabindex="-1"
     bind:this={layer}
     use:modal={flow.closing ? undefined : close}>
-    <div class="oc-veil" onclick={close} aria-hidden="true"></div>
+    <div class="oc-veil" onclick={closeFromBackdrop} aria-hidden="true"></div>
     <div class="card" class:wide>
         <div class="head">
             {#if onBack !== undefined}
@@ -105,14 +141,65 @@
         </div>
         {@render children(close)}
     </div>
+    <div class="room">
+        {#if foot !== undefined}
+            <div class="foot">{@render foot()}</div>
+        {/if}
+    </div>
 </div>
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
 
     .layer {
+        // the foot's 64px, the 14px of air over it, and 22px under it besides the layer's own 22px
+        --foot-least: calc(64px + var(--space-14) + var(--safe-bottom, 0px));
+        --foot-most: calc(var(--foot-least) + var(--space-22));
+
         z-index: 74;
         outline: none;
+        // the card in the middle, between two equal rooms
+        flex-direction: column;
+
+        &::before {
+            content: "";
+            flex: 1 0 0;
+        }
+
+        // the foot's room, only where the card would come that low: what the board leaves
+        &.footed > .room {
+            min-height: clamp(
+                var(--foot-least),
+                100% - var(--board-end, 100%),
+                var(--foot-most)
+            );
+        }
+    }
+
+    .room {
+        position: relative;
+        width: 100%;
+        flex: 1 0 0;
+        min-height: 0;
+        pointer-events: none;
+        transition: min-height var(--duration-slow) var(--ease-out);
+    }
+
+    // outside the card, whose scrolling would trap it. Clicks beside it are the backdrop's. Its
+    // height: the 64px, and the way from there to the window's bottom
+    .foot {
+        position: absolute;
+        inset-inline: calc(-1 * var(--space-22));
+        bottom: calc(-1 * var(--space-22));
+        height: calc(
+            64px + var(--space-22) + var(--safe-bottom, 0px) +
+                clamp(0px, 100% - var(--foot-least), var(--space-22))
+        );
+
+        .closing & {
+            opacity: 0;
+            transition: opacity 170ms var(--ease-standard);
+        }
     }
 
     .card {
@@ -122,6 +209,7 @@
         gap: var(--space-16);
         width: 100%;
         max-width: 520px;
+        min-height: 0;
         max-height: 100%;
         overflow-y: auto;
         box-sizing: border-box;

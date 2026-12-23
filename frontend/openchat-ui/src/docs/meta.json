@@ -9406,7 +9406,18 @@
         "section": null,
         "required": false,
         "componentDefault": "0",
-        "doc": "CHIT counted up on the chip; 0 hides the chip."
+        "doc": "CHIT counted up on the chip; 0 hides the chip, unless `showZeroReward`."
+      },
+      {
+        "name": "showZeroReward",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A reward of 0 plays as any other: the chip with \"+0\", its confetti, and in the announcement."
       },
       {
         "name": "icon",
