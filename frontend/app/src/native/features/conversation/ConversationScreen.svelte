@@ -134,6 +134,11 @@
         threadReplyEvents,
     } from "@src/logic/conversation/threadTimeline";
     import { threadOpenPath } from "@src/logic/threads/threadUrl";
+    import {
+        deepLinkedThreadRoot,
+        rootChat,
+        threadRootGone,
+    } from "@src/logic/threads/threadRoot";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { threadSummaryProps } from "@src/logic/threads/threadRows";
     import ChatEventList, { type ChatEventListArgs } from "@src/core/ChatEventList.svelte";
@@ -385,6 +390,24 @@
                 evt.event.kind === "message" && evt.event.messageIndex === rootIndex,
         );
         return heldRoot.of(onScreen && live !== undefined, live);
+    });
+    // a thread whose first message is deleted with no replies, or not found, closes and leaves the
+    // user in the chat (#11362, as the web's right column does, #10774); one still loading stays
+    // open. Decided from the chat's loaded events only (deepLinkedThreadRoot)
+    const rootGone = $derived.by(() => {
+        if (rootIndex === undefined || !onScreen || chat === undefined) return false;
+        if (root !== undefined && root.event.content.kind !== "deleted_content") return false;
+        const state = deepLinkedThreadRoot(
+            rootIndex,
+            screen.route.threadMessageIndex !== undefined,
+            $eventsStore,
+            $eventIndexesLoadedStore,
+            rootChat(chat),
+        );
+        return threadRootGone(state);
+    });
+    $effect(() => {
+        if (rootGone && context.onTop()) untrack(() => context.back?.());
     });
     // where the messages are: the chat itself, or the thread in it
     const where = $derived<MessageContext>(
