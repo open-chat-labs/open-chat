@@ -23,7 +23,7 @@ export type UserDialogInput = {
     // their CHIT badges, which userBadges leaves out when the viewer has turned CHIT off
     chit: UserBadges["chit"];
     // their roles where the card was opened (profileCardRoles); their Diamond, streak and CHIT
-    // badges are UserBadges' chips after the name (the screen's `userBadges`)
+    // badges are UserBadges' chips under the name (the screen's `userBadges`)
     roles: string[];
 };
 

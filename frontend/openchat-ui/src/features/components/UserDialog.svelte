@@ -52,7 +52,7 @@
     suspended?: boolean;
     /** When they were last online ("Online now", "Last online 2 hours ago"), under the handle; hidden while suspended. */
     lastSeen?: string;
-    /** Badges under the name (Diamond, streak, CHIT, their roles), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount. */
+    /** Badges under the name (their roles; Diamond, streak and CHIT are `userBadges`), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount. */
     badges?: { label: string; variant: 'tag' | 'neutral' | 'chit' }[];
     cover?: string;
     /** The same fields the DM panel shows (member since, CHIT, status), one column each. Labels: resource keys (or literal text). */
@@ -93,7 +93,7 @@
         and the facts' values are Skeleton's shimmer, after the skeletons' delay. `title` may be empty, and `facts` give
         their labels with empty values. Switching it off fills the same dialog in place. */
     loading?: boolean;
-    /** Their badges after the name: Diamond, streak and CHIT earned, as UserBadges chips; null for none. */
+    /** Their badges on a line of their own under the name, handle and last seen: Diamond, streak and CHIT earned, as UserBadges chips (md, spelled out, as DmPanel's); null for none. */
     userBadges?: BadgeData | null;
     /** They're the current user's own badges (the year celebration finds and pops them). */
     userBadgesMine?: boolean;
@@ -259,9 +259,6 @@
           {#if verified}
             <span class="badge"><Badge variant="verified" /></span>
           {/if}
-          {#if userBadges && !loading}
-            <span class="badge"><UserBadges {...userBadges} variant="chips" mine={userBadgesMine} /></span>
-          {/if}
           {#if suspended}
             <!-- TODO(design): the Suspended tag isn't in the design export (ChatRow's) -->
             <Pill label="ui.chatRow.suspended" tone="danger" />
@@ -274,6 +271,9 @@
         {/if}
         {#if lastSeen && !suspended}
           <span class="last-seen">{lastSeen}</span>
+        {/if}
+        {#if userBadges && !loading}
+          <span class="user-badges"><UserBadges {...userBadges} variant="chips" size="md" mine={userBadgesMine} /></span>
         {/if}
         {#if badges.length > 0}
           <div class="badges">
@@ -497,6 +497,20 @@
   .last-seen {
     font: var(--weight-regular) var(--text-sm) / 1.3 var(--font-sans);
     color: var(--ink-3);
+  }
+
+  // as DmPanel's, and wrapping where the card is narrow
+  .user-badges {
+    display: flex;
+    justify-content: center;
+    max-width: 100%;
+    margin-top: var(--space-6);
+
+    :global(.user-badges) {
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
   }
 
   .badges {
