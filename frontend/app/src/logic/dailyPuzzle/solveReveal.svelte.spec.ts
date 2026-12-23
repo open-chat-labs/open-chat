@@ -27,6 +27,12 @@ describe("revealing a solve", () => {
         expect(reveal.view).toBe("solved");
     });
 
+    test("a solve made on another device meanwhile shows the solved view, with no banner", () => {
+        const reveal = new SolveReveal(false);
+        reveal.observe(true, false);
+        expect(reveal.view).toBe("solved");
+    });
+
     test("the banner's end before any solve changes nothing", () => {
         const reveal = new SolveReveal(false);
         reveal.bannerDone();

@@ -12,6 +12,11 @@
        Undo or Reset would land on it: what comes and goes (`.message`) has a place of its own above
        the buttons, the buttons keep their height whatever they say, and the wide card's side takes
        the board's height, its rules scrolling if they need more.
+     - Solving, for a solve made here (SolveReveal, as on native): the "Challenge solved" banner at
+       the bottom of the window first, the finished board staying up (AchievementToast at native's
+       speed, about five seconds, drawn by PuzzleDialogScreen; a click on it, Enter or Space skips
+       it), with every other button of the game's off. The CHIT
+       is paid by then, so closing the dialog loses nothing.
      - Solved: the trophy, the time, hints and streak, the CHIT it paid, Share to chat (a solve slow
        enough to be carded, `canShare`) and Done, over the next puzzle's countdown.
      Opened on how to play (`how`), the tutorial shows once the game is under way (the demo stands in
@@ -23,6 +28,15 @@
     export type PuzzleSessionInfo = {
         puzzle: PublicDailyPuzzle | undefined;
         view: "none" | "tutorial" | "play" | "solved";
+        /** A solve made here, while its banner plays. */
+        banner: { kicker: string; title: string; reward: number } | undefined;
+        /** The board in play, which the banner keeps in view if it can. */
+        board: HTMLElement | undefined;
+        /** Ends the banner: it has played out, or was clicked (`skip`, unless left over). */
+        bannerDone: () => void;
+        skipBanner: () => void;
+        /** Whether the press being made is left over from solving, or from skipping the banner. */
+        leftOver: () => boolean;
         /** The tutorial's step, for the header. */
         step: { index: number; count: number } | undefined;
         /** Whether the puzzle is under way (or solved), rather than still to start. */
@@ -52,10 +66,15 @@
     import { toastingPuzzleHost } from "@src/core/dailyPuzzle/puzzleHost";
     import { openDailyPuzzle } from "@src/core/dailyPuzzle/registry";
     import { interpolateNewUi, i18nKey } from "@src/i18n/i18n";
-    import { formatSolveTime, hintButtonParts } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
+    import {
+        formatSolveTime,
+        gameNameKey,
+        hintButtonParts,
+    } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
     import { PayGuard } from "@src/logic/dailyPuzzle/payGuard";
     import { puzzleHeading } from "@src/logic/dailyPuzzle/puzzleCard";
     import { ruleSentences } from "@src/logic/dailyPuzzle/ruleSentences";
+    import { SolveReveal } from "@src/logic/dailyPuzzle/solveReveal.svelte";
     import { now500 } from "@src/stores/time";
     import { getContext, onDestroy, untrack } from "svelte";
     import { MediaQuery } from "svelte/reactivity";
@@ -86,10 +105,13 @@
         // read once: PuzzleDialogScreen makes a new session for another game or view
         untrack(() => gameId),
         $currentUserIdStore,
-        toastingPuzzleHost(
-            (key) => $_(key),
-            () => $locale,
-        ),
+        {
+            ...toastingPuzzleHost(
+                (key) => $_(key),
+                () => $locale,
+            ),
+            holdsOwnSolve: true,
+        },
     );
     const { def, game } = opened;
     if (untrack(() => how)) game?.openTutorial();
@@ -106,19 +128,39 @@
     // the session's puzzle, which the poll may have replaced since this opened
     const current = $derived(game?.puzzle ?? opened.puzzle);
     const solved = $derived(game?.solved);
+    // the banner, then the solved view, for a solve made here; anew for a puzzle the poll swaps in
+    const reveal = $derived.by(() => {
+        void current;
+        return new SolveReveal(untrack(() => game?.solved !== undefined));
+    });
+    $effect.pre(() => reveal.observe(solved !== undefined, game?.solvedHere));
+    let board = $state<HTMLElement>();
+    const celebrating = $derived(solved !== undefined && reveal.view === "banner");
+    const banner = $derived(
+        celebrating && solved !== undefined && current !== undefined
+            ? {
+                  kicker: $_("native.chit.challengeSolved"),
+                  title: $_(gameNameKey(current.gameId)),
+                  reward: solved.reward,
+              }
+            : undefined,
+    );
     const view = $derived.by((): PuzzleSessionInfo["view"] => {
         if (game === undefined || current === undefined) return "none";
-        if (solved !== undefined) return "solved";
+        if (solved !== undefined) return reveal.view === "solved" ? "solved" : "play";
         return game.showsDemo && steps !== undefined ? "tutorial" : "play";
     });
     const roomy = new MediaQuery(WIDE_QUERY);
     const wide = $derived(view === "play" && roomy.current);
 
-    // What a press on the paid button there now would pay for, if it can be pressed. It changes with
-    // the puzzle, the price and each hint bought, and goes while a call is under way, so whatever
-    // comes after is a new offer.
+    // What a press now would do, where one left over from what was there before mustn't: pay (Start,
+    // the hint), skip the banner, or Share, Done or closing the dialog from its backdrop, once the
+    // solve shows.
+    // A paid one changes with the puzzle, the price and each hint bought, and goes while a call is
+    // under way, so whatever comes after is a new offer.
     const guard = new PayGuard();
     const offer = $derived.by(() => {
+        if (celebrating || view === "solved") return `${view}|${current?.number}`;
         if (game === undefined || view !== "play" || game.busy) return undefined;
         if (!game.started) {
             return game.canStart ? `start|${game.puzzle.number}|${game.entryFee}` : undefined;
@@ -137,11 +179,23 @@
     }
 
     function keyPress(e: KeyboardEvent) {
-        if (e.key === "Enter" || e.key === " ") guard.press(e.timeStamp);
+        if (e.key !== "Enter" && e.key !== " ") return;
+        guard.press(e.timeStamp);
+        // the keyboard's way to skip the banner, but not from a button (Close)
+        const onButton = e.target instanceof Element && e.target.closest("button, [role=button]");
+        if (!celebrating || onButton) return;
+        // Space would scroll the card
+        e.preventDefault();
+        skipBanner();
     }
 
-    function pay(charge: () => void) {
-        if (guard.allows()) charge();
+    function skipBanner() {
+        meant(() => reveal.bannerDone());
+    }
+
+    // does it unless the press is left over from what was there before
+    function meant(action: () => void) {
+        if (guard.allows()) action();
     }
 
     // the tutorial's way out, before Start and over a game under way
@@ -155,6 +209,11 @@
         const info: PuzzleSessionInfo = {
             puzzle: current,
             view,
+            banner,
+            board,
+            bannerDone: () => reveal.bannerDone(),
+            skipBanner,
+            leftOver: () => (celebrating || view === "solved") && !guard.allows(),
             started: game?.started ?? false,
             step:
                 view === "tutorial" && steps !== undefined
@@ -237,11 +296,13 @@
         </div>
         <div class="row">
             {#if game.canShare}
-                <button type="button" class="action" onclick={() => onShare(game.puzzle.gameId)}>
+                <button type="button" class="action" onclick={() => meant(() => onShare(game.puzzle.gameId))}>
                     <span class="action-icon share"></span>{t("ui.puzzleDialog.share")}
                 </button>
             {/if}
-            <button type="button" class="action" onclick={onDone}>{t("ui.common.done")}</button>
+            <button type="button" class="action" onclick={() => meant(onDone)}>
+                {t("ui.common.done")}
+            </button>
         </div>
         <span class="next">{t("ui.puzzleDialog.nextIn", { countdown: nextIn })}</span>
     </div>
@@ -300,6 +361,12 @@
 {:else}
     {@const progress = game.board.progress}
     <div class="play">
+        <!-- there before it has anything to say, so a screen reader hears it -->
+        <span class="announcement" role="status">
+            {banner !== undefined
+                ? t("ui.achievementToast.announceReward", banner)
+                : ""}
+        </span>
         <div class="stats">
             <span class="stat" title={t("ui.puzzleDialog.time")}>
                 <span class="stat-icon timer"></span>
@@ -319,7 +386,7 @@
         </div>
         <div class="grid" class:wide>
             <!-- every game's board, whose colours are its own in either theme, on the same card -->
-            <div class="board" class:pending={!game.started} class:checking-board={game.submitting} aria-busy={game.submitting}>
+            <div bind:this={board} class="board" class:pending={!game.started} class:checking-board={game.submitting} aria-busy={game.submitting}>
                 <game.board.Board
                     board={game.board}
                     violations={game.violations}
@@ -384,7 +451,7 @@
                         disabled={!game.canStart && !game.busy}
                         aria-disabled={game.busy || undefined}
                         aria-busy={game.busy}
-                        onclick={() => pay(() => game.start())}>
+                        onclick={() => meant(() => game.start())}>
                         {#if game.busy}{@render spinner()}{/if}
                         {game.entryFee === 0
                             ? $_("dailyPuzzle.startFree")
@@ -418,7 +485,7 @@
                         disabled={game.hintDisabled && !game.busy}
                         aria-disabled={game.busy || undefined}
                         aria-busy={game.busy}
-                        onclick={() => pay(() => game.hint())}>
+                        onclick={() => meant(() => game.hint())}>
                         {#if game.busy}
                             {@render spinner()}
                         {:else}
@@ -557,6 +624,15 @@
             align-self: center;
             cursor: pointer;
         }
+    }
+
+    .announcement {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     // ---- the tutorial
