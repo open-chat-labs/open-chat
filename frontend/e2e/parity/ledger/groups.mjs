@@ -362,7 +362,9 @@ export const rows = [
         desktop: {
             untested: "built: web/features/conversation/ConversationScreen.svelte (verified)",
         },
-        mobile: { missing: "#11215" },
+        mobile: {
+            untested: "built: native/features/conversation/ConversationScreen.svelte (verified)",
+        },
     },
     {
         id: "group-verified-list",

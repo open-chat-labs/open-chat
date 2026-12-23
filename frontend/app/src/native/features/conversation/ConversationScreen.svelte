@@ -117,7 +117,9 @@
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import { chatHeaderAvatar, favouriteCommunity, underCommunity, userLoading } from "@src/logic/chats/chatRow";
     import Avatar, { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import Badge from "@openchat/ui/src/lib/components/Badge.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
+    import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import MessageGroup from "@openchat/ui/src/lib/components/MessageGroup.svelte";
     import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
@@ -147,6 +149,7 @@
     import Markdown from "@src/core/Markdown.svelte";
     import { interpolateNewUi } from "@i18n/i18n";
     import MediaViewer from "@src/core/MediaViewer.svelte";
+    import QRCode from "@src/core/QRCode.svelte";
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
     import {
@@ -592,6 +595,8 @@
         const chitOff = $disableChit;
         return (userId: string) => keepBadges(userId, badgeData(users.get(userId), chitOff));
     });
+
+    const verified = $derived(chat?.kind === "group_chat" && chat.verified);
 
     // a DM: when they were last online (a suspended account says so; a bot, nothing)
     const dmLine = new LastOnline(client, {
@@ -2142,7 +2147,7 @@
         <NativePageHeader
             {title}
             {titleLoading}
-            titleMarks={themBadges === null ? undefined : headerBadges}
+            titleMarks={themBadges === null && !verified ? undefined : headerBadges}
             {sub}
             disappearing={chat === undefined ? undefined : disappearingLabel(chat, $_)}
             onBack={context.back}
@@ -2168,6 +2173,7 @@
     <!-- plain marks: the title is the button to the details -->
     {#snippet headerBadges()}
         {#if themBadges}<UserBadges {...themBadges} size="xs" popovers={false} />{/if}
+        {#if verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
     {/snippet}
     {#snippet pinLine()}
         <Markdown oneLine suppressLinks text={pinStrip?.line ?? ""} />
@@ -2394,6 +2400,20 @@
                                                     ? !msg.blockLevelMarkdown
                                                     : false}
                                             />
+                                        {/if}
+                                        {#if content.kind === "user_referral_card"}
+                                            <!-- the referral card's link to copy, and its QR code,
+                                                 as the web's -->
+                                            <div class="referral">
+                                                <CopyButton
+                                                    value={ctx.referralLink}
+                                                    variant="text"
+                                                    label={$_("native.invite.copyLink")}
+                                                />
+                                                <div class="referral-qr">
+                                                    <QRCode text={ctx.referralLink} />
+                                                </div>
+                                            </div>
                                         {/if}
                                     {/snippet}
                                     {#snippet caption()}
@@ -2935,6 +2955,24 @@
     .date,
     .call {
         padding-block-start: var(--space-16);
+    }
+
+    .referral {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-12);
+        margin-block: var(--space-12) var(--space-4);
+    }
+
+    // on a white tile, whatever the theme, so cameras read it (as the You tab's)
+    .referral-qr {
+        width: 184px;
+        height: 184px;
+        box-sizing: border-box;
+        padding: var(--space-10);
+        border-radius: 14px;
+        background: #fff;
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */
