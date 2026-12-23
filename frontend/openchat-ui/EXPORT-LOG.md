@@ -2185,3 +2185,8 @@
 - Strings: `ui.profileDialog.bots.register`, in every locale.
 - Used by the app: the web's settings.
 - Not in the design export: to take back to it.
+
+## 2026-12-23 — MessageGroup: a trackpad swipe has to be meant, by hand
+- `MessageGroup`: two fingers swipe a message only when the gesture starts over its bubble, not beside it in the row, and is clearly sideways: 30px, and twice as far as up or down. A scroll that drifts sideways stays a scroll. A message with a `byline` has its hover bar over its bubble, no longer at the row's end.
+- `lib/wheelSwipe.ts` (new, spec'd): that decision, shared by every message. Not exported from the package.
+- Not in the design export: to take back to it.

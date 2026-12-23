@@ -2565,8 +2565,6 @@
         "register": "注册机器人"
       },
       "chats": {
-        "activeSpeaker": "以发言人视图开始",
-        "activeSpeakerHint": "通话开始时放大显示正在说话的人，而不是网格视图。",
         "adult": "成人",
         "adultHint": "显示被标记为成人内容的社区和群组。",
         "cameraOn": "加入时开启摄像头",

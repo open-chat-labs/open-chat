@@ -2565,8 +2565,6 @@
         "register": "Registrar un bot"
       },
       "chats": {
-        "activeSpeaker": "Empezar en vista de orador",
-        "activeSpeakerHint": "Las llamadas se abren mostrando en grande a quien habla, en lugar de una cuadrícula.",
         "adult": "Adulto",
         "adultHint": "Mostrar comunidades y grupos marcados como contenido para adultos.",
         "cameraOn": "Empezar con la cámara encendida",

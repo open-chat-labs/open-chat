@@ -2565,8 +2565,6 @@
         "register": "Đăng ký bot"
       },
       "chats": {
-        "activeSpeaker": "Bắt đầu ở chế độ người nói",
-        "activeSpeakerHint": "Cuộc gọi mở ra với người đang nói được hiển thị lớn, thay vì dạng lưới.",
         "adult": "Người lớn",
         "adultHint": "Hiện các cộng đồng và nhóm bị gắn cờ nội dung người lớn.",
         "cameraOn": "Bật camera khi bắt đầu",
