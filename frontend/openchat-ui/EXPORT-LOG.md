@@ -2195,3 +2195,8 @@
 - `UserDialog`: `userBadges` (Diamond, streak, CHIT earned) are drawn under the name, handle and last seen, spelled out, as `DmPanel` and native's profile sheet draw them. They were short chips after the name, which cut a long name off sooner. They wrap where the card is narrow. The verified and Suspended tags stay beside the name, and the roles stay on the row below. No prop changes. `meta.json`.
 - Used by the app: the web's user card, wherever it's opened from.
 - Not in the design export: to take back to it.
+
+## 2026-12-23 — MessageGroup: the sender's badges go with their name, by hand
+- `MessageGroup`: a swipe on a run's first message takes the sender's badges along with the name and the avatar. Only the name used to move.
+- `MessageGroup`: the name is centred on its badges. It sat at the top of their line, 3.75px too high.
+- Not in the design export: to take back to it.
