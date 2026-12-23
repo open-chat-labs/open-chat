@@ -88,6 +88,9 @@ import {
     serverPinnedChatsStore,
     threadPermissionsForSelectedChatStore,
     translationsStore,
+    unreadCommunityChannelCountsStore,
+    unreadFavouriteCountsStore,
+    unreadGroupCountsStore,
     walletTokenBySymbol,
 } from "./stores";
 
@@ -1225,8 +1228,152 @@ describe("unread count stores", () => {
             mentions: false,
         });
         unsub();
-        // initial subscription + 50 marks + the final mark
-        expect(publishes).toEqual(52);
+        // the initial subscription and the final mark: the 50 before it left the counts as they were
+        expect(publishes).toEqual(2);
+    });
+
+    test("marking a message read publishes only the counts it changes", () => {
+        const group = groupChat("g1", msg);
+        const community = { ...createCommunitySummary("c1", 0), channels: [channel("c1", "1")] };
+        withPausedStores(() => {
+            messagesRead.syncWithServer(group.id, 0, [], undefined);
+            messagesRead.syncWithServer(community.channels[0].id, 0, [], undefined);
+            serverGroupChatsStore.set(ChatMap.fromList([group]));
+            serverCommunitiesStore.set(CommunityMap.fromList([community]));
+        });
+        const publishes = { groups: 0, channels: 0, favourites: 0 };
+        const unsubs = [
+            unreadGroupCountsStore.subscribe(() => publishes.groups++),
+            unreadCommunityChannelCountsStore.subscribe(() => publishes.channels++),
+            unreadFavouriteCountsStore.subscribe(() => publishes.favourites++),
+        ];
+        const channelCounts = get(unreadCommunityChannelCountsStore);
+        expect(publishes).toEqual({ groups: 1, channels: 1, favourites: 1 });
+
+        // not the latest message, so the group still has one unread chat
+        messagesRead.markMessageRead({ chatId: group.id }, 50, undefined);
+        expect(publishes).toEqual({ groups: 1, channels: 1, favourites: 1 });
+
+        messagesRead.markMessageRead({ chatId: group.id }, 100, undefined);
+        expect(publishes).toEqual({ groups: 2, channels: 1, favourites: 1 });
+        expect(get(unreadGroupCountsStore).chats.unmuted).toBe(0);
+        expect(get(unreadCommunityChannelCountsStore)).toBe(channelCounts);
+        unsubs.forEach((u) => u());
+    });
+});
+
+describe("the chat stores publish only what has changed", () => {
+    const g1: GroupChatIdentifier = { kind: "group_chat", groupId: "g1" };
+    const g2: GroupChatIdentifier = { kind: "group_chat", groupId: "g2" };
+    const thumbsUp = { reaction: "👍", kind: "add", userId: "me" } as const;
+
+    function message(messageId: bigint, index: number): EventWrapper<Message> {
+        const m = chatMessage();
+        return { ...m, index, event: { ...m.event, messageId, messageIndex: index } };
+    }
+
+    // How many times each store publishes from here on
+    function countPublishes() {
+        const counts = { allChats: 0, chatSummaries: 0, chatSummariesList: 0 };
+        const unsubs = [
+            allChatsStore.subscribe(() => counts.allChats++),
+            chatSummariesStore.subscribe(() => counts.chatSummaries++),
+            chatSummariesListStore.subscribe(() => counts.chatSummariesList++),
+        ];
+        // each was given its value as it subscribed
+        counts.allChats = counts.chatSummaries = counts.chatSummariesList = 0;
+        return { counts, stop: () => unsubs.forEach((u) => u()) };
+    }
+
+    beforeEach(() => {
+        localUpdates.clearAll();
+        setRouteParams(mockContext, { kind: "home_route", scope: { kind: "chats" } });
+        withPausedStores(() => {
+            serverGroupChatsStore.set(
+                ChatMap.fromList([
+                    groupChat("g1", message(1n, 10)),
+                    groupChat("g2", message(2n, 20)),
+                ]),
+            );
+            serverCommunitiesStore.set(new CommunityMap());
+        });
+    });
+
+    // any reaction, edit or deletion anywhere runs allChatsStore again, as does its undo timer
+    test("a local change to a message that isn't a chat's latest publishes none of them", () => {
+        const publishes = countPublishes();
+        const [chats, list] = [get(allChatsStore), get(chatSummariesListStore)];
+
+        const undo = localUpdates.markReaction(999n, thumbsUp);
+        undo();
+
+        expect(publishes.counts).toEqual({ allChats: 0, chatSummaries: 0, chatSummariesList: 0 });
+        expect(get(allChatsStore)).toBe(chats);
+        expect(get(chatSummariesListStore)).toBe(list);
+        publishes.stop();
+    });
+
+    test("a local change to a chat's latest message publishes them once, and not again while the chat says the same", () => {
+        const publishes = countPublishes();
+        const before = get(allChatsStore);
+
+        localUpdates.markReaction(1n, thumbsUp);
+
+        const changed = get(allChatsStore).get(g1);
+        expect(publishes.counts).toEqual({ allChats: 1, chatSummaries: 1, chatSummariesList: 1 });
+        expect(changed).not.toBe(before.get(g1));
+        expect(changed?.latestMessage?.event.reactions).toHaveLength(1);
+        expect(get(allChatsStore).get(g2)).toBe(before.get(g2));
+
+        // g1 is built again each time, its reaction still to apply, and says what it said
+        localUpdates.markReaction(999n, thumbsUp);
+
+        expect(publishes.counts).toEqual({ allChats: 1, chatSummaries: 1, chatSummariesList: 1 });
+        expect(get(allChatsStore).get(g1)).toBe(changed);
+        publishes.stop();
+    });
+
+    test("undoing the local change to a chat's latest message gives back the server's chat", () => {
+        const undo = localUpdates.markReaction(1n, thumbsUp);
+        expect(get(allChatsStore).get(g1)).not.toBe(get(allServerChatsStore).get(g1));
+
+        undo();
+
+        expect(get(allChatsStore).get(g1)).toBe(get(allServerChatsStore).get(g1));
+    });
+
+    test("a chat replaced by the server publishes them, and leaves the other chats the objects they were", () => {
+        const publishes = countPublishes();
+        const before = get(allChatsStore);
+
+        serverGroupChatsStore.update((map) => map.set(g2, groupChat("g2", message(3n, 30))));
+
+        expect(publishes.counts).toEqual({ allChats: 1, chatSummaries: 1, chatSummariesList: 1 });
+        expect(get(allChatsStore).get(g2)?.latestMessage?.event.messageId).toBe(3n);
+        expect(get(allChatsStore).get(g1)).toBe(before.get(g1));
+        publishes.stop();
+    });
+
+    test("a change to a chat outside the scope on screen leaves the scope's chats as they were", () => {
+        const channel = (latest: EventWrapper<Message>) =>
+            ({
+                ...groupChat("1", latest),
+                kind: "channel",
+                id: { kind: "channel", communityId: "c1", channelId: 1 },
+            }) as unknown as ChannelSummary;
+        const community = (latest: EventWrapper<Message>) =>
+            CommunityMap.fromList([
+                { ...createCommunitySummary("c1", 0), channels: [channel(latest)] },
+            ]);
+        serverCommunitiesStore.set(community(message(4n, 40)));
+        const publishes = countPublishes();
+        const list = get(chatSummariesListStore);
+
+        serverCommunitiesStore.set(community(message(5n, 50)));
+
+        expect(publishes.counts).toEqual({ allChats: 1, chatSummaries: 0, chatSummariesList: 0 });
+        expect(get(chatSummariesListStore)).toBe(list);
+        publishes.stop();
     });
 });
 
