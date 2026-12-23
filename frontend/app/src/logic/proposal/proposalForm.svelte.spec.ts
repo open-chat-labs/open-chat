@@ -234,7 +234,8 @@ describe("making a proposal", () => {
 
         f.type = "register_external_achievement";
         fillAchievement(f);
-        f.achievementExpiry = 86_400_000n;
+        f.achievementExpiry = 604_800_000n;
+        f.achievementLogo = "data:image/png;base64,AA==";
         await f.submit();
         expect(sent(makeProposal)).toEqual({
             functionId: "1012",
@@ -242,11 +243,11 @@ describe("making a proposal", () => {
                 submitted_by: { __principal__: USER },
                 name: "Achievement",
                 url: "https://myapp.xyz/register",
-                logo: "",
+                logo: "data:image/png;base64,AA==",
                 canister_id: ledger,
                 chit_reward: 6000,
                 max_awards: 300,
-                expires: "86401000",
+                expires: "604801000",
             },
         });
     });
@@ -275,6 +276,8 @@ describe("making a proposal", () => {
         await refused(achievement, (f) => (f.awardingAchievementCanisterId = "not-a-canister"));
         await refused(achievement, (f) => (f.chitRewardText = "5000.5"));
         await refused(achievement, (f) => (f.maxAwardsText = "199"));
+        // #11199 invariant 11: it could expire before the vote on it ends
+        await refused(achievement, (f) => (f.achievementExpiry = 604_799_999n));
         // together more CHIT than the user index's 32 bits hold
         await refused(achievement, (f) => (f.maxAwardsText = "715828"));
         expect(makeProposal).not.toHaveBeenCalled();
