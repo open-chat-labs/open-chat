@@ -1161,7 +1161,12 @@
 
 <!-- the call, over every tab and screen, for the shell's lifetime: a route that leaves the tabs
      (a marketing page opening in the browser) mustn't end it (N14) -->
-<CallHost {overlays} barShown={location.area === "tabs" && barShown} {offlineStrip} />
+<CallHost
+    {overlays}
+    barShown={location.area === "tabs" && barShown}
+    {offlineStrip}
+    {updateRowHeight}
+/>
 
 <!-- the apps' updates that need the user (an update required, a newer build), signed in or out (#11198) -->
 <AppUpdateSheet {overlays} versionState={bundleUpdate.state} />
