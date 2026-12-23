@@ -293,6 +293,7 @@
         type MessageHandlers,
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure } from "@src/logic/conversation/videoLength.svelte";
     import {
         canRemovePreviews,
         previewLink,
@@ -2256,6 +2257,7 @@
                     observer: args.messageObserver,
                     read: readByMe(evt, args),
                 }}
+                use:measureVideo={videoToMeasure(content, $lowBandwidth)}
             >
                 {#if firstUnread === msg.messageIndex && msg.sender !== me}
                     <div class="unread" class:fading={dividerFading}>
