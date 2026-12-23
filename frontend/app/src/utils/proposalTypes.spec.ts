@@ -27,7 +27,7 @@ describe("v3ProposalTypesFor", () => {
     it("offers what the SNS can carry out, and never a bot's publication or removal", () => {
         expect(v3ProposalTypesFor("DKP")).toEqual(proposalTypesFor("DKP"));
         const chat = v3ProposalTypesFor("CHAT");
-        expect(chat).toContain("add_token");
+        expect(chat).toContain("set_group_verification");
         expect(chat).not.toContain("publish_bot");
         expect(chat).not.toContain("remove_bot");
     });

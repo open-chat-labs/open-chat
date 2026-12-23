@@ -3,7 +3,7 @@
      that can't cover it shows where to deposit, with Refresh in place of the form. A proposal that
      fails says why and stays here, as it was. One that may have been made says so, and the button
      warns that it may pay twice before it sends it again (#11294). Next goes on to the fields a type
-     has of its own (ProposalTypeFields). Verification is left to build (#11199).
+     has of its own (ProposalTypeFields).
      TODO(design): the design has no proposal dialog; DialogShell with the library's fields. -->
 <script lang="ts">
     import {

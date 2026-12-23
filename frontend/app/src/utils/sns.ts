@@ -129,6 +129,45 @@ export function createRegisterExternalAchievementPayload(
     );
 }
 
+export function createSetCommunityVerificationPayload(
+    communityId: string,
+    name: string,
+): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ community_id: IDL.Principal, name: IDL.Text })],
+            [{ community_id: Principal.fromText(communityId), name }],
+        ),
+    );
+}
+
+export function createRevokeCommunityVerificationPayload(communityId: string): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ community_id: IDL.Principal })],
+            [{ community_id: Principal.fromText(communityId) }],
+        ),
+    );
+}
+
+export function createSetGroupVerificationPayload(groupId: string, name: string): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ group_id: IDL.Principal, name: IDL.Text })],
+            [{ group_id: Principal.fromText(groupId), name }],
+        ),
+    );
+}
+
+export function createRevokeGroupVerificationPayload(groupId: string): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ group_id: IDL.Principal })],
+            [{ group_id: Principal.fromText(groupId) }],
+        ),
+    );
+}
+
 function optionalStringToCandid(value: string | undefined): [string] | [] {
     return value !== undefined && value.length > 0 ? [value] : [];
 }

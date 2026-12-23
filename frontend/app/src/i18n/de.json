@@ -1823,6 +1823,26 @@
             }
         },
         "verified": {
+            "verify": {
+                "group": "Gruppe verifizieren",
+                "channel": "Kanal verifizieren",
+                "community": "Community verifizieren"
+            },
+            "revoke": {
+                "group": "Verifizierung der Gruppe widerrufen",
+                "channel": "Verifizierung des Kanals widerrufen",
+                "community": "Verifizierung der Community widerrufen"
+            },
+            "choose": {
+                "group": "Wählen Sie die Gruppe, die verifiziert werden soll",
+                "channel": "Wählen Sie den Kanal, der verifiziert werden soll",
+                "community": "Wählen Sie die Community, die verifiziert werden soll"
+            },
+            "rename": {
+                "group": "Wenn Ihr Wunschname derzeit von einer anderen Gruppe verwendet wird, geben Sie diesen Namen hier ein. Wenn Sie Ihren Wunschnamen bereits haben, lassen Sie ihn so, wie er ist.",
+                "channel": "Wenn Ihr Wunschname derzeit von einem anderen Kanal verwendet wird, geben Sie diesen Namen hier ein. Wenn Sie Ihren Wunschnamen bereits haben, lassen Sie ihn so, wie er ist.",
+                "community": "Wenn Ihr Wunschname derzeit von einer anderen Community verwendet wird, geben Sie diesen Namen hier ein. Wenn Sie Ihren Wunschnamen bereits haben, lassen Sie ihn so, wie er ist."
+            },
             "nameChangeWarning": {
                 "group": "Wenn Sie den Namen dieser Gruppe ändern, verlieren Sie Ihren Verifizierungsstatus!",
                 "channel": "Wenn Sie den Namen dieses Kanals ändern, verlieren Sie Ihren Verifizierungsstatus!",

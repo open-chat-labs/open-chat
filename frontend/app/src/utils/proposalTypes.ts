@@ -43,16 +43,8 @@ export function proposalTypesFor(symbol: string): ProposalType[] {
         : ANY_SNS_PROPOSAL_TYPES;
 }
 
-// The types v3's forms don't have fields for yet: publishing and removing a bot wait on #10984, and
-// verification is #11199
-const NOT_IN_V3: ProposalType[] = [
-    "publish_bot",
-    "remove_bot",
-    "set_community_verification",
-    "set_group_verification",
-    "revoke_community_verification",
-    "revoke_group_verification",
-];
+// The types v3's forms don't have fields for: publishing and removing a bot wait on #10984
+const NOT_IN_V3: ProposalType[] = ["publish_bot", "remove_bot"];
 
 // The proposal types v3's forms offer for an SNS
 export function v3ProposalTypesFor(symbol: string): ProposalType[] {

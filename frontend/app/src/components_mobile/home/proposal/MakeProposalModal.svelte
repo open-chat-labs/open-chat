@@ -232,11 +232,8 @@
                     </Row>
                 </Column>
             {:else if form.step === "action"}
-                {#if form.type === "set_community_verification" || form.type === "revoke_community_verification" || form.type === "set_group_verification" || form.type === "revoke_group_verification"}
-                    <VerificationProposal
-                        bind:this={form.subForm}
-                        bind:valid={form.subFormValid}
-                        type={form.type} />
+                {#if form.verification !== undefined}
+                    <VerificationProposal fields={form.verification} />
                 {:else if form.type === "publish_bot"}
                     <BotPublisher bind:selected={form.selectedBot}></BotPublisher>
                 {:else if form.type === "remove_bot"}
