@@ -1,4 +1,5 @@
 import {
+    ANON_USER_ID,
     BTC_SYMBOL,
     CKBTC_SYMBOL,
     CKSOL_SYMBOL,
@@ -141,6 +142,9 @@ export class ReceiveAccount {
         const remote = this.#remote;
         if (remote !== undefined) return this.#fetched[remote];
         const owner = this.#owner();
+        // signed out (or signing out) there's no wallet to receive at, and the anonymous user id
+        // isn't a principal to build one from (Rollbar #32276)
+        if (owner.userId === ANON_USER_ID) return undefined;
         // ICP arrives at the ICP account; every other IC token at the wallet's ICRC account
         return this.#token().symbol === ICP_SYMBOL
             ? owner.cryptoAccount

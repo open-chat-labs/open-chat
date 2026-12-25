@@ -1,4 +1,5 @@
 import {
+    ANON_USER_ID,
     BTC_SYMBOL,
     CKBTC_SYMBOL,
     LEDGER_CANISTER_CKSOL,
@@ -44,11 +45,11 @@ async function settle() {
 }
 
 // builds the account inside an effect root, as a component would, and lets its effects run
-async function receive(t: ReceiveToken | (() => ReceiveToken), c = client()) {
+async function receive(t: ReceiveToken | (() => ReceiveToken), c = client(), who = owner) {
     let account!: ReceiveAccount;
     const current = typeof t === "function" ? t : () => t;
     const stop = $effect.root(() => {
-        account = new ReceiveAccount(c as never, current, () => owner);
+        account = new ReceiveAccount(c as never, current, () => who);
     });
     await settle();
     return { account, c, stop };
@@ -64,6 +65,15 @@ describe("where a token is received", () => {
         expect(chat.account.networks).toEqual([]);
         icp.stop();
         chat.stop();
+    });
+
+    test("Rollbar #32276: no address, rather than a throw, while the user is the anonymous user", async () => {
+        const { account, stop } = await receive(token(), client(), {
+            ...owner,
+            userId: ANON_USER_ID,
+        });
+        expect(account.address).toBeUndefined();
+        stop();
     });
 
     test("BTC: Bitcoin first, its address fetched; ckBTC at the wallet's account", async () => {
