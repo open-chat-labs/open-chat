@@ -169,6 +169,29 @@ describe("making a proposal", () => {
         expect(makeProposal).not.toHaveBeenCalled();
     });
 
+    // #11389 invariant 1: the total shown, and the balance needed, covers every transfer and approval
+    // fee. Submitting takes the 4 CHAT fee and three transfer fees. A listing is 500 CHAT, burnt for no
+    // fee, and an approval's fee. An achievement is its CHAT, the fee to transfer it and an approval's.
+    test("a wallet needs the total shown, every approval's fee included, and no more", () => {
+        const needs = (type: ProposalForm["type"], total: bigint, shown: string) => {
+            const f = form(fakeClient().client);
+            f.type = type;
+            f.next();
+            fillToken(f);
+            fillAchievement(f);
+            expect(f.approved).toBe(shown);
+            cryptoBalanceStore.setBalance(LEDGER_CANISTER_CHAT, total);
+            expect(f.valid).toBe(true);
+            cryptoBalanceStore.setBalance(LEDGER_CANISTER_CHAT, total - 1n);
+            expect(f.valid).toBe(false);
+            return f;
+        };
+        needs("motion", 400_300_000n, "4.003");
+        needs("add_token", 50_400_400_000n, "504.004");
+        const f = needs("register_external_achievement", 36_400_500_000n, "364.005");
+        expect(f.paymentMessage?.params).toEqual({ cost: "360.002", chat: "CHAT" });
+    });
+
     // Invariant: the payment a proposal's execution takes reaches the client, so it gets approved
     test("a token listing and an achievement pass their execution payment on, an update doesn't", async () => {
         // The payloads name the user as the payer
