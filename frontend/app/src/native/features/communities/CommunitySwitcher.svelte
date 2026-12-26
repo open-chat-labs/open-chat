@@ -1,7 +1,7 @@
 <!-- The Communities tab's switcher (native plan 12 "Switcher: strip ↔ sheet", Design Notes §3.8): one surface at
      the bottom of a community's page. Collapsed, it's the strip: the user's communities as 42px avatars (the one
-     showing ringed, an unread count on each), then the compass to Explore; a tap switches. Dragged up (or the handle
-     tapped) it grows into the sheet: search, "Your communities" as 58px rows (a tap switches and closes it, the grip
+     showing ringed and scrolled to, a dot on each with something unread, an arrow to a dot out of view), then the
+     compass to Explore; a tap switches. Dragged up (or the handle tapped) it grows into the sheet: search, "Your communities" as 58px rows (a tap switches and closes it, the grip
      drags a row to a new place), and Explore / Create. Everything follows one factor, f (switcher.ts): the strip
      fades out, the sheet's content in, and the fill, corners, shadow and the dim behind it follow; the surface
      follows the finger and settles by a flick, a quick drag or where it is. A long-press on an avatar or a row opens
@@ -14,10 +14,12 @@
     import { longPress } from "@openchat/ui/src/native/longPress";
     import { onDestroy } from "svelte";
     import { _ } from "svelte-i18n";
+    import { fade } from "svelte/transition";
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import { matchingCommunities, type SwitcherCommunity } from "./community.adapter";
     import {
         DRAG_SLOP,
+        dotsOutOfView,
         dragFactor,
         dropIndex,
         heightFor,
@@ -28,6 +30,7 @@
         releaseTarget,
         releaseVelocity,
         rowShift,
+        scrollToMiddle,
         settleAt,
         settleDuration,
         withSample,
@@ -197,6 +200,53 @@
         onCreate();
     }
 
+    // ---- the strip's scroll: the community showing brought to its middle as it changes, and an
+    // arrow to the nearest dot out of view on either side
+
+    let stripRow = $state<HTMLElement>();
+    let stripWidth = $state(0);
+    const currentKey = $derived(communities.find((c) => c.current)?.key);
+
+    function scrollStripTo(avatar: Element | undefined, behavior: ScrollBehavior) {
+        if (stripRow === undefined || avatar === undefined) return;
+        stripRow.scrollBy({
+            left: scrollToMiddle(avatar.getBoundingClientRect(), stripRow.getBoundingClientRect()),
+            behavior: reducedMotion() ? "instant" : behavior,
+        });
+    }
+
+    // at once where the strip first shows or its width changes, smoothly to another community
+    let scrolledAt = 0;
+    $effect(() => {
+        if (currentKey === undefined || stripWidth === 0) return;
+        const smooth = scrolledAt === stripWidth;
+        scrolledAt = stripWidth;
+        scrollStripTo(
+            stripRow?.querySelector(".strip-item.current") ?? undefined,
+            smooth ? "smooth" : "instant",
+        );
+    });
+
+    let leftDot = $state.raw<Element>();
+    let rightDot = $state.raw<Element>();
+
+    function findDots() {
+        if (stripRow === undefined) return;
+        const dotted = [...stripRow.querySelectorAll(".strip-item.dotted")].map((avatar) => {
+            const { left, right } = avatar.getBoundingClientRect();
+            return { avatar, left, right };
+        });
+        const { left, right } = dotsOutOfView(dotted, stripRow.getBoundingClientRect());
+        leftDot = left?.avatar;
+        rightDot = right?.avatar;
+    }
+
+    $effect(() => {
+        void communities;
+        void stripWidth;
+        findDots();
+    });
+
     // ---- the sheet: search, and a row dragged by its grip to a new place
 
     let query = $state("");
@@ -229,7 +279,28 @@
     function moveUp(index: number) {
         if (index > 0) onReorder(moved(communities, index, index - 1));
     }
+
+    // the dot is drawn only: a screen reader hears "new", as on the tab bar
+    function spokenName({ name, dot }: SwitcherCommunity): string {
+        return dot ? $_("ui.native.tabBar.new", { values: { label: name } }) : name;
+    }
 </script>
+
+<!-- no name: a screen reader reaches every avatar, and hears which are new -->
+{#snippet arrow(side: "left" | "right", dot: Element | undefined)}
+    {#if dot !== undefined}
+        <button
+            type="button"
+            class="arrow {side}"
+            aria-hidden="true"
+            tabindex="-1"
+            transition:fade={{ duration: 150 }}
+            onclick={() => !swallowClick && scrollStripTo(dot, "smooth")}
+        >
+            <span class="chevron"></span>
+        </button>
+    {/if}
+{/snippet}
 
 <div class="switcher" bind:clientHeight={hostHeight}>
     <!-- the dim behind the sheet: a tap closes it -->
@@ -282,13 +353,19 @@
                 data-tab-swipe="off"
                 onpointerdown={(e) => startDrag(e, false)}
             >
-                <div class="strip-row">
+                <div
+                    class="strip-row"
+                    bind:this={stripRow}
+                    bind:clientWidth={stripWidth}
+                    onscroll={findDots}
+                >
                     {#each communities as community (community.key)}
                         <button
                             type="button"
                             class="strip-item"
                             class:current={community.current}
-                            aria-label={community.name}
+                            class:dotted={community.dot}
+                            aria-label={spokenName(community)}
                             aria-current={community.current}
                             tabindex={look.strip < 0.5 ? -1 : 0}
                             use:longPress={(el) => onPress(community, el)}
@@ -300,8 +377,8 @@
                                 color={community.color}
                                 url={community.avatarUrl}
                             />
-                            {#if community.unread > 0}
-                                <span class="badge">{community.unread}</span>
+                            {#if community.dot}
+                                <span class="dot" aria-hidden="true"></span>
                             {/if}
                         </button>
                     {/each}
@@ -315,6 +392,8 @@
                         <span class="compass"></span>
                     </button>
                 </div>
+                {@render arrow("left", leftDot)}
+                {@render arrow("right", rightDot)}
             </div>
 
             <div
@@ -353,6 +432,7 @@
                                     <button
                                         type="button"
                                         class="row-pick"
+                                        aria-label={spokenName(community)}
                                         onclick={() => pick(community, true)}
                                     >
                                         <Avatar
@@ -365,8 +445,8 @@
                                             <span class="name">{community.name}</span>
                                             <span class="sub">{community.sub}</span>
                                         </span>
-                                        {#if community.unread > 0}
-                                            <span class="count">{community.unread}</span>
+                                        {#if community.dot}
+                                            <span class="dot" aria-hidden="true"></span>
                                         {/if}
                                         {#if community.current}
                                             <span class="check"></span>
@@ -546,24 +626,55 @@
         }
     }
 
-    .badge,
-    .count {
-        min-width: 18px;
-        height: 18px;
-        padding: 0 5px;
-        box-sizing: border-box;
-        border-radius: 9px;
+    // the tab bar's dot: on the strip's avatar, and at the end of the sheet's row
+    .dot {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        border-radius: var(--radius-circle);
         background: var(--accent);
-        color: var(--on-accent);
-        font: var(--weight-bold) text-size(10.5px) / 18px var(--font-sans);
-        text-align: center;
+
+        .strip-item & {
+            position: absolute;
+            top: -2px;
+            inset-inline-end: -2px;
+            box-shadow: 0 0 0 2px var(--surface-0);
+        }
     }
 
-    .badge {
+    // over the strip's end, fading the avatars out under it; left and right as they're scrolled to
+    .arrow {
         position: absolute;
-        top: -2px;
-        inset-inline-end: -2px;
-        box-shadow: 0 0 0 2px var(--surface-0);
+        top: 0;
+        bottom: 0;
+        width: 48px;
+        display: flex;
+        align-items: center;
+        padding: 0 var(--space-6);
+        border: 0;
+        direction: ltr;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+
+        &.left {
+            left: 0;
+            justify-content: flex-start;
+            background: linear-gradient(to right, var(--surface-0) 50%, transparent);
+        }
+
+        &.right {
+            right: 0;
+            justify-content: flex-end;
+            background: linear-gradient(to left, var(--surface-0) 50%, transparent);
+        }
+    }
+
+    .chevron {
+        @include icon(chevron-right, 20px, var(--accent));
+
+        .left & {
+            transform: scaleX(-1);
+        }
     }
 
     .explore {
@@ -698,14 +809,6 @@
         color: var(--ink-4);
         @include truncate;
         @include glyph-room;
-    }
-
-    .count {
-        flex: none;
-        min-width: 20px;
-        height: 20px;
-        line-height: 20px;
-        border-radius: 10px;
     }
 
     .check {
