@@ -444,6 +444,13 @@ describe("speaker view", () => {
         }
         vi.advanceTimersByTime(600);
         expect(large()).toBe("b");
+
+        // nor does someone who speaks up and leaves within the second
+        speaks("c");
+        vi.advanceTimersByTime(300);
+        set({ local: me, a, b }, "participant-left");
+        vi.advanceTimersByTime(1000);
+        expect(large()).toBe("b");
     });
 
     test("invariant 4: someone sharing their screen is large until they stop, whoever talks", () => {
@@ -455,6 +462,14 @@ describe("speaker view", () => {
         speaks("b");
         vi.advanceTimersByTime(1000);
         expect(large()).toBe("c");
+        // a second screen doesn't take over from the first, though its sharer is talking
+        const alsoSharing = participant("d", { screenVideo: on(track("d-screen")) });
+        set({ local: me, a, b, c: sharing, d: alsoSharing }, "track-started");
+        speaks("d");
+        vi.advanceTimersByTime(1000);
+        expect(large()).toBe("c");
+        speaks("b");
+        vi.advanceTimersByTime(1000);
         set({ local: me, a, b, c }, "track-stopped");
         expect(large()).toBe("b");
     });

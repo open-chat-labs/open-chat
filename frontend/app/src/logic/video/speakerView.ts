@@ -24,7 +24,8 @@ export function floorChange(
 /**
  * The session id of whoever a video call shows large, or undefined for the grid. Never the user
  * themselves, and with one other person the grid already shows that person large. Someone sharing
- * their screen comes before whoever has the floor, as a screen can't be read in a small tile.
+ * their screen (the first, if several are) comes before whoever has the floor, as a screen can't be
+ * read in a small tile.
  */
 export function largePerson(
     participants: CallParticipants,
@@ -35,9 +36,8 @@ export function largePerson(
     if (!speakerView || callType === "audio") return undefined;
     const others = Object.values(participants).filter((p) => !p.local);
     if (others.length < 2) return undefined;
-    const sharers = others.filter((p) => p.tracks.screenVideo.state === "playable");
-    const choices = sharers.length > 0 ? sharers : others;
-    return (choices.find((p) => p.session_id === floor) ?? choices[0]).session_id;
+    const sharer = others.find((p) => p.tracks.screenVideo.state === "playable");
+    return (sharer ?? others.find((p) => p.session_id === floor) ?? others[0]).session_id;
 }
 
 /** Whether someone other than the user is in the call with this session id. */

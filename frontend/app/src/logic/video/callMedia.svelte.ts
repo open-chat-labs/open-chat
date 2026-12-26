@@ -215,7 +215,11 @@ export class CallMedia {
         const change = floorChange(this.participants, this.floor, speaker);
         if (change === "now") this.floor = speaker;
         if (change === "after_hold") {
-            this.#floorTimer = setTimeout(() => (this.floor = speaker), TAKES_FLOOR_MS);
+            this.#floorTimer = setTimeout(() => {
+                // unless they've left meanwhile
+                if (speaker !== undefined && isRemote(this.participants, speaker))
+                    this.floor = speaker;
+            }, TAKES_FLOOR_MS);
         }
     }
 
