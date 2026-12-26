@@ -2,7 +2,7 @@
      Layout rule: with 1–2 other people your own video floats as a draggable window that snaps to a corner;
      with 3+ others everyone, you included, gets an equal tile. A voice call (`media="voice"`) is always the equal tiles:
      there's no camera to float. Sharing your screen puts it on stage with people (their
-     camera feeds, yours included) in a strip.
+     camera feeds, yours included) in a strip. `large` (speaker view) does the same with that person on stage.
      Full screen hides the top bar and controls after 3s without input (pointer, keys, focus); they stay while focused.
      The host owns every media state: mute (`muted` + onToggleMute), camera (`camera` + onToggleCamera) and screen sharing
      (`sharing` + onToggleShare). Camera / share flip at once and roll back if the host's promise rejects; their buttons are
@@ -73,6 +73,8 @@
     people: CallPerson[];
     /** You: avatar letter / background and your camera stream. */
     self?: { initial?: string; grad?: string; avatarUrl?: string; stream?: MediaStream | null };
+    /** The id of the person shown large, everyone else in a strip beside them (speaker view); tiles without it. Your own shared screen comes first. */
+    large?: string;
     media?: 'video' | 'voice';
     full?: boolean;
     muted?: boolean;
@@ -123,6 +125,7 @@
   let {
     title,
     people,
+    large,
     media = 'video',
     full = false,
     muted = false,
@@ -203,9 +206,12 @@
   }
 
   const others = $derived(people.map((o, i) => ({ bg: BGS[i % BGS.length], ...o })));
+  const lead = $derived(sharing || large === undefined ? -1 : others.findIndex((o) => o.id === large));
+  // one thing on stage and the people beside it: your shared screen, or whoever is large
+  const staged = $derived(sharing || lead >= 0);
   // your own camera floats over 1:1 and 3-person video calls; a voice call has no camera to show,
   // so you're an avatar in the grid beside everyone else
-  const pipMode = $derived(media === 'video' && !sharing && others.length <= 2);
+  const pipMode = $derived(media === 'video' && !staged && others.length <= 2);
 
   type Tile = { key: string; name: string; initial: string; grad: string; avatarUrl?: string; bg: string; ratio: number; muted: boolean; speaking: boolean; big: boolean; stream: MediaStream | null; demote?: string };
   const selfTile = $derived<Tile>({
@@ -236,8 +242,8 @@
     // the id Demote hands back, on a speaker the host can demote
     demote: onDemote && o.demotable ? o.id : undefined,
   });
-  const tiles = $derived(sharing ? [] : pipMode ? others.map((o, i) => tileOf(o, i, others.length === 1)) : [...others.map((o, i) => tileOf(o, i)), selfTile]);
-  const strip = $derived(sharing ? [...others.map((o, i) => tileOf(o, i)), selfTile] : []);
+  const tiles = $derived(sharing ? [] : lead >= 0 ? [tileOf(others[lead], lead, true)] : pipMode ? others.map((o, i) => tileOf(o, i, others.length === 1)) : [...others.map((o, i) => tileOf(o, i)), selfTile]);
+  const strip = $derived(staged ? [...others.map((o, i) => tileOf(o, i)).filter((_, i) => i !== lead), selfTile] : []);
 
   // a MediaStream can't be set as an attribute; bind it as srcObject
   function feed(node: HTMLVideoElement, stream: MediaStream | null) {
@@ -252,7 +258,7 @@
     };
   }
   const cols = $derived(
-    sharing || (pipMode && others.length !== 2)
+    staged || (pipMode && others.length !== 2)
       ? 'minmax(0,1fr)'
       : pipMode
         ? 'repeat(2,minmax(0,1fr))'
@@ -392,7 +398,7 @@
   }}
   onfocusout={(e) => (focusInChrome = inChrome(e.relatedTarget))}
   data-screen-label={full ? 'Call · full screen' : 'Call'} role="group">
-  <div class="stage" class:sharing style:grid-template-columns={cols}>
+  <div class="stage" class:staged style:grid-template-columns={cols}>
     {#if sharing}
       <div class="shared">
         {#if screenStream}<video class="shared-video" use:feed={screenStream} autoplay playsinline muted></video>{/if}
@@ -407,8 +413,8 @@
     {/each}
   </div>
 
-  {#if sharing}
-    <div class="strip">
+  {#if staged}
+    <div class="strip" class:scrolls={!sharing}>
       {#each strip as tile (tile.key)}
         <div class="strip-tile" class:speaking={tile.speaking} style:background={tile.bg}>
           {#if tile.stream}
@@ -555,7 +561,7 @@
     gap: 8px;
   }
 
-  .stage.sharing {
+  .stage.staged {
     inset: 62px 168px 86px 12px;
   }
 
@@ -563,7 +569,7 @@
     inset: 70px 20px 108px 20px;
   }
 
-  .full .stage.sharing {
+  .full .stage.staged {
     inset: 70px 200px 108px 20px;
   }
 
@@ -606,6 +612,11 @@
     flex-direction: column;
     gap: 8px;
     overflow: hidden;
+  }
+
+  // speaker view is for calls of any size: everyone in it can be reached
+  .strip.scrolls {
+    overflow-y: auto;
   }
 
   .full .strip {

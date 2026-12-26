@@ -44,6 +44,7 @@
     hideBlocked: boolean;
     cameraOn: boolean;
     micOn: boolean;
+    activeSpeaker: boolean;
     offensive: boolean;
     adult: boolean;
     underReview: boolean;
@@ -126,6 +127,7 @@
       rows: [
         ['cameraOn', 'ui.profileDialog.chats.cameraOn', 'ui.profileDialog.chats.cameraOnHint'],
         ['micOn', 'ui.profileDialog.chats.micOn', 'ui.profileDialog.chats.micOnHint'],
+        ['activeSpeaker', 'ui.profileDialog.chats.activeSpeaker', 'ui.profileDialog.chats.activeSpeakerHint'],
       ],
     },
     {
@@ -146,6 +148,7 @@
     hideBlocked: false,
     cameraOn: false,
     micOn: true,
+    activeSpeaker: false,
     offensive: false,
     adult: true,
     underReview: false,

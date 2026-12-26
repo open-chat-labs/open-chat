@@ -2588,6 +2588,8 @@
         "register": "Register a bot"
       },
       "chats": {
+        "activeSpeaker": "Start in speaker view",
+        "activeSpeakerHint": "Calls open with whoever is talking shown large, instead of a grid.",
         "adult": "Adult",
         "adultHint": "Show communities and groups flagged as adult content.",
         "cameraOn": "Start with camera on",

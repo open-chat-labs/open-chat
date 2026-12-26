@@ -10509,6 +10509,17 @@
         "doc": "You: avatar letter / background, your picture and your camera stream."
       },
       {
+        "name": "large",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The id of the person shown large, everyone else in a strip beside them (speaker view); tiles without it. Your own shared screen comes first."
+      },
+      {
         "name": "media",
         "type": "'video' | 'voice'",
         "default": "video",

@@ -2588,6 +2588,8 @@
         "register": "Bot registrieren"
       },
       "chats": {
+        "activeSpeaker": "In der Sprecheransicht starten",
+        "activeSpeakerHint": "Anrufe zeigen die sprechende Person groß an statt eines Rasters.",
         "adult": "Erwachsene",
         "adultHint": "Communitys und Gruppen anzeigen, die als Inhalte für Erwachsene markiert sind.",
         "cameraOn": "Mit eingeschalteter Kamera starten",

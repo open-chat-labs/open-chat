@@ -1,4 +1,5 @@
 import type { DailyCall, DailyParticipant, DailyTrackState } from "@daily-co/daily-js";
+import type { VideoCallType } from "@client";
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CallMedia } from "./callMedia.svelte";
@@ -10,6 +11,7 @@ import {
     type CallParticipants,
 } from "./callPeople";
 import { RemoteAudio } from "./remoteAudio";
+import { largePerson } from "./speakerView";
 
 const track = (id: string) => ({ id, kind: "audio" }) as unknown as MediaStreamTrack;
 const on = (t: MediaStreamTrack): DailyTrackState =>
@@ -48,15 +50,16 @@ const face = (userId: string, userName: string) => ({
 // A Daily call object that only does what CallMedia uses of it. Like Daily's, `participants()`
 // returns the same object every time, changed in place.
 function fakeCall() {
-    const handlers = new Map<string, Set<() => void>>();
+    type Handler = (ev?: { activeSpeaker: { peerId: string } }) => void;
+    const handlers = new Map<string, Set<Handler>>();
     const participants: CallParticipants = {};
     const call = {
-        on: (event: string, handler: () => void) => {
+        on: (event: string, handler: Handler) => {
             if (!handlers.has(event)) handlers.set(event, new Set());
             handlers.get(event)!.add(handler);
             return call;
         },
-        off: (event: string, handler: () => void) => {
+        off: (event: string, handler: Handler) => {
             handlers.get(event)?.delete(handler);
             return call;
         },
@@ -68,6 +71,9 @@ function fakeCall() {
             for (const key of Object.keys(participants)) delete participants[key];
             Object.assign(participants, next);
             handlers.get(event)?.forEach((h) => h());
+        },
+        speaks(peerId: string) {
+            handlers.get("active-speaker-change")?.forEach((h) => h({ activeSpeaker: { peerId } }));
         },
     };
 }
@@ -370,5 +376,86 @@ describe("a broadcast's controls", () => {
         // never on someone who is already a viewer, nor on the host
         expect(canDemote("broadcast", host, who("b", false, false))).toBe(false);
         expect(canDemote("broadcast", host, who("b", true, true))).toBe(false);
+    });
+});
+
+// #11386: who a video call shows large, for a user with speaker view switched on
+describe("speaker view", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    const me = participant("me", { local: true });
+    const a = participant("a");
+    const b = participant("b");
+    const c = participant("c");
+
+    function inCall(participants: CallParticipants) {
+        const media = new CallMedia(new RemoteAudio(document.createElement("div"), fakeStream));
+        const { call, set, speaks } = fakeCall();
+        media.attach(call);
+        set(participants, "participant-joined");
+        const large = (speakerView = true, callType: VideoCallType = "default") =>
+            largePerson(media.participants, callType, speakerView, media.floor);
+        return { set, speaks, large };
+    }
+
+    test("invariant 1: whoever is talking is large with the setting on, and nobody is with it off", () => {
+        const { set, speaks, large } = inCall({ local: me, a, b, c });
+        // nobody has spoken yet: someone is large from the start, never the user
+        expect(large()).toBe("a");
+        speaks("b");
+        expect(large()).toBe("b");
+        expect(large(false)).toBeUndefined();
+        expect(large(true, "broadcast")).toBe("b");
+        // a voice call has no video to show large
+        expect(large(true, "audio")).toBeUndefined();
+
+        // they go on being large while the user answers them
+        speaks("me");
+        vi.advanceTimersByTime(5000);
+        expect(large()).toBe("b");
+
+        // and once they've gone, whoever is talking by then is large at once
+        speaks("c");
+        expect(large()).toBe("b");
+        set({ local: me, a, c }, "participant-left");
+        expect(large()).toBe("c");
+
+        // one other person, or none, is the call as it always was
+        set({ local: me, c }, "participant-left");
+        expect(large()).toBeUndefined();
+        set({ local: me }, "participant-left");
+        expect(large()).toBeUndefined();
+    });
+
+    test("invariant 3: people talking over each other don't move the large tile until one of them has held the floor for a second", () => {
+        const { set, speaks, large } = inCall({ local: me, a, b, c });
+        speaks("a");
+        for (const id of ["b", "a", "c", "b", "a", "b"]) {
+            speaks(id);
+            vi.advanceTimersByTime(400);
+            // Daily reports people's tracks all the while
+            set({ local: me, a, b, c });
+            expect(large()).toBe("a");
+        }
+        vi.advanceTimersByTime(600);
+        expect(large()).toBe("b");
+    });
+
+    test("invariant 4: someone sharing their screen is large until they stop, whoever talks", () => {
+        const { set, speaks, large } = inCall({ local: me, a, b, c });
+        speaks("a");
+        const sharing = participant("c", { screenVideo: on(track("c-screen")) });
+        set({ local: me, a, b, c: sharing }, "track-started");
+        expect(large()).toBe("c");
+        speaks("b");
+        vi.advanceTimersByTime(1000);
+        expect(large()).toBe("c");
+        set({ local: me, a, b, c }, "track-stopped");
+        expect(large()).toBe("b");
     });
 });
