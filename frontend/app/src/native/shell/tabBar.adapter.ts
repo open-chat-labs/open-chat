@@ -33,7 +33,7 @@ const ICONS: Record<NativeTabId, string> = {
 /** A tab of the bar, with its id as the tab it is. */
 export type TabBarTab = NativeTab & { id: NativeTabId };
 
-// Communities has a dot and no number: its switcher has each community's count
+// Communities has a dot and no number, as each community in its switcher
 function unreadMark(id: NativeTabId, data: TabBarData): Pick<NativeTab, "dot" | "count"> {
     switch (id) {
         case "chats":

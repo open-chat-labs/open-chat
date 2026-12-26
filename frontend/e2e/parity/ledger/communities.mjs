@@ -537,8 +537,9 @@ export const rows = [
             decided: "Julian 2026-12-22",
         },
         mobile: {
-            difference: "the switcher shows a plain count of unmuted unread messages",
-            decided: "Julian 2026-12-22",
+            difference:
+                "the switcher shows a dot, no number or @, for an unmuted unread channel or a mention",
+            decided: "Julian 2026-12-26",
         },
     },
     {
@@ -567,8 +568,7 @@ export const rows = [
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
         mobile: {
-            difference: "the switcher has no arrows, and does not scroll to the current community",
-            decided: "Julian 2026-12-22",
+            untested: "built: native/features/communities/CommunitySwitcher.svelte (switcher.ts)",
         },
     },
     {
