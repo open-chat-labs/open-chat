@@ -302,7 +302,6 @@ test("someone you've blocked can't reach you, and the setting hides them in grou
     const [idReader, idBlocked] = await Promise.all([userIdOf(reader), userIdOf(blocked)]);
     const groupId = await groupOfTwo(reader, blocked, idBlocked!, unique("hidden"));
     const [before, after, inGroup, own] = ["before", "after", "in the group", "my own"].map(unique);
-    await sendText(blocked, inGroup);
     await openDirectChat(blocked, idReader!);
     await sendText(blocked, before);
     await openDirectChat(reader, idBlocked!);
@@ -315,14 +314,18 @@ test("someone you've blocked can't reach you, and the setting hides them in grou
     // they aren't told
     await sendText(blocked, after);
     await expectConfirmed(blocked, after);
-    await openDirectChat(reader, idBlocked!);
-    await expectMessage(reader, before);
-    await expect(reader.page.getByText(after)).toHaveCount(0);
+    await openGroup(blocked, groupId);
+    await sendText(blocked, inGroup);
+    await expectConfirmed(blocked, inGroup);
 
-    // in a group they share, only once it's asked for
+    // in a group they share, only once it's asked for. This was sent last, so once it shows, the
+    // reader's app has heard from the backend since the message it mustn't get
     await openGroup(reader, groupId);
     await sendText(reader, own);
     await expectMessage(reader, inGroup);
+    await openDirectChat(reader, idBlocked!);
+    await expectMessage(reader, before);
+    await expect(reader.page.getByText(after)).toHaveCount(0);
     if (reader.tree === "desktop") {
         await reader.page.goto("/chats?profile");
         await reader.page.getByRole("button", { name: "Chats & calls" }).click();

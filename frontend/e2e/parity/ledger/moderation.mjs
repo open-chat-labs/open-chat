@@ -167,7 +167,7 @@ export const rows = [
     {
         id: "mod-moderators-only",
         capability:
-            "Suspend and Freeze are offered to platform moderators only, and only they can read the reports",
+            "A direct chat's menu offers Suspend, and a group's Freeze, to platform moderators only, and only they can read the reports",
         legacy: [
             "components/home/CurrentChatMenu.svelte:716",
             "components_mobile/home/CurrentChatMenu.svelte:223",
