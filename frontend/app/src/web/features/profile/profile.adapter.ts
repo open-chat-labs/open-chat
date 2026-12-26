@@ -1,5 +1,6 @@
 import {
     AuthProvider,
+    isRecoveryPhraseKey,
     ONE_MB,
     type AccountLinkingCode,
     type BotClientConfigData,
@@ -188,7 +189,7 @@ export function signinMethodsProps(
     used: (lastUsed: bigint) => string,
 ): SigninMethod[] {
     return linked.flatMap((p) => {
-        const type = SIGNIN_TYPES[p.provider];
+        const type = isRecoveryPhraseKey(p.webAuthnKey) ? "phrase" : SIGNIN_TYPES[p.provider];
         if (type === undefined) return [];
         return [
             {

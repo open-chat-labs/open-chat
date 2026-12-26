@@ -64,7 +64,7 @@ Same screens and content, with our own components and font.
 - **Transitions:** going deeper, the new screen slides in from the right while the old one slides out left; going back reverses it (.34s). First Welcome appears without animation.
 - **After sign-in:** the system notifications dialog, then Chats.
 - **Getting started card** (new accounts only), top of Chats: progress bar, "1 of 4 done", steps Add a profile photo · Say hi to {inviter} (or Start your first chat) · Claim your first CHIT · Back up your recovery phrase. Ticks when done; "You're all set" with close when finished.
-- **Recovery phrase:** its own screen (from the checklist and You → Account → Recovery). 12 words in a 3-column grid, blurred until tapped; Copy phrase once revealed (clipboard clears after a minute); never-share warning; pinned "I've written it down".
+- **Recovery phrase:** its own screen (from the checklist and You → Account → Recovery). 12 words in a 3-column grid, blurred until tapped; Copy phrase once revealed (clipboard clears after a minute); never-share warning; pinned "I've written it down". As built (#11407): shown once when generated and never stored, so not blurred and can't be viewed again; a new one replaces it.
 
 ### 3.2 Chats
 - **Header:** "Chats" 21px extra-bold (all tab titles), CHIT button (bolt, CHIT colour, dot when claimable), kebab → menu: New group, Mark all as read.
@@ -155,6 +155,6 @@ Same screens and content, with our own components and font.
 
 ## 5. Open
 - **Library:** compact `SegmentedTabs` size option (replaces the per-screen override); shared native tab bar, page header, sheet and anchored menu components.
-- **Web catch-up:** done 2026-11-02 (referrer on web sign-up; Link a device already existed on web; recovery phrase stays native-only).
+- **Web catch-up:** done 2026-11-02 (referrer on web sign-up; Link a device already existed on web; recovery phrase stays native-only; since 2026-12-26 it's on the web too, #11407).
 - **States still to check:** keyboard-up on every builder, loading skeletons, and a small-phone pass beyond sign-in.
 - **Re-export** the library components changed for native (see the component changes doc).

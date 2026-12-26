@@ -1,4 +1,5 @@
 import {
+    isRecoveryPhraseKey,
     AuthProvider,
     formatFileSize,
     type DiamondMembershipStatus,
@@ -269,7 +270,9 @@ export function signInMethodRows(
 ): SignInMethodRow[] {
     return linked.map((p) => ({
         id: p.principal,
-        label: p.passkeyProvider ?? t(PROVIDER_NAMES[p.provider]),
+        label: isRecoveryPhraseKey(p.webAuthnKey)
+            ? t("ui.recoveryPhrase.name")
+            : p.passkeyProvider ?? t(PROVIDER_NAMES[p.provider]),
         value: p.isCurrentIdentity
             ? t("native.you.account.thisSession")
             : p.lastUsed !== undefined

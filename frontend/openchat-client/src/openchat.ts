@@ -929,6 +929,7 @@ import {
     userAvatarUrl,
 } from "./utils/user";
 import { MultiWebAuthnIdentity, createWebAuthnIdentity } from "./utils/webAuthn";
+import { RecoveryPhraseIdentity } from "./utils/recoveryPhrase";
 import { WorkerAgent } from "./workerAgent";
 
 export const DEFAULT_WORKER_TIMEOUT = 1000 * 90;
@@ -1856,11 +1857,11 @@ export class OpenChat {
                 once: true,
             }),
         );
-        const outcome = await Promise.race([this.#signIn(method), abandoned]);
+        const outcome = await Promise.race([this.#signIn(method, signal), abandoned]);
         return signal?.aborted ? { kind: "cancelled" } : outcome;
     }
 
-    async #signIn(method: SignInMethod): Promise<SignInOutcome> {
+    async #signIn(method: SignInMethod, signal?: AbortSignal): Promise<SignInOutcome> {
         selectedAuthProviderStore.set(signInProvider(method));
         try {
             switch (method.kind) {
@@ -1888,6 +1889,14 @@ export class OpenChat {
                     if (resp.kind !== "success") {
                         return { kind: "failed", reason: i18nKey("loginDialog.unexpectedError") };
                     }
+                    break;
+                }
+                case "recovery_phrase": {
+                    const stopped = await this.#signInWithRecoveryPhrase(
+                        method.phrase,
+                        signal,
+                    );
+                    if (stopped !== undefined) return stopped;
                     break;
                 }
                 case "linking_code": {
@@ -14707,6 +14716,54 @@ export class OpenChat {
         return undefined;
     }
 
+    /**
+     * Signs in with a recovery phrase. Resolves undefined once it's signed in, or how it stopped.
+     * The account is looked up first, and nothing is kept until there is one: words nobody has
+     * linked must not become a session, or go on to make a new account.
+     */
+    async #signInWithRecoveryPhrase(
+        phrase: string,
+        signal?: AbortSignal,
+    ): Promise<SignInOutcome | undefined> {
+        const failed = (key: string) => ({ kind: "failed", reason: i18nKey(key) }) as const;
+        let identity: RecoveryPhraseIdentity | undefined;
+        try {
+            identity = this.#recoveryPhraseIdentity(phrase);
+            if (identity === undefined) return failed("identity.recoveryPhrase.invalid");
+            const [key, delegation] = await this.#finaliseWebAuthnSignin(
+                identity,
+                () => identity!,
+                false,
+            );
+            if ((await this.getSignInProof(key, delegation)) === undefined) {
+                return failed("identity.recoveryPhrase.notFound");
+            }
+        } catch (err) {
+            console.warn("Unable to look up a recovery phrase's account", err);
+            return failed("loginDialog.unexpectedError");
+        }
+        // given up meanwhile: it mustn't replace a sign-in made since
+        if (signal?.aborted) return { kind: "cancelled" };
+        await this.#finaliseWebAuthnSignin(identity, () => identity!, true);
+        return undefined;
+    }
+
+    #recoveryPhraseIdentity(phrase: string): RecoveryPhraseIdentity | undefined {
+        const origin = this.config.webAuthnOrigin;
+        if (origin === undefined) throw new Error("WebAuthn origin not set");
+        return RecoveryPhraseIdentity.fromPhrase(phrase, origin);
+    }
+
+    /** A new phrase's sign-in, to link to the account (linkIdentities). Only its public key is kept. */
+    async recoveryPhraseForLinking(
+        phrase: string,
+    ): Promise<[ECDSAKeyIdentity, DelegationChain, WebAuthnKey]> {
+        const identity = this.#recoveryPhraseIdentity(phrase);
+        if (identity === undefined) throw new Error("Not a recovery phrase");
+        await this.#storeWebAuthnKeyInCache(identity.webAuthnKey());
+        return this.#finaliseWebAuthnSignin(identity, () => identity, false);
+    }
+
     async signInWithWebAuthn() {
         await this.#signInWithAnyWebAuthnIdentity(true);
     }
@@ -14795,7 +14852,7 @@ export class OpenChat {
 
     async #finaliseWebAuthnSignin(
         initialKey: SignIdentity,
-        webAuthnIdentityFn: () => WebAuthnIdentity,
+        webAuthnIdentityFn: () => Pick<WebAuthnIdentity, "getPublicKey" | "rawId">,
         assumeIdentity: boolean,
         registering: boolean = false,
     ): Promise<[ECDSAKeyIdentity, DelegationChain, WebAuthnKey]> {
@@ -15109,6 +15166,16 @@ export class OpenChat {
                 const [key, delegation] = await (this.isNativeApp()
                     ? this.signInWithAndroidWebAuthn(false)
                     : this.#signInWithAnyWebAuthnIdentity(false));
+                return { provider: AuthProvider.PASSKEY, key, delegation };
+            }
+            case "recovery_phrase": {
+                const identity = this.#recoveryPhraseIdentity(method.phrase);
+                if (identity === undefined) return "failed";
+                const [key, delegation] = await this.#finaliseWebAuthnSignin(
+                    identity,
+                    () => identity,
+                    false,
+                );
                 return { provider: AuthProvider.PASSKEY, key, delegation };
             }
             case "session_passkey": {

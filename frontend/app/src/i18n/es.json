@@ -1578,6 +1578,11 @@
         "linkIdentity": "Identidad del enlace",
         "linkTwoIdentities": "Ahora estamos listos para vincular las dos identidades.",
         "mismatch": "Esto no coincide con el principal con el que inició sesión actualmente. ¿Está seguro de que utilizó el mismo proveedor de autenticación?",
+        "recoveryPhrase": {
+            "invalid": "Eso no es una frase de recuperación. Revisa la ortografía y el orden de las palabras.",
+            "notFound": "Ninguna cuenta usa esa frase de recuperación.",
+            "oldStillLinked": "Tu nueva frase funciona, pero no se pudo quitar la anterior. Inténtalo de nuevo para quitarla."
+        },
         "recoveryEmail": {
             "add": "Añade un correo de recuperación",
             "another": "Otro correo electrónico",

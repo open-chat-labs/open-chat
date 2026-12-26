@@ -6,7 +6,7 @@ import { withoutAccount } from "@src/logic/auth/authFlow";
 // the tabs' URL-driven one, and the URL stays as it was for after sign-in. Its shape is fixed:
 // Welcome → Pick a username, and Welcome → Welcome back → Link to your account.
 
-export type StartStep = "welcome" | "welcome_back" | "sign_up" | "link";
+export type StartStep = "welcome" | "welcome_back" | "sign_up" | "link" | "recover";
 
 /** How the stack changed, for the push motion (as TabStacks'). */
 export type StartChange = "push" | "pop" | "replace" | "none";
@@ -21,7 +21,8 @@ export function startPath(step: StartStep): StartStep[] {
         case "sign_up":
             return ["welcome", "sign_up"];
         case "link":
-            return ["welcome", "welcome_back", "link"];
+        case "recover":
+            return ["welcome", "welcome_back", step];
     }
 }
 

@@ -91,6 +91,8 @@
     // the page's own sign-ins are tracked, so "/" keeps Landing until they're through
     const onMethod = (...args: Parameters<typeof auth.onMethod>) =>
         pageSignIns.track(auth.onMethod(...args));
+    const onRecoveryPhrase = (phrase: string) =>
+        pageSignIns.track(auth.onRecoveryPhrase(phrase));
     const onSignup = (details: Parameters<typeof auth.onSignup>[0]) =>
         pageSignIns.track(auth.onSignup(details), { signup: true });
     // and so is an email link it asks for, until the link signs in or is given up
@@ -120,6 +122,7 @@
         onRequestEmailLink,
         onCancelEmailLink,
         onMethod,
+        onRecoveryPhrase,
         onSignup,
         onClose,
     });

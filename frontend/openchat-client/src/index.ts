@@ -369,3 +369,9 @@ export {
     toMonthYearString,
 } from "./utils/date";
 export * from "./utils/url";
+
+export {
+    generateRecoveryPhrase,
+    isRecoveryPhrase,
+    isRecoveryPhraseKey,
+} from "./utils/recoveryPhrase";

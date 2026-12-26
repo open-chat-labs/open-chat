@@ -1,8 +1,8 @@
 <!-- Welcome back (native design notes §3.1, Welcome Back Options 1a): a pushed page of the ways in,
-     14px apart: Sign in with passkey (accent, "Fastest"), and Link with existing account; "New to
+     14px apart: Sign in with passkey (accent, "Fastest"), Recover account (with the account's recovery
+     phrase, RecoverAccount), and Link with existing account; "New to
      OpenChat? Create an account" under them. No Internet Identity or email sign-in in the app.
-     Recover with phrase isn't here: the backend has no recovery phrase. A passkey sign-in
-     is the client's (signIn): signed in, the app takes over; a passkey with no account goes on to
+     A passkey sign-in is the client's (signIn): signed in, the app takes over; a passkey with no account goes on to
      Pick a username; a failure says why. -->
 <script lang="ts">
     import Logo from "@openchat/ui/src/lib/components/Logo.svelte";
@@ -67,6 +67,18 @@
             {:else}
                 <span class="chevron"></span>
             {/if}
+        </button>
+        <button
+            type="button"
+            class="way"
+            disabled={signingIn}
+            onclick={() => start.go("recover")}>
+            <span class="tile"><span class="glyph key"></span></span>
+            <span class="text">
+                <span class="label">{$_("ui.recoveryPhrase.recover")}</span>
+                <span class="sub">{$_("ui.recoveryPhrase.recoverSub")}</span>
+            </span>
+            <span class="chevron"></span>
         </button>
         <button
             type="button"
@@ -184,6 +196,10 @@
 
         &.passkey {
             mask: var(--icon-passkey) center/contain no-repeat;
+        }
+
+        &.key {
+            mask: var(--icon-key) center/contain no-repeat;
         }
 
         &.link {

@@ -7,10 +7,11 @@
      it again each time it opens, and closes it for Android's back through `close`, which stops
      waiting for an emailed link and refuses while `onSignedIn` runs (`isBusy`). -->
 <script lang="ts">
-    import { AuthProvider, signInOptions, type OpenChat, type ResourceKey } from "@client";
+    import { AuthProvider, isRecoveryPhrase, signInOptions, type OpenChat, type ResourceKey } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
+    import { recoveryPhraseOffer } from "@src/logic/auth/recoveryPhrase";
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { ReAuthentication, type ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
@@ -52,8 +53,31 @@
         client,
         untrack(() => sessionsOwn),
     );
-    onMount(() => void reAuth.loadProviders());
-    onDestroy(() => reAuth.destroy());
+    let phraseOffer = $state<"none" | "offered" | "only">("none");
+    let phrase = $state("");
+    onMount(async () => {
+        void reAuth.loadProviders();
+        phraseOffer = await recoveryPhraseOffer(client, sessionsOwn);
+    });
+
+    async function withPhrase() {
+        if (busy || working || !isRecoveryPhrase(phrase)) return;
+        busy = true;
+        failure = undefined;
+        try {
+            const success = await reAuth.withRecoveryPhrase(phrase);
+            phrase = "";
+            if (success !== undefined) await signedIn(success);
+        } finally {
+            busy = false;
+        }
+    }
+    // closed: a sign-in still going on then counts for nothing, however it ends
+    let closed = false;
+    onDestroy(() => {
+        closed = true;
+        reAuth.destroy();
+    });
 
     // the ways this phone can sign in again with: no wallets here
     const WALLETS: AuthProvider[] = [AuthProvider.ETH, AuthProvider.SOL];
@@ -61,7 +85,7 @@
         signInOptions(reAuth.providers, {
             webAuthn: "PublicKeyCredential" in window,
             native: client.isNativeApp(),
-        }).filter((p) => !WALLETS.includes(p) && (only === undefined || p === only)),
+        }).filter((p) => !WALLETS.includes(p) && phraseOffer !== "only" && (only === undefined || p === only)),
     );
 
     const LABELS: Record<AuthProvider, string> = {
@@ -99,6 +123,7 @@
 
     // done, it stays as it is until the host closes it (or the app signs out, deleted)
     async function signedIn(signedInAgain: ReAuthSuccess) {
+        if (closed) return;
         working = true;
         try {
             failure = await onSignedIn(signedInAgain);
@@ -112,6 +137,7 @@
     /** Closes it, stopping an emailed link's sign-in; not once `onSignedIn` is running. */
     export function close() {
         if (working) return;
+        closed = true;
         reAuth.destroy();
         onClose();
     }
@@ -176,8 +202,28 @@
                         onClick={() => void signIn(provider)} />
                 {/if}
             {:else}
-                <p class="lead">{noSignIn}</p>
+                {#if phraseOffer === "none"}<p class="lead">{noSignIn}</p>{/if}
             {/each}
+            {#if phraseOffer !== "none"}
+                <label class="field">
+                    <input
+                        type="text"
+                        bind:value={phrase}
+                        placeholder={$_("ui.recoveryPhrase.placeholder")}
+                        aria-label={$_("ui.recoveryPhrase.name")}
+                        autocomplete="off"
+                        autocapitalize="none"
+                        spellcheck="false" />
+                </label>
+                <Button
+                    label={$_("ui.recoveryPhrase.name")}
+                    icon="key"
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                    disabled={busy || !isRecoveryPhrase(phrase)}
+                    onClick={() => void withPhrase()} />
+            {/if}
         {/if}
         {#if error !== undefined && !working}
             <p class="error">{error}</p>

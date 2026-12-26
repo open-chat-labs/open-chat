@@ -1,7 +1,8 @@
 <!-- You → Account (native design notes §3.11): the sign-in methods linked to the account, Report an
      issue (OpenChat's bug report channel, as the old toasts' "report a bug") and Delete account,
-     whose steps are a screen of their own (DeleteAccountScreen). The recovery phrase isn't here:
-     the backend has none. A recovery email is added here (RecoveryEmailSheet), offered while no
+     whose steps are a screen of their own (DeleteAccountScreen). A recovery phrase is
+     generated and linked here, or replaced (RecoveryPhraseSheet, logic/auth/recoveryPhrase); it's
+     shown once and can't be viewed again, as it's never stored. A recovery email is added here (RecoveryEmailSheet), offered while no
      email is linked, with a notice while there's only one way to sign in. A passkey or an Internet
      Identity is linked as the web's profile links one (logic/auth/identityLinking): sign in with
      it, then again the way this session did (SignInAgainSheet). Unlinking asks the user to sign in
@@ -26,11 +27,13 @@
     import {
         IdentityLinking,
         newPasskeyForLinking,
+        sessionProvider,
         signInWithAuthClient,
         type LinkingIdentity,
     } from "@src/logic/auth/identityLinking.svelte";
     import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { hasOneSignInMethod, recoveryEmailToConfirm } from "@src/logic/auth/recoveryEmail.svelte";
+    import { linkingRecoveryPhrase, recoveryPhraseAction } from "@src/logic/auth/recoveryPhrase";
     import { unlinkSignInMethod } from "@src/logic/auth/unlinkSignInMethod";
     import { navigate } from "@src/utils/navigation";
     import { BUG_REPORT_CHANNEL } from "@src/utils/support";
@@ -40,6 +43,7 @@
     import type { ScreenContext } from "../../app/screens";
     import { signInMethodRows } from "../you.adapter";
     import RecoveryEmailSheet from "./RecoveryEmailSheet.svelte";
+    import RecoveryPhraseSheet from "./RecoveryPhraseSheet.svelte";
     import SignInAgainSheet from "./SignInAgainSheet.svelte";
 
     let { context }: { context: ScreenContext } = $props();
@@ -149,7 +153,7 @@
             signInAgain({
                 title: $_("identity.linkIdentity"),
                 lead: $_("identity.signIn_approver"),
-                only: linked?.find((p) => p.isCurrentIdentity)?.provider ?? $selectedAuthProviderStore,
+                only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
                 onSignedIn: async (approver) => {
                     await flow.signedIn(approver);
                     // not this session's sign-in: the user can try again
@@ -171,6 +175,48 @@
         } finally {
             starting = false;
         }
+    }
+
+    // ---- the recovery phrase: a new one is shown, then signing in again links it, and only once
+    // it's linked is the one it replaces unlinked
+    const phraseAction = $derived(linked && recoveryPhraseAction(linked));
+    let phraseOpen = $state(false);
+    let phraseKey = $state(0);
+    useOverlay(
+        overlays,
+        () => phraseOpen,
+        () => (phraseOpen = false),
+    );
+
+    async function linkPhrase(phrase: string) {
+        phraseOpen = false;
+        phraseKey++; // drops the sheet, and its words
+        let confirm: Awaited<ReturnType<typeof linkingRecoveryPhrase>>["confirm"];
+        try {
+            ({ confirm } = await linkingRecoveryPhrase(client, phrase));
+        } catch (err) {
+            console.warn("Unable to start linking a recovery phrase", err);
+            context.toast($_("identity.failure.link"));
+            return;
+        }
+        signInAgain({
+            title: $_("ui.recoveryPhrase.name"),
+            lead: $_("identity.signIn_approver"),
+            only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
+            onSignedIn: async (approver) => {
+                const failure = await confirm(approver);
+                if (failure !== undefined) {
+                    // it may be linked, with the old one still to go
+                    void load();
+                    return failure;
+                }
+                done(
+                    $_("ui.profileDialog.signin.linked", {
+                        values: { method: $_("ui.recoveryPhrase.name") },
+                    }),
+                );
+            },
+        });
     }
 
     // the new method's sign-in: undefined when it didn't go through, "dismissed" when the user
@@ -223,6 +269,12 @@
             icon="ii"
             label={$_("ui.profileDialog.signin.linkIi")}
             onClick={() => void link(AuthProvider.II)} />
+        {#if phraseAction !== undefined}
+            <SettingsAction
+                icon="key"
+                label={$_(`ui.recoveryPhrase.${phraseAction}`)}
+                onClick={() => (phraseOpen = true)} />
+        {/if}
         {#if canAddEmail}
             <SettingsAction
                 icon="mail"
@@ -250,6 +302,16 @@
     email={emailToConfirm}
     onClose={() => (adding = false)}
     onLinked={load} />
+
+{#key phraseKey}
+    {#if phraseOpen}
+        <RecoveryPhraseSheet
+            open={phraseOpen}
+            replacing={phraseAction === "replace"}
+            onSaved={(phrase) => void linkPhrase(phrase)}
+            onClose={() => (phraseOpen = false)} />
+    {/if}
+{/key}
 
 {#key sheetKey}
     {#if signingInAgain !== undefined}

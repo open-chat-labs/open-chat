@@ -82,6 +82,12 @@ export class ReAuthentication {
         }
     }
 
+    /** Signs in again with the account's recovery phrase. */
+    async withRecoveryPhrase(phrase: string): Promise<ReAuthSuccess | undefined> {
+        this.error = undefined;
+        return this.#settle(await this.#client.reAuthenticate({ kind: "recovery_phrase", phrase }));
+    }
+
     /** A wallet signed the user in (the old trees' wallet buttons do it themselves). */
     async walletConnected(
         provider: AuthProvider,
