@@ -2236,3 +2236,14 @@
 - `pageAuth`: `onRecoveryPhrase`, for the pages' own dialog. `meta.json`.
 - New strings: `ui.recoveryPhrase.*`.
 - Used by the app: the web's sign-in and profile. Not in the design export: to take back to it.
+
+## 2026-12-26 — modal: which dialogs are open, by hand (#11393)
+- `lib/behaviours/modal.ts`: `openDialogs()` returns the open dialogs' elements: those on the dialog stack, and any marked `aria-modal` that aren't on it (the composer's builders). Nothing looks different.
+- Used by the app: the achievement toasts wait while a dialog is open, on the web and on native.
+- Not in the design export: to take back to it.
+
+## 2026-12-26 — BotDialog: nothing to install while that isn't known, by hand (#11390)
+- `BotDialog`: `unavailable` (optional: `loading`, `failed` or `removed`) shows the bot's details only, with the reason in place of the footnote. `onRetry` (optional) is the failed banner's Retry. Without them, as before. `meta.json`.
+- New string: `ui.botDialog.noLongerInstalled`.
+- Used by the app: the web's bot dialog. v3 mobile's bot screen uses the string.
+- Not in the design export: to take back to it.
