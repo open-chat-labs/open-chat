@@ -88,3 +88,13 @@ export async function setPin(user: User, pin: string): Promise<void> {
     );
     expect(outcome.kind).toBe("success");
 }
+
+/** Types `pin` where a payment asks for `user`'s PIN. */
+export async function enterPin(user: User, pin: string) {
+    // v3 web's says "Enter your pin number"
+    const prompt = user.page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    if (user.tree === "desktop") await prompt.locator("input").first().click();
+    await user.page.keyboard.type(pin, { delay: 50 });
+    await expect(prompt).toBeHidden();
+}

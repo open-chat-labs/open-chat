@@ -17,6 +17,7 @@ import {
 import {
     attachTransfer,
     chatBalance,
+    enterPin,
     fundChat,
     fundIcp,
     icpBalance,
@@ -789,15 +790,6 @@ test("a swap offer left to run out stops offering Accept", async ({ users }) => 
     });
     await expect(b.page.getByText("Expired", { exact: true }).last()).toBeVisible();
 });
-
-async function enterPin(user: User, pin: string) {
-    // v3 web's says "Enter your pin number"
-    const prompt = user.page.getByRole("dialog", { name: /^Enter your pin/i });
-    await expect(prompt).toBeVisible();
-    if (user.tree === "desktop") await prompt.locator("input").first().click();
-    await user.page.keyboard.type(pin, { delay: 50 });
-    await expect(prompt).toBeHidden();
-}
 
 // #11026: the payment shows in the chat before the backend answers, so one it refused was taken away
 // again without a word, and the composer had let go of it
