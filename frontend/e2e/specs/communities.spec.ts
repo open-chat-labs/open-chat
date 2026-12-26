@@ -711,6 +711,7 @@ test(
         const dialog = page.getByRole("dialog");
         const button = (name: string) => dialog.getByRole("button", { name, exact: true });
         const discard = button("Discard changes");
+        const about = dialog.getByRole("textbox", { name: "Description" });
         const openManage = async () => {
             await openCommunityMenu(owner, communityId);
             await page.getByRole("menuitem", { name: "Edit community" }).click();
@@ -720,9 +721,10 @@ test(
             await expect(discard).toHaveCount(0);
         };
         // a page just loaded can open on what it had cached, from before the save
-        const expectSaved = (cover: "Upload cover" | "Change cover") =>
+        const expectSaved = (description: string, cover: "Upload cover" | "Change cover") =>
             expect(async () => {
                 await openManage();
+                await expect(about).toHaveValue(description, { timeout: 5_000 });
                 await expect(button(cover)).toBeVisible({ timeout: 5_000 });
             }).toPass({ timeout: 60_000 });
 
@@ -733,7 +735,12 @@ test(
         await crop.getByRole("button", { name: "Apply", exact: true }).click();
         await expect(crop).toHaveCount(0);
         await save();
-        await expectSaved("Change cover");
+        // another change leaves the picture, one just picked and one that was there on opening
+        for (const description of ["Just covered", "Still covered"]) {
+            await about.fill(description);
+            await save();
+            await expectSaved(description, "Change cover");
+        }
         // a colour wouldn't replace the picture, so none is offered
         await expect(button("Slate")).toHaveCount(0);
 
@@ -745,7 +752,7 @@ test(
 
         await button("Remove cover").click();
         await save();
-        await expectSaved("Upload cover");
+        await expectSaved("Still covered", "Upload cover");
     },
 );
 
