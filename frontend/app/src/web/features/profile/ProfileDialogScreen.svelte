@@ -870,6 +870,7 @@
     onBack={back}
     onDiamond={() => openFromDialog({ kind: "diamond" })}
     onSave={save}
+    fieldsReadOnly={readOnly}
     {checkHandle}
     {handleProblem}
     onLogout={() => client.logout()}
@@ -878,7 +879,7 @@
     onAppearance={changeAppearance}
     communities={communities.communities}
     communityNames={communities.communityNames}
-    onCommunityName={setCommunityName}
+    onCommunityName={readOnly ? undefined : setCommunityName}
     storageUsedMB={storage.storageUsedMB}
     storageLimitMB={storage.storageLimitMB}
     onClearCache={() => clearCacheAndRestart(client)}
