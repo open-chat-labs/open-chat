@@ -341,7 +341,9 @@ test("a bot is registered, updated and removed by its owner, from the commands @
         const register = a.page.getByRole("dialog", { name: "Register a bot" });
         const submit = register.getByRole("button", { name: "Register", exact: true });
         await field(register, "Bot name").fill(name);
-        await field(register, "Principal").fill(Principal.fromUint8Array(randomBytes(29)).toText());
+        await field(register, "Principal").fill(
+            Principal.fromUint8Array(randomBytes(29)).toText(),
+        );
         await field(register, "Bot endpoint").fill(endpoint);
         await expect(submit).toBeDisabled();
         await register.getByRole("button", { name: "Load definition" }).click();
