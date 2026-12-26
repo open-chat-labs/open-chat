@@ -126,8 +126,8 @@ export const rows = [
         id: "tip-pin-given-up",
         capability: "Closing the PIN prompt sends no tip",
         legacy: ["../../openchat-client/src/openchat.ts:12337"],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet" },
+        desktop: TIP_LIMITS,
+        mobile: TIP_LIMITS,
     },
     {
         id: "tip-shown",

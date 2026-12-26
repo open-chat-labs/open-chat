@@ -853,18 +853,31 @@ test("a tip needs the money and the PIN, and pays exactly what was typed once it
     const dialog = page.getByRole("dialog", { name: "Tip" });
     const amount = dialog.getByRole("textbox", { name: "Amount" });
     const send = dialog.getByRole("button", { name: "Send" });
-    // all of the balance leaves nothing for the fee
-    await amount.fill("1");
+    // Send is off while the balance loads too, so it's on first
+    await amount.fill("0.12345678");
+    await expect(send).toBeEnabled();
+    // two fees of 0.0001, as for Send crypto: 0.9998 is the most there is to tip
+    await amount.fill("0.99980001");
     await expect(dialog.getByText("Not enough ICP for this tip and its fee")).toBeVisible();
     await expect(send).toBeDisabled();
 
     await amount.fill("0.12345678");
     await send.click();
+    // given up, it sends nothing, and the tip is still there to send
+    const prompt = page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(send).toBeEnabled();
+    expect(await icpBalance(b)).toBe(before);
+
+    await send.click();
     await enterPin(tipper, "654321");
     await expect(page.getByText(/Pin incorrect/i).first()).toBeVisible();
     expect(await icpBalance(b)).toBe(before);
 
-    // the tip is still there to send
+    // nor does a wrong one lose it
     await send.click();
     await enterPin(tipper, "123456");
     await expect(dialog).toBeHidden();
@@ -952,6 +965,8 @@ test("a prize for Diamond members refuses someone who isn't one, and someone its
 
     // a group just joined can take a while to hear of what's sent in it
     await expect(b.page.getByText("Requirements not met")).toBeVisible({ timeout: 60_000 });
+    // any Diamond, not the lifetime kind: its own words are "Lifetime diamond membership"
+    await expect(b.page.getByText("Diamond membership", { exact: true })).toBeVisible();
     await expect(b.page.getByRole("button", { name: "Claim prize" })).toHaveCount(0);
 
     // only told once they try: nobody can see who's excluded
