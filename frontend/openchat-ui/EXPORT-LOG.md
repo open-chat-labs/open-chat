@@ -2274,6 +2274,12 @@
 - `WalletSettingsDialog`: its title is its accessible name.
 - Used by the app: the web's wallet. Not in the design export: to take back to it.
 
+## 2026-12-26 — DailyPuzzleCard: Play, and How to play beside it, by hand
+- `DailyPuzzleCard`: a new puzzle's button is Play, in the accent (was Try it, in grey). How to play is an info button beside Play or Continue, no longer an item of the "⋯" menu, which keeps Remind me daily and Hide. `how` (default true) leaves the button out. The design's Puzzle Entry Options 1a.
+- `ChitDialog`: `puzzleHow` passes it on. `meta.json`.
+- Strings: `ui.dailyPuzzleCard.play` in place of `.tryIt`, in every locale.
+- Used by the app: the web's CHIT dialog, which has no "⋯" menu now (it offered How to play alone).
+
 ## 2026-12-27 — ProfileDialog: a recovery phrase is linked before its words are shown (#11407), by hand
 - `ProfileDialog`: "Generate recovery phrase" calls `onLinkPhrase` straight away, and the words show once it resolves. "I've saved my phrase" only closes them. Their title says it's linked, with no toast, which covered that button. No prop changes. `meta.json`.
 - `ui.recoveryPhrase.next` reworded in every locale: it's said before Generate now.

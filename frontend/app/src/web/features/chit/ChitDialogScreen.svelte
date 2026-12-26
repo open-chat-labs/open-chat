@@ -151,7 +151,8 @@
         puzzleSub={puzzle.puzzleSub}
         puzzleTitle={puzzle.puzzleTitle}
         puzzleCountdown={puzzle.puzzleCountdown}
-        puzzleMenu={puzzle.howToPlay ? ["puzzleHow"] : []}
+        puzzleMenu={[]}
+        puzzleHow={puzzle.howToPlay ?? false}
         streakYears={chit !== undefined}
         onClaim={chit === undefined ? undefined : claim}
         onAction={act}

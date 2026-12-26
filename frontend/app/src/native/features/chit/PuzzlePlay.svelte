@@ -90,6 +90,7 @@
             translate: (key) => $_(key),
             locale: () => $locale ?? "en",
             holdsOwnSolve: true,
+            remembersHowToPlay: true,
         },
     );
     const { def, game } = opened;
@@ -563,6 +564,11 @@
                     busy={game.busy}
                     disabled={!game.canStart}
                     onClick={() => game.start()} />
+                {#if game.offersHowToPlay}
+                    <button type="button" class="how-link" onclick={howToPlay}>
+                        {$_("dailyPuzzle.howToPlay")}
+                    </button>
+                {/if}
             {:else if solved === undefined}
                 <Button
                     label={$_(game.resetArmed ? "dailyPuzzle.resetConfirm" : "dailyPuzzle.reset")}
@@ -897,6 +903,26 @@
             > :global(*) {
                 flex: 1;
             }
+        }
+    }
+
+    // for whoever has forgotten the rules: quiet, under Start
+    .how-link {
+        align-self: center;
+        min-height: var(--touch-target);
+        padding: 0 var(--space-16);
+        border: 0;
+        background: none;
+        font: var(--weight-semibold) text-size(14px) / 1.2 var(--font-sans);
+        color: var(--ink-3);
+        -webkit-tap-highlight-color: transparent;
+
+        &:active {
+            color: var(--ink);
+        }
+
+        &:focus-visible {
+            @include focus-ring;
         }
     }
 

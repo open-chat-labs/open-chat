@@ -19,8 +19,9 @@
        is paid by then, so closing the dialog loses nothing.
      - Solved: the trophy, the time, hints and streak, the CHIT it paid, Share to chat (a solve slow
        enough to be carded, `canShare`) and Done, over the next puzzle's countdown.
-     Opened on how to play (`how`), the tutorial shows once the game is under way (the demo stands in
-     for the board before it starts, and a solved puzzle shows its result, never the tutorial). -->
+     The tutorial comes before Start only for a game the user doesn't know yet (knownGames); after
+     that it opens on the board, with How to play in the header and under Start. Opened on how to play
+     (`how`), it's the tutorial either way (a solved puzzle shows its result, never the tutorial). -->
 <script lang="ts" module>
     import type { PublicDailyPuzzle } from "@client";
 
@@ -111,6 +112,7 @@
                 () => $locale,
             ),
             holdsOwnSolve: true,
+            remembersHowToPlay: true,
         },
     );
     const { def, game } = opened;
@@ -457,6 +459,11 @@
                             ? $_("dailyPuzzle.startFree")
                             : tr(i18nKey("dailyPuzzle.startFee", { fee: game.entryFee }))}
                     </button>
+                    {#if game.offersHowToPlay}
+                        <button type="button" class="how-link" onclick={howToPlay}>
+                            {t("ui.puzzleDialog.howToPlay")}
+                        </button>
+                    {/if}
                 {:else}
                     <div class="row">
                         <button
@@ -566,6 +573,27 @@
 
         &.danger {
             color: var(--status-danger);
+        }
+    }
+
+    // for whoever has forgotten the rules: quiet, under Start
+    .how-link {
+        align-self: center;
+        min-height: 32px;
+        padding: 0 var(--space-12);
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: none;
+        font: var(--weight-semibold) var(--text-sm) / 1.2 var(--font-sans);
+        color: var(--ink-3);
+        cursor: pointer;
+
+        &:hover {
+            color: var(--ink);
+        }
+
+        &:focus-visible {
+            @include focus-ring;
         }
     }
 
