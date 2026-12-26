@@ -322,6 +322,7 @@
     <div
         class="surface"
         role={open ? "dialog" : "region"}
+        aria-modal={open ? "true" : undefined}
         aria-label={$_("native.community.switcher.label")}
         data-tab-swipe={open ? "off" : undefined}
         style:height="{heightFor(f, max)}px"
