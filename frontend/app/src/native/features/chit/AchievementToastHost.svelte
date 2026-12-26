@@ -1,6 +1,6 @@
 <!-- Achievements just earned, as the web's AchievementToastHost shows them
      (logic/chit/achievementToasts: only with Achievement alerts on and CHIT on, one toast for each,
-     in turn), at the native speeds (COMPONENT-CHANGES: 1.25, outro 1.8). It plays where the
+     in turn, held back while a sheet, an alert or a menu is open), at the native speeds (COMPONENT-CHANGES: 1.25, outro 1.8). It plays where the
      toasts sit, above the tab bar, a conversation's composer or the safe area, behind a toast that
      shows with it (TODO(design): the native design doesn't place it); a tap opens the ways to earn
      (`onOpen`). -->
@@ -25,6 +25,7 @@
     const toasts = new AchievementToasts(client, (key) => $_(key));
 
     $effect(() => toasts.listen());
+    $effect(() => toasts.playBetweenDialogs());
 
     function open() {
         // the ways to earn show them all

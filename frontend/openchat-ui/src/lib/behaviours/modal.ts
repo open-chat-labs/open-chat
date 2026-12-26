@@ -1,13 +1,19 @@
 // use:modal={onEscape} for hand-built dialogs: joins the dialog stack DialogShell uses (window.__ocDialogs), so Esc
 // closes only the topmost dialog and a11y.js knows which modal traps focus. Pass undefined (e.g. when the dialog is
 // embedded in a host) to stay off the stack. An Esc an inner control already handled (defaultPrevented) is ignored.
-type Entry = { boxRef: { current: HTMLElement } };
+type Entry = { boxRef: { current: HTMLElement | undefined } };
 
 const stack = (): Entry[] => ((window as unknown as { __ocDialogs?: Entry[] }).__ocDialogs ??= []);
 
 /** Whether a dialog (DialogShell, use:modal) is open: an Esc is then the topmost dialog's, not the page's. */
 export function dialogOpen(): boolean {
   return stack().length > 0;
+}
+
+/** The open dialogs' elements: those on the stack, and the builders', which keep Esc themselves and aren't on it. */
+export function openDialogs(): Element[] {
+  const stacked = stack().flatMap((entry) => entry.boxRef.current ?? []);
+  return [...new Set([...stacked, ...document.querySelectorAll('[aria-modal="true"]')])];
 }
 
 export function modal(node: HTMLElement, onEscape: (() => void) | undefined) {

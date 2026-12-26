@@ -1,6 +1,6 @@
 <!-- Achievements just earned (the client's chitEarned), as the old UI's earned popup shows them
      (logic/chit/achievementToasts: only with the popup on and CHIT on, one toast for each, in
-     turn); a click opens the ways to earn, that achievement picked out. It plays just above
+     turn, held back while a dialog is open); a click opens the ways to earn, that achievement picked out. It plays just above
      the composer, centred in the middle panel, above the panel's bottom where there's no
      composer, and above the app's toasts while one shows, on their centre line (web/00 and
      web/13, updated 2026-11-12: shell/bottomPlacement). -->
@@ -35,6 +35,13 @@
     }
 
     $effect(() => toasts.listen());
+
+    // a thread in a sheet over the middle panel isn't in the way: they play above its composer
+    function threadSheet(dialog: Element): boolean {
+        return dialog.contains(bottomAnchor("rightComposer") ?? null);
+    }
+
+    $effect(() => toasts.playBetweenDialogs(threadSheet));
 
     // where it plays, measured only while one shows: again as the middle panel, its composer or
     // the toasts change size (a composer growing, a right column docking, a second toast), the
