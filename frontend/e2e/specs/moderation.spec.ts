@@ -345,4 +345,7 @@ test("someone you've blocked can't reach you, and the setting hides them in grou
     await openGroup(reader, groupId);
     await expectMessage(reader, own);
     await expect(reader.page.getByText(inGroup)).toHaveCount(0);
+    // #11427 invariant 1: it says one's hidden, not deleted
+    await expect(reader.page.getByText("1 message hidden")).toBeVisible();
+    await expect(reader.page.getByText(/message deleted/i)).toHaveCount(0);
 });

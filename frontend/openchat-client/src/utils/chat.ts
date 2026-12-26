@@ -1018,6 +1018,7 @@ function reduceJoinedOrLeft(
                 }
             } else if (e.event.kind === "message") {
                 agg.messagesDeleted.push(e.event.messageIndex);
+                if (e.event.content.kind === "blocked_content") agg.anyBlocked = true;
             } else if (e.event.kind === "role_changed") {
                 let changedByMap = agg.rolesChanged.get(e.event.changedBy);
 
