@@ -77,8 +77,7 @@ export const rows = [
     },
     {
         id: "tip-limit",
-        capability:
-            "A tip and its fees can't be more than the balance: the steps that would go over are disabled",
+        capability: "A tip and its fees can't be more than the balance",
         legacy: [
             "components/home/TipBuilder.svelte:239",
             "components/home/TipBuilder.svelte:288",
@@ -117,10 +116,18 @@ export const rows = [
     },
     {
         id: "tip-pin",
-        capability: "Tipping asks for the PIN where the user has one; giving it up sends nothing",
+        capability:
+            "Tipping asks for the PIN where the user has one, and a wrong one sends nothing",
         legacy: ["../../openchat-client/src/openchat.ts:12337"],
         desktop: TIP_LIMITS,
         mobile: TIP_LIMITS,
+    },
+    {
+        id: "tip-pin-given-up",
+        capability: "Closing the PIN prompt sends no tip",
+        legacy: ["../../openchat-client/src/openchat.ts:12337"],
+        desktop: { untested: "not yet" },
+        mobile: { untested: "not yet" },
     },
     {
         id: "tip-shown",

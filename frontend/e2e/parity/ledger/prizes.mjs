@@ -83,13 +83,23 @@ export const rows = [
     },
     {
         id: "prize-gate-diamond",
-        capability: "Only Diamond members, or only lifetime Diamond members, can claim",
+        capability: "Only Diamond members can claim",
         legacy: [
             "components/home/PrizeContentBuilder.svelte:419",
             "components_mobile/home/PrizeContentBuilder.svelte:267",
         ],
         desktop: REFUSED,
         mobile: REFUSED,
+    },
+    {
+        id: "prize-gate-lifetime-diamond",
+        capability: "Only lifetime Diamond members can claim",
+        legacy: [
+            "components/home/PrizeContentBuilder.svelte:419",
+            "components_mobile/home/PrizeContentBuilder.svelte:267",
+        ],
+        desktop: { untested: "not yet" },
+        mobile: { untested: "not yet" },
     },
     {
         id: "prize-gate-streak",
