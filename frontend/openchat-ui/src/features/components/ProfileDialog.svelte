@@ -1509,7 +1509,7 @@
               {@const custom = commNames[c.id] || ''}
               {@const key = `comm:${c.id}`}
               {#if i > 0}<div class="rule"></div>{/if}
-              {#if editing !== key}
+              {#if !onCommunityName || editing !== key}
                 <div class="community" onclick={() => onCommunityName && startEdit(key, custom)} role="button" tabindex={onCommunityName ? 0 : -1} aria-disabled={!onCommunityName}>
                   <span class="community-face" style:background={c.avatar || GRADS[c.color ?? ''] || GRADS.slate}></span>
                   <span class="community-name">{c.name}</span>

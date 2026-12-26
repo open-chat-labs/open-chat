@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { chatMenuItem, openChatMenu } from "../fixtures/chatMenu";
+import { createCommunity } from "../fixtures/communities";
 import { createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import {
     composer,
@@ -227,10 +228,12 @@ test("a suspended user can't send in a group, or change their profile", async ({
     moderator,
 }) => {
     // their own person: a suspension lasts the run
-    const suspended = await users.signedIn("suspended");
+    const suspended = await users.signedIn("suspended", { diamond: true });
     const { page } = suspended;
     const id = (await userIdOf(suspended))!;
     const groupId = await groupOfTwo(pair.a, suspended, id, unique("suspended"));
+    const community = unique("named in");
+    await createCommunity(suspended, community);
     // v3 mobile starts again once it hears of it, which would cut short a page.goto() made then
     const restarted =
         suspended.tree === "mobile" ? page.waitForEvent("load", { timeout: 90_000 }) : undefined;
@@ -248,10 +251,13 @@ test("a suspended user can't send in a group, or change their profile", async ({
         await page.getByRole("button", { name: new RegExp(`@${suspended.username}$`) }).click();
         const profile = page.getByRole("dialog");
         // #11424 invariant 1: what's there can be read, and none of it edited
-        for (const field of [/^Display name/, /^Username/, /^About/]) {
+        // (the side menu has an About too)
+        for (const field of [/^Display name/, /^Username/, /^About Tell people/]) {
             await expect(profile.getByRole("button", { name: field })).toBeDisabled();
         }
         await expect(profile.getByRole("button", { name: "Change photo" })).toHaveCount(0);
+        await profile.getByRole("button", { name: "Communities", exact: true }).click();
+        await expect(profile.getByRole("button", { name: community })).toBeDisabled();
     } else {
         await page.goto("/profile_summary");
         await page.getByRole("button", { name: "Edit profile" }).first().click();
