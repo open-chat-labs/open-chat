@@ -5,6 +5,11 @@ import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AchievementToasts } from "./achievementToasts.svelte";
 
+// utils/devices.ts asks for matchMedia as it's imported, and jsdom has none
+vi.hoisted(() => {
+    window.matchMedia = (query: string) => ({ matches: false, media: query }) as MediaQueryList;
+});
+
 const earned = (type: string): ChitEvent =>
     ({
         amount: 1000,
