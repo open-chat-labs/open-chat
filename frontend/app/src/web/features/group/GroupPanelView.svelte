@@ -96,6 +96,7 @@
     import type { LocalDialog } from "../app/dialogs";
     import type { MenuItem } from "@openchat/ui/src/lib/types";
     import { gateAssets, gatesState } from "../access/gates.adapter";
+    import { botRow } from "@src/logic/bots/botRow";
     import { swatchFor } from "@src/logic/swatch";
     import {
         appRole,
@@ -105,7 +106,6 @@
         pinRow,
         userGroupRow,
         webhookRow,
-        botRow,
         userPerson,
     } from "./group.adapter";
     import { leaveOrDeleteFor } from "./manage.adapter";

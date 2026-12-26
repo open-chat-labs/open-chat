@@ -8,7 +8,6 @@
     import MemberRow from "@openchat/ui/src/lib/components/MemberRow.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import TextInput from "@openchat/ui/src/lib/components/TextInput.svelte";
-    import UserChip from "@openchat/ui/src/lib/components/UserChip.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { TermSearch } from "@src/logic/chats/termSearch.svelte";
     import {
@@ -21,6 +20,7 @@
     import { swatchFor } from "@src/logic/swatch";
     import { getContext, onDestroy } from "svelte";
     import { _ } from "svelte-i18n";
+    import PickField from "./PickField.svelte";
 
     interface Props {
         fields: VerificationForm;
@@ -59,52 +59,54 @@
             ? client.communityAvatarUrl(match.id.communityId, match.avatar)
             : client.groupAvatarUrl({ ...match, id: match.chatId });
 
+    const chosen = $derived.by(() => {
+        const match = fields.selected;
+        return (
+            match && {
+                label: match.name,
+                photoUrl: avatarOf(match),
+                color: swatchFor(idOf(match)),
+            }
+        );
+    });
     const nameLength = $derived(`${fields.name.length}/${MAX_VERIFIED_NAME_LENGTH}`);
 </script>
 
-<div class="who">
-    <span class="label">{text(
-            i18nKey(fields.setting ? "verified.choose" : "verified.revoke", undefined, fields.level, true),
-        )}</span>
-    {#if fields.selected !== undefined}
-        <div class="chosen">
-            <UserChip
-                label={fields.selected.name}
-                photoUrl={avatarOf(fields.selected)}
-                color={swatchFor(idOf(fields.selected))}
-                showRemove={!disabled}
-                onRemove={() => fields.select(undefined)} />
-        </div>
-    {:else}
-        <Field
-            placeholder={$_(
-                fields.level === "community" ? "communities.search" : "searchGroupsPlaceholder",
-            )}
-            value={query}
-            onInput={(e) => onQuery(e.currentTarget.value)}
-            onClear={() => onQuery("")}
-            showShortcut={false} />
-        {#if search.results.kind === "searching"}
-            <Spinner size={16} />
-        {:else if search.results.kind === "found"}
-            {#if search.results.found === undefined}
-                <p class="note">{$_("native.start.referrer.searchFailed")}</p>
+<PickField
+    label={text(
+        i18nKey(fields.setting ? "verified.choose" : "verified.revoke", undefined, fields.level, true),
+    )}
+    {chosen}
+    {disabled}
+    onClear={() => fields.select(undefined)}>
+    <Field
+        placeholder={$_(
+            fields.level === "community" ? "communities.search" : "searchGroupsPlaceholder",
+        )}
+        value={query}
+        onInput={(e) => onQuery(e.currentTarget.value)}
+        onClear={() => onQuery("")}
+        showShortcut={false} />
+    {#if search.results.kind === "searching"}
+        <Spinner size={16} />
+    {:else if search.results.kind === "found"}
+        {#if search.results.found === undefined}
+            <p class="note">{$_("native.start.referrer.searchFailed")}</p>
+        {:else}
+            {#each search.results.found as match (idOf(match))}
+                <MemberRow
+                    title={match.name}
+                    image={avatarOf(match)}
+                    color={swatchFor(idOf(match))}
+                    tag={match.verified ? "ui.exploreCommunities.verified" : ""}
+                    showMenu={false}
+                    onClick={() => pick(match)} />
             {:else}
-                {#each search.results.found as match (idOf(match))}
-                    <MemberRow
-                        title={match.name}
-                        image={avatarOf(match)}
-                        color={swatchFor(idOf(match))}
-                        tag={match.verified ? "ui.exploreCommunities.verified" : ""}
-                        showMenu={false}
-                        onClick={() => pick(match)} />
-                {:else}
-                    <p class="note">{$_("native.groupSettings.gates.noMatches")}</p>
-                {/each}
-            {/if}
+                <p class="note">{$_("native.groupSettings.gates.noMatches")}</p>
+            {/each}
         {/if}
     {/if}
-</div>
+</PickField>
 {#if fields.selected !== undefined && fields.setting}
     <TextInput
         label={$_("verified.preferredName")}
@@ -117,21 +119,6 @@
 {/if}
 
 <style lang="scss">
-    .who {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-6);
-    }
-
-    .label {
-        font: var(--weight-semibold) var(--text-md) / 1.2 var(--font-sans);
-        color: var(--ink-2);
-    }
-
-    .chosen {
-        display: flex;
-    }
-
     .note {
         margin: 0;
         font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);

@@ -19,13 +19,13 @@ import {
     type ProposalExecutionPayment,
     type ResourceKey,
 } from "@client";
-import { isPrincipalValid, isUrl, random32, type ExternalBot } from "@shared";
+import { isPrincipalValid, isUrl, random32, type ExternalBotLike } from "@shared";
 import { i18nKey } from "@src/i18n/i18n";
 import { FIELDLESS_PROPOSAL_TYPES, type ProposalType } from "@src/utils/proposalTypes";
 import { reactiveValue } from "@src/utils/reactiveValue";
 import {
     createAddTokenPayload,
-    createPublishExternalBotPayload,
+    createBotPayload,
     createRegisterExternalAchievementPayload,
     createUpdateTokenPayload,
 } from "@src/utils/sns";
@@ -67,9 +67,6 @@ const balances = reactiveValue(cryptoBalanceStore);
  */
 export type ProposalStep = "loading" | "deposit" | "details" | "action";
 
-// A form for a proposal type with fields of its own, which builds that type's action
-export type ProposalSubForm = { convertAction(): CandidateProposalAction | undefined };
-
 // The governance canisters a proposal may have been made and paid for without this page knowing: a
 // submission still on its way, or one whose outcome was never known. Kept here so that closing the
 // form and opening it again still warns before paying again. Nothing renders it
@@ -95,12 +92,10 @@ export class ProposalForm {
     tokenLedgerCanisterId = $state("");
     tokenInfoUrl = $state("");
     tokenTransactionUrlFormat = $state("");
-    selectedBot = $state<ExternalBot>();
+    // The bot to publish or remove
+    selectedBot = $state.raw<ExternalBotLike>();
     #transfer = $state.raw() as TransferSnsFundsForm;
     #verification = $state.raw<VerificationForm>();
-    // The form for the fields of the proposal's type, when it has its own, and whether it is valid
-    subForm = $state.raw<ProposalSubForm>();
-    subFormValid = $state(false);
 
     #step = $state<ProposalStep>("loading");
     #busy = $state(true);
@@ -169,11 +164,10 @@ export class ProposalForm {
             case "advance_sns_target_version":
                 return true;
             case "publish_bot":
+            case "remove_bot":
                 return this.selectedBot !== undefined;
             case "transfer_sns_funds":
                 return this.#transfer.valid;
-            case "remove_bot":
-                return this.subFormValid;
             case "set_community_verification":
             case "set_group_verification":
             case "revoke_community_verification":
@@ -566,8 +560,6 @@ export class ProposalForm {
                 return { kind: this.type };
             case "transfer_sns_funds":
                 return this.#transfer.action();
-            case "remove_bot":
-                return this.subForm?.convertAction();
             case "set_community_verification":
             case "set_group_verification":
             case "revoke_community_verification":
@@ -615,11 +607,12 @@ export class ProposalForm {
                     ),
                 };
             case "publish_bot":
+            case "remove_bot":
                 if (this.selectedBot === undefined) return undefined;
                 return {
                     kind: "execute_generic_nervous_system_function",
-                    functionId: 1015n,
-                    payload: createPublishExternalBotPayload(this.selectedBot),
+                    functionId: this.type === "publish_bot" ? 1015n : 1014n,
+                    payload: createBotPayload(this.selectedBot.id),
                 };
         }
     }

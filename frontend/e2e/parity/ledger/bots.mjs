@@ -293,7 +293,10 @@ export const rows = [
             "components/home/proposal/MakeProposalModal.svelte:211",
             "components_mobile/home/proposal/MakeProposalModal.svelte:237",
         ],
-        ...both({ missing: "#11199" }),
+        ...both({
+            untested:
+                "built: core/proposal/BotFields.svelte (logic/proposal/proposalForm.svelte.ts)",
+        }),
     },
     {
         id: "webhook-register",

@@ -237,7 +237,7 @@
                 {:else if form.type === "publish_bot"}
                     <BotPublisher bind:selected={form.selectedBot}></BotPublisher>
                 {:else if form.type === "remove_bot"}
-                    <RemoveBot bind:this={form.subForm} bind:valid={form.subFormValid}></RemoveBot>
+                    <RemoveBot bind:selected={form.selectedBot}></RemoveBot>
                 {:else if form.type === "transfer_sns_funds"}
                     <TransferSnsFunds fields={form.transfer} />
                 {:else if form.type === "register_external_achievement"}
