@@ -94,12 +94,13 @@ test("ICP sent to an address charges the amount and one fee, and a wrong address
             name: tree === "desktop" ? "Amount too high" : "Not enough ICP",
         }),
     ).toBeDisabled();
-    await amount(sender).fill("0.1234");
-    await sendButton(sender, "0.1234").click();
+    // every figure typed is sent (#11423 invariant 1)
+    await amount(sender).fill("0.12345678");
+    await sendButton(sender, "0.12345678").click();
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
 
-    await expect.poll(() => icpBalance(payee)).toBe(before + 12_340_000n);
-    await expect.poll(() => icpBalance(sender)).toBe(87_650_000n);
+    await expect.poll(() => icpBalance(payee)).toBe(before + 12_345_678n);
+    await expect.poll(() => icpBalance(sender)).toBe(87_644_322n);
 });
 
 test("a send from the wallet needs the PIN, and a wrong one sends nothing", async ({ users }) => {

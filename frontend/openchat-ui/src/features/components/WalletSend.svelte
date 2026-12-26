@@ -210,8 +210,9 @@
   const narrow = $derived(width > 0 && width < 760);
   // the chosen token stays the chosen token even if its balance reaches 0 (e.g. while sending all of it)
   const tk = $derived(tokens.find((x) => idOf(x) === sel) ?? held[0]);
-  // decimals the amount accepts: inputDp when the token has more than people type (an 18-decimal token)
-  const inDp = $derived(tk ? Math.min(tk.inputDp ?? tk.dp, tk.dp) : 0);
+  // decimals amounts are counted in, and those the amount accepts: inputDp when the token has more than people type (an 18-decimal token)
+  const dec = $derived(tk ? (tk.decimals ?? tk.dp) : 0);
+  const inDp = $derived(tk ? Math.min(tk.inputDp ?? dec, dec) : 0);
   const typed = $derived(parseAmount(amt));
   // amounts never carry more decimals than the input accepts (rounded down, so a max send stays within balance)
   const chosen = $derived(tk && exact && exact.text === amt && exact.sym === idOf(tk) ? exact : null);
@@ -233,7 +234,7 @@
   const fee = $derived(multi ? (routeFee ?? 0) : mode === 'user' ? (tk?.userFee ?? tk?.fee ?? 0) : (tk?.fee ?? 0));
   // a route without a fee from the host can't be priced, so it can't be sent
   const feeKnown = $derived(!multi || routeFee !== undefined);
-  const routeFeeText = (x: Route) => (x.fee === undefined ? t('ui.walletSend.feeUnknown') : `${fmt(x.fee + (x.deducted ?? 0), btcMulti ? 8 : (tk?.dp ?? 8))} ${tk?.symbol}`);
+  const routeFeeText = (x: Route) => (x.fee === undefined ? t('ui.walletSend.feeUnknown') : `${fmt(x.fee + (x.deducted ?? 0), btcMulti ? 8 : dec)} ${tk?.symbol}`);
   const person = $derived(picked ? { name: picked.name, handle: picked.handle, grad: picked.grad ?? FALLBACK_GRAD } : null);
   const first = $derived(person ? person.name.split(' ')[0] : '');
   // a token can go to any network it lists in `nets` (CHAT and ckBTC-style sends to an ICP principal, USDT to ETH …);
@@ -265,17 +266,17 @@
   const most = $derived(tk && maximum ? maximum(target) : undefined);
   // compared in whole units: float sums are off by a hair for many-decimal tokens and large balances
   // (the host's Max already leaves the fee)
-  const over = $derived(!!tk && maxText === undefined && toUnits(n, tk.dp) + toUnits(fee, tk.dp) > toUnits(tk.held, tk.dp));
-  const under = $derived(!!tk && amount > 0 && toUnits(amount, tk.dp) < toUnits(min, tk.dp));
-  const past = $derived(!!tk && most !== undefined && toUnits(amount, tk.dp) > toUnits(most, tk.dp));
+  const over = $derived(!!tk && maxText === undefined && toUnits(n, dec) + toUnits(fee, dec) > toUnits(tk.held, dec));
+  const under = $derived(!!tk && amount > 0 && toUnits(amount, dec) < toUnits(min, dec));
+  const past = $derived(!!tk && most !== undefined && toUnits(amount, dec) > toUnits(most, dec));
   const badAmount = $derived(over || under || past);
   const ok = $derived(recipOk && amount > 0 && !badAmount && feeKnown && !!onSent);
   // a note goes with a send to a person; an address send's only when the host keeps it
   const memoOffered = $derived(mode === 'user' || addressMemo);
   const avail = $derived.by(() => {
     if (!tk) return 0;
-    const units = toUnits(tk.held, tk.dp) - toUnits(fee, tk.dp);
-    return units > 0n ? fromUnits(units, tk.dp) : 0;
+    const units = toUnits(tk.held, dec) - toUnits(fee, dec);
+    return units > 0n ? fromUnits(units, dec) : 0;
   });
   const shortAddress = $derived(address ? `${address.slice(0, 10)}…${address.slice(-6)}` : '');
   const toLabel = $derived(mode === 'user' ? (person ? person.name : '—') : shortAddress || '—');
@@ -285,9 +286,9 @@
   // what the route's network takes on the way counts in its fee, and doesn't arrive
   const rows = $derived([
     { k: t('ui.walletSend.network'), v: mode === 'user' ? 'OpenChat' : route ? t(route.label) : det && det !== 'unknown' ? NET_NAME[det] : '—', ink: 'var(--ink)' },
-    { k: t('ui.walletSend.networkFee'), v: `${fmt(fee + deducted, tk?.dp ?? 0)} ${tk?.symbol}`, ink: 'var(--ink)' },
+    { k: t('ui.walletSend.networkFee'), v: `${fmt(fee + deducted, dec)} ${tk?.symbol}`, ink: 'var(--ink)' },
     { k: mode === 'user' && person ? t('ui.walletSend.nameReceives', { name: first }) : t('ui.walletSend.theyReceive'), v: `${say(-deducted, inDp)} ${tk?.symbol}`, ink: amount > 0 ? 'var(--ink)' : 'var(--ink-5,#6E6E7C)' },
-    { k: t('ui.walletSend.total'), v: `${say(fee, tk?.dp ?? 0)} ${tk?.symbol}`, ink: over ? 'var(--status-danger)' : 'var(--ink)' },
+    { k: t('ui.walletSend.total'), v: `${say(fee, dec)} ${tk?.symbol}`, ink: over ? 'var(--status-danger)' : 'var(--ink)' },
   ]);
 
   const ctaLabel = $derived(
@@ -499,7 +500,7 @@
       person: mode === 'user' && !!person,
     };
     const sending = onSent;
-    sent = { request, at: Date.now(), amount: say(0, inDp), fee: fmt(fee + deducted, tk.dp), total: say(fee, tk.dp) };
+    sent = { request, at: Date.now(), amount: say(0, inDp), fee: fmt(fee + deducted, dec), total: say(fee, dec) };
     step = 'sending';
     const outcome = await pinFlow.run(() => sending(request));
     if (outcome.ok && outcome.value === false) {
@@ -650,7 +651,7 @@
         </div>
       {/if}
       <div class="group">
-        <div class="amount-head"><span class="kicker plain">{t('ui.walletSend.amountKicker')}</span><span class="available">{t('ui.walletSend.available', { amount: fmt(avail, tk.dp), symbol: tk.symbol })}</span></div>
+        <div class="amount-head"><span class="kicker plain">{t('ui.walletSend.amountKicker')}</span><span class="available">{t('ui.walletSend.available', { amount: fmt(avail, dec), symbol: tk.symbol })}</span></div>
         <div class="amount-box" class:over={badAmount} class:filled={amount > 0 && !badAmount}>
           <div class="amount-main">
             <div class="amount-line">

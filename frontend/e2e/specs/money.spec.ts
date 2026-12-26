@@ -468,11 +468,10 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /^Send 50\.01/ })).toBeHidden();
 
-    // the web's field takes USDC's two decimals, mobile's all six: either way the button and the
-    // receipt say all of what's typed, which is what's sent (#11073)
-    const [typed, units] = tree === "mobile" ? ["12.345678", 12_345_678n] : ["12.34", 12_340_000n];
-    const said = new RegExp(`\\b${typed.replace(".", "\\.")} USDC`);
-    await amount.fill(typed);
+    // the field takes all six of USDC's decimals, and the button and the receipt say all of what's
+    // typed, which is what's sent (#11073, #11423)
+    const said = /\b12\.345678 USDC/;
+    await amount.fill("12.345678");
     await expectNetwork(user, "Ethereum", "3.02 USDC");
     await pickChain(user, "Base", "Ethereum");
     await expectNetwork(user, "Base", "1.02 USDC");
@@ -494,7 +493,7 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
             tokenSymbol: "USDC",
             chain: "Base",
             address,
-            amount: units,
+            amount: 12_345_678n,
             pin: undefined,
         },
     ]);
@@ -510,8 +509,8 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     await openWalletSend(user, "SOL");
     await sendToAddress(user, "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg");
     const max = page.getByRole("button", { name: "Max", exact: true });
-    // 100.12346 SOL less the ledger's fee twice (the approval and the transfer)
-    const said = /\b100\.12345 SOL/;
+    // 100.123456789 SOL less the ledger's fee twice (the approval and the transfer)
+    const said = /\b100\.123446789 SOL/;
     await max.click();
     await expect(page.getByRole("button", { name: said })).toBeVisible();
 
@@ -525,7 +524,7 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     await expect(page.getByText(said).first()).toBeVisible();
 
     expect(await askedWithdrawals(page)).toMatchObject([
-        { kind: "withdrawSol", amount: 100_123_450_000n },
+        { kind: "withdrawSol", amount: 100_123_446_789n },
     ]);
 });
 
