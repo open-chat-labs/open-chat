@@ -2268,3 +2268,8 @@
 ## 2026-12-26 — ProfileDialog: fields that can only be read (#11424), by hand
 - `ProfileDialog`: `fieldsReadOnly` (optional) shows the name, username and bio with no editor. Without `onCommunityName`, the community rows no longer show a pencil or a hover. `meta.json`.
 - Used by the app: a suspended user's profile on the web. Not in the design export: to take back to it.
+
+## 2026-12-26 — WalletSend: people who load late; WalletSettingsDialog: a name (#11425, #11426), by hand
+- `WalletSend`: what's typed is searched again when `onSearchUsers` is a new function. Give it a new one when the people change, and the same one otherwise.
+- `WalletSettingsDialog`: its title is its accessible name.
+- Used by the app: the web's wallet. Not in the design export: to take back to it.
