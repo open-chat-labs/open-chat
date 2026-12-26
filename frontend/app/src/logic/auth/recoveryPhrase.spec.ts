@@ -113,6 +113,43 @@ describe("linking a recovery phrase (#11407)", () => {
     });
 });
 
+describe("linking a recovery phrase when the network lets it down (#11407)", () => {
+    /** Invariant 6: the reply to the link was lost, so the next try finds it linked already. */
+    test("a link whose reply was lost isn't made again", async () => {
+        const { client, calls, session, confirm } = await setup();
+        const link = client.linkIdentities.getMockImplementation()!;
+        client.linkIdentities.mockImplementationOnce(async () => {
+            await link();
+            throw new Error("offline");
+        });
+        expect(await confirm(await signInAs(session))).toBeDefined();
+        expect(await confirm(await signInAs(session))).toBeUndefined();
+        expect(calls).toEqual(["link", "unlink old-phrase"]);
+    });
+
+    /** Invariant 6: the reply to the unlink was lost, so the next try finds nothing left to do. */
+    test("an unlink whose reply was lost is done", async () => {
+        const { client, calls, session, confirm } = await setup();
+        const unlink = client.removeIdentityLink.getMockImplementation()!;
+        client.removeIdentityLink.mockImplementationOnce(async (principal) => {
+            await unlink(principal);
+            throw new Error("offline");
+        });
+        expect(await confirm(await signInAs(session))).toBeDefined();
+        expect(await confirm(await signInAs(session))).toBeUndefined();
+        expect(calls).toEqual(["link", "unlink old-phrase"]);
+    });
+
+    /** The list is a query, which can lag: a phrase that was linked mustn't be reported as a failure. */
+    test("a list without the new phrase yet still replaces the old one, and only that", async () => {
+        const { client, calls, session, confirm } = await setup();
+        const stale = await client.getAuthenticationPrincipals();
+        client.getAuthenticationPrincipals = async () => stale;
+        expect(await confirm(await signInAs(session))).toBeUndefined();
+        expect(calls).toEqual(["link", "unlink old-phrase"]);
+    });
+});
+
 describe("what's offered", () => {
     const passkey = method("passkey", { current: true });
     const phrase = method("phrase", { phrase: true });

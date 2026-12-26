@@ -1540,7 +1540,7 @@
         "recoveryPhrase": {
             "invalid": "That isn't a recovery phrase. Check the spelling and order of the words.",
             "notFound": "No account uses that recovery phrase.",
-            "oldStillLinked": "Your new phrase works, but the old one couldn't be removed. Unlink it from your sign-in methods."
+            "oldStillLinked": "Your new phrase works, but the old one couldn't be removed. Try again to remove it."
         },
         "recoveryEmail": {
             "add": "Add a recovery email",

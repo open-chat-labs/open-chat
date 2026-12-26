@@ -571,16 +571,19 @@
         const { initiator, confirm } = await linkingRecoveryPhrase(client, phrase);
         let confirming: Promise<ResourceKey | undefined> | undefined;
         let givenUp = false;
+        // given up before anything was linked
+        let stopped = false;
         try {
             await signInAgain(
                 $_("identity.signIn_approver"),
-                (approver) => (confirming = confirm(approver, () => givenUp)),
+                (approver) => (confirming = confirm(approver, () => (stopped = givenUp))),
                 sessionProvider(linked, selectedAuthProviderStore.value),
             );
         } catch {
             givenUp = true;
             if (confirming === undefined) throw CANCELLED;
             const reason = await confirming;
+            if (stopped) throw CANCELLED;
             if (reason !== undefined) {
                 // it may be linked, with the old one still to go
                 await refreshSigninMethods();
@@ -753,7 +756,7 @@
             };
         });
     }
-    onDestroy(() => signingInAgain?.signIn.dispose());
+    onDestroy(() => signingInAgain?.giveUp());
 
     // ---- the avatar and the profile background (logic/profile/profileImages) ----
     type ImageEdit =

@@ -1581,7 +1581,7 @@
         "recoveryPhrase": {
             "invalid": "Đó không phải là cụm từ khôi phục. Hãy kiểm tra chính tả và thứ tự các từ.",
             "notFound": "Không có tài khoản nào dùng cụm từ khôi phục đó.",
-            "oldStillLinked": "Cụm từ mới đã hoạt động, nhưng không thể gỡ cụm từ cũ. Hãy hủy liên kết nó trong các cách đăng nhập của bạn."
+            "oldStillLinked": "Cụm từ mới đã hoạt động, nhưng không thể gỡ cụm từ cũ. Hãy thử lại để gỡ cụm từ đó."
         },
         "recoveryEmail": {
             "add": "Thêm email khôi phục",

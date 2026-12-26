@@ -1581,7 +1581,7 @@
         "recoveryPhrase": {
             "invalid": "这不是恢复短语。请检查单词的拼写和顺序。",
             "notFound": "没有账户使用该恢复短语。",
-            "oldStillLinked": "新短语已生效，但旧短语未能移除。请在登录方式中取消其关联。"
+            "oldStillLinked": "新短语已生效，但旧短语未能移除。请重试以将其移除。"
         },
         "recoveryEmail": {
             "add": "添加恢复邮箱",

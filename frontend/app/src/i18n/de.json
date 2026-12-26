@@ -1581,7 +1581,7 @@
         "recoveryPhrase": {
             "invalid": "Das ist keine Wiederherstellungsphrase. Prüfe die Schreibweise und Reihenfolge der Wörter.",
             "notFound": "Kein Konto verwendet diese Wiederherstellungsphrase.",
-            "oldStillLinked": "Deine neue Phrase funktioniert, aber die alte konnte nicht entfernt werden. Hebe ihre Verknüpfung bei deinen Anmeldemethoden auf."
+            "oldStillLinked": "Deine neue Phrase funktioniert, aber die alte konnte nicht entfernt werden. Versuche es noch einmal, um sie zu entfernen."
         },
         "recoveryEmail": {
             "add": "Wiederherstellungs-E-Mail hinzufügen",

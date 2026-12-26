@@ -82,22 +82,23 @@ export async function linkingRecoveryPhrase(
     return {
         initiator,
         async confirm(approver, givenUp = () => false) {
+            const isNew = (p: LinkedAuthenticationPrincipal) =>
+                linkedAs([p], initiator) !== undefined;
             let linked = false;
             try {
                 // the account's methods as they are now, not as a page loaded them: an earlier try
                 // may have linked it without the reply getting here
-                linked =
-                    linkedAs(await client.getAuthenticationPrincipals(), initiator) !== undefined;
+                const before = await client.getAuthenticationPrincipals();
+                linked = before.some(isNew);
                 if (!linked) {
                     const failure = await link(approver, givenUp);
                     if (failure !== undefined) return failure;
                     linked = true;
                 }
-                const methods = await client.getAuthenticationPrincipals();
-                const own = linkedAs(methods, initiator)?.principal;
-                // without it in the list there's no telling which phrase is the new one
-                if (own === undefined) return i18nKey("identity.recoveryPhrase.oldStillLinked");
-                for (const { principal } of phrasesOf(methods).filter((p) => p.principal !== own)) {
+                // a list that can't be loaded, or doesn't have the new one yet, is no newer
+                const after = await client.getAuthenticationPrincipals().catch(() => before);
+                const methods = after.some(isNew) ? after : before;
+                for (const { principal } of phrasesOf(methods).filter((p) => !isNew(p))) {
                     if ((await unlinkSignInMethod(client, approver, principal)) !== undefined) {
                         return i18nKey("identity.recoveryPhrase.oldStillLinked");
                     }

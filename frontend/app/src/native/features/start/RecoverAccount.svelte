@@ -38,7 +38,7 @@
             );
             if (outcome.kind === "failed") refused = outcome.reason.key;
             else if (outcome.kind === "logged_in") phrase = "";
-            else if (outcome.kind !== "cancelled") refused = "loginDialog.unexpectedError";
+            else if (!leaving.signal.aborted) refused = "loginDialog.unexpectedError";
         } finally {
             busy = false;
         }

@@ -72,7 +72,12 @@
             busy = false;
         }
     }
-    onDestroy(() => reAuth.destroy());
+    // closed: a sign-in still going on then counts for nothing, however it ends
+    let closed = false;
+    onDestroy(() => {
+        closed = true;
+        reAuth.destroy();
+    });
 
     // the ways this phone can sign in again with: no wallets here
     const WALLETS: AuthProvider[] = [AuthProvider.ETH, AuthProvider.SOL];
@@ -118,6 +123,7 @@
 
     // done, it stays as it is until the host closes it (or the app signs out, deleted)
     async function signedIn(signedInAgain: ReAuthSuccess) {
+        if (closed) return;
         working = true;
         try {
             failure = await onSignedIn(signedInAgain);
@@ -131,6 +137,7 @@
     /** Closes it, stopping an emailed link's sign-in; not once `onSignedIn` is running. */
     export function close() {
         if (working) return;
+        closed = true;
         reAuth.destroy();
         onClose();
     }

@@ -1581,7 +1581,7 @@
         "recoveryPhrase": {
             "invalid": "Ce n'est pas une phrase de récupération. Vérifiez l'orthographe et l'ordre des mots.",
             "notFound": "Aucun compte n'utilise cette phrase de récupération.",
-            "oldStillLinked": "Votre nouvelle phrase fonctionne, mais l'ancienne n'a pas pu être supprimée. Dissociez-la dans vos moyens de connexion."
+            "oldStillLinked": "Votre nouvelle phrase fonctionne, mais l'ancienne n'a pas pu être supprimée. Réessayez pour la supprimer."
         },
         "recoveryEmail": {
             "add": "Ajoutez un e-mail de récupération",

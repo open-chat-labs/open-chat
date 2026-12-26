@@ -1581,7 +1581,7 @@
         "recoveryPhrase": {
             "invalid": "To nie jest fraza odzyskiwania. Sprawdź pisownię i kolejność słów.",
             "notFound": "Żadne konto nie używa tej frazy odzyskiwania.",
-            "oldStillLinked": "Nowa fraza działa, ale nie udało się usunąć starej. Odłącz ją w swoich metodach logowania."
+            "oldStillLinked": "Nowa fraza działa, ale nie udało się usunąć starej. Spróbuj ponownie, aby ją usunąć."
         },
         "recoveryEmail": {
             "add": "Dodaj e-mail odzyskiwania",
