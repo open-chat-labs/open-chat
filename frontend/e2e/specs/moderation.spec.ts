@@ -265,6 +265,11 @@ test("a suspended user can't send in a group, or change their profile", async ({
             await expect(page.getByRole("textbox", { name: field })).toBeDisabled();
         }
         await expect(page.getByRole("button", { name: "Change photo" })).toBeDisabled();
+        // #11432 invariant 1
+        await page.goto("/profile_summary");
+        await page.getByRole("button", { name: "Communities", exact: true }).click();
+        await expect(page.getByText(community).last()).toBeVisible();
+        await expect(page.getByRole("button", { name: community })).toHaveCount(0);
     }
 });
 
