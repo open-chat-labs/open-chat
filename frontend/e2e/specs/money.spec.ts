@@ -468,11 +468,10 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /^Send 50\.01/ })).toBeHidden();
 
-    // the web's field takes USDC's two decimals, mobile's all six: either way the button and the
-    // receipt say all of what's typed, which is what's sent (#11073)
-    const [typed, units] = tree === "mobile" ? ["12.345678", 12_345_678n] : ["12.34", 12_340_000n];
-    const said = new RegExp(`\\b${typed.replace(".", "\\.")} USDC`);
-    await amount.fill(typed);
+    // the field takes all six of USDC's decimals, and the button and the receipt say all of what's
+    // typed, which is what's sent (#11073, #11423)
+    const said = /\b12\.345678 USDC/;
+    await amount.fill("12.345678");
     await expectNetwork(user, "Ethereum", "3.02 USDC");
     await pickChain(user, "Base", "Ethereum");
     await expectNetwork(user, "Base", "1.02 USDC");
@@ -494,7 +493,7 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
             tokenSymbol: "USDC",
             chain: "Base",
             address,
-            amount: units,
+            amount: 12_345_678n,
             pin: undefined,
         },
     ]);

@@ -100,6 +100,8 @@ export function walletToken(
         held: wholeTokens(token.balance, token.decimals),
         price: usd,
         dp: displayDecimals(token.decimals, usd),
+        // Send takes what's typed, not just the places shown (#11423)
+        decimals: Math.min(token.decimals, 8),
         fee: wholeTokens(token.transferFee, token.decimals),
         // a send to a user is a transfer pulled from the wallet once approved: the approval's fee too
         userFee: wholeTokens(
