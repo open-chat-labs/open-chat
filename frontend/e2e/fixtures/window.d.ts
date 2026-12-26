@@ -19,6 +19,15 @@ declare global {
                     verification: { kind: "no_verification" },
                     newPin: string,
                 ): Promise<{ kind: string }>;
+                loadSavedCryptoAccounts(): Promise<{ name: string; account: string }[]>;
+                saveCryptoAccount(account: {
+                    name: string;
+                    account: string;
+                }): Promise<{ kind: string }>;
+                setWalletConfig(config: {
+                    kind: "manual_wallet";
+                    tokens: Set<string>;
+                }): Promise<boolean>;
                 getExternalAchievements(): Promise<Record<string, unknown>[]>;
                 diamondMembershipFees(): Promise<
                     { token: string; oneMonth: bigint; lifetime: bigint }[]
