@@ -2589,6 +2589,8 @@
         "register": "Enregistrer un bot"
       },
       "chats": {
+        "activeSpeaker": "Démarrer en vue intervenant",
+        "activeSpeakerHint": "Les appels s'ouvrent avec la personne qui parle en grand, plutôt qu'en grille.",
         "adult": "Adulte",
         "adultHint": "Afficher les communautés et groupes signalés comme contenu pour adultes.",
         "cameraOn": "Démarrer avec la caméra activée",

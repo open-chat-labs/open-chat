@@ -112,8 +112,7 @@ export const rows = [
             "components_mobile/home/video/ActiveCall.svelte:52",
         ],
         desktop: {
-            difference: "calls show a grid, and the setting isn't offered (#11386 would build it)",
-            decided: "Julian 2026-12-23",
+            untested: "built: web/features/call/CallView.svelte (logic/video/speakerView.ts)",
         },
         mobile: {
             difference: "calls show a grid, and the setting isn't offered (#11386 would build it)",

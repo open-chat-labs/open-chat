@@ -70,6 +70,7 @@
         lowBandwidth,
         videoCameraOn,
         videoMicOn,
+        videoSpeakerView,
     } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { Ringtone, selectedRingtone } from "@src/stores/video";
@@ -272,6 +273,7 @@
         hideBlocked: $hideMessagesFromDirectBlocked,
         cameraOn: $videoCameraOn,
         micOn: $videoMicOn,
+        speakerView: $videoSpeakerView,
         offensive: $offensiveEnabledStore,
         adult: $adultEnabledStore,
         underReview: $underReviewEnabledStore,
@@ -339,6 +341,9 @@
                     break;
                 case "micOn":
                     videoMicOn.set(next.micOn);
+                    break;
+                case "activeSpeaker":
+                    videoSpeakerView.set(next.activeSpeaker);
                     break;
                 case "offensive":
                     pending.push(toggleModerationFlag(ModerationFlags.Offensive));

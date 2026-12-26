@@ -9,6 +9,7 @@ import {
     type RememberedDevices,
 } from "./callPeople";
 import { RemoteAudio } from "./remoteAudio";
+import { floorChange, isRemote, TAKES_FLOOR_MS } from "./speakerView";
 
 // The devices the user last picked from the call's controls, kept on the device for the next call
 const DEVICES_KEY = "openchat_call_devices";
@@ -57,6 +58,9 @@ const CHANGES: DailyEvent[] = [
 export class CallMedia {
     participants = $state.raw<CallParticipants>({});
     activeSpeaker = $state<string>();
+    // the other person who has the floor (speakerView): the active speaker, but not one who only
+    // talks over them for a moment, and kept while nobody else talks
+    floor = $state<string>();
     // the microphones, speakers and cameras to choose from, and the ones in use
     devices = $state.raw<CallDevices>({ mics: [], speakers: [], cameras: [] });
 
@@ -65,6 +69,7 @@ export class CallMedia {
     #streams = new WeakMap<MediaStreamTrack, MediaStream>();
     #handlers: [DailyEvent, () => void][] = [];
     #storage: DeviceStorage | undefined;
+    #floorTimer: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
         audio: RemoteAudio = new RemoteAudio(),
@@ -93,6 +98,7 @@ export class CallMedia {
         const refresh = () => this.#refresh();
         const speaker = (ev?: { activeSpeaker?: { peerId: string } }) => {
             this.activeSpeaker = ev?.activeSpeaker?.peerId;
+            this.#updateFloor();
         };
         for (const event of CHANGES) {
             call.on(event, refresh);
@@ -124,6 +130,8 @@ export class CallMedia {
         this.#audio.clear();
         this.participants = {};
         this.activeSpeaker = undefined;
+        clearTimeout(this.#floorTimer);
+        this.floor = undefined;
         this.devices = { mics: [], speakers: [], cameras: [] };
     }
 
@@ -200,11 +208,28 @@ export class CallMedia {
         };
     }
 
+    // #11386 invariant 3
+    #updateFloor() {
+        clearTimeout(this.#floorTimer);
+        const speaker = this.activeSpeaker;
+        const change = floorChange(this.participants, this.floor, speaker);
+        if (change === "now") this.floor = speaker;
+        if (change === "after_hold") {
+            this.#floorTimer = setTimeout(() => {
+                // unless they've left meanwhile
+                if (speaker !== undefined && isRemote(this.participants, speaker))
+                    this.floor = speaker;
+            }, TAKES_FLOOR_MS);
+        }
+    }
+
     #refresh() {
         // Daily changes one participants object in place, so the view is given a copy: the same
         // object again would be no change to it
         const participants = { ...(this.#call?.participants() ?? {}) };
         this.participants = participants;
+        // whoever had the floor has left: the active speaker has it at once
+        if (this.floor === undefined || !isRemote(participants, this.floor)) this.#updateFloor();
         this.#audio.sync(remoteAudioTracks(participants));
     }
 }

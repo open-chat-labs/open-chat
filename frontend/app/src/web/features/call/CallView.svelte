@@ -3,6 +3,7 @@
      design's §7. The user's own microphone, camera and screen share go through the active call
      (stores/video), and the chevrons on Mute and Camera pick the microphone, speaker and camera,
      used again at the next call's start (callMedia) (TODO(design): the web design has no device choice; the native output menu's pattern).
+     With speaker view switched on, whoever is talking is large (logic/video/speakerView).
      Minimise goes back to the chat's messages, the call still up; Leave hangs up. In a broadcast a
      viewer without presence asks to speak (callSend), and the host lets them or not from cards,
      and sends a speaker back to the audience from their tile (canDemote) (TODO(design): the
@@ -13,9 +14,11 @@
     import CallPanel from "@openchat/ui/src/features/components/CallPanel.svelte";
     import { callPeople, callSend } from "@src/logic/video/callPeople";
     import type { CallSession } from "@src/logic/video/callSession.svelte";
+    import { videoSpeakerView } from "@src/stores/settings";
     import { activeVideoCall, camera, microphone, sharing } from "@src/stores/video";
     import { getContext } from "svelte";
     import { callFace } from "@src/logic/video/callPeople";
+    import { largePerson } from "@src/logic/video/speakerView";
     import {
         answerSpeakRequest,
         demoteSpeaker,
@@ -41,6 +44,14 @@
         ),
     );
     const voice = $derived($activeVideoCall?.callType === "audio");
+    const large = $derived(
+        largePerson(
+            session.media.participants,
+            $activeVideoCall?.callType,
+            $videoSpeakerView,
+            session.media.floor,
+        ),
+    );
 
     // a broadcast's viewer can't send until the host lets them (callSend)
     const send = $derived(
@@ -54,6 +65,7 @@
     {title}
     people={view.people}
     self={view.self}
+    {large}
     media={voice ? "voice" : "video"}
     full={$activeVideoCall?.view === "fullscreen"}
     muted={!$microphone}

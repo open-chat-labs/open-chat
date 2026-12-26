@@ -2589,6 +2589,8 @@
         "register": "Zarejestruj bota"
       },
       "chats": {
+        "activeSpeaker": "Zaczynaj w widoku mówcy",
+        "activeSpeakerHint": "Połączenia otwierają się z mówiącą osobą w dużym widoku zamiast siatki.",
         "adult": "Dla dorosłych",
         "adultHint": "Pokazuj społeczności i grupy oznaczone jako treści dla dorosłych.",
         "cameraOn": "Zaczynaj z włączoną kamerą",
