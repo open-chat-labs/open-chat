@@ -26,8 +26,8 @@ type Held = { __e2eHeld?: (() => void)[] };
 type Message = Record<string, unknown> & { kind: string; correlationId: number };
 
 /**
- * Puts the stand-ins in `user`'s pages from their next load on. Each holds 100.12346 SOL
- * (more figures than the web shows) and 100 USDC. `swaps` are the worker's replies to each swap in
+ * Puts the stand-ins in `user`'s pages from their next load on. Each holds 100.123456789 SOL
+ * (more figures than the web counts in) and 100 USDC. `swaps` are the worker's replies to each swap in
  * turn, its steps then its outcome; one after them goes through. */
 export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<void> {
     await user.context.addInitScript(
@@ -70,7 +70,7 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                 },
             ];
             const balances: Record<string, bigint> = {
-                [cksol]: 100_123_460_000n,
+                [cksol]: 100_123_456_789n,
                 [usdc]: 10n ** 8n,
             };
             const asked: unknown[] = [];

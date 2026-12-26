@@ -509,8 +509,8 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     await openWalletSend(user, "SOL");
     await sendToAddress(user, "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg");
     const max = page.getByRole("button", { name: "Max", exact: true });
-    // 100.12346 SOL less the ledger's fee twice (the approval and the transfer)
-    const said = /\b100\.12345 SOL/;
+    // 100.123456789 SOL less the ledger's fee twice (the approval and the transfer)
+    const said = /\b100\.123446789 SOL/;
     await max.click();
     await expect(page.getByRole("button", { name: said })).toBeVisible();
 
@@ -524,7 +524,7 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     await expect(page.getByText(said).first()).toBeVisible();
 
     expect(await askedWithdrawals(page)).toMatchObject([
-        { kind: "withdrawSol", amount: 100_123_450_000n },
+        { kind: "withdrawSol", amount: 100_123_446_789n },
     ]);
 });
 
