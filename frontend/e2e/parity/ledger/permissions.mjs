@@ -12,7 +12,7 @@ const DELETE = "a member can't delete someone else's message, and a moderator ca
 const KEPT =
     "reacting, polls and thread replies kept for admins aren't offered to a member, and are once they're one";
 const CHANNELS =
-    "a community's member can make a channel only where the community lets members @desktop-only";
+    "a community's member can make a channel only where the community lets members";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 

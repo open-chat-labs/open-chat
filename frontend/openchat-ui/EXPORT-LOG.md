@@ -2247,3 +2247,15 @@
 - New string: `ui.botDialog.noLongerInstalled`.
 - Used by the app: the web's bot dialog. v3 mobile's bot screen uses the string.
 - Not in the design export: to take back to it.
+
+## 2026-12-26 — GroupSettingsDialog: Remove cover (#11113), by hand
+- `GroupSettingsDialog`: a community with a cover picture has "Remove cover" beside "Change cover", and `onSave` gets `coverUrl: null` with no `coverFile`. The colour swatches show only while there is no picture. No prop changes.
+- New string: `ui.groupSettingsDialog.removeCover`.
+- Used by the app: the web's Manage. Not in the design export: to take back to it.
+
+## 2026-12-26 — CallPanel: speaker view; ProfileDialog: its switch is back, by hand (#11386)
+- `CallPanel`: `large` (optional), the id of the person shown large, with everyone else and you in the strip that sharing your screen has. The strip scrolls. Your own shared screen comes first. Without `large`, the tiles, as before. `meta.json`.
+- `ProfileDialog`: `ChatSettings.activeSpeaker` and its row are back, as the design has them.
+- Strings: `ui.profileDialog.chats.activeSpeaker` and `activeSpeakerHint` back in every locale.
+- Used by the app: the web's calls and profile.
+- `large` is not in the design export: to take back to it.
