@@ -9841,6 +9841,17 @@
         "doc": "Start sign-in / sign-up with a method (passkey prompt, wallet, II window). Waits until it settles; reject to go back (with CANCELLED when the person gave it up, e.g. dismissed the passkey prompt: nothing is said)."
       },
       {
+        "name": "onRecoveryPhrase",
+        "type": "(phrase: string) => Promise<unknown>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Sign in with the account's recovery phrase, 12 words. Without it none is offered; with it and no methods, it's the only way. Waits and rejects as onMethod does."
+      },
+      {
         "name": "onRequestEmailLink",
         "type": "(email: string) => Promise<EmailLinkSent | void> | void",
         "default": null,
@@ -21196,6 +21207,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Create a passkey / sign in with II and link it (the host also confirms with the current method). Hidden without it."
+      },
+      {
+        "name": "onLinkPhrase",
+        "type": "(phrase: string) => Promise<SigninMethod>",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Link a new recovery phrase, in place of the account's old one (the host also confirms with the current method). Hidden without it."
+      },
+      {
+        "name": "newPhrase",
+        "type": "() => string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Makes the 12 words shown for onLinkPhrase."
       },
       {
         "name": "onLinkEmail",

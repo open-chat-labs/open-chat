@@ -1,0 +1,129 @@
+import {
+    AuthProvider,
+    type LinkedAuthenticationPrincipal,
+    type OpenChat,
+    type RemoveIdentityLinkResponse,
+} from "@client";
+import { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
+import type { ReAuthSuccess } from "./reAuthentication.svelte";
+import { linkingRecoveryPhrase, recoveryPhraseAction, recoveryPhraseOffer } from "./recoveryPhrase";
+
+const PHRASE_KEY = {
+    publicKey: new Uint8Array([1]),
+    credentialId: new Uint8Array([2]),
+    origin: "oc.app",
+    crossPlatform: true,
+    aaguid: new TextEncoder().encode("oc-recovery-phra"),
+};
+
+function method(
+    principal: string,
+    { phrase = false, current = false } = {},
+): LinkedAuthenticationPrincipal {
+    return {
+        principal,
+        originatingCanister: "zzzxd-webau-thnke-yr7oc-cai",
+        isIIPrincipal: false,
+        isCurrentIdentity: current,
+        webAuthnKey: phrase ? PHRASE_KEY : undefined,
+        lastUsed: undefined,
+        provider: AuthProvider.PASSKEY,
+    };
+}
+
+async function signInAs(root: ECDSAKeyIdentity): Promise<ReAuthSuccess> {
+    const key = await ECDSAKeyIdentity.generate();
+    const delegation = await DelegationChain.create(root, key.getPublicKey());
+    return {
+        kind: "success",
+        provider: AuthProvider.PASSKEY,
+        key,
+        delegation,
+        signInProofJwt: undefined,
+    };
+}
+
+// an account with a passkey, which this session signed in with, and a phrase
+async function setup() {
+    const session = await ECDSAKeyIdentity.generate();
+    const own = session.getPrincipal().toString();
+    const linked = [method(own, { current: true }), method("old-phrase", { phrase: true })];
+    const calls: string[] = [];
+    const newPhrase = await signInAs(await ECDSAKeyIdentity.generate());
+    const client = {
+        AuthPrincipal: own,
+        getAuthenticationPrincipals: async () => linked,
+        recoveryPhraseForLinking: async () => [newPhrase.key, newPhrase.delegation, PHRASE_KEY],
+        linkIdentities: vi.fn(async () => {
+            calls.push("link");
+            return "success" as const;
+        }),
+        removeIdentityLink: vi.fn(
+            async (principal: string): Promise<RemoveIdentityLinkResponse> => {
+                calls.push(`unlink ${principal}`);
+                return "success";
+            },
+        ),
+    };
+    const { confirm } = await linkingRecoveryPhrase(client as unknown as OpenChat, "", linked);
+    return { client, calls, session, confirm };
+}
+
+describe("linking a recovery phrase (#11407)", () => {
+    /** Invariant 5: adding or replacing a phrase makes the user sign in again first. */
+    test("nothing is linked or unlinked until the session's own sign-in confirms it", async () => {
+        const { calls, confirm } = await setup();
+        expect(calls).toEqual([]);
+        const someoneElse = await signInAs(await ECDSAKeyIdentity.generate());
+        expect(await confirm(someoneElse)).toBeDefined();
+        expect(calls).toEqual([]);
+    });
+
+    /** Invariant 6: the new phrase is linked before the old one is unlinked. */
+    test("the new phrase is linked, and only then the old one unlinked", async () => {
+        const { calls, session, confirm } = await setup();
+        expect(await confirm(await signInAs(session))).toBeUndefined();
+        expect(calls).toEqual(["link", "unlink old-phrase"]);
+    });
+
+    /** Invariant 6: a link that fails leaves the old phrase working. */
+    test("a link that fails leaves the old phrase linked", async () => {
+        const { client, calls, session, confirm } = await setup();
+        client.linkIdentities.mockRejectedValueOnce(new Error("offline"));
+        expect(await confirm(await signInAs(session))).toBeDefined();
+        expect(calls).toEqual([]);
+    });
+
+    /** Invariant 6: it isn't reported as replaced while the old one still works. */
+    test("an old phrase that couldn't be unlinked is a failure, and trying again only unlinks", async () => {
+        const { client, calls, session, confirm } = await setup();
+        client.removeIdentityLink.mockResolvedValueOnce("identity_not_found" as never);
+        expect(await confirm(await signInAs(session))).toBeDefined();
+        expect(await confirm(await signInAs(session))).toBeUndefined();
+        expect(calls).toEqual(["link", "unlink old-phrase"]);
+        expect(client.linkIdentities).toHaveBeenCalledOnce();
+    });
+});
+
+describe("what's offered", () => {
+    const passkey = method("passkey", { current: true });
+    const phrase = method("phrase", { phrase: true });
+    const phraseSession = [method("passkey"), method("phrase", { phrase: true, current: true })];
+
+    /** A session can't unlink its own sign-in, so the old phrase would go on working. */
+    test("a session the phrase signed in can't replace it", () => {
+        expect(recoveryPhraseAction([passkey])).toBe("add");
+        expect(recoveryPhraseAction([passkey, phrase])).toBe("replace");
+        expect(recoveryPhraseAction(phraseSession)).toBeUndefined();
+    });
+
+    /** Invariants 7 and 8: a phrase session can confirm with its phrase, and only that. */
+    test("signing in again takes the phrase where the account has one", async () => {
+        const offer = (linked: LinkedAuthenticationPrincipal[], sessionsOwn: boolean) =>
+            recoveryPhraseOffer({ getAuthenticationPrincipals: async () => linked }, sessionsOwn);
+        expect(await offer([passkey], false)).toBe("none");
+        expect(await offer([passkey, phrase], false)).toBe("offered");
+        expect(await offer([passkey, phrase], true)).toBe("none");
+        expect(await offer(phraseSession, true)).toBe("only");
+    });
+});

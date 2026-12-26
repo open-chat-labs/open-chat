@@ -2528,6 +2528,26 @@
       "youWon": "Du hast {amount} gewonnen",
       "youWonIt": "Du hast gewonnen"
     },
+    "recoveryPhrase": {
+      "name": "Wiederherstellungsphrase",
+      "nameCaps": "WIEDERHERSTELLUNGSPHRASE",
+      "add": "Wiederherstellungsphrase hinzufügen",
+      "replace": "Wiederherstellungsphrase ersetzen",
+      "none": "Noch keine Wiederherstellungsphrase.",
+      "about": "Eine Wiederherstellungsphrase besteht aus 12 Wörtern, mit denen du dich auf jedem Gerät bei deinem Konto anmelden kannst, auch wenn du deinen Passkey verlierst.",
+      "aboutReplace": "Die neue Phrase ersetzt deine jetzige, die dann nicht mehr funktioniert.",
+      "generate": "Wiederherstellungsphrase erzeugen",
+      "warning": "Schreib diese 12 Wörter der Reihe nach auf und bewahre sie sicher auf. Wer sie hat, kommt in dein Konto und an deine Wallet.",
+      "once": "Du kannst diese Phrase nicht noch einmal ansehen. Wenn du sie verlierst, kannst du eine neue erzeugen, solange du angemeldet bist.",
+      "next": "Melde dich als Nächstes zur Bestätigung noch einmal an. Vorher funktioniert die Phrase nicht.",
+      "copy": "Phrase kopieren",
+      "saved": "Ich habe meine Phrase gespeichert",
+      "placeholder": "12 Wörter, durch Leerzeichen getrennt",
+      "recover": "Konto wiederherstellen",
+      "use": "Wiederherstellungsphrase verwenden",
+      "recoverTitle": "Stell dein Konto wieder her",
+      "recoverSub": "Gib deine Wiederherstellungsphrase aus 12 Wörtern ein."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Architektur",

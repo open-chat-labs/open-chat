@@ -121,6 +121,9 @@
     /** Start sign-in / sign-up with a method (passkey prompt, wallet, II window). Waits until it settles; reject to go back
      *  (with CANCELLED when the person gave it up, e.g. dismissed the passkey prompt: nothing is said). */
     onMethod?: (method: AuthMethod, kind: 'login' | 'signup', wallet?: string) => Promise<unknown> | void;
+    /** Sign in with the account's recovery phrase, 12 words (by hand, #11407, TODO(design)). Without it none is offered;
+     *  with it and no `methods`, it's the only way. Waits and rejects as onMethod does. */
+    onRecoveryPhrase?: (phrase: string) => Promise<unknown>;
     /** Send a sign-in link to this address. The dialog shows "Check your inbox" once it resolves (with the code, when it
      *  resolves with one); also used to resend. */
     onRequestEmailLink?: (email: string) => Promise<EmailLinkSent | void> | void;
@@ -158,6 +161,7 @@
     passkeySignup = true,
     onClose,
     onMethod,
+    onRecoveryPhrase,
     onRequestEmailLink,
     onCancelEmailLink,
     onLinkCode,
@@ -170,12 +174,12 @@
 
   // switching between sign-in and sign-up sticks until the host changes `kind` (below)
   let mode = $state(untrack(() => kind));
-  let step = $state<'methods' | 'wallets' | 'sent'>('methods');
+  let step = $state<'methods' | 'wallets' | 'sent' | 'phrase'>('methods');
   // the method whose wallets are listed
   let walletsFor = $state<'eth' | 'sol' | null>(null);
   // the code that goes with the sent link
   let sentCode = $state<string | undefined>(undefined);
-  let waiting = $state<Method | 'email' | 'signup' | 'code' | null>(null);
+  let waiting = $state<Method | 'email' | 'signup' | 'code' | 'phrase' | null>(null);
   // the wallet whose sign-in is under way (its option spins)
   let pickedWallet = $state<string | null>(null);
   // a newer action (or Back / switching mode) makes an older pending one stale
@@ -187,7 +191,9 @@
   // free: available; taken; error: the check itself failed
   let checked = $state<{ name: string; state: 'free' | 'taken' | 'error' } | null>(null);
   // the last host action that failed (shown under the form / methods)
-  let failed = $state<Method | 'email' | 'signup' | 'code' | null>(null);
+  let failed = $state<Method | 'email' | 'signup' | 'code' | 'phrase' | null>(null);
+  // the recovery phrase as it's typed: only here, and gone once it's left or has signed in
+  let phrase = $state('');
   // why it failed, when the host said (AuthFailure)
   let failReason = $state<string | undefined>(undefined);
 
@@ -264,7 +270,7 @@
   const signup = $derived(mode === 'signup');
   const link = $derived(mode === 'link');
   const view = $derived(
-    link ? (linkResult === 'elsewhere' || linkResult === 'signed_in' ? 'linked' : 'code') : signup && step === 'methods' ? 'form' : step,
+    link ? (linkResult === 'elsewhere' || linkResult === 'signed_in' ? 'linked' : 'code') : signup && step === 'methods' ? 'form' : step === 'methods' && onRecoveryPhrase && methods?.length === 0 ? 'phrase' : step,
   );
   const codeOk = $derived(/^[0-9]{3}$/.test(linkCode));
   const withMethod = (name: string) => t(signup ? 'ui.authDialog.continueWith' : 'ui.authDialog.signInWith', { name: t(name) });
@@ -307,7 +313,7 @@
     });
   });
   const waitText = $derived(
-    !waiting || waiting === 'email' || waiting === 'signup' || waiting === 'code'
+    !waiting || waiting === 'email' || waiting === 'signup' || waiting === 'code' || waiting === 'phrase'
       ? ''
       : t(waiting === 'passkey' ? (signup ? 'ui.authDialog.waitPasskeyCreate' : 'ui.authDialog.waitPasskeyChoose') : OTHERS.find((o) => o.key === waiting)!.wait),
   );
@@ -396,6 +402,14 @@
     attempt(m, () => onMethod(m, signup ? 'signup' : 'login', wallet.id));
   }
 
+  const phraseOk = $derived(phrase.trim().split(/\s+/).length === 12);
+
+  async function submitPhrase() {
+    if (!phraseOk || !onRecoveryPhrase) return;
+    const result = await attempt('phrase', () => onRecoveryPhrase(phrase));
+    if (result.ok) phrase = '';
+  }
+
   async function requestLink() {
     if (!emailOk || !onRequestEmailLink) return;
     const result = await attempt('email', () => onRequestEmailLink(email));
@@ -464,6 +478,7 @@
     step = 'methods';
     walletsFor = null;
     failed = null;
+    phrase = '';
   }
 
   onMount(() => {
@@ -561,6 +576,10 @@
               >
             {/each}
           {/if}
+          {#if onRecoveryPhrase && !signup}
+            <!-- TODO(design): the design has no recovery phrase on desktop -->
+            <button class="link" onclick={() => ((step = 'phrase'), (failed = null))} disabled={!!waiting}>{t('ui.recoveryPhrase.use')}</button>
+          {/if}
           {#if waiting}
             <span class="wait" role="status">{waitText}…</span>
           {:else if failed && failed !== 'signup'}
@@ -586,6 +605,39 @@
             <span class="wait failed" role="alert">{t(failReason ?? 'ui.authDialog.methodFailed')}</span>
           {/if}
         </div>
+      {/if}
+
+      {#if view === 'phrase'}
+        <form
+          class="phrase"
+          onsubmit={(e) => {
+            e.preventDefault();
+            submitPhrase();
+          }}
+        >
+          <span class="wallets-title">{t('ui.recoveryPhrase.recoverSub')}</span>
+          <textarea
+            data-auth-input=""
+            rows="3"
+            bind:value={phrase}
+            oninput={() => (failed = null)}
+            onkeydown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              submitPhrase();
+            }}
+            placeholder={t('ui.recoveryPhrase.placeholder')}
+            aria-label={t('ui.recoveryPhrase.name')}
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            disabled={!!waiting}
+          ></textarea>
+          {#if failed}<span class="wait failed" role="alert">{t(failReason ?? 'ui.authDialog.methodFailed')}</span>{/if}
+          <button class="continue" class:ready={phraseOk} class:busy={waiting === 'phrase'} type="submit" disabled={!phraseOk || !!waiting} aria-busy={waiting === 'phrase'}
+            >{#if waiting === 'phrase'}{@render spinner(16)}{/if}{t('ui.common.continue')}</button
+          >
+        </form>
       {/if}
 
       {#if view === 'sent'}
@@ -1214,6 +1266,29 @@
     background: transparent;
     font: var(--weight-semibold) var(--text-md) / 1.4 var(--font-sans);
     color: var(--accent);
+  }
+
+  .phrase {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+  }
+
+  textarea {
+    padding: 14px 16px;
+    border: 0;
+    outline: 0;
+    resize: none;
+    border-radius: var(--radius-lg);
+    background: var(--field);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    font: var(--weight-regular) var(--text-base) / 1.6 var(--font-sans);
+    color: var(--ink);
+  }
+
+  .phrase .continue {
+    align-self: flex-end;
   }
 
   .form {

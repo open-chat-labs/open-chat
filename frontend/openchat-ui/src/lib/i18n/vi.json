@@ -2528,6 +2528,26 @@
       "youWon": "Bạn đã thắng {amount}",
       "youWonIt": "Bạn đã thắng"
     },
+    "recoveryPhrase": {
+      "name": "Cụm từ khôi phục",
+      "nameCaps": "CỤM TỪ KHÔI PHỤC",
+      "add": "Thêm cụm từ khôi phục",
+      "replace": "Thay cụm từ khôi phục",
+      "none": "Chưa có cụm từ khôi phục.",
+      "about": "Cụm từ khôi phục gồm 12 từ giúp bạn đăng nhập vào tài khoản trên mọi thiết bị, kể cả khi bạn mất khóa truy cập.",
+      "aboutReplace": "Cụm từ mới sẽ thay cụm từ hiện tại, và cụm từ cũ sẽ ngừng hoạt động.",
+      "generate": "Tạo cụm từ khôi phục",
+      "warning": "Hãy ghi lại 12 từ này theo đúng thứ tự và cất ở nơi an toàn. Bất kỳ ai có chúng đều vào được tài khoản và ví của bạn.",
+      "once": "Bạn sẽ không thể xem lại cụm từ này. Nếu làm mất, bạn có thể tạo cụm từ mới khi vẫn đang đăng nhập.",
+      "next": "Tiếp theo, hãy đăng nhập lại để xác nhận. Cụm từ chỉ hoạt động sau bước đó.",
+      "copy": "Sao chép cụm từ",
+      "saved": "Tôi đã lưu cụm từ",
+      "placeholder": "12 từ, cách nhau bằng dấu cách",
+      "recover": "Khôi phục tài khoản",
+      "use": "Dùng cụm từ khôi phục",
+      "recoverTitle": "Khôi phục tài khoản của bạn",
+      "recoverSub": "Nhập cụm từ khôi phục gồm 12 từ của bạn."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Kiến trúc",

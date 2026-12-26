@@ -1578,6 +1578,10 @@
         "linkIdentity": "Nhận dạng liên kết",
         "linkTwoIdentities": "Bây giờ chúng ta đã sẵn sàng liên kết hai danh tính với nhau.",
         "mismatch": "Điều này không khớp với số tiền gốc mà bạn hiện đang đăng nhập. Bạn có chắc chắn mình đã sử dụng cùng một nhà cung cấp xác thực không?",
+        "recoveryPhrase": {
+            "invalid": "Đó không phải là cụm từ khôi phục. Hãy kiểm tra chính tả và thứ tự các từ.",
+            "notFound": "Không có tài khoản nào dùng cụm từ khôi phục đó."
+        },
         "recoveryEmail": {
             "add": "Thêm email khôi phục",
             "another": "Email khác",

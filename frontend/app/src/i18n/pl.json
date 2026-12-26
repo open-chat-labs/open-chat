@@ -1578,6 +1578,10 @@
         "linkIdentity": "Tożsamość łącza",
         "linkTwoIdentities": "Jesteśmy teraz gotowi połączyć ze sobą obie tożsamości.",
         "mismatch": "To nie jest zgodne z podmiotem zabezpieczeń, za pomocą którego jesteś aktualnie zalogowany. Czy na pewno korzystałeś z usług tego samego dostawcy uwierzytelniania?",
+        "recoveryPhrase": {
+            "invalid": "To nie jest fraza odzyskiwania. Sprawdź pisownię i kolejność słów.",
+            "notFound": "Żadne konto nie używa tej frazy odzyskiwania."
+        },
         "recoveryEmail": {
             "add": "Dodaj e-mail odzyskiwania",
             "another": "Inny adres e-mail",

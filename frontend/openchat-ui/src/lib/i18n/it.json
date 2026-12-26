@@ -2528,6 +2528,26 @@
       "youWon": "Hai vinto {amount}",
       "youWonIt": "Hai vinto"
     },
+    "recoveryPhrase": {
+      "name": "Frase di recupero",
+      "nameCaps": "FRASE DI RECUPERO",
+      "add": "Aggiungi una frase di recupero",
+      "replace": "Sostituisci la frase di recupero",
+      "none": "Ancora nessuna frase di recupero.",
+      "about": "Una frase di recupero è composta da 12 parole con cui accedi al tuo account da qualsiasi dispositivo, anche se perdi la passkey.",
+      "aboutReplace": "La nuova frase sostituisce quella che hai ora, che smetterà di funzionare.",
+      "generate": "Genera frase di recupero",
+      "warning": "Scrivi queste 12 parole in ordine e conservale in un posto sicuro. Chi le possiede può entrare nel tuo account e nel tuo portafoglio.",
+      "once": "Non potrai rivedere questa frase. Se la perdi, puoi generarne una nuova finché hai effettuato l'accesso.",
+      "next": "Ora accedi di nuovo per confermare. Fino ad allora la frase non funzionerà.",
+      "copy": "Copia la frase",
+      "saved": "Ho salvato la mia frase",
+      "placeholder": "12 parole, separate da spazi",
+      "recover": "Recupera account",
+      "use": "Usa una frase di recupero",
+      "recoverTitle": "Recupera il tuo account",
+      "recoverSub": "Inserisci la tua frase di recupero di 12 parole."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Architettura",

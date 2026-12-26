@@ -39,6 +39,8 @@ export type PageAuth = Pick<
   /** Sign in / up with a method (and the wallet picked, for Ethereum / Solana with `wallets`); resolve once the person is
    *  signed in (the page then enters the app), reject to go back. */
   onMethod?: (method: AuthMethod, kind: 'login' | 'signup', wallet?: string) => Promise<unknown>;
+  /** Sign in with a recovery phrase; resolves and rejects as onMethod does. */
+  onRecoveryPhrase?: (phrase: string) => Promise<unknown>;
   /** Create the account; resolve once it exists and is signed in (the page then enters the app), reject to stay on the form. */
   onSignup?: (details: SignupDetails) => Promise<unknown>;
 };
@@ -102,6 +104,14 @@ export class PageAuthState {
     this.enter(generation);
   };
 
+  private onRecoveryPhrase = async (phrase: string) => {
+    const generation = this.generation;
+    const pending = this.props().auth?.onRecoveryPhrase?.(phrase);
+    if (!isPromise(pending)) return;
+    await pending;
+    this.enter(generation);
+  };
+
   private onSignup = async (details: SignupDetails) => {
     const generation = this.generation;
     const pending = this.props().auth?.onSignup?.(details);
@@ -119,6 +129,7 @@ export class PageAuthState {
       onClose: this.close,
       // offered only when the host has them: without one, AuthDialog does nothing for that action
       onMethod: auth.onMethod ? this.onMethod : undefined,
+      onRecoveryPhrase: auth.onRecoveryPhrase ? this.onRecoveryPhrase : undefined,
       onSignup: auth.onSignup ? this.onSignup : undefined,
     };
   }

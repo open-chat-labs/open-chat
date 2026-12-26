@@ -18,6 +18,7 @@
         currentUserIdStore,
         currentUserProfileStore,
         fontScaleStore,
+        generateRecoveryPhrase,
         hideMessagesFromDirectBlocked,
         minutesOnlineStore,
         ModerationFlags,
@@ -124,6 +125,7 @@
         type RecoveryEmailStage,
         recoveryEmailToConfirm,
     } from "@src/logic/auth/recoveryEmail.svelte";
+    import { linkingRecoveryPhrase, recoveryPhraseAction } from "@src/logic/auth/recoveryPhrase";
     import { unlinkOnceSignedInAgain } from "@src/logic/auth/unlinkSignInMethod";
     import { shareLink } from "@src/utils/share";
     import { METRICS_URL, WEB_ABOUT_PAGES } from "@src/logic/profile/aboutPages";
@@ -458,13 +460,23 @@
     const signinMethods = $derived(
         signinMethodsProps(
             linked,
-            (type) => $_(`ui.profileDialog.signin.${type}`),
+            methodName,
             (lastUsed) => translate(signInLastUsed(lastUsed, $locale ?? "en")),
         ).map((m) => ({
             ...m,
             id: idOf(m.id),
         })),
     );
+
+    const phraseAction = $derived(recoveryPhraseAction(linked));
+
+    function methodName(type: SigninMethod["type"]): string {
+        return $_(
+            type === "phrase"
+                ? "ui.recoveryPhrase.name"
+                : `ui.profileDialog.signin.${type}`,
+        );
+    }
 
     function idOf(principal: string): string {
         for (const [id, identity] of unlisted) {
@@ -552,12 +564,36 @@
         return linkedMethod(outcome.initiator, type);
     }
 
+    // linking a new recovery phrase, once the user has signed in again the way this session did; it
+    // takes the place of one the account has (logic/auth/recoveryPhrase). Giving up cancels
+    // quietly, unless the link had started by then: that goes on regardless, so it's seen through.
+    async function linkPhrase(phrase: string): Promise<SigninMethod> {
+        const { initiator, confirm } = await linkingRecoveryPhrase(client, phrase, linked);
+        let confirming: Promise<ResourceKey | undefined> | undefined;
+        try {
+            await signInAgain(
+                $_("identity.signIn_approver"),
+                (approver) => (confirming = confirm(approver)),
+                sessionProvider(linked, selectedAuthProviderStore.value),
+            );
+        } catch {
+            if (confirming === undefined) throw CANCELLED;
+            const reason = await confirming;
+            if (reason !== undefined) {
+                // it may be linked, with the old one still to go
+                await refreshSigninMethods();
+                throw failure(reason);
+            }
+        }
+        return linkedMethod(initiator, "phrase");
+    }
+
     // the method just linked, as the dialog lists it. It's linked whatever happens here: if the
     // reloaded list doesn't have it (yet), it's shown from the sign-in, under an id of its own
     // (unlisted), until the list has it
     async function linkedMethod(
         initiator: LinkingIdentity,
-        type: "passkey" | "ii" | "email",
+        type: SigninMethod["type"],
     ): Promise<SigninMethod> {
         await refreshSigninMethods();
         const entry = linkedAs(linked, initiator);
@@ -565,7 +601,7 @@
         if (listed !== undefined) return listed;
         const id = linkingPrincipal(initiator);
         unlisted.set(id, initiator);
-        return { type, id, title: $_(`ui.profileDialog.signin.${type}`) };
+        return { type, id, title: methodName(type) };
     }
 
     // the email being added: the address typed when signing up on this device, to start with, and
@@ -855,6 +891,8 @@
     onSectionChange={sectionShown}
     {signinMethods}
     onLinkMethod={access.manageAccount ? linkMethod : undefined}
+    onLinkPhrase={access.manageAccount && phraseAction !== undefined ? linkPhrase : undefined}
+    newPhrase={generateRecoveryPhrase}
     onLinkEmail={access.manageAccount ? linkEmail : undefined}
     emailToLink={emailToConfirm}
     oneSigninMethod={hasOneSignInMethod(linked)}

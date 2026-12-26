@@ -1578,6 +1578,10 @@
         "linkIdentity": "Identité du lien",
         "linkTwoIdentities": "Nous sommes désormais prêts à lier les deux identités.",
         "mismatch": "Cela ne correspond pas au compte principal avec lequel vous êtes actuellement connecté. Êtes-vous sûr d'avoir utilisé le même fournisseur d'authentification ?",
+        "recoveryPhrase": {
+            "invalid": "Ce n'est pas une phrase de récupération. Vérifiez l'orthographe et l'ordre des mots.",
+            "notFound": "Aucun compte n'utilise cette phrase de récupération."
+        },
         "recoveryEmail": {
             "add": "Ajoutez un e-mail de récupération",
             "another": "Une autre adresse e-mail",

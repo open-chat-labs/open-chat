@@ -2229,3 +2229,10 @@
 - `MessageGroup`: a swipe on a run's first message takes the sender's badges along with the name and the avatar. Only the name used to move.
 - `MessageGroup`: the name is centred on its badges. It sat at the top of their line, 3.75px too high.
 - Not in the design export: to take back to it.
+
+## 2026-12-26 — AuthDialog and ProfileDialog: a recovery phrase (#11407), by hand
+- `AuthDialog`: `onRecoveryPhrase` (optional). "Use a recovery phrase" under the methods opens a field for the 12 words. With `methods` empty it's the only way offered.
+- `ProfileDialog`: `onLinkPhrase` and `newPhrase` (optional). Sign-in providers lists a recovery phrase (`SigninMethod` type `phrase`), and generates one: the words are shown once, with Copy.
+- `pageAuth`: `onRecoveryPhrase`, for the pages' own dialog. `meta.json`.
+- New strings: `ui.recoveryPhrase.*`.
+- Used by the app: the web's sign-in and profile. Not in the design export: to take back to it.
