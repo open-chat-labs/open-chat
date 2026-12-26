@@ -74,11 +74,8 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     const idSuspended = (await userIdOf(suspended))!;
     await openDirectChat(moderator, idSuspended);
 
-    // v3 mobile starts again by itself once it hears of the suspension (#11206)
-    const restarted =
-        suspended.tree === "mobile"
-            ? suspended.page.waitForEvent("load", { timeout: 120_000 })
-            : undefined;
+    // the app starts again by itself once it hears of the suspension (#11206)
+    const restarted = suspended.page.waitForEvent("load", { timeout: 120_000 });
     await chatMenuItem(moderator, "Suspend user");
     const dialog = moderator.page.getByRole("dialog", { name: /Suspend user/ });
     await dialog.getByPlaceholder("reason for suspension").fill("e2e: spam");
@@ -86,8 +83,7 @@ test("someone a moderator suspends can't send, is told why, and can ask for a hu
     // it closes once they're suspended: a client that loads before then never hears of it
     await expect(dialog).toBeHidden({ timeout: 60_000 });
 
-    if (restarted === undefined) await suspended.page.reload();
-    else await restarted;
+    await restarted;
     await openDirectChat(suspended, (await userIdOf(moderator))!);
     await expect(suspended.page.getByText("Account suspended").first()).toBeVisible({
         timeout: 60_000,
@@ -234,9 +230,8 @@ test("a suspended user can't send in a group, or change their profile", async ({
     const groupId = await groupOfTwo(pair.a, suspended, id, unique("suspended"));
     const community = unique("named in");
     await createCommunity(suspended, community);
-    // v3 mobile starts again once it hears of it, which would cut short a page.goto() made then
-    const restarted =
-        suspended.tree === "mobile" ? page.waitForEvent("load", { timeout: 90_000 }) : undefined;
+    // the app starts again once it hears of it, which would close what's opened meanwhile
+    const restarted = page.waitForEvent("load", { timeout: 90_000 });
     await suspend(moderator, id);
     await restarted;
 
