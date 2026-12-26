@@ -711,7 +711,7 @@ test(
         const dialog = page.getByRole("dialog");
         const button = (name: string) => dialog.getByRole("button", { name, exact: true });
         const discard = button("Discard changes");
-        const about = dialog.getByRole("textbox", { name: "Description" });
+        const about = dialog.getByPlaceholder("Tell people what your community is about");
         const openManage = async () => {
             await openCommunityMenu(owner, communityId);
             await page.getByRole("menuitem", { name: "Edit community" }).click();
