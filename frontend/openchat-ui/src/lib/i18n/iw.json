@@ -2300,6 +2300,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "מחיקה"
+      },
+      "updateRow": {
+        "updating": "OpenChat מתעדכן",
+        "ready": "העדכון מוכן",
+        "reload": "טעינה מחדש"
       }
     },
     "navRail": {

@@ -302,9 +302,7 @@
         "reinstallTitle": "请重新安装 OpenChat",
         "reinstallMessage": "此 OpenChat 副本已无法更新，并将在某个时候停止工作。请下载当前版本以继续接收更新。",
         "reinstallUninstallOld": "安装新版本后，请卸载此版本。同时保留两个版本会导致每条通知重复出现。",
-        "reinstallDownload": "下载当前版本",
-        "failedTitle": "更新失败",
-        "failedMessage": "无法下载更新。OpenChat 会照常运行，并将在一分钟后重试。"
+        "reinstallDownload": "下载当前版本"
     },
     "fullScreenCalls": {
         "title": "全屏来电",
