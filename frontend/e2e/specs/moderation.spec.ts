@@ -328,6 +328,7 @@ test("someone you've blocked can't reach you, and the setting hides them in grou
     // reader's app has heard from the backend since the message it mustn't get
     await openGroup(reader, groupId);
     await sendText(reader, own);
+    await expectConfirmed(reader, own);
     await expectMessage(reader, inGroup);
     await openDirectChat(reader, idBlocked!);
     await expectMessage(reader, before);
@@ -346,6 +347,8 @@ test("someone you've blocked can't reach you, and the setting hides them in grou
     await expectMessage(reader, own);
     await expect(reader.page.getByText(inGroup)).toHaveCount(0);
     // #11427 invariant 1: it says one's hidden, not deleted
-    await expect(reader.page.getByText("1 message hidden")).toBeVisible();
+    await expect(
+        reader.page.getByRole("button", { name: "1 message hidden", exact: true }),
+    ).toBeVisible();
     await expect(reader.page.getByText(/message deleted/i)).toHaveCount(0);
 });
