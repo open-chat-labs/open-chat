@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "レジャーキャニスターID",
             "maxAwards": "最大ユーザー数",
             "maxAwardsRules": "少なくとも{value}",
-            "message": "提案を提出するには、{cost} {token} トークンのデポジット (2 セットの送金手数料を含む) が必要です。提案が採用された場合、デポジットは返金されます。",
+            "message": "提案を提出するには、{cost} {token} トークンのデポジット (送金手数料を含む) が必要です。提案が採用された場合、デポジットは返金されます。",
             "recipientOwner": "受信者のアカウント本人",
             "recipientSubaccount": "受信者のサブアカウント",
             "recipientSubaccountRules": "16 進文字列である必要があります",

@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "ID del contenedor del libro mayor",
             "maxAwards": "Máximo de usuarios premiados",
             "maxAwardsRules": "al menos {value}",
-            "message": "Se requiere un depósito de tokens {cost} {token} (incluye dos conjuntos de tarifas de transferencia) para enviar una propuesta, que se reembolsa si se adopta.",
+            "message": "Se requiere un depósito de tokens {cost} {token} (incluye las tarifas de transferencia) para enviar una propuesta, que se reembolsa si se adopta.",
             "recipientOwner": "Principal de la cuenta del destinatario",
             "recipientSubaccount": "Subcuenta del destinatario",
             "recipientSubaccountRules": "debe ser una cadena hexadecimal",

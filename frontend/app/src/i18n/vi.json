@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "Id hộp sổ cái",
             "maxAwards": "Người dùng tối đa được trao giải",
             "maxAwardsRules": "ít nhất {value}",
-            "message": "Cần phải đặt cọc số token {cost} {token} (bao gồm hai bộ phí chuyển khoản) để gửi đề xuất và số tiền này sẽ được hoàn lại nếu đề xuất được thông qua.",
+            "message": "Cần phải đặt cọc số token {cost} {token} (bao gồm phí chuyển khoản) để gửi đề xuất và số tiền này sẽ được hoàn lại nếu đề xuất được thông qua.",
             "recipientOwner": "Tiền gốc tài khoản của người nhận",
             "recipientSubaccount": "Tài khoản phụ của người nhận",
             "recipientSubaccountRules": "phải là một chuỗi hex",

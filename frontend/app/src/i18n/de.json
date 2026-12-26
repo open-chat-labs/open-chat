@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "Hauptbuchkanister-ID",
             "maxAwards": "Maximale Anzahl an vergebenen Benutzern",
             "maxAwardsRules": "zumindest {value}",
-            "message": "Um einen Vorschlag einzureichen, ist eine Anzahlung von {cost} {token} Token (einschließlich zweier Transfergebühren) erforderlich, die zurückerstattet wird, wenn der Vorschlag angenommen wird.",
+            "message": "Um einen Vorschlag einzureichen, ist eine Anzahlung von {cost} {token} Token (einschließlich Transfergebühren) erforderlich, die zurückerstattet wird, wenn der Vorschlag angenommen wird.",
             "recipientOwner": "Hauptkonto des Empfängers",
             "recipientSubaccount": "Unterkonto des Empfängers",
             "recipientSubaccountRules": "muss eine Hex-Zeichenfolge sein",
