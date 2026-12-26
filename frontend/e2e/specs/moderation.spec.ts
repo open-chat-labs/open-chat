@@ -247,11 +247,11 @@ test("a suspended user can't send in a group, or change their profile", async ({
     if (suspended.tree === "desktop") {
         await page.getByRole("button", { name: new RegExp(`@${suspended.username}$`) }).click();
         const profile = page.getByRole("dialog");
-        await profile.getByRole("button", { name: /^Display name/ }).click();
+        // #11424 invariant 1: what's there can be read, and none of it edited
+        for (const field of [/^Display name/, /^Username/, /^About/]) {
+            await expect(profile.getByRole("button", { name: field })).toBeDisabled();
+        }
         await expect(profile.getByRole("button", { name: "Change photo" })).toHaveCount(0);
-        await profile.getByRole("textbox").fill("Someone Else");
-        await profile.getByRole("button", { name: "Save", exact: true }).click();
-        await expect(profile.getByText(/^Couldn.t save/)).toBeVisible();
     } else {
         await page.goto("/profile_summary");
         await page.getByRole("button", { name: "Edit profile" }).first().click();

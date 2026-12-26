@@ -339,6 +339,8 @@
     /** Save the profile fields. Reject to keep the editor open with an error: the given one when it rejects with
      *  { reason } (resource key or literal text). */
     onSave?: (v: { name: string; handle: string; about: string }) => Promise<unknown> | void;
+    /** The name, username and bio can be read but not edited (e.g. a suspended account's). */
+    fieldsReadOnly?: boolean;
     /** Whether a username is free (checked before saving a new one); a rejection is an error, as onSave's. */
     checkHandle?: (handle: string) => Promise<boolean>;
     /** Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed,
@@ -451,6 +453,7 @@
     onEarn,
     onDiamond,
     onSave,
+    fieldsReadOnly = false,
     checkHandle,
     handleProblem,
     onLogout,
@@ -1240,11 +1243,11 @@
               {@const value = values[f.key]}
               {@const err = editing === f.key ? validate(f.key, draft) : null}
               <div class="field" class:ruled={i > 0}>
-                {#if editing !== f.key}
-                  <div class="kv-row editable" onclick={() => startEdit(f.key, value)} role="button" tabindex="0">
+                {#if fieldsReadOnly || editing !== f.key}
+                  <div class="kv-row" class:editable={!fieldsReadOnly} onclick={() => !fieldsReadOnly && startEdit(f.key, value)} role="button" tabindex={fieldsReadOnly ? -1 : 0} aria-disabled={fieldsReadOnly}>
                     <span class="kv-label">{t(f.label)}</span>
                     <span class="kv-value" class:mono={f.mono} class:area={f.area} class:empty={!value}>{!value ? t(f.placeholder) : f.mono ? `@${value}` : value}</span>
-                    {@render glyph('edit', 'kv-edit')}
+                    {#if !fieldsReadOnly}{@render glyph('edit', 'kv-edit')}{/if}
                   </div>
                 {:else}
                   <div class="editor">
@@ -1512,7 +1515,7 @@
                   <span class="community-name">{c.name}</span>
                   <span class="community-shown" class:custom={!!custom}>{custom || shownName}</span>
                   <span class="community-tag">{custom ? '' : t('ui.profileDialog.communities.defaultTag')}</span>
-                  {@render glyph('edit', 'kv-edit')}
+                  {#if onCommunityName}{@render glyph('edit', 'kv-edit')}{/if}
                 </div>
               {:else}
                 <div class="editor">
@@ -3196,6 +3199,11 @@
 
   .community:hover {
     background: var(--overlay-1);
+  }
+
+  .community[aria-disabled='true'] {
+    cursor: default;
+    background: none;
   }
 
   .community-face {

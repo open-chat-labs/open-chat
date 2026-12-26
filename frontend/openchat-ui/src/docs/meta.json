@@ -21473,6 +21473,17 @@
         "doc": "Save the profile fields. Reject to keep the editor open with an error: the given one when it rejects with { reason } (resource key or literal text)."
       },
       {
+        "name": "fieldsReadOnly",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "The name, username and bio can be read but not edited (e.g. a suspended account's)."
+      },
+      {
         "name": "onLogout",
         "type": "() => Promise<unknown> | void",
         "default": null,
