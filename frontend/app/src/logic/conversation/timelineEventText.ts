@@ -257,7 +257,9 @@ function aggregateText(
                 ? undefined
                 : deleted === 1
                   ? t(event.anyBlocked ? "oneMessageHidden" : "oneMessageDeleted")
-                  : t(event.anyBlocked ? "nMessagesHidden" : "nMessagesDeleted", { values: { number: deleted } }),
+                  : t(event.anyBlocked ? "nMessagesHidden" : "nMessagesDeleted", {
+                        values: { number: deleted },
+                    }),
         rolesChanged: [...event.rolesChanged].flatMap(([changedBy, roles]) =>
             [...roles].map(([role, userIds]) => {
                 const ids = [...userIds];
