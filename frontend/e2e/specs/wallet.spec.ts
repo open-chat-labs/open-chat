@@ -106,7 +106,7 @@ test("a send from the wallet needs the PIN, and a wrong one sends nothing", asyn
     // their own person: the PIN would be asked for in the other tests
     const sender = await users.signedIn("pinned");
     const payee = await users.signedIn("payee");
-    const { page, tree } = sender;
+    const { page } = sender;
     await fundIcp(sender, 1);
     await setPin(sender, "123456");
     const before = await icpBalance(payee);
@@ -116,10 +116,8 @@ test("a send from the wallet needs the PIN, and a wrong one sends nothing", asyn
     await amount(sender).fill("0.1");
     await sendButton(sender, "0.1").click();
     await enterPin(sender, "654321");
-    // v3 desktop says the send failed, not that the PIN was wrong
-    await expect(
-        page.getByText(tree === "desktop" ? /Nothing was sent/ : /Pin incorrect/i).first(),
-    ).toBeVisible();
+    // #11422 invariant 1
+    await expect(page.getByText(/Pin incorrect/i).first()).toBeVisible();
     expect(await icpBalance(payee)).toBe(before);
     expect(await icpBalance(sender)).toBe(100_000_000n);
 

@@ -272,7 +272,7 @@ export const rows = [
     {
         id: "wallet-pin-prompt",
         capability:
-            "With a PIN set, a send from the wallet asks for it first, and a wrong one sends nothing",
+            "With a PIN set, a send from the wallet asks for it first, and a wrong one says so and sends nothing",
         legacy: [
             "components/home/PinNumberModal.svelte:28",
             "components_mobile/home/PinNumberModal.svelte:27",
