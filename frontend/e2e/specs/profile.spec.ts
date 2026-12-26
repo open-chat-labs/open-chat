@@ -344,7 +344,7 @@ test("speaker view for calls is offered only where calls have it, and is kept", 
             await page.getByRole("button", { name: "Chats & calls", exact: true }).click();
         } else {
             await page.getByRole("tab", { name: "You" }).click();
-            await page.getByRole("button", { name: /^Chats/ }).click();
+            await page.getByRole("button", { name: "Chats", exact: true }).click();
         }
         await expect(page.getByRole("switch", { name: /camera on$/ })).toBeVisible();
     };
