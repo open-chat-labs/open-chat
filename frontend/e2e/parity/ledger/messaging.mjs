@@ -5,6 +5,7 @@
 const SEND = "a direct message reaches the person it was sent to";
 const EDIT = "an edited message reaches the other person, marked as edited";
 const DELETE = "a deleted message is gone for the other person";
+const DELETE_OTHERS = "a member can't delete someone else's message, and a moderator can";
 const REPLY = "a reply reaches the other person quoting the message it replies to";
 const REACT =
     "a reaction to a new DM's first message reaches the other person, and so does taking it back";
@@ -53,7 +54,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:553",
             "components_mobile/home/ChatMessageOptions.svelte:708",
         ],
-        ...both({ untested: "the roles and permissions area" }),
+        ...both(DELETE_OTHERS),
     },
     {
         id: "msg-reveal",

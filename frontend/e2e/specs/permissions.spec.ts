@@ -170,6 +170,13 @@ test("the only owner can't step down or leave, until they've made someone else a
         await expect(page.getByText("You're the only owner")).toBeVisible();
     }
     await openGroup(a, groupId);
+    if (!mobile) {
+        // Manage has room for Delete or Leave, never both, so it's the menu that could offer Leave
+        await page.getByRole("main").getByRole("button", { name: "More options" }).click();
+        await expect(page.getByRole("menuitem", { name: "Manage group" })).toBeVisible();
+        await expect(page.getByRole("menuitem", { name: "Leave group" })).toHaveCount(0);
+        await page.keyboard.press("Escape");
+    }
     await openGroupDetails(a);
     await expect(page.getByRole("button", { name: "Delete group" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Leave group" })).toHaveCount(0);
@@ -354,11 +361,13 @@ test("reacting, polls and thread replies kept for admins aren't offered to a mem
 test(
     "a community's member can make a channel only where the community lets members",
     { tag: "@desktop-only" },
-    async ({ pair }) => {
-        const { a, b } = pair; // a is a Diamond member
+    async ({ users, pair }) => {
+        const { b } = pair;
+        // their own person: a user can only ever make 10 communities
+        const owner = await users.signedIn("owner", { diamond: true });
         for (const membersMakePrivateChannels of [true, false]) {
             const name = unique("channels");
-            const communityId = await createCommunity(a, name, { membersMakePrivateChannels });
+            const communityId = await createCommunity(owner, name, { membersMakePrivateChannels });
             await b.page.goto(`/community/${communityId}`);
             await b.page
                 .getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
