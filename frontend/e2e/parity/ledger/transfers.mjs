@@ -7,6 +7,8 @@
 const DM = "ICP sent in a direct chat reaches the other person's wallet";
 const THREAD =
     "ICP sent to a group member from a thread reaches their wallet, in the thread @mobile-only";
+const LIMITS =
+    "Send crypto won't attach more than the wallet holds after the fees, and Max is all of that";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -65,8 +67,8 @@ export const rows = [
             "components_mobile/home/CryptoTransferBuilder.svelte:84",
             "logic/wallet/transferForm.svelte.ts:108",
         ],
-        desktop: { untested: "not yet" },
-        mobile: BUILDER,
+        desktop: LIMITS,
+        mobile: LIMITS,
     },
     {
         id: "transfer-warning",

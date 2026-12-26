@@ -9,6 +9,7 @@ const JOIN_INVITED =
 const CREATE = "a group made in the app reaches the person invited to it";
 const INVITE_CANCEL = "an invite its sender cancels is gone";
 const RENAME = "a group's new name reaches its members";
+const REMOVE = "an admin can remove a member, but can't change or remove the owner";
 const LEAVE = "someone who leaves a group is gone from it, and from its members";
 const MEMBER_PROFILE = "a member clicked in a group's members list opens their profile";
 const DELETE = "a group its owner deletes is gone from its members' chats";
@@ -142,7 +143,7 @@ export const rows = [
             "components/home/groupdetails/Member.svelte:227",
             "components_mobile/home/membership/Member.svelte:141",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(REMOVE),
     },
     {
         id: "group-block-member",

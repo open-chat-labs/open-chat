@@ -11,7 +11,7 @@ declare global {
                     kind: string;
                     userId?: string;
                     cryptoAccount?: string;
-                    diamondStatus?: { kind: string };
+                    diamondStatus?: { kind: string; expiresAt?: bigint };
                 }>;
                 /** Who the user's own wallet belongs to */
                 OcIdentityPrincipal: string;
@@ -20,10 +20,12 @@ declare global {
                     newPin: string,
                 ): Promise<{ kind: string }>;
                 getExternalAchievements(): Promise<Record<string, unknown>[]>;
-                diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
+                diamondMembershipFees(): Promise<
+                    { token: string; oneMonth: bigint; lifetime: bigint }[]
+                >;
                 payForDiamondMembership(
                     ledger: string,
-                    duration: "lifetime",
+                    duration: "one_month" | "lifetime",
                     recurring: boolean,
                     expectedPriceE8s: bigint,
                 ): Promise<{ kind: string }>;
@@ -50,7 +52,7 @@ declare global {
                 lookupChatSummary(chatId: GroupId):
                     | {
                           name?: string;
-                          membership?: { latestThreads?: { readUpTo?: number }[] };
+                          membership?: { role: number; latestThreads?: { readUpTo?: number }[] };
                           permissions?: { mentionAllMembers: number };
                           latestMessage?: { event: { messageIndex: number } };
                       }

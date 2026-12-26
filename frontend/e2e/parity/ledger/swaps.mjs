@@ -14,6 +14,7 @@ const OFFER_BUILDER = {
 const ACCEPT =
     "a swap offer cancelled while it's being accepted says so, and one accepted completes in its open details";
 const EXPIRED = "a swap offer left to run out stops offering Accept";
+const OFFER_DIAMOND = "someone without Diamond who picks a swap offer is offered Diamond instead";
 const CANCEL = "a swap offer says what accepting it takes, and its author can cancel it";
 const OFFER =
     "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
@@ -129,11 +130,8 @@ export const rows = [
             "components/home/P2PSwapContentBuilder.svelte:99",
             "components_mobile/home/P2PSwapContentBuilder.svelte:110",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (swapOfferStep: anyone else gets Diamond)",
-        },
+        desktop: OFFER_DIAMOND,
+        mobile: OFFER_DIAMOND,
     },
     {
         id: "swap-offer-external-wallet",

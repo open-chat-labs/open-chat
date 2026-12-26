@@ -53,8 +53,10 @@
         // a thread's composer in a sheet over the middle panel: it plays above that too
         const sheet = bottomAnchor("rightComposer");
         const toasts = bottomAnchor("toasts");
+        // the daily puzzle's own, at the window's bottom
+        const banner = bottomAnchor("banner");
         let last: AchievementSpot | undefined;
-        return watchBoxes([middle, composer, sheet, toasts], [composer, sheet], () => {
+        return watchBoxes([middle, composer, sheet, toasts, banner], [composer, sheet], () => {
             // the toasts' height, not their place: they're placed by the same rule (toastSpot), so
             // this doesn't wait on them having moved
             const next = achievementSpot(
@@ -63,6 +65,7 @@
                 boxOf(composer),
                 [...composerPopups(composer), ...composerBoxes(sheet)],
                 boxOf(toasts)?.height,
+                boxOf(banner),
             );
             if (last?.x !== next.x || last?.y !== next.y) spot = last = next;
         });

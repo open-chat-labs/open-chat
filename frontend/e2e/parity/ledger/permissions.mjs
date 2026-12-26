@@ -6,6 +6,13 @@
 
 const ROLE = "a member the owner makes an admin can pin messages";
 const READ_ONLY = "a member can't send in a group only admins may send in, until they're made one";
+const HANDOVER =
+    "the only owner can't step down or leave, until they've made someone else an owner";
+const DELETE = "a member can't delete someone else's message, and a moderator can";
+const KEPT =
+    "reacting, polls and thread replies kept for admins aren't offered to a member, and are once they're one";
+const CHANNELS =
+    "a community's member can make a channel only where the community lets members @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -27,8 +34,8 @@ export const rows = [
             "components/home/groupdetails/Member.svelte:112",
             "components_mobile/home/membership/Member.svelte:87",
         ],
-        desktop: { untested: "not yet (asks to confirm first; the old trees didn't)" },
-        mobile: { untested: "not yet" },
+        desktop: HANDOVER,
+        mobile: HANDOVER,
     },
     {
         id: "perm-role-peer",
@@ -51,11 +58,8 @@ export const rows = [
             "components/home/groupdetails/Members.svelte:263",
             "components_mobile/home/membership/MemberList.svelte:29",
         ],
-        desktop: { untested: "not yet (the only owner is told so instead)" },
-        mobile: {
-            untested:
-                "built: native/features/details/Members.svelte (memberMenu: a peer's row, and your own to step down)",
-        },
+        desktop: HANDOVER,
+        mobile: HANDOVER,
     },
     {
         id: "perm-remove-block",
@@ -113,7 +117,7 @@ export const rows = [
             "components/home/GroupPermissionsEditor.svelte:53",
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:198",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(KEPT),
     },
     {
         id: "perm-set-tip-add",
@@ -141,7 +145,7 @@ export const rows = [
             "components/home/GroupPermissionsEditor.svelte:100",
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:257",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(KEPT),
     },
     {
         id: "perm-set-threads",
@@ -150,7 +154,7 @@ export const rows = [
             "components/home/GroupPermissionsEditor.svelte:160",
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:268",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(KEPT),
     },
     {
         id: "perm-at-creation",
@@ -192,7 +196,7 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:28",
             "components_mobile/home/communities/details/UserGroupSummary.svelte:53",
         ],
-        desktop: { untested: "not yet" },
+        desktop: CHANNELS,
         mobile: {
             difference: "only those who may edit the community reach New channel and user groups",
             decided: "Julian 2026-12-22",
@@ -217,7 +221,7 @@ export const rows = [
             "components/home/CurrentChat.svelte:188",
             "components_mobile/home/CustomMessageTrigger.svelte:191",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(KEPT),
     },
     {
         // pins.mjs pin-permission
@@ -237,7 +241,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:553",
             "components_mobile/home/ChatMessageOptions.svelte:708",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(DELETE),
     },
     {
         // threads.mjs thread-permission
@@ -247,7 +251,7 @@ export const rows = [
             "components/home/CurrentChat.svelte:368",
             "components_mobile/home/CurrentChat.svelte:314",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(KEPT),
     },
     {
         id: "perm-react",
@@ -256,7 +260,7 @@ export const rows = [
             "components/home/CurrentChat.svelte:369",
             "components_mobile/home/CurrentChat.svelte:315",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(KEPT),
     },
     {
         id: "perm-tip",

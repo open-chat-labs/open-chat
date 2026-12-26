@@ -64,6 +64,8 @@ function shown(box: Box | undefined): box is Box {
  * - `popups`: what else they sit above, where it's across the panel: what the composer has open
  *   above it, and a thread sheet's composer (and its popups) over the middle panel.
  * - `height`: how tall the toasts are (their layer), so they're kept below the window's top.
+ * - `banner`: the daily puzzle's solve banner, at the window's bottom while it plays: they sit
+ *   above it, with or without a panel or a composer.
  */
 export function toastSpot(
     window: WindowSize,
@@ -71,20 +73,23 @@ export function toastSpot(
     composer: Box | undefined,
     popups: Box[] = [],
     height = 0,
+    banner?: Box,
 ): ToastSpot {
     const bottom = window.height - window.safeBottom;
+    const place = (y: number) =>
+        belowTop(shown(banner) ? Math.min(y, banner.top - BOTTOM_GAP) : y, height);
     // the part of the panel across the window
     const left = shown(middle) ? Math.max(middle.left, 0) : 0;
     const right = shown(middle) ? Math.min(middle.left + middle.width, window.width) : 0;
     if (!shown(middle) || right <= left) {
-        return { left: 0, width: window.width, y: belowTop(bottom - WINDOW_INSET, height) };
+        return { left: 0, width: window.width, y: place(bottom - WINDOW_INSET) };
     }
     const over = popups.filter((p) => shown(p) && p.left < right && p.left + p.width > left);
     const floor = Math.min(
         shown(composer) ? composer.top : middle.top + middle.height,
         ...over.map((p) => p.top),
     );
-    return { left, width: right - left, y: belowTop(Math.min(floor, bottom) - BOTTOM_GAP, height) };
+    return { left, width: right - left, y: place(Math.min(floor, bottom) - BOTTOM_GAP) };
 }
 
 /**
@@ -93,6 +98,7 @@ export function toastSpot(
  *
  * - `toasts`: how tall the app's toasts are while one shows (their layer: one, or two one above
  *   the other), else undefined or 0.
+ * - `banner`: as `toastSpot`'s: this one sits above it too, and above any toast over it.
  */
 export function achievementSpot(
     window: WindowSize,
@@ -100,8 +106,9 @@ export function achievementSpot(
     composer: Box | undefined,
     popups: Box[],
     toasts: number | undefined,
+    banner?: Box,
 ): AchievementSpot {
-    const spot = toastSpot(window, middle, composer, popups, toasts ?? 0);
+    const spot = toastSpot(window, middle, composer, popups, toasts ?? 0, banner);
     const y = toasts !== undefined && toasts > 0 ? spot.y - toasts - BOTTOM_GAP : spot.y;
     return { x: spot.left + spot.width / 2, y: belowTop(y, ACHIEVEMENT_HEIGHT) };
 }

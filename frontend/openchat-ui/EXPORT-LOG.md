@@ -378,6 +378,11 @@
 - `state` gains `pending` (taken, not yet settled: `doneText` says how, in a quiet segment with no check) and `cancelled` (dimmed like `expired`, headed "Cancelled"); the design had only open, done and expired, so a cancelled offer would have read "Expired" and one being settled had nothing to show. Strings `ui.swapOffer.cancelled` and `ui.swapOffer.inProgress`. `caption` shows the offer's message under the card, as `TransferMessage` does; the design had none. `canAct` (default true) leaves the action out for a reader who can't take it (previewing the chat). `meta.json` updated.
 - Not in the design export: to go back to it.
 
+## 2026-12-23 — AchievementToast: a reward of 0, by hand (#10654)
+- `AchievementToast`: `showZeroReward` (optional, off by default) plays a reward of 0 as any other: the chip with "+0", its count's timing, pulse and confetti, and "plus 0 CHIT" in the announcement. Without it 0 hides the chip, as before. `meta.json`.
+- Used by the app: the daily puzzle's "Challenge solved" banner, web and native. The achievements' own toasts don't ask for it.
+- Not in the design export: to take back to it.
+
 ## 2026-10-27 — pass 5, ported by hand
 - From the pass 5 export (13 components and the icon set); its `.logic.js` and demo data not taken. `WalletPanel`'s rows are ported with the wallet (6a).
 - Icons: `backspace`, `keyboard` and `minus` added; `screen-share` and `phone-off` redrawn; `calendar`, `video-off`, `maximize` and `minimize` take the export's path order. Ours keeps `moon`, `sun`, `smartphone`, `pause-filled` and `play-filled`, which the export doesn't have (154 icons).
@@ -2190,6 +2195,30 @@
 - `MessageGroup`: two fingers swipe a message only when the gesture starts over its bubble, not beside it in the row, and is clearly sideways: 30px, and twice as far as up or down. A scroll that drifts sideways stays a scroll. A message with a `byline` has its hover bar over its bubble, no longer at the row's end.
 - `lib/wheelSwipe.ts` (new, spec'd): that decision, shared by every message. Not exported from the package.
 - Not in the design export: to take back to it.
+
+## 2026-12-23 — GroupSettingsDialog: going public is the host's rule, by hand (#11235)
+- `GroupSettingsDialog`: `canGoPublic` (optional) says whether a private group can be made public. Without it, `isDiamond` decides, as before. `meta.json`.
+- Used by the app: the web's Manage, where editing never needs Diamond.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — DiamondContent: the real group limits and call lengths, and no airdrops row, by hand (#11218)
+- `DiamondContent`: `DiamondLimits` has `groups` (free, diamond, lifetime) in place of `privateGroups` and `publicGroups`, as one limit covers both kinds. The table says how many groups you can create and how long a call can be. The highlights are storage, groups and call length. `meta.json`.
+- Strings: `ui.diamondDialog` `feature.createGroups`, `highlight.groups`, `highlight.calls`, `highlight.callsValue`, `value.groupsDiamond`, `value.callsFree` and `value.callsDiamond` added, `heroBody` reworded, and the private and public group highlights and `feature.privateGroups` removed, in every locale.
+- `DiamondContent`: the comparison's Extras no longer list Airdrops & rewards. The monthly CHIT airdrop has ended.
+- Strings: `ui.diamondDialog.feature.airdrops` and `ui.diamondDialog.value.eligible` removed from every locale.
+- Used by the app: the web's Diamond dialog and `/diamond`.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — ProfileDialog: no speaker view switch, by hand (#11234)
+- `ProfileDialog`: `ChatSettings.activeSpeaker` and its row are gone, as the app's calls have a grid only. #11386 brings them back with the view itself.
+- Strings: `ui.profileDialog.chats.activeSpeaker` and `activeSpeakerHint` removed from every locale.
+- The design export still has the switch.
+
+## 2026-12-23 — BotDialog: the host says what a new install starts with; ProfileDialog: Metrics on another site, by hand (#11233, #11239)
+- `BotDialog`: `bot.granted` is what the switches start from on a new install too, not only for an installed bot. Without it a new install starts with nothing on, as before. The user's switches are kept over it when it changes. `meta.json`.
+- `ProfileDialog`: `metricsUrl` (optional), where About's Metrics opens. Without it, `${aboutBaseUrl}/metrics`, as before. About's links are also `noreferrer`. `meta.json`.
+- Used by the app: the web's bot dialog and profile.
+- `metricsUrl` is not in the design export: to take back to it. The design's BotDialog already starts with everything on.
 
 ## 2026-12-23 — UserDialog: the badges have a line of their own, by hand
 - `UserDialog`: `userBadges` (Diamond, streak, CHIT earned) are drawn under the name, handle and last seen, spelled out, as `DmPanel` and native's profile sheet draw them. They were short chips after the name, which cut a long name off sooner. They wrap where the card is narrow. The verified and Suspended tags stay beside the name, and the roles stay on the row below. No prop changes. `meta.json`.
