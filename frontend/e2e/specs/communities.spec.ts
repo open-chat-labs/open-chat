@@ -4,7 +4,7 @@ import {
     createExternalChannel,
     deleteChannels,
 } from "../fixtures/communities";
-import { expectMessage, sendText } from "../fixtures/messages";
+import { expectMessage, PHOTO, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { followLink } from "../fixtures/routes";
 import { freshUsername, signUp, type User } from "../fixtures/users";
@@ -697,6 +697,55 @@ test(
         await dialog.getByRole("button", { name: "Permissions", exact: true }).click();
         await expect(dialog.getByText("Who can do what", { exact: true })).toBeVisible();
         await expect(dialog.getByRole("button", { name: "Reset to defaults" })).toHaveCount(0);
+    },
+);
+
+// #11113 invariant 1 (what each save sends is settings.adapter.spec's)
+test(
+    "a community's cover picture set in Manage stays until Remove cover is saved",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const communityId = await createCommunity(owner, unique("covered"));
+        const dialog = page.getByRole("dialog");
+        const button = (name: string) => dialog.getByRole("button", { name, exact: true });
+        const discard = button("Discard changes");
+        const openManage = async () => {
+            await openCommunityMenu(owner, communityId);
+            await page.getByRole("menuitem", { name: "Edit community" }).click();
+        };
+        const save = async () => {
+            await button("Save changes").click();
+            await expect(discard).toHaveCount(0);
+        };
+        // a page just loaded can open on what it had cached, from before the save
+        const expectSaved = (cover: "Upload cover" | "Change cover") =>
+            expect(async () => {
+                await openManage();
+                await expect(button(cover)).toBeVisible({ timeout: 5_000 });
+            }).toPass({ timeout: 60_000 });
+
+        await openManage();
+        // the cover's input comes before the photo's
+        await dialog.locator('input[type="file"]').first().setInputFiles(PHOTO);
+        const crop = page.getByRole("dialog", { name: "Crop image" });
+        await crop.getByRole("button", { name: "Apply", exact: true }).click();
+        await expect(crop).toHaveCount(0);
+        await save();
+        await expectSaved("Change cover");
+        // a colour wouldn't replace the picture, so none is offered
+        await expect(button("Slate")).toHaveCount(0);
+
+        // given up, the removal leaves the picture
+        await button("Remove cover").click();
+        await expect(button("Upload cover")).toBeVisible();
+        await discard.click();
+        await expect(button("Change cover")).toBeVisible();
+
+        await button("Remove cover").click();
+        await save();
+        await expectSaved("Upload cover");
     },
 );
 

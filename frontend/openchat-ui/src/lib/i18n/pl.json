@@ -1659,6 +1659,7 @@
       "publicGroup": "{noun, select, community {Społeczność publiczna} channel {Kanał publiczny} other {Grupa publiczna}}",
       "publicHintOff": "{noun, select, community {Prywatna — dołączyć mogą tylko zaproszone osoby. Społeczności publiczne każdy może znaleźć i do nich dołączyć.} channel {Prywatny — dołączyć mogą tylko zaproszone osoby. Kanały publiczne każdy może znaleźć i do nich dołączyć.} other {Prywatna — dołączyć mogą tylko zaproszone osoby. Grupy publiczne każdy może znaleźć i do nich dołączyć.}}",
       "publicHintOn": "{noun, select, community {Każdy może znaleźć tę społeczność i do niej dołączyć.} channel {Każdy może znaleźć ten kanał i do niego dołączyć.} other {Każdy może znaleźć tę grupę i do niej dołączyć.}}",
+      "removeCover": "Usuń okładkę",
       "removePhoto": "Usuń zdjęcie",
       "resetDefaults": "Przywróć domyślne",
       "role": {

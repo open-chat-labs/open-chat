@@ -743,24 +743,32 @@
                     />
                     <span class="cover-upload" onclick={() => coverInput?.click()} role="button" tabindex="0"><span class="cover-camera" style:mask={mask('camera')}></span>{t(coverShown ? 'ui.groupSettingsDialog.changeCover' : 'ui.groupSettingsDialog.uploadCover')}</span>
                   {/if}
-                  <div class="swatches">
-                    {#each Object.entries(COVERS) as [key, label]}
-                      <span
-                        class="swatch"
-                        style:background="var(--cover-{key})"
-                        style:box-shadow={ringOf(key === coverKey)}
-                        onclick={() => {
-                          coverKey = key;
-                          coverUrl = null;
-                          setCoverFile(null);
-                        }}
-                        role="button"
-                        tabindex="0"
-                        aria-label={t(label)}
-                        title={t(label)}
-                      ></span>
-                    {/each}
-                  </div>
+                  <!-- a colour doesn't replace a picture, so the swatches are only offered without one -->
+                  {#if coverShown}
+                    <span
+                      class="cover-upload"
+                      onclick={() => {
+                        coverUrl = null;
+                        setCoverFile(null);
+                      }}
+                      role="button"
+                      tabindex="0">{t('ui.groupSettingsDialog.removeCover')}</span>
+                  {:else}
+                    <div class="swatches">
+                      {#each Object.entries(COVERS) as [key, label]}
+                        <span
+                          class="swatch"
+                          style:background="var(--cover-{key})"
+                          style:box-shadow={ringOf(key === coverKey)}
+                          onclick={() => (coverKey = key)}
+                          role="button"
+                          tabindex="0"
+                          aria-label={t(label)}
+                          title={t(label)}
+                        ></span>
+                      {/each}
+                    </div>
+                  {/if}
                 </div>
               </div>
             </div>

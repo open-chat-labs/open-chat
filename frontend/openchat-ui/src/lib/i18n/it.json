@@ -1659,6 +1659,7 @@
       "publicGroup": "{noun, select, community {Community pubblica} channel {Canale pubblico} other {Gruppo pubblico}}",
       "publicHintOff": "{noun, select, community {Privata: possono unirsi solo le persone invitate. Le community pubbliche possono essere trovate e chiunque può unirsi.} channel {Privato: possono unirsi solo le persone invitate. I canali pubblici possono essere trovati e chiunque può unirsi.} other {Privato: possono unirsi solo le persone invitate. I gruppi pubblici possono essere trovati e chiunque può unirsi.}}",
       "publicHintOn": "{noun, select, community {Chiunque può trovare questa community e unirsi.} channel {Chiunque può trovare questo canale e unirsi.} other {Chiunque può trovare questo gruppo e unirsi.}}",
+      "removeCover": "Rimuovi copertina",
       "removePhoto": "Rimuovi foto",
       "resetDefaults": "Ripristina predefiniti",
       "role": {

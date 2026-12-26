@@ -1659,6 +1659,7 @@
       "publicGroup": "{noun, select, community {公开社区} channel {公开频道} other {公开群组}}",
       "publicHintOff": "{noun, select, community {私密——只有受邀的人才能加入。任何人都可以找到并加入公开社区。} channel {私密——只有受邀的人才能加入。任何人都可以找到并加入公开频道。} other {私密——只有受邀的人才能加入。任何人都可以找到并加入公开群组。}}",
       "publicHintOn": "{noun, select, community {任何人都可以找到并加入此社区。} channel {任何人都可以找到并加入此频道。} other {任何人都可以找到并加入此群组。}}",
+      "removeCover": "移除封面",
       "removePhoto": "移除照片",
       "resetDefaults": "恢复默认",
       "role": {
