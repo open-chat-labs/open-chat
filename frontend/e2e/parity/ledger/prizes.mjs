@@ -9,6 +9,9 @@ const BUILDER = { untested: "built: native/features/builders/PrizeBuilder.svelte
 const NOT_YET = { untested: "not yet" };
 
 const PRIZE = "a prize made in the builder can be claimed by the group's member";
+const SPLIT = "a prize split equally pays each winner their share, once each";
+const REFUSED =
+    "a prize for Diamond members refuses someone who isn't one, and someone its host excluded";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -65,8 +68,8 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:373",
             "components_mobile/home/PrizeContentBuilder.svelte:247",
         ],
-        desktop: NOT_YET,
-        mobile: BUILDER,
+        desktop: SPLIT,
+        mobile: SPLIT,
     },
     {
         id: "prize-duration",
@@ -80,13 +83,23 @@ export const rows = [
     },
     {
         id: "prize-gate-diamond",
-        capability: "Only Diamond members, or only lifetime Diamond members, can claim",
+        capability: "Only Diamond members can claim",
         legacy: [
             "components/home/PrizeContentBuilder.svelte:419",
             "components_mobile/home/PrizeContentBuilder.svelte:267",
         ],
-        desktop: NOT_YET,
-        mobile: BUILDER,
+        desktop: REFUSED,
+        mobile: REFUSED,
+    },
+    {
+        id: "prize-gate-lifetime-diamond",
+        capability: "Only lifetime Diamond members can claim",
+        legacy: [
+            "components/home/PrizeContentBuilder.svelte:419",
+            "components_mobile/home/PrizeContentBuilder.svelte:267",
+        ],
+        desktop: { untested: "not yet" },
+        mobile: { untested: "not yet" },
     },
     {
         id: "prize-gate-streak",
@@ -125,8 +138,8 @@ export const rows = [
             "components/home/PrizeContentBuilder.svelte:491",
             "components_mobile/home/PrizeContentBuilder.svelte:330",
         ],
-        desktop: NOT_YET,
-        mobile: BUILDER,
+        desktop: REFUSED,
+        mobile: REFUSED,
     },
     {
         id: "prize-remember",
@@ -190,7 +203,7 @@ export const rows = [
             "components_mobile/home/PrizeContent.svelte:106",
         ],
         desktop: PRIZE,
-        mobile: NOT_YET,
+        mobile: SPLIT,
     },
     {
         id: "prize-claim-offered",
@@ -200,7 +213,7 @@ export const rows = [
             "components/home/PrizeContent.svelte:81",
             "components_mobile/home/PrizeContent.svelte:133",
         ],
-        ...both(NOT_YET),
+        ...both(REFUSED),
     },
     {
         id: "prize-claim-refused",
@@ -210,7 +223,7 @@ export const rows = [
             "components/home/PrizeContent.svelte:61",
             "components_mobile/home/PrizeContent.svelte:110",
         ],
-        ...both(NOT_YET),
+        ...both(REFUSED),
     },
     {
         id: "prize-gate-links",
