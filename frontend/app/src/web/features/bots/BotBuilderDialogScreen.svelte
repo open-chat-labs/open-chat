@@ -126,15 +126,10 @@
         const input = e.currentTarget;
         const file = input.files?.[0];
         if (file === undefined || form === undefined) return;
-        try {
-            const cropped = await cropCentred(file, AVATAR_SIZE);
-            if (cropped !== undefined) form.avatarUrl = cropped.url;
-        } catch (err) {
-            console.warn("Couldn't read the bot's picture", err);
-        } finally {
-            // the same file can be picked again
-            input.value = "";
-        }
+        error = undefined;
+        error = await form.readAvatar(cropCentred(file, AVATAR_SIZE));
+        // the same file can be picked again
+        input.value = "";
     }
 
     async function loadDefinition() {

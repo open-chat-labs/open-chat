@@ -34,11 +34,16 @@
                 : undefined,
         ),
     );
-    onDestroy(() => form?.destroy());
+    // closed while it was being sent: `onClose` would close whatever has opened since
+    let closed = false;
+    onDestroy(() => {
+        closed = true;
+        form?.destroy();
+    });
 
     async function submit() {
         const outcome = await form?.submit();
-        if (outcome?.kind === "saved") onClose();
+        if (outcome?.kind === "saved" && !closed) onClose();
         if (outcome?.kind === "failed") toastStore.showFailureToast(outcome.message);
     }
 
@@ -51,7 +56,7 @@
                     toastStore.showFailureToast(i18nKey("Unable to remove bot"));
                 } else {
                     console.log("Bot removed");
-                    onClose();
+                    if (!closed) onClose();
                 }
             })
             .finally(() => (removing = false));
