@@ -19,6 +19,51 @@ import { typeboxValidate } from "../../utils/typebox";
 import { toCanisterResponseError } from "../error";
 import { CanisterAgent } from "./base";
 
+// The SDK's own strategy (polling.defaultStrategy) waits 2 s before it asks again, then 1.2 s, and
+// 1.2 times as long each time after
+const SDK_FIRST_WAIT_MS = 2000;
+const SDK_SECOND_WAIT_MS = 1200;
+const SDK_WAIT_GROWTH = 1.2;
+// How many times acceptedRequestPolling asks in each of those waits, the last when the SDK would
+const ASKS_IN_FIRST_WAIT = 4;
+const ASKS_IN_LATER_WAITS = 2;
+const POLLING_TIMEOUT_MS = 5 * 60 * 1000;
+
+/**
+ * When to ask again for the answer to a request the IC has accepted, where the caller is told of
+ * the acceptance: a message being sent, which shows as sending until the answer comes.
+ *
+ * The SDK asks once at the start, before the request can have run, and its own strategy then waits
+ * 2 s before it asks again, so a message answered within a second showed as sending for twice
+ * that. This one asks whenever the SDK's would, so no answer is seen later than it was, and in
+ * between as well: every 500 ms for the first 2 s, then halfway through each of the SDK's waits.
+ * It gives up when the SDK's does, after five minutes.
+ */
+export function acceptedRequestPolling(): polling.PollStrategy {
+    const start = Date.now();
+    // when the SDK would last have asked (ms after the start), and its wait from then
+    let sdkAsked = 0;
+    let sdkWait = SDK_FIRST_WAIT_MS;
+    let nextSdkWait = SDK_SECOND_WAIT_MS;
+    let asks = ASKS_IN_FIRST_WAIT;
+    let asked = 0;
+    const waits: polling.PollStrategy = async () => {
+        asked += 1;
+        const at = start + sdkAsked + (sdkWait * asked) / asks;
+        if (asked === asks) {
+            sdkAsked += sdkWait;
+            sdkWait = nextSdkWait;
+            nextSdkWait *= SDK_WAIT_GROWTH;
+            asks = ASKS_IN_LATER_WAITS;
+            asked = 0;
+        }
+        // By the clock, so that the time each asking takes doesn't put the later ones back: the
+        // SDK's own waits start when it has its answer, so this is never behind it
+        await new Promise((resolve) => setTimeout(resolve, Math.max(0, at - Date.now())));
+    };
+    return polling.strategy.chain(waits, polling.strategy.timeout(POLLING_TIMEOUT_MS));
+}
+
 abstract class MsgpackCanisterAgent extends CanisterAgent {
     constructor(identity: Identity, agent: HttpAgent, canisterName: string) {
         super(identity, agent, canisterName);
@@ -216,10 +261,15 @@ abstract class MsgpackCanisterAgent extends CanisterAgent {
                     onRequestAccepted();
                 }
 
+                // one told of the acceptance was sent without waiting for the answer, so it
+                // always comes here
                 const { reply } = await polling.pollForResponse(
                     this.agent,
                     canisterIdPrincipal,
                     requestId,
+                    onRequestAccepted !== undefined
+                        ? { strategy: acceptedRequestPolling() }
+                        : undefined,
                 );
                 return Promise.resolve(
                     mapper(MsgpackCanisterAgent.deserializeResponse(reply, responseValidator)),
