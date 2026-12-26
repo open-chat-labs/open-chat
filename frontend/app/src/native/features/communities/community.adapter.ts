@@ -1,4 +1,5 @@
 import {
+    emptyUnreadCounts,
     type ChannelMatch,
     type CombinedUnreadCounts,
     type CommunityIdentifier,
@@ -8,6 +9,7 @@ import {
 import type { NativeMenuItem } from "@openchat/ui/src/native/types";
 import type { CommunitySettingsPage } from "../../router/locations";
 import type { MuteAllAction } from "@src/logic/communities/muteAll";
+import { unreadLit } from "@src/logic/chats/unreadMark";
 import { canReadChannel } from "@src/logic/communities/otherChannels";
 import { swatchFor, type Swatch } from "@src/logic/swatch";
 
@@ -186,8 +188,8 @@ export type SwitcherCommunity = {
     name: string;
     avatarUrl: string | undefined;
     color: Swatch;
-    /** Its channels' unread messages, not muted ones' (none shows no badge). */
-    unread: number;
+    /** Something in it to see, by the Communities tab's own rule: an unread channel that isn't muted, or a mention. */
+    dot: boolean;
     /** "Public · 1,284 members" (`members`, in the app's words). */
     sub: string;
     current: boolean;
@@ -213,7 +215,7 @@ export function switcherCommunities(
             name: c.name,
             avatarUrl: c.avatar.blobUrl,
             color: swatchFor(c.id.communityId),
-            unread: unread.get(c.id)?.chats.unmuted ?? 0,
+            dot: unreadLit(unread.get(c.id)?.chats ?? emptyUnreadCounts()),
             sub: members(c),
             current: c.id.communityId === current.communityId,
         }));

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
     COLLAPSED_HEIGHT,
+    dotsOutOfView,
     dragFactor,
     dropIndex,
     factorFor,
@@ -14,6 +15,7 @@ import {
     releaseVelocity,
     ROW_PITCH,
     rowShift,
+    scrollToMiddle,
     settleAt,
     settleDuration,
     SETTLE_MS,
@@ -138,5 +140,27 @@ describe("dragging a sheet row", () => {
         expect(rowShift(4, 1, dy, 5)).toBe(0);
         expect(rowShift(0, 2, -ROW_PITCH * 2, 5)).toBe(ROW_PITCH);
         expect(rowShift(1, 2, -ROW_PITCH * 2, 5)).toBe(ROW_PITCH);
+    });
+});
+
+describe("the strip's arrows", () => {
+    const view = { left: 0, right: 300 };
+    const at = (left: number) => ({ left, right: left + 42 });
+
+    // the Communities tab's dot is lit by a community the strip may have scrolled away
+    test("point to the nearest dot out of view on each side", () => {
+        const dotted = [at(-300), at(-100), at(120), at(320), at(500)];
+        expect(dotsOutOfView(dotted, view)).toEqual({ left: at(-100), right: at(320) });
+    });
+
+    test("aren't there for a dot at least half in view", () => {
+        const none = { left: undefined, right: undefined };
+        expect(dotsOutOfView([at(-20), at(120), at(278)], view)).toEqual(none);
+        expect(dotsOutOfView([], view)).toEqual(none);
+    });
+
+    test("scroll the dot's avatar to the middle", () => {
+        expect(scrollToMiddle(at(320), view)).toBe(191);
+        expect(scrollToMiddle(at(-100), view)).toBe(-229);
     });
 });
