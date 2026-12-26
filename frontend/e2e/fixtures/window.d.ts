@@ -49,6 +49,7 @@ declare global {
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
                 addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
+                joinGroup(chat: object): Promise<{ kind: string; reason?: string }>;
                 lookupChatSummary(chatId: GroupId):
                     | {
                           name?: string;

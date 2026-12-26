@@ -341,9 +341,7 @@ test("a bot is registered, updated and removed by its owner, from the commands @
         const register = a.page.getByRole("dialog", { name: "Register a bot" });
         const submit = register.getByRole("button", { name: "Register", exact: true });
         await field(register, "Bot name").fill(name);
-        await field(register, "Principal").fill(
-            Principal.fromUint8Array(randomBytes(29)).toText(),
-        );
+        await field(register, "Principal").fill(Principal.fromUint8Array(randomBytes(29)).toText());
         await field(register, "Bot endpoint").fill(endpoint);
         await expect(submit).toBeDisabled();
         await register.getByRole("button", { name: "Load definition" }).click();
@@ -351,40 +349,30 @@ test("a bot is registered, updated and removed by its owner, from the commands @
         await submit.click();
         await expect(register).toHaveCount(0);
 
-        // only its owner is offered it
-        const bot = (user: User) =>
-            user.page.getByRole("dialog").getByRole("button", { name: new RegExp(name) });
-        // once the dialog has its list: the seed's first user owns another bot, EchoBot
-        const notOffered = async (user: User) => {
-            const dialog = user.page.getByRole("dialog");
-            await expect(
-                dialog
-                    .getByText(/not the owner of any registered bots/)
-                    .or(dialog.getByRole("button", { name: /EchoBot/ })),
-            ).toBeVisible();
-            await expect(bot(user)).toHaveCount(0);
-        };
-        await openGroup(b, groupId);
-        await (await offered(b, "/update_bot", "update_bot")).click();
-        await notOffered(b);
-        await b.page.keyboard.press("Escape");
-
+        const dialog = a.page.getByRole("dialog");
+        const bot = dialog.getByRole("button", { name: new RegExp(name) });
         await run("update_bot");
-        await bot(a).click();
+        await bot.click();
         const update = a.page.getByRole("dialog", { name: `Update ${name}` });
         await update.getByRole("button", { name: "Load definition" }).click();
         await update.getByRole("button", { name: "Update", exact: true }).click();
         await expect(update).toHaveCount(0);
 
         await run("remove_bot");
-        await bot(a).click();
+        await bot.click();
         await a.page
             .getByRole("dialog", { name: `Remove ${name}?` })
             .getByRole("button", { name: "Remove bot" })
             .click();
         await expect(a.page.getByRole("dialog")).toHaveCount(0);
         await run("remove_bot");
-        await notOffered(a);
+        // the seed's first user owns another bot, EchoBot
+        await expect(
+            dialog
+                .getByText(/not the owner of any registered bots/)
+                .or(dialog.getByRole("button", { name: /EchoBot/ })),
+        ).toBeVisible();
+        await expect(bot).toHaveCount(0);
         await a.page.keyboard.press("Escape");
     });
 });

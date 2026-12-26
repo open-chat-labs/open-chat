@@ -484,6 +484,12 @@ test("a locked group lets in who its owner invites, and no one else", async ({ u
     if (a.tree === "desktop") await expect(locked).toHaveAttribute("aria-disabled", "true");
     else await expect(locked).toBeDisabled();
     await expect(composer(a)).toHaveCount(0);
+    // and the backend refuses a join the button wouldn't send
+    const refused = await a.page.evaluate((groupId) => {
+        const { client } = window.__ocTest!;
+        return client.joinGroup(client.lookupChatSummary({ kind: "group_chat", groupId })!);
+    }, groupId);
+    expect(refused).toMatchObject({ kind: "gate_check_failed", reason: "locked" });
 
     await openGroup(b, groupId);
     await joinButton(b, name).click();
@@ -532,6 +538,7 @@ test("a channel with a payment of its own in a community with one asks for both"
 test("a member whose paid membership runs out is kept out, and pays again to come back", async ({
     users,
 }) => {
+    test.slow(); // 40 seconds of it is the membership running out
     const owner = await users.signedIn("owner", { diamond: true });
     const joiner = await users.signedIn("lapser");
     await fundIcp(joiner, 1);
@@ -547,7 +554,7 @@ test("a member whose paid membership runs out is kept out, and pays again to com
     const rejoin = joiner.page.getByRole("button", { name: "Re-join group", exact: true });
     await expect(async () => {
         await openGroup(joiner, groupId);
-        await expect(rejoin).toBeVisible({ timeout: 10_000 });
+        await expect(rejoin).toBeVisible({ timeout: 30_000 });
     }).toPass({ timeout: 120_000 });
     await expect(composer(joiner)).toHaveCount(0);
     expect(await icpBalance(joiner)).toBe(80_000_000n);

@@ -126,6 +126,7 @@ export const rows = [
             "components/home/access/AccessGateBuilder.svelte:248",
             "components_mobile/home/access_gates/AccessGates.svelte:203",
         ],
+        // set to take any one: a gate that takes all of them isn't set through the editor there
         ...both(ANY),
     },
     {
