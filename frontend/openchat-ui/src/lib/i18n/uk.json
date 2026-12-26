@@ -415,6 +415,7 @@
       "listAnd": "{items} і {last}",
       "listSeparator": ", ",
       "noDescription": "Цей бот ще не опублікував опис.",
+      "noLongerInstalled": "{name} більше не встановлено в {group}.",
       "perms": {
         "deleteMessages": "Видаляти повідомлення",
         "mentionAll": "Згадувати всіх учасників",

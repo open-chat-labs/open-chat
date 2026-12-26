@@ -2,7 +2,9 @@
      permissions it asks for, its commands) comes from the host. The switches start from the host's `granted`: for a
      new install what to offer (the app: everything it asks for), for an installed bot what it has now. Revoking a permission greys out the commands that need it. Without
      `canManage` (bot rights) the dialog shows details only. Install / save / remove wait on the host's promise: the
-     dialog closes when it resolves and stays open with an error if it rejects. -->
+     dialog closes when it resolves and stays open with an error if it rejects.
+     By hand (2026-12-26): `unavailable`, when the host can't say whether it's installed or it's just been removed:
+     the details, with that said in place of the footnote, and nothing to install, change or remove. -->
 <script lang="ts" module>
   export type BotPerm = 'read' | 'summary' | 'members' | 'pinned' | 'threads' | 'react' | 'send' | 'images' | 'remove' | 'pin' | 'everyone';
   export type BotColor = 'violet' | 'amber' | 'teal' | 'blue' | 'rose' | 'plum' | 'slate';
@@ -47,6 +49,7 @@
   import { segments, useT } from '../../lib/i18n';
   import Translate from '../../lib/components/Translate.svelte';
   import { onDestroy } from 'svelte';
+  import Banner from '../../lib/components/Banner.svelte';
   import Toggle from '../../lib/components/Toggle.svelte';
   import { cssUrl } from '../../lib/cssUrl';
   import { modal } from '../../lib/behaviours/modal';
@@ -104,6 +107,11 @@
     installed?: boolean;
     /** The viewer has bot rights here: can install, change permissions and remove. Without it: details only. */
     canManage?: boolean;
+    /** Why there's nothing to do for now: whether it's installed is still loading, or couldn't be loaded, or it was
+     *  installed and has been removed since. Shows the details only, and says so. */
+    unavailable?: 'loading' | 'failed' | 'removed';
+    /** Loads it again, once it `failed`. */
+    onRetry?: () => void;
     initialStep?: 'details' | 'configure' | 'remove';
     onRemove?: (b: { botId: string }) => Promise<unknown> | void;
     /** Install a new bot, or save an installed bot's permissions. */
@@ -114,7 +122,7 @@
     onCancel?: () => void;
   }
 
-  let { bot, groupName = 'ui.botDialog.thisGroup', installLabel = 'ui.botDialog.installIntoGroup', installed = false, canManage = false, initialStep = 'details', onRemove, onInstall, permissions, onCancel }: Props = $props();
+  let { bot, groupName = 'ui.botDialog.thisGroup', installLabel = 'ui.botDialog.installIntoGroup', installed = false, canManage = false, unavailable, onRetry, initialStep = 'details', onRemove, onInstall, permissions, onCancel }: Props = $props();
 
   const t = useT();
   // "a", "a and b", "a, b and c" — separator and final conjunction are translatable
@@ -135,8 +143,8 @@
   // its picture over its colour, which shows while the picture loads or if it can't
   const face = $derived(bot.avatarUrl ? `${cssUrl(bot.avatarUrl)} center/cover no-repeat, ${GRADIENTS[color] ?? GRADIENTS.slate}` : (GRADIENTS[color] ?? GRADIENTS.slate));
   const description = $derived(bot.description || 'ui.botDialog.noDescription');
-  const viewOnly = $derived(!canManage);
-  // without bot rights only the details step exists
+  const viewOnly = $derived(!canManage || unavailable !== undefined);
+  // without bot rights, or while it's unavailable, only the details step exists
   const step = $derived(viewOnly ? 'details' : (stepOverride ?? initialStep));
   const isConfigure = $derived(step === 'configure');
   const isRemove = $derived(step === 'remove');
@@ -271,7 +279,7 @@
               ><span><Translate key="ui.botDialog.createdBy">{#snippet creator()}<span class="creator">{spec.creator}</span>{/snippet}</Translate></span>{#if installed}<span class="dot">·</span><span class="installed"><span class="installed-icon"></span>{t('ui.botDialog.installed')}</span>{/if}</span
             >
           </div>
-          {#if installed && !!onRemove && canManage}
+          {#if installed && !!onRemove && !viewOnly}
             <div class="identity-actions">
               <span
                 class="remove"
@@ -304,7 +312,13 @@
           <span class="plain-text">{#each summary.parts as part}{#if 'slot' in part}<span class="risky-text">{summary.risky}</span>{:else}{part.text}{/if}{/each}</span>
         </div>
 
-        <span class="footnote">{detailsFootnote}</span>
+        {#if unavailable === 'failed'}
+          <Banner tone="danger" text="ui.dataTable.errorTitle" actionLabel={onRetry ? 'ui.common.retry' : ''} actionHandler={onRetry} />
+        {:else if unavailable === 'removed'}
+          <Banner text={t('ui.botDialog.noLongerInstalled', { name, group })} />
+        {:else}
+          <span class="footnote" role={unavailable ? 'status' : undefined}>{unavailable ? t('ui.common.loading') : detailsFootnote}</span>
+        {/if}
       {/if}
 
       {#if isRemove}
@@ -387,7 +401,7 @@
     <div class="footer">
       <span class="secondary" onclick={secondary} role="button" tabindex="0" aria-disabled={flow.locked}>{t(isConfigure || isRemove ? 'ui.common.back' : viewOnly ? 'ui.common.close' : 'ui.common.cancel')}</span>
       <span class="grow"></span>
-      {#if flow.failed}
+      {#if flow.failed && !unavailable}
         <span class="error" role="alert">{t(isRemove ? 'ui.botDialog.removeFailed' : installed ? 'ui.botDialog.saveFailed' : 'ui.botDialog.installFailed')}</span>
       {/if}
       {#if !viewOnly && (step === 'details' || (isConfigure ? !!onInstall : !!onRemove))}

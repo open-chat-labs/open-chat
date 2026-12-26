@@ -415,6 +415,7 @@
       "listAnd": "{items}和{last}",
       "listSeparator": "、",
       "noDescription": "此机器人尚未发布描述。",
+      "noLongerInstalled": "{name} 已不再安装在 {group} 中。",
       "perms": {
         "deleteMessages": "删除消息",
         "mentionAll": "提及所有成员",

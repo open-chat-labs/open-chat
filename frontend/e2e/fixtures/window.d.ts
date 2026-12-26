@@ -78,6 +78,7 @@ declare global {
                         autonomous: undefined;
                     },
                 ): Promise<boolean>;
+                uninstallBot(id: GroupId, botId: string): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
                 setPinNumber(

@@ -12,19 +12,25 @@
         directChatBotsStore,
         permissionsToGrant,
         selectedChatBotsStore,
+        selectedChatDetailsFailedStore,
         selectedChatSummaryStore,
         selectedCommunityBotsStore,
+        selectedCommunityDetailsFailedStore,
         selectedCommunitySummaryStore,
+        selectedServerChatStore,
+        selectedServerCommunityStore,
         type OpenChat,
     } from "@client";
     import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
+    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import Translate from "@openchat/ui/src/lib/components/Translate.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import { BotInstall } from "@src/logic/bots/botInstall.svelte";
+    import { botHere, BotOffers } from "@src/logic/bots/botOffer";
     import { loadBotOwner } from "@src/logic/bots/botOwner";
     import {
         botPermissions,
@@ -40,6 +46,7 @@
     import { _ } from "svelte-i18n";
     import type { NativeScreen } from "../../router/locations";
     import type { ScreenProps } from "../app/screens";
+    import DetailsFailed from "../communitySettings/DetailsFailed.svelte";
     import { sentenceCase } from "./bots.adapter";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "bot" }>> = $props();
@@ -48,15 +55,30 @@
     const bot = untrack(() => screen.bot);
     const location = untrack(() => screen.location);
 
-    // what it has now, if it's installed here: opened from a message, that can load after the screen
-    const installed = $derived(
-        (location.kind === "community"
-            ? $selectedCommunityBotsStore
-            : location.kind === "direct_chat"
-              ? $directChatBotsStore
-              : $selectedChatBotsStore
-        ).get(bot.id),
+    // what it has now, if it's installed here, and what the screen offers: opened from a message,
+    // that can load after the screen, which offers nothing until then
+    const here = $derived(
+        botHere(
+            bot.id,
+            location,
+            {
+                heldFor: $selectedServerChatStore?.chatId,
+                failed: $selectedChatDetailsFailedStore,
+                bots: $selectedChatBotsStore,
+            },
+            {
+                heldFor: $selectedServerCommunityStore?.communityId,
+                failed: $selectedCommunityDetailsFailedStore,
+                bots: $selectedCommunityBotsStore,
+            },
+            $directChatBotsStore,
+        ),
     );
+    let busy = $state(false);
+    const offers = new BotOffers();
+    const offer = $derived(offers.update(here, busy));
+    const installed = $derived(offer.kind === "review" ? offer.granted : undefined);
+    const offered = $derived(offer.kind === "install" || offer.kind === "review");
 
     // who made it, loaded if they aren't held; nothing shows until then
     const owner = $derived($allUsersStore.get(bot.ownerId)?.username);
@@ -110,9 +132,11 @@
     const place = $derived(
         location.kind === "community"
             ? ($selectedCommunitySummaryStore?.name ?? "")
-            : $selectedChatSummaryStore?.kind === "group_chat"
-              ? $selectedChatSummaryStore.name
-              : "",
+            : location.kind === "direct_chat"
+              ? $_("bots.direct.thisChat")
+              : $selectedChatSummaryStore?.kind === "group_chat"
+                ? $selectedChatSummaryStore.name
+                : "",
     );
 
     const changed = $state<Record<string, boolean>>({});
@@ -123,9 +147,9 @@
             changed,
         ),
     );
-    let busy = $state(false);
 
     async function save() {
+        if (!offered) return;
         busy = true;
         const flow = new BotInstall(client, bot, location, installed);
         flow.grantedPermissions = grantedFromDialog(
@@ -191,7 +215,20 @@
             </SettingsGroup>
         {/if}
 
-        {#if !canManage}
+        {#if offer.kind === "loading"}
+            <div class="loading"><Spinner /></div>
+        {:else if offer.kind === "failed"}
+            <DetailsFailed
+                onRetry={() =>
+                    location.kind === "community"
+                        ? client.retryCommunityDetails()
+                        : client.retryChatDetails()}
+            />
+        {:else if offer.kind === "removed"}
+            <p class="note">
+                {$_("ui.botDialog.noLongerInstalled", { values: { name: bot.name, group: place } })}
+            </p>
+        {:else if !canManage}
             {#if installed !== undefined}
                 <section>
                     <ListSectionLabel label={$_("native.botsSettings.permissions")} />
@@ -246,7 +283,7 @@
         {/if}
     </div>
 
-    {#if canManage}
+    {#if canManage && offered}
         <div class="footer">
             <Button
                 label={$_(installed === undefined ? "bots.add.install" : "bots.edit.updateBot")}
@@ -355,6 +392,12 @@
         padding: 0 4px;
         font: var(--weight-regular) text-size(13.5px) / 1.5 var(--font-sans);
         color: var(--ink-4);
+    }
+
+    .loading {
+        display: flex;
+        justify-content: center;
+        padding: 24px 0;
     }
 
     .blocked-note {
