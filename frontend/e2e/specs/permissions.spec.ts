@@ -1,8 +1,21 @@
-import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
-import { composer, expectMessage, messageAction, sendText } from "../fixtures/messages";
+import { createCommunity } from "../fixtures/communities";
+import {
+    createPrivateGroup,
+    createPublicGroup,
+    groupOfTwo,
+    openGroupDetails,
+} from "../fixtures/groups";
+import {
+    composer,
+    confirmDelete,
+    expectMessage,
+    messageAction,
+    openMessage,
+    sendText,
+} from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { openGroup } from "../fixtures/routes";
-import type { User } from "../fixtures/users";
+import { userIdOf, type Tree, type User } from "../fixtures/users";
 
 // Roles and permissions (#10550 phase 3): what a role lets someone do, and what the group's
 // permissions keep from them. The rules themselves are shared predicates (openchat-client), so
@@ -13,25 +26,43 @@ const unique = (label: string) =>
 
 // the client's roles, as numbers (openchat-shared)
 const MEMBER = 1;
+const MODERATOR = 2;
 const ADMIN = 3;
 
-/** Makes `name` an admin of the open group, through its members list. */
-async function makeAdmin(owner: User, name: string) {
-    if (owner.tree === "desktop") {
-        await owner.page.getByRole("main").getByRole("button", { name: "More options" }).click();
-        await owner.page.getByRole("menuitem", { name: /^(Manage group|Group details)$/ }).click();
-        await owner.page.getByRole("dialog").getByRole("button", { name: "Members" }).click();
-        // the row's ⋯ has no name of its own: it's the last button in the member's row
-        const row = owner.page.getByRole("dialog").getByRole("button", { name: new RegExp(name) });
-        await row.first().hover();
-        await row.first().getByRole("button").last().click();
-        await owner.page.getByRole("menuitem", { name: "Admin", exact: true }).click();
-    } else {
-        await owner.page.getByRole("button", { name: "Group details" }).click();
-        await owner.page.getByRole("button", { name: /^Members/ }).click();
-        await owner.page.getByRole("button", { name: `${name} options` }).click();
-        await owner.page.getByRole("menuitem", { name: "Make admin" }).click();
-    }
+/** Opens the open group's members list. */
+async function openMembers(user: User) {
+    await openGroupDetails(user);
+    const within = user.tree === "mobile" ? user.page : user.page.getByRole("dialog");
+    await within.getByRole("button", { name: /^Members/ }).click();
+}
+
+/** The ⋯ of `name`'s row in the open members list, which someone who can't act on them doesn't have. */
+async function memberOptions({ page, tree }: User, name: string) {
+    if (tree === "mobile") return page.getByRole("button", { name: `${name} options` });
+    // the button in the member's row with no name of its own: a badge there has one
+    const row = page
+        .getByRole("dialog")
+        .getByRole("button", { name: new RegExp(name) })
+        .first();
+    await row.hover();
+    return row.getByRole("button", { name: /^$/ });
+}
+
+/** Picks an item, as each tree labels it, from `name`'s ⋯ in the open group's members list. */
+async function memberAction(user: User, name: string, item: Record<Tree, string>) {
+    await openMembers(user);
+    await (await memberOptions(user, name)).click();
+    await user.page.getByRole("menuitem", { name: item[user.tree], exact: true }).click();
+}
+
+/** Gives a member of `owner`'s group a role, through the owner's client: the members list has its own tests. */
+async function changeRole(owner: User, groupId: string, userId: string, to: number, from: number) {
+    const changed = await owner.page.evaluate(
+        ({ groupId, userId, to, from }) =>
+            window.__ocTest!.client.changeRole({ kind: "group_chat", groupId }, userId, to, from),
+        { groupId, userId, to, from },
+    );
+    expect(changed).toBe(true);
 }
 
 test("a member the owner makes an admin can pin messages", async ({ pair }) => {
@@ -42,7 +73,7 @@ test("a member the owner makes an admin can pin messages", async ({ pair }) => {
     await sendText(a, text);
     await expectMessage(b, text);
 
-    await makeAdmin(a, nameB);
+    await memberAction(a, nameB, { desktop: "Admin", mobile: "Make admin" });
 
     await openGroup(b, groupId);
     await messageAction(b, text, "pin");
@@ -66,12 +97,7 @@ test("a member can't send in a group only admins may send in, until they're made
     await expect(b.page.getByText("This chat is read-only")).toBeVisible();
     await expect(composer(b)).toHaveCount(0);
 
-    const promoted = await a.page.evaluate(
-        ({ groupId, idB, ADMIN, MEMBER }) =>
-            window.__ocTest!.client.changeRole({ kind: "group_chat", groupId }, idB, ADMIN, MEMBER),
-        { groupId, idB, ADMIN, MEMBER },
-    );
-    expect(promoted).toBe(true);
+    await changeRole(a, groupId, idB, ADMIN, MEMBER);
 
     await openGroup(b, groupId);
     const text = unique("now I can");
@@ -79,3 +105,282 @@ test("a member can't send in a group only admins may send in, until they're made
     await openGroup(a, groupId);
     await expectMessage(a, text);
 });
+
+test("someone blocked from a group loses it, and can't join it again", async ({ pair }) => {
+    const { a, b, nameB } = pair; // a is a Diamond member, who can make a public group
+    const groupId = await createPublicGroup(a, unique("blocking"));
+    const join = b.page.getByRole("button", { name: "Join group", exact: true });
+    await openGroup(b, groupId);
+    await join.click();
+    await expect(composer(b)).toBeVisible();
+
+    await openGroup(a, groupId);
+    await memberAction(a, nameB, { desktop: "Block member", mobile: "Block" });
+    await expect(b.page).not.toHaveURL(new RegExp(groupId), { timeout: 60_000 });
+
+    await openGroup(b, groupId);
+    await join.click();
+    await expect(
+        b.page.getByText("Sorry - you have been blocked from this group").first(),
+    ).toBeVisible();
+    await expect(composer(b)).toHaveCount(0);
+});
+
+test("an admin can remove a member, but can't change or remove the owner", async ({
+    users,
+    pair,
+}) => {
+    const { a, b, idB, nameA } = pair;
+    const member = await users.signedIn("member");
+    const memberId = (await userIdOf(member))!;
+    const groupId = await createPrivateGroup(a, unique("admin reach"), [idB, memberId]);
+    for (const invited of [b, member]) {
+        await openGroup(invited, groupId);
+        await invited.page.getByRole("button", { name: /^Join/ }).first().click();
+        await expect(composer(invited)).toBeVisible();
+    }
+    await changeRole(a, groupId, idB, ADMIN, MEMBER);
+
+    await openGroup(b, groupId);
+    await openMembers(b);
+    // the member's is there, so the owner's isn't just still to load
+    await expect(await memberOptions(b, member.username!)).toBeVisible();
+    await expect(await memberOptions(b, nameA)).toHaveCount(0);
+
+    await openGroup(b, groupId);
+    await memberAction(b, member.username!, { desktop: "Remove member", mobile: "Remove" });
+    await expect(member.page).not.toHaveURL(new RegExp(groupId), { timeout: 60_000 });
+});
+
+test("the only owner can't step down or leave, until they've made someone else an owner", async ({
+    pair,
+}) => {
+    const { a, b, idB, nameA, nameB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("handover"));
+    const { page } = a;
+    const mobile = a.tree === "mobile";
+
+    await openGroup(a, groupId);
+    await openMembers(a);
+    if (mobile) {
+        await expect(await memberOptions(a, nameB)).toBeVisible();
+        await expect(page.getByRole("button", { name: `${nameA} options` })).toHaveCount(0);
+    } else {
+        await (await memberOptions(a, nameA)).click();
+        await expect(page.getByText("You're the only owner")).toBeVisible();
+    }
+    await openGroup(a, groupId);
+    if (!mobile) {
+        // Manage has room for Delete or Leave, never both, so it's the menu that could offer Leave
+        await page.getByRole("main").getByRole("button", { name: "More options" }).click();
+        await expect(page.getByRole("menuitem", { name: "Manage group" })).toBeVisible();
+        await expect(page.getByRole("menuitem", { name: "Leave group" })).toHaveCount(0);
+        await page.keyboard.press("Escape");
+    }
+    await openGroupDetails(a);
+    await expect(page.getByRole("button", { name: "Delete group" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Leave group" })).toHaveCount(0);
+
+    await openGroup(a, groupId);
+    await memberAction(a, nameB, { desktop: "Owner", mobile: "Make owner" });
+    if (!mobile) await page.getByRole("button", { name: "Make owner", exact: true }).click();
+    // Delete is an owner's alone
+    await expect(async () => {
+        await openGroup(b, groupId);
+        await openGroupDetails(b);
+        await expect(b.page.getByRole("button", { name: "Delete group" })).toBeVisible({
+            timeout: 5_000,
+        });
+    }).toPass({ timeout: 60_000 });
+
+    await openGroup(a, groupId);
+    await openMembers(a);
+    const mine = await memberOptions(a, nameA);
+    if (!mobile) {
+        // a page just loaded can start from the members it had cached, with one owner
+        await expect(
+            page.getByRole("dialog").getByRole("button", { name: new RegExp(`${nameB} OWNER`) }),
+        ).toBeVisible();
+    }
+    await mine.click();
+    await page
+        .getByRole("menuitem", { name: mobile ? "Step down to member" : "Member", exact: true })
+        .click();
+    if (mobile) await page.getByRole("button", { name: "Step down", exact: true }).click();
+    // leaving the page any sooner could stop the change on its way
+    await expect
+        .poll(
+            () =>
+                page.evaluate(
+                    (groupId) =>
+                        window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })
+                            ?.membership?.role,
+                    groupId,
+                ),
+            { timeout: 60_000 },
+        )
+        .toBe(MEMBER);
+    // now an ordinary member, who can leave and can't delete the group
+    await expect(async () => {
+        await openGroup(a, groupId);
+        await openGroupDetails(a);
+        await expect(page.getByRole("button", { name: "Leave group" })).toBeVisible({
+            timeout: 5_000,
+        });
+    }).toPass({ timeout: 60_000 });
+    await expect(page.getByRole("button", { name: "Delete group" })).toHaveCount(0);
+});
+
+test("a member can't delete someone else's message, and a moderator can", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const text = unique("not yours");
+    const groupId = await groupOfTwo(a, b, idB, unique("moderating"));
+    await openGroup(a, groupId);
+    await sendText(a, text);
+    await expectMessage(b, text);
+    const menu = await openMessage(b, text);
+    await expect(menu.getByRole("menuitem", { name: "Copy", exact: true })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Delete", exact: true })).toHaveCount(0);
+
+    await changeRole(a, groupId, idB, MODERATOR, MEMBER);
+    await openGroup(b, groupId);
+    await messageAction(b, text, "delete");
+    await confirmDelete(b);
+    await expect(a.page.getByText(text)).toHaveCount(0);
+});
+
+/** Opens the open group's permissions, in its settings. */
+async function openPermissions(owner: User) {
+    await openGroupDetails(owner);
+    await owner.page.getByRole("button", { name: /^Permissions/ }).click();
+}
+
+/** The row of the open permissions whose role is `label`'s, on its button. */
+function permission({ page, tree }: User, label: string) {
+    return tree === "mobile"
+        ? page.getByRole("button", { name: new RegExp(`^${label}`) })
+        : page
+              .getByRole("dialog")
+              .getByText(label, { exact: true })
+              .locator("xpath=following-sibling::*[1]");
+}
+
+test("reacting, polls and thread replies kept for admins aren't offered to a member, and are once they're one", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const { page } = a;
+    const mobile = a.tree === "mobile";
+    const text = unique("admins only");
+    const groupId = await groupOfTwo(a, b, idB, unique("kept"));
+    await openGroup(a, groupId);
+    await sendText(a, text);
+    await expectMessage(b, text);
+    await openGroup(a, groupId);
+
+    await openPermissions(a);
+    const adminsOnly = async (label: string) => {
+        await permission(a, label).click();
+        await page
+            .getByRole("menu")
+            .getByRole(mobile ? "menuitemradio" : "button", {
+                name: mobile ? "Admins and up" : "Admin",
+                exact: true,
+            })
+            .click();
+    };
+    const reload = async () => {
+        await openGroup(a, groupId);
+        await openPermissions(a);
+    };
+    const tab = async (name: string) => {
+        if (!mobile) await page.getByRole("tab", { name }).click();
+    };
+    const [polls, replies] = [
+        "Polls",
+        mobile ? "Send messages in threads" : "Send messages by default",
+    ];
+    await adminsOnly("React to messages");
+    await tab("Threads");
+    await page
+        .getByRole("switch", {
+            name: mobile ? /^Separate thread permissions/ : "Use different permissions in threads",
+        })
+        .click();
+    await adminsOnly(replies);
+    await tab("Messages");
+    if (mobile) {
+        await page
+            .getByRole("switch", { name: /^Customise per message type/ })
+            .first()
+            .click();
+    }
+    await adminsOnly(polls);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    // there until it's saved: a reload any sooner could stop it on its way
+    await expect(
+        page.getByRole("button", { name: mobile ? /^(Save changes|Saving)/ : "Discard changes" }),
+    ).toHaveCount(0);
+
+    const kept = mobile ? "Admins and up" : "Admin +";
+    await expect(async () => {
+        await reload();
+        await expect(permission(a, "React to messages")).toContainText(kept, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await tab("Messages");
+    await expect(permission(a, polls)).toContainText(kept);
+    await tab("Threads");
+    await expect(permission(a, replies)).toContainText(kept);
+
+    // what's offered to B, once the message's menu and the composer's have what everyone gets
+    const { page: other } = b;
+    const offered = async (count: 0 | 1) => {
+        await openGroup(b, groupId);
+        const menu = await openMessage(b, text);
+        await expect(menu.getByRole("menuitem", { name: "Reply in thread" })).toHaveCount(count);
+        await expect(
+            other.getByRole(mobile ? "button" : "menuitemcheckbox", { name: /^React \u{1F44D}/u }),
+        ).toHaveCount(count);
+        await other.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
+        await other.getByRole("button", { name: "Add to message" }).click();
+        const attach = mobile
+            ? other.getByRole("group", { name: "Attach" })
+            : other.getByRole("menu").last();
+        const item = (name: string) => attach.getByRole(mobile ? "button" : "menuitem", { name });
+        await expect(item("Send crypto")).toBeVisible();
+        await expect(item("Poll")).toHaveCount(count);
+    };
+    await expect(() => offered(0)).toPass({ timeout: 60_000 });
+
+    await changeRole(a, groupId, idB, ADMIN, MEMBER);
+    await expect(() => offered(1)).toPass({ timeout: 60_000 });
+});
+
+// a phone offers new channels in Manage, which is its owner's and admins'
+test(
+    "a community's member can make a channel only where the community lets members",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const { b } = pair;
+        // their own person: a user can only ever make 10 communities
+        const owner = await users.signedIn("owner", { diamond: true });
+        for (const membersMakePrivateChannels of [true, false]) {
+            const name = unique("channels");
+            const communityId = await createCommunity(owner, name, { membersMakePrivateChannels });
+            await b.page.goto(`/community/${communityId}`);
+            await b.page
+                .getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
+                .getByRole("button", { name: "Join community", exact: true })
+                .click();
+            await expect(b.page.getByText(`You joined ${name}`).first()).toBeVisible();
+
+            await b.page.getByRole("button", { name: "More options" }).first().click();
+            await expect(b.page.getByRole("menuitem", { name: "Leave community" })).toBeVisible();
+            await expect(b.page.getByRole("menuitem", { name: "New channel" })).toHaveCount(
+                membersMakePrivateChannels ? 1 : 0,
+            );
+            await expect(b.page.getByRole("menuitem", { name: "New user group" })).toHaveCount(0);
+        }
+    },
+);
