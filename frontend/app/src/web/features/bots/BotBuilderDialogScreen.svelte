@@ -30,13 +30,13 @@
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { BotBuilder, botTestLocations, ownedBots } from "@src/logic/bots/botBuilder.svelte";
     import { grantedPermissionLabels } from "@src/logic/bots/botPermissions";
+    import { botRow } from "@src/logic/bots/botRow";
     import { swatchFor } from "@src/logic/swatch";
     import { toastStore } from "@src/stores/toast";
     import { AVATAR_SIZE, cropCentred } from "@src/utils/imageCrop";
     import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import { botRow } from "../group/group.adapter";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "bot_builder" }>> = $props();
 

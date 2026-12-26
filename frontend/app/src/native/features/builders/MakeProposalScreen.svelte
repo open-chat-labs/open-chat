@@ -27,7 +27,7 @@
         ProposalForm,
     } from "@src/logic/proposal/proposalForm.svelte";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
-    import { proposalTypeLabel, v3ProposalTypesFor } from "@src/utils/proposalTypes";
+    import { proposalTypeLabel, proposalTypesFor } from "@src/utils/proposalTypes";
     import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { aboveKeyboard } from "../../aboveKeyboard.svelte";
@@ -48,7 +48,7 @@
 
     let preview = $state(false);
 
-    const types = v3ProposalTypesFor(symbol);
+    const types = proposalTypesFor(symbol);
     const typeOptions = $derived([
         // the placeholder, until a type is picked
         ...(form.type === undefined

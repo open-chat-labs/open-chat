@@ -33,7 +33,7 @@
     import { icNetwork } from "@src/logic/wallet/receiveAddress";
     import { pinNumberErrorMessageStore } from "@src/stores/pinNumber";
     import { toastStore } from "@src/stores/toast";
-    import { proposalTypeLabel, v3ProposalTypesFor } from "@src/utils/proposalTypes";
+    import { proposalTypeLabel, proposalTypesFor } from "@src/utils/proposalTypes";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
@@ -64,7 +64,7 @@
     );
     receive.selectedNetwork = icNetwork(receive.networks);
 
-    const types = v3ProposalTypesFor(symbol);
+    const types = proposalTypesFor(symbol);
     const typeOptions = $derived([
         // the placeholder, until a type is picked
         ...(form.type === undefined

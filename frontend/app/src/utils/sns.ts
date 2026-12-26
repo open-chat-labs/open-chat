@@ -1,6 +1,5 @@
 import { IDL } from "@icp-sdk/core/candid";
 import { Principal } from "@icp-sdk/core/principal";
-import { type ExternalBot } from "@client";
 
 export const OC_GOVERNANCE_CANISTER_ID = "2jvtu-yqaaa-aaaaq-aaama-cai";
 
@@ -69,7 +68,8 @@ export function createUpdateTokenPayload(
     );
 }
 
-export function createPublishExternalBotPayload(bot: ExternalBot): Uint8Array {
+// What both publishing a bot and removing one take
+export function createBotPayload(botId: string): Uint8Array {
     return new Uint8Array(
         IDL.encode(
             [
@@ -79,7 +79,7 @@ export function createPublishExternalBotPayload(bot: ExternalBot): Uint8Array {
             ],
             [
                 {
-                    bot_id: Principal.fromText(bot.id),
+                    bot_id: Principal.fromText(botId),
                 },
             ],
         ),

@@ -6,13 +6,13 @@
         type ExternalBotLike,
         type OpenChat,
     } from "@client";
+    import { findBots } from "@src/logic/bots/findBots";
     import { getContext, onMount } from "svelte";
     import { botSearchState } from "../../stores/search.svelte";
     import Search from "../Search.svelte";
     import BotProperties from "./install/BotProperties.svelte";
 
     const client = getContext<OpenChat>("client");
-    const PAGE_SIZE = 50;
 
     interface Props {
         location?: BotInstallationLocation;
@@ -32,40 +32,21 @@
         excludeInstalled,
     }: Props = $props();
 
-    function onSearchEntered(reset = false) {
-        if (reset) {
-            botSearchState.reset();
-        } else {
-            botSearchState.nextPage();
+    async function onSearchEntered() {
+        botSearchState.reset();
+        const found = await findBots(client, botSearchState.term, location, excludeInstalled);
+        if (found !== undefined) {
+            botSearchState.results = found.matches;
+            botSearchState.total = found.total;
         }
-        console.log("Search entered: ", botSearchState.term);
-        client
-            .exploreBots(
-                botSearchState.term === "" ? undefined : botSearchState.term,
-                botSearchState.index,
-                PAGE_SIZE,
-                location,
-                excludeInstalled ?? false,
-            )
-            .then((results) => {
-                console.log("Results: ", results);
-                if (results.kind === "success") {
-                    if (reset) {
-                        botSearchState.results = results.matches;
-                    } else {
-                        botSearchState.appendResults(results.matches);
-                    }
-                    botSearchState.total = results.total;
-                }
-            });
     }
 
-    onMount(() => onSearchEntered(true));
+    onMount(() => void onSearchEntered());
 </script>
 
 <Search
     {fill}
-    onPerformSearch={() => onSearchEntered(true)}
+    onPerformSearch={() => onSearchEntered()}
     searching={false}
     bind:searchTerm={botSearchState.term}
     placeholder={i18nKey("search")} />

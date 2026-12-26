@@ -2,6 +2,7 @@ import {
     anonymousUser,
     cryptoBalanceStore,
     currentUserStore,
+    emptyBotInstance,
     i18nKey,
     LEDGER_CANISTER_CHAT,
     pinNumberFailureStore,
@@ -12,6 +13,7 @@ import {
     type OpenChat,
 } from "@client";
 import { IDL } from "@icp-sdk/core/candid";
+import { Principal } from "@icp-sdk/core/principal";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
     ProposalForm,
@@ -134,17 +136,42 @@ describe("making a proposal", () => {
         expect(makeProposal).toHaveBeenCalledTimes(1);
     });
 
-    // Invariant: nothing is approved or submitted for a proposal whose action can't be built. Removing
-    // a bot approved the fee and then submitted nothing, since neither tree bound its form.
-    test("a proposal whose form gives no action approves and submits nothing", async () => {
+    // #11199 invariant 12: publishing or removing a bot runs that function, and gives it the bot's id and
+    // nothing else. With no bot chosen for that type, nothing is approved or submitted.
+    test.each([
+        ["publish_bot", 1015n],
+        ["remove_bot", 1014n],
+    ] as const)("a proposal to %s carries exactly the bot chosen", async (type, functionId) => {
         const { client, makeProposal } = fakeClient();
         const f = form(client);
-        f.type = "remove_bot";
+        f.type = type === "publish_bot" ? "remove_bot" : "publish_bot";
         f.next();
-        f.subFormValid = true;
-
+        f.selectedBot = { ...emptyBotInstance(USER), id: "aaaaa-aa" };
+        f.type = type;
+        expect(f.valid).toBe(false);
         expect((await f.submit()).kind).toBe("invalid");
         expect(makeProposal).not.toHaveBeenCalled();
+
+        f.selectedBot = { ...emptyBotInstance(USER), id: TOKEN_LEDGER };
+        expect((await f.submit()).kind).toBe("submitted");
+        expect(makeProposal.mock.lastCall?.slice(1)).toEqual([
+            {
+                title: "Title",
+                url: undefined,
+                summary: "Summary",
+                action: {
+                    kind: "execute_generic_nervous_system_function",
+                    functionId,
+                    payload: new Uint8Array(
+                        IDL.encode(
+                            [IDL.Record({ bot_id: IDL.Principal })],
+                            [{ bot_id: Principal.fromText(TOKEN_LEDGER) }],
+                        ),
+                    ),
+                },
+            },
+            undefined,
+        ]);
     });
 
     // Invariant: a proposal can't be submitted unless the wallet also holds the payment its execution
