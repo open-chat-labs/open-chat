@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "Identifiant de la cartouche du grand livre",
             "maxAwards": "Nombre maximal d'utilisateurs récompensés",
             "maxAwardsRules": "au moins {value}",
-            "message": "Un dépôt de jetons {cost} {token} (comprend deux séries de frais de transfert) est requis pour soumettre une proposition qui est remboursée si la proposition est adoptée.",
+            "message": "Un dépôt de jetons {cost} {token} (frais de transfert compris) est requis pour soumettre une proposition qui est remboursée si la proposition est adoptée.",
             "recipientOwner": "Principal du compte du destinataire",
             "recipientSubaccount": "Sous-compte du destinataire",
             "recipientSubaccountRules": "doit être une chaîne hexadécimale",

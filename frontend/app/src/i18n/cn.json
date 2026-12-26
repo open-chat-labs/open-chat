@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "分类帐容器 ID",
             "maxAwards": "最大用户奖励",
             "maxAwardsRules": "至少 {value}",
-            "message": "提交提案需要缴纳 {cost} {token} 代币押金（包括两套转账费用），如果提案被采纳，押金将退还。",
+            "message": "提交提案需要缴纳 {cost} {token} 代币押金（包括转账费用），如果提案被采纳，押金将退还。",
             "recipientOwner": "收款人账户本金",
             "recipientSubaccount": "收款人子账户",
             "recipientSubaccountRules": "必须是十六进制字符串",

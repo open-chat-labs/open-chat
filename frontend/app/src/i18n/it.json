@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "ID contenitore registro",
             "maxAwards": "Numero massimo di utenti assegnati",
             "maxAwardsRules": "almeno {value}",
-            "message": "Per presentare una proposta è richiesto un deposito di token {cost} {token} (include due serie di commissioni di trasferimento) che verrà rimborsato se la proposta viene adottata.",
+            "message": "Per presentare una proposta è richiesto un deposito di token {cost} {token} (include le commissioni di trasferimento) che verrà rimborsato se la proposta viene adottata.",
             "recipientOwner": "Entità del conto del destinatario",
             "recipientSubaccount": "Sottoconto del destinatario",
             "recipientSubaccountRules": "deve essere una stringa esadecimale",

@@ -4269,7 +4269,7 @@
             "ledgerCanisterId": "Ledger canister Id",
             "maxAwards": "Max users awarded",
             "maxAwardsRules": "at least {value}",
-            "message": "A deposit of {cost} {token} tokens (includes two sets of transfer fees) is required to submit a proposal which is refunded if the proposal is adopted.",
+            "message": "A deposit of {cost} {token} tokens (includes transfer fees) is required to submit a proposal which is refunded if the proposal is adopted.",
             "recipientOwner": "Recipient's account principal",
             "recipientSubaccount": "Recipient's sub-account",
             "recipientSubaccountRules": "must be a hex string",

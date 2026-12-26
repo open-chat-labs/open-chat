@@ -4222,7 +4222,7 @@
             "ledgerCanisterId": "Identyfikator pojemnika księgi głównej",
             "maxAwards": "Maksymalna liczba nagrodzonych użytkowników",
             "maxAwardsRules": "przynajmniej {value}",
-            "message": "Do złożenia wniosku wymagana jest wpłata tokenów {cost} {token} (obejmująca dwa zestawy opłat za transfer), która zostanie zwrócona w przypadku przyjęcia propozycji.",
+            "message": "Do złożenia wniosku wymagana jest wpłata tokenów {cost} {token} (obejmująca opłaty za transfer), która zostanie zwrócona w przypadku przyjęcia propozycji.",
             "recipientOwner": "Główny rachunek odbiorcy",
             "recipientSubaccount": "Subkonto odbiorcy",
             "recipientSubaccountRules": "musi być ciągiem szesnastkowym",
