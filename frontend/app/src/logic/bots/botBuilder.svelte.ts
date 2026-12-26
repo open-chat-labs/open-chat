@@ -34,7 +34,9 @@ type NameCheck =
     | { kind: "unchecked" }
     | { kind: "checking" }
     | { kind: "available" }
-    | { kind: "refused"; reason: ResourceKey };
+    | { kind: "refused"; reason: ResourceKey }
+    // the check itself failed: any edit tries it again
+    | { kind: "failed" };
 
 export type SubmitOutcome =
     | { kind: "saved" }
@@ -53,14 +55,16 @@ export class BotBuilder {
     #definitionRun = 0;
 
     readonly mode: BotBuilderMode;
-    principal = $state("");
+    #principal = $state("");
     definitionStatus = $state<DefinitionStatus>("needed");
     busy = $state(false);
 
     errors: ValidationErrors = $derived.by(() => {
-        const errors = validateBot(this.principal, this.#bot, this.mode);
+        const errors = validateBot(this.#principal, this.#bot, this.mode);
         if (this.#nameCheck.kind === "refused") {
             errors.addErrors("bot_name", this.#nameCheck.reason);
+        } else if (this.#nameCheck.kind === "failed") {
+            errors.addErrors("bot_name", i18nKey("bots.builder.errors.nameCheckError"));
         }
         return errors;
     });
@@ -93,15 +97,33 @@ export class BotBuilder {
     set name(value: string) {
         if (value === this.#bot.name) return;
         this.#bot.name = value;
+        this.#startNameCheck();
+    }
+
+    #startNameCheck(): void {
+        const name = this.#bot.name;
         clearTimeout(this.#nameTimer);
         const run = ++this.#nameRun;
         // its own errors say why it can't be used
-        if (validBotComponentName(value, MIN_BOT_NAME_LENGTH).length > 0) {
+        if (validBotComponentName(name, MIN_BOT_NAME_LENGTH).length > 0) {
             this.#nameCheck = { kind: "unchecked" };
             return;
         }
         this.#nameCheck = { kind: "checking" };
-        this.#nameTimer = setTimeout(() => void this.#checkName(value, run), NAME_CHECK_DELAY_MS);
+        this.#nameTimer = setTimeout(() => void this.#checkName(name, run), NAME_CHECK_DELAY_MS);
+    }
+
+    #retryNameCheck(): void {
+        if (this.#nameCheck.kind === "failed") this.#startNameCheck();
+    }
+
+    get principal(): string {
+        return this.#principal;
+    }
+
+    set principal(value: string) {
+        this.#principal = value;
+        this.#retryNameCheck();
     }
 
     get endpoint(): string {
@@ -115,6 +137,7 @@ export class BotBuilder {
         this.#definitionRun++;
         this.definitionStatus = "needed";
         this.#bot.definition = emptyBotInstance("").definition;
+        this.#retryNameCheck();
     }
 
     get ownerId(): string {
@@ -131,6 +154,23 @@ export class BotBuilder {
 
     set avatarUrl(url: string | undefined) {
         this.#bot.avatarUrl = url;
+        this.#retryNameCheck();
+    }
+
+    /** Uses a picture once it's been read (`undefined`: it couldn't be); why it can't, if it can't. */
+    async readAvatar(
+        picture: Promise<{ url: string } | undefined>,
+    ): Promise<ResourceKey | undefined> {
+        const url = await picture.then(
+            (p) => p?.url,
+            (err) => {
+                console.warn("Couldn't read the bot's picture", err);
+                return undefined;
+            },
+        );
+        if (url === undefined) return i18nKey("avatarUpdateFailed");
+        this.avatarUrl = url;
+        return undefined;
     }
 
     /** Where a bot being registered can be installed until it's published. */
@@ -141,6 +181,7 @@ export class BotBuilder {
 
     set testLocation(location: BotInstallationLocation | undefined) {
         this.#bot.registrationStatus = { kind: "private", location };
+        this.#retryNameCheck();
     }
 
     get canLoadDefinition(): boolean {
@@ -159,6 +200,7 @@ export class BotBuilder {
     /** Loads the definition from the endpoint; why it couldn't, if it couldn't. */
     async loadDefinition(): Promise<ResourceKey | undefined> {
         if (!this.canLoadDefinition) return undefined;
+        this.#retryNameCheck();
         const run = ++this.#definitionRun;
         this.definitionStatus = "loading";
         const resp = await this.#client.getBotDefinition(this.#bot.endpoint);
@@ -199,19 +241,20 @@ export class BotBuilder {
     }
 
     #register(): Promise<boolean> {
-        return this.#client.registerBot(this.principal, $state.snapshot(this.#bot));
+        return this.#client.registerBot(this.#principal, $state.snapshot(this.#bot));
     }
 
-    // only what changed, but for the definition, which is always the one just loaded
+    // only what changed, but for the definition, which is always the one just loaded, and the
+    // endpoint it came from: the bot's may have changed since the form's copy of it
     #update(): Promise<boolean> {
         const { id, ownerId, avatarUrl, endpoint, definition } = $state.snapshot(this.#bot);
         const original = this.#original;
         return this.#client.updateRegisteredBot(
             id,
-            this.principal === "" ? undefined : this.principal,
+            this.#principal === "" ? undefined : this.#principal,
             ownerId === original.ownerId ? undefined : ownerId,
             avatarUrl === original.avatarUrl ? undefined : avatarUrl,
-            endpoint === original.endpoint ? undefined : endpoint,
+            endpoint,
             definition,
         );
     }
@@ -232,7 +275,7 @@ export class BotBuilder {
                           ),
                       };
         } catch {
-            check = { kind: "refused", reason: i18nKey("bots.builder.errors.nameCheckError") };
+            check = { kind: "failed" };
         }
         if (run === this.#nameRun) this.#nameCheck = check;
     }

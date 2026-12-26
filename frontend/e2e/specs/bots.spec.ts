@@ -362,6 +362,13 @@ test("a bot is registered, updated and removed by its owner, from the commands @
         await run("update_bot");
         await bot(a).click();
         const update = a.page.getByRole("dialog", { name: `Update ${name}` });
+        // #11396 invariant 3
+        await update.locator('input[type="file"]').setInputFiles({
+            name: "broken.png",
+            mimeType: "image/png",
+            buffer: Buffer.from("not a picture"),
+        });
+        await expect(update.getByText("Avatar update failed")).toBeVisible();
         await update.getByRole("button", { name: "Load definition" }).click();
         await update.getByRole("button", { name: "Update", exact: true }).click();
         await expect(update).toHaveCount(0);

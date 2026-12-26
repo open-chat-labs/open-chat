@@ -260,7 +260,7 @@ export const rows = [
         capability: "Register a bot: its principal, endpoint and definition, and autonomous config",
         legacy: [
             "components_mobile/home/communities/explore/Explore.svelte:275",
-            "components_mobile/bots/BotBuilderModal.svelte:46",
+            "components_mobile/bots/BotBuilderModal.svelte:51",
             "components/home/Home.svelte:815",
         ],
         desktop: OWN_BOTS,

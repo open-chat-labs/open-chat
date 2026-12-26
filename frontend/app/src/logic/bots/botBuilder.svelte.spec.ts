@@ -124,7 +124,7 @@ describe("#10984 invariant 2: a bot is only registered under a name the backend 
         });
     });
 
-    test("nor when the check itself fails", async () => {
+    test("nor when the check itself fails, until an edit has it checked again (#11396 invariant 2)", async () => {
         const client = fakeClient();
         const form = await newBot(client);
         await form.loadDefinition();
@@ -132,6 +132,14 @@ describe("#10984 invariant 2: a bot is only registered under a name the backend 
         form.name = "other_bot";
         await vi.runAllTimersAsync();
         expect(form.valid).toBe(false);
+        expect(form.errors.get("bot_name")[0]).toMatchObject({
+            key: "bots.builder.errors.nameCheckError",
+        });
+
+        form.principal = "aaaaa-aa";
+        await vi.runAllTimersAsync();
+        expect(client.checkUsername).toHaveBeenLastCalledWith("other_bot", true);
+        expect(form.valid).toBe(true);
     });
 
     test("an earlier name's answer says nothing of the one typed since", async () => {
@@ -150,7 +158,7 @@ describe("#10984 invariant 2: a bot is only registered under a name the backend 
 });
 
 describe("updating a bot", () => {
-    test("#10984 invariant 3: sends what changed and leaves out what didn't", async () => {
+    test("#10984 invariant 3: sends what changed and leaves out what didn't, but for the endpoint", async () => {
         const client = fakeClient();
         const form = new BotBuilder(client, mine);
         await form.loadDefinition();
@@ -161,7 +169,7 @@ describe("updating a bot", () => {
             undefined,
             undefined,
             undefined,
-            undefined,
+            "https://old.example",
             loaded,
         );
 
@@ -179,6 +187,30 @@ describe("updating a bot", () => {
             "https://new.example",
             expect.objectContaining({ description: "https://new.example" }),
         );
+    });
+
+    test("#11396 invariant 1: a definition is sent with the endpoint it was loaded from, whatever the bot's is now", async () => {
+        const client = fakeClient();
+        // the form's copy of the bot is from before its endpoint changed
+        const form = new BotBuilder(client, mine);
+        await form.loadDefinition();
+        await form.submit();
+        const [, , , , endpoint, sent] = client.updateRegisteredBot.mock.calls[0];
+        expect(endpoint).toBe("https://old.example");
+        // fakeClient's definitions say which endpoint they're from
+        expect(sent?.description).toBe(endpoint);
+    });
+
+    test("#11396 invariant 3: a picture that can't be read says so, and the one it had stays", async () => {
+        const form = new BotBuilder(fakeClient(), mine);
+        const failure = { key: "avatarUpdateFailed" };
+        expect(await form.readAvatar(Promise.reject(new Error("bad")))).toMatchObject(failure);
+        expect(await form.readAvatar(Promise.resolve(undefined))).toMatchObject(failure);
+        expect(form.avatarUrl).toBe(mine.avatarUrl);
+
+        const url = "data:image/png;base64,AAAA";
+        expect(await form.readAvatar(Promise.resolve({ url }))).toBeUndefined();
+        expect(form.avatarUrl).toBe(url);
     });
 
     test("#10984 invariant 4: one that's refused says it failed", async () => {
