@@ -163,6 +163,11 @@
         onClose();
     }
 
+    // the backend gives a group's details to its members only
+    const cantLoad = $derived(
+        offer.kind === "failed" && location.kind === "group_chat" && client.isPreviewing(location),
+    );
+
     function retry() {
         if (location.kind === "community") client.retryCommunityDetails();
         else client.retryChatDetails();
@@ -187,7 +192,7 @@
     installed={installed !== undefined}
     {canManage}
     unavailable={offer.kind === "install" || offer.kind === "review" ? undefined : offer.kind}
-    onRetry={retry}
+    onRetry={cantLoad ? undefined : retry}
     onInstall={save}
     onRemove={remove}
     onCancel={close}

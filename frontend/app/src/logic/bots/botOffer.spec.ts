@@ -31,6 +31,10 @@ describe("#11390 invariant 1: install is offered only once it's known that the b
         const inCommunity = (held: SelectedBots<typeof community>) =>
             botHere("bot", community, { ...nothing, heldFor: channel }, held, none).kind;
         expect(inCommunity(nothing)).toBe("loading");
+        expect(inCommunity({ ...nothing, failed: true })).toBe("failed");
+        expect(inCommunity({ ...nothing, heldFor: { ...community, communityId: "other" } })).toBe(
+            "loading",
+        );
         expect(inCommunity({ ...nothing, heldFor: community, bots })).toBe("installed");
     });
 

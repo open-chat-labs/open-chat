@@ -218,12 +218,15 @@
         {#if offer.kind === "loading"}
             <div class="loading"><Spinner /></div>
         {:else if offer.kind === "failed"}
-            <DetailsFailed
-                onRetry={() =>
-                    location.kind === "community"
-                        ? client.retryCommunityDetails()
-                        : client.retryChatDetails()}
-            />
+            <!-- the backend gives a group's details to its members only, so a preview has no Retry -->
+            {#if location.kind !== "group_chat" || !client.isPreviewing(location)}
+                <DetailsFailed
+                    onRetry={() =>
+                        location.kind === "community"
+                            ? client.retryCommunityDetails()
+                            : client.retryChatDetails()}
+                />
+            {/if}
         {:else if offer.kind === "removed"}
             <p class="note">
                 {$_("ui.botDialog.noLongerInstalled", { values: { name: bot.name, group: place } })}
