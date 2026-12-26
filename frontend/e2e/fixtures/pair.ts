@@ -18,7 +18,22 @@ export type Pair = { a: User; b: User; idA: string; idB: string; nameA: string; 
  * for two sign-ins. Only for tests that can't disturb each other through them: each one works on
  * its own messages (unique text), and starts by opening the chat it needs.
  */
-export const test = base.extend<object, { pair: Pair }>({
+export const test = base.extend<object, { pair: Pair; moderator: User }>({
+    // a platform moderator a worker's tests share: the pool has only ten
+    moderator: [
+        async ({ browser }, use, workerInfo) => {
+            const moderator = await newUser(
+                browser,
+                contextOptions(workerInfo),
+                "moderator",
+                treeOf(workerInfo),
+            );
+            await signInPooled(moderator, { moderator: true });
+            await use(moderator);
+            await moderator.context.close();
+        },
+        { scope: "worker", timeout: 180_000 },
+    ],
     pair: [
         async ({ browser }, use, workerInfo) => {
             const tree = treeOf(workerInfo);

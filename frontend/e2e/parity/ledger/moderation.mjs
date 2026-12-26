@@ -12,6 +12,16 @@ const SUSPEND =
     "someone a moderator suspends can't send, is told why, and can ask for a human review";
 const FREEZE = "a group a moderator freezes is frozen for its members";
 
+const CSAM =
+    "a message reported as child sexual content is gone for everyone at once, and the form says so first";
+const DELETE_TOO =
+    "reporting a message can delete it too, for those who may delete others' messages";
+const MODERATORS_ONLY =
+    "only a platform moderator is offered Suspend and Freeze, or can read the reports";
+const READ_ONLY = "a suspended user can't send in a group, or change their profile";
+const NO_MESSAGES =
+    "nobody can message someone who's suspended, who can send again once a moderator lifts it";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -33,7 +43,7 @@ export const rows = [
             "components/home/ReportMessage.svelte:104",
             "components_mobile/home/ReportMessage.svelte:123",
         ],
-        ...both(NOT_YET),
+        ...both(DELETE_TOO),
     },
     {
         id: "mod-report-csam",
@@ -42,7 +52,7 @@ export const rows = [
             "components/home/ReportMessage.svelte:97",
             "components_mobile/home/ReportMessage.svelte:120",
         ],
-        ...both(NOT_YET),
+        ...both(CSAM),
     },
     {
         id: "mod-report-sent",
@@ -135,8 +145,7 @@ export const rows = [
     },
     {
         id: "mod-suspend-dm",
-        capability:
-            "Suspend the other person from a direct chat's menu, with a reason, or unsuspend",
+        capability: "Suspend the other person from a direct chat's menu, with a reason",
         legacy: [
             "components/home/CurrentChatMenu.svelte:716",
             "components/home/SuspendModal.svelte:47",
@@ -145,6 +154,25 @@ export const rows = [
         ],
         desktop: SUSPEND,
         mobile: SUSPEND,
+    },
+    {
+        id: "mod-unsuspend-dm",
+        capability: "Lift the other person's suspension from a direct chat's menu",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:716",
+            "components_mobile/home/CurrentChatMenu.svelte:223",
+        ],
+        ...both(NO_MESSAGES),
+    },
+    {
+        id: "mod-moderators-only",
+        capability:
+            "Suspend and Freeze are offered to platform moderators only, and only they can read the reports",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:716",
+            "components_mobile/home/CurrentChatMenu.svelte:223",
+        ],
+        ...both(MODERATORS_ONLY),
     },
     {
         id: "mod-suspended-notice",
@@ -170,15 +198,21 @@ export const rows = [
     },
     {
         id: "mod-suspended-readonly",
-        capability: "A suspended user can't send messages or edit their profile",
+        capability: "A suspended user can't send messages",
         legacy: [
             "components/home/CurrentChat.svelte:358",
-            "components/home/profile/UserProfile.svelte:133",
             "components_mobile/home/CurrentChat.svelte:304",
+        ],
+        ...both(READ_ONLY),
+    },
+    {
+        id: "mod-suspended-profile",
+        capability: "A suspended user can't edit their profile",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:133",
             "components_mobile/home/user_profile/UserInformation.svelte:29",
         ],
-        desktop: SUSPEND,
-        mobile: NOT_YET,
+        ...both(READ_ONLY),
     },
     {
         id: "mod-suspended-label",
@@ -197,7 +231,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:480",
             "components_mobile/home/MessageEntry.svelte:729",
         ],
-        ...both(NOT_YET),
+        ...both(NO_MESSAGES),
     },
     {
         id: "mod-frozen-composer",

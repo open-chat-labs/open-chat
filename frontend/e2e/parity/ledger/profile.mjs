@@ -8,6 +8,8 @@ const NAME = "a new display name reaches the people you chat with";
 
 const OWN_CARD = "your own profile card leads to your settings, where the language picked is kept";
 
+const HIDE_BLOCKED =
+    "someone you've blocked can't reach you, and the setting hides them in groups too";
 const SUSPEND =
     "someone a moderator suspends can't send, is told why, and can ask for a human review";
 
@@ -132,6 +134,15 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:124",
         ],
         ...both({ untested: "not yet" }),
+    },
+    {
+        id: "profile-block-dm",
+        capability: "Block someone from your direct chat's menu, so that they can't reach you",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:712",
+            "components_mobile/home/CurrentChatMenu.svelte:219",
+        ],
+        ...both(HIDE_BLOCKED),
     },
     {
         id: "profile-suspend",
@@ -264,7 +275,16 @@ export const rows = [
     },
     {
         id: "profile-hide-blocked",
-        capability: "Hide messages from blocked users in groups and communities too",
+        capability: "Hide messages from blocked users in groups too",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:481",
+            "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
+        ],
+        ...both(HIDE_BLOCKED),
+    },
+    {
+        id: "profile-hide-blocked-channels",
+        capability: "Hide messages from blocked users in communities' channels too",
         legacy: [
             "components/home/profile/UserProfile.svelte:481",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
