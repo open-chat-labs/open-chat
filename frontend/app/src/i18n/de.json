@@ -1580,7 +1580,8 @@
         "mismatch": "Dies stimmt nicht mit dem Principal überein, mit dem Sie derzeit angemeldet sind. Sind Sie sicher, dass Sie denselben Authentifizierungsanbieter verwendet haben?",
         "recoveryPhrase": {
             "invalid": "Das ist keine Wiederherstellungsphrase. Prüfe die Schreibweise und Reihenfolge der Wörter.",
-            "notFound": "Kein Konto verwendet diese Wiederherstellungsphrase."
+            "notFound": "Kein Konto verwendet diese Wiederherstellungsphrase.",
+            "oldStillLinked": "Deine neue Phrase funktioniert, aber die alte konnte nicht entfernt werden. Hebe ihre Verknüpfung bei deinen Anmeldemethoden auf."
         },
         "recoveryEmail": {
             "add": "Wiederherstellungs-E-Mail hinzufügen",

@@ -1580,7 +1580,8 @@
         "mismatch": "Esto no coincide con el principal con el que inició sesión actualmente. ¿Está seguro de que utilizó el mismo proveedor de autenticación?",
         "recoveryPhrase": {
             "invalid": "Eso no es una frase de recuperación. Revisa la ortografía y el orden de las palabras.",
-            "notFound": "Ninguna cuenta usa esa frase de recuperación."
+            "notFound": "Ninguna cuenta usa esa frase de recuperación.",
+            "oldStillLinked": "Tu nueva frase funciona, pero no se pudo quitar la anterior. Desvincúlala en tus métodos de inicio de sesión."
         },
         "recoveryEmail": {
             "add": "Añade un correo de recuperación",

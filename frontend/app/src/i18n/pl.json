@@ -1580,7 +1580,8 @@
         "mismatch": "To nie jest zgodne z podmiotem zabezpieczeń, za pomocą którego jesteś aktualnie zalogowany. Czy na pewno korzystałeś z usług tego samego dostawcy uwierzytelniania?",
         "recoveryPhrase": {
             "invalid": "To nie jest fraza odzyskiwania. Sprawdź pisownię i kolejność słów.",
-            "notFound": "Żadne konto nie używa tej frazy odzyskiwania."
+            "notFound": "Żadne konto nie używa tej frazy odzyskiwania.",
+            "oldStillLinked": "Nowa fraza działa, ale nie udało się usunąć starej. Odłącz ją w swoich metodach logowania."
         },
         "recoveryEmail": {
             "add": "Dodaj e-mail odzyskiwania",

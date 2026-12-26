@@ -5,7 +5,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { resumeSignIn } from "@src/logic/auth/signUp";
     import { isRecoveryPhrase, type OpenChat } from "@client";
-    import { getContext } from "svelte";
+    import { getContext, onDestroy } from "svelte";
     import { _ } from "svelte-i18n";
 
     let { back }: { back: () => void } = $props();
@@ -15,6 +15,10 @@
     let phrase = $state("");
     let busy = $state(false);
     let refused = $state<string>();
+
+    // going back gives the sign-in up
+    const leaving = new AbortController();
+    onDestroy(() => leaving.abort());
 
     const words = $derived(phrase.trim() === "" ? 0 : phrase.trim().split(/\s+/).length);
 
@@ -28,10 +32,13 @@
         refused = undefined;
         resumeSignIn();
         try {
-            const outcome = await client.signIn({ kind: "recovery_phrase", phrase });
+            const outcome = await client.signIn(
+                { kind: "recovery_phrase", phrase },
+                leaving.signal,
+            );
             if (outcome.kind === "failed") refused = outcome.reason.key;
             else if (outcome.kind === "logged_in") phrase = "";
-            else refused = "loginDialog.unexpectedError";
+            else if (outcome.kind !== "cancelled") refused = "loginDialog.unexpectedError";
         } finally {
             busy = false;
         }

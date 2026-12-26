@@ -1580,7 +1580,8 @@
         "mismatch": "Questo non corrisponde all'entità con cui hai attualmente effettuato l'accesso. Sei sicuro di aver utilizzato lo stesso provider di autenticazione?",
         "recoveryPhrase": {
             "invalid": "Questa non è una frase di recupero. Controlla l'ortografia e l'ordine delle parole.",
-            "notFound": "Nessun account usa questa frase di recupero."
+            "notFound": "Nessun account usa questa frase di recupero.",
+            "oldStillLinked": "La nuova frase funziona, ma non è stato possibile rimuovere quella vecchia. Scollegala dai tuoi metodi di accesso."
         },
         "recoveryEmail": {
             "add": "Aggiungi un'email di recupero",

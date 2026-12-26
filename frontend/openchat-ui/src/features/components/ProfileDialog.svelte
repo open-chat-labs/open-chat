@@ -751,7 +751,8 @@
   }
 
   function finishAdding(method: SigninMethod) {
-    siAdded = [...siAdded, { ...method, current: false }];
+    // a new recovery phrase takes the place of one linked here before it
+    siAdded = [...siAdded.filter((a) => method.type !== 'phrase' || a.type !== 'phrase'), { ...method, current: false }];
     siAdding = null;
     forgetPhrase();
     toast(t('ui.profileDialog.signin.linked', { method: t(SI_TYPES[method.type].noun) }));

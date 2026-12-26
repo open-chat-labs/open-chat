@@ -2535,7 +2535,7 @@
       "replace": "Reemplazar la frase de recuperación",
       "none": "Aún no hay frase de recuperación.",
       "about": "Una frase de recuperación son 12 palabras con las que inicias sesión en tu cuenta en cualquier dispositivo, aunque pierdas tu clave de acceso.",
-      "aboutReplace": "La nueva frase reemplaza la que tienes ahora, que dejará de funcionar.",
+      "aboutReplace": "La nueva frase reemplaza la que tienes ahora. Nadie podrá iniciar sesión con la anterior.",
       "generate": "Generar frase de recuperación",
       "warning": "Anota estas 12 palabras en orden y guárdalas en un lugar seguro. Quien las tenga puede entrar en tu cuenta y en tu monedero.",
       "once": "No podrás volver a ver esta frase. Si la pierdes, puedes generar una nueva mientras tengas la sesión iniciada.",

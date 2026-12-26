@@ -568,15 +568,17 @@
     // takes the place of one the account has (logic/auth/recoveryPhrase). Giving up cancels
     // quietly, unless the link had started by then: that goes on regardless, so it's seen through.
     async function linkPhrase(phrase: string): Promise<SigninMethod> {
-        const { initiator, confirm } = await linkingRecoveryPhrase(client, phrase, linked);
+        const { initiator, confirm } = await linkingRecoveryPhrase(client, phrase);
         let confirming: Promise<ResourceKey | undefined> | undefined;
+        let givenUp = false;
         try {
             await signInAgain(
                 $_("identity.signIn_approver"),
-                (approver) => (confirming = confirm(approver)),
+                (approver) => (confirming = confirm(approver, () => givenUp)),
                 sessionProvider(linked, selectedAuthProviderStore.value),
             );
         } catch {
+            givenUp = true;
             if (confirming === undefined) throw CANCELLED;
             const reason = await confirming;
             if (reason !== undefined) {

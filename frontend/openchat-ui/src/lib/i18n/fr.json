@@ -2535,7 +2535,7 @@
       "replace": "Remplacer la phrase de récupération",
       "none": "Pas encore de phrase de récupération.",
       "about": "Une phrase de récupération se compose de 12 mots qui vous connectent à votre compte sur n'importe quel appareil, même si vous perdez votre clé d'accès.",
-      "aboutReplace": "La nouvelle phrase remplace celle que vous avez, qui cessera de fonctionner.",
+      "aboutReplace": "La nouvelle phrase remplace celle que vous avez. Personne ne pourra plus se connecter avec l'ancienne.",
       "generate": "Générer une phrase de récupération",
       "warning": "Notez ces 12 mots dans l'ordre et gardez-les en lieu sûr. Toute personne qui les possède peut accéder à votre compte et à votre portefeuille.",
       "once": "Vous ne pourrez plus revoir cette phrase. Si vous la perdez, vous pourrez en générer une nouvelle tant que vous êtes connecté.",

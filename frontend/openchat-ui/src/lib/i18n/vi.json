@@ -2535,7 +2535,7 @@
       "replace": "Thay cụm từ khôi phục",
       "none": "Chưa có cụm từ khôi phục.",
       "about": "Cụm từ khôi phục gồm 12 từ giúp bạn đăng nhập vào tài khoản trên mọi thiết bị, kể cả khi bạn mất khóa truy cập.",
-      "aboutReplace": "Cụm từ mới sẽ thay cụm từ hiện tại, và cụm từ cũ sẽ ngừng hoạt động.",
+      "aboutReplace": "Cụm từ mới sẽ thay cụm từ hiện tại. Không ai có thể đăng nhập bằng cụm từ cũ nữa.",
       "generate": "Tạo cụm từ khôi phục",
       "warning": "Hãy ghi lại 12 từ này theo đúng thứ tự và cất ở nơi an toàn. Bất kỳ ai có chúng đều vào được tài khoản và ví của bạn.",
       "once": "Bạn sẽ không thể xem lại cụm từ này. Nếu làm mất, bạn có thể tạo cụm từ mới khi vẫn đang đăng nhập.",

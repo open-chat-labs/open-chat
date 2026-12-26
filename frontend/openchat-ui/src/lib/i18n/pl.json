@@ -2535,7 +2535,7 @@
       "replace": "Zastąp frazę odzyskiwania",
       "none": "Brak frazy odzyskiwania.",
       "about": "Fraza odzyskiwania to 12 słów, którymi zalogujesz się na swoje konto na dowolnym urządzeniu, nawet jeśli stracisz klucz dostępu.",
-      "aboutReplace": "Nowa fraza zastąpi obecną, która przestanie działać.",
+      "aboutReplace": "Nowa fraza zastąpi obecną. Nikt nie będzie mógł zalogować się starą.",
       "generate": "Wygeneruj frazę odzyskiwania",
       "warning": "Zapisz te 12 słów po kolei i przechowuj je w bezpiecznym miejscu. Każdy, kto je ma, może wejść na twoje konto i do twojego portfela.",
       "once": "Nie będzie można ponownie zobaczyć tej frazy. Jeśli ją zgubisz, możesz wygenerować nową, dopóki jesteś na swoim koncie.",

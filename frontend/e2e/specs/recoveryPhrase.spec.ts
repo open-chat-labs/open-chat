@@ -13,6 +13,13 @@ import {
 // The recovery phrase (#11407), on both trees. Invariants 1, 5 and the order in 6 have unit tests:
 // openchat-client/src/utils/recoveryPhrase.spec.ts and app/src/logic/auth/recoveryPhrase.spec.ts.
 
+declare global {
+    interface Window {
+        /** How often a barePhone's page has used the credential API. */
+        __passkeyCalls?: number;
+    }
+}
+
 /** Everything a page sent or logged. */
 function watch(page: Page) {
     const seen: { where: string; data: Buffer }[] = [];
@@ -45,10 +52,15 @@ async function storage(page: Page) {
                     hex: hex(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)),
                 });
             else if (v instanceof Map)
-                v.forEach((x, k) => (walk(k, where, depth + 1), walk(x, where, depth + 1)));
+                v.forEach((x, k) => {
+                    walk(k, where, depth + 1);
+                    walk(x, where, depth + 1);
+                });
             else if (typeof v === "object")
-                for (const [k, x] of Object.entries(v))
-                    (items.push({ where, hex: text(k) }), walk(x, `${where}.${k}`, depth + 1));
+                for (const [k, x] of Object.entries(v)) {
+                    items.push({ where, hex: text(k) });
+                    walk(x, `${where}.${k}`, depth + 1);
+                }
         };
         for (const s of [localStorage, sessionStorage])
             for (let i = 0; i < s.length; i++) walk(s.getItem(s.key(i)!), `webstorage ${s.key(i)}`);
@@ -97,10 +109,10 @@ async function barePhone(
     const context = await browser.newContext(contextOptions(info));
     await context.addInitScript(() => {
         localStorage.setItem("openchat_chit_popup", "false");
-        (window as any).__passkeyCalls = 0;
+        window.__passkeyCalls = 0;
         for (const m of ["get", "create"] as const)
             navigator.credentials[m] = () => {
-                (window as any).__passkeyCalls++;
+                window.__passkeyCalls!++;
                 return Promise.reject(new DOMException("none", "NotAllowedError"));
             };
     });
@@ -171,7 +183,7 @@ async function addPhrase(user: User, action = "Add a recovery phrase"): Promise<
     await openAccount(user);
     await page.getByRole("button", { name: action }).click();
     await expect(word).toHaveCount(0);
-    await expect(page.getByText(/which will stop working/)).toHaveCount(
+    await expect(page.getByText(/sign in with the old one/)).toHaveCount(
         action.startsWith("Replace") ? 1 : 0,
     );
     await page.getByRole("button", { name: "Generate recovery phrase" }).click();
@@ -224,7 +236,7 @@ test("words alone recover the account on a device with no passkey, and are kept 
     await expect
         .poll(() => userIdOf(phone).catch((e) => String(e)), { timeout: 60_000 })
         .toBe(userId);
-    expect(await phone.page.evaluate(() => (window as any).__passkeyCalls)).toBe(0);
+    expect(await phone.page.evaluate(() => window.__passkeyCalls)).toBe(0);
     await phone.page.reload();
     await expect
         .poll(() => userIdOf(phone).catch((e) => String(e)), { timeout: 60_000 })
@@ -259,7 +271,7 @@ test("words alone recover the account on a device with no passkey, and are kept 
     await expect
         .poll(() => userIdOf(phone).catch(() => undefined), { timeout: 60_000 })
         .toBeUndefined();
-    expect(await phone.page.evaluate(() => (window as any).__passkeyCalls)).toBe(0);
+    expect(await phone.page.evaluate(() => window.__passkeyCalls)).toBe(0);
     await phone.context.close();
 });
 
@@ -304,7 +316,7 @@ test("replacing the phrase stops the old one working", async ({ users, browser }
     await b.context.close();
 });
 
-// invariant 8
+// invariant 8, and 4 for signing in again with the phrase
 test("someone who recovered with the phrase can add a passkey, confirming with the phrase and nothing else", async ({
     users,
 }) => {
@@ -312,6 +324,7 @@ test("someone who recovered with the phrase can add a passkey, confirming with t
     await signUp(me, freshUsername("e2erp"));
     const userId = await userIdOf(me);
     const words = await addPhrase(me);
+    const sentByOther = watch(other.page);
     // from a guest's dialog in the app, where the test above starts from Landing's
     await recover(other, words, "/communities");
     await expect
@@ -332,4 +345,5 @@ test("someone who recovered with the phrase can add a passkey, confirming with t
     if (DESKTOP(other)) await page.getByRole("button", { name: "Create", exact: true }).click();
     await confirmWithPhrase(other, words, true);
     await expect.poll(methods, { timeout: 60_000 }).toBe(3);
+    expect(leaks(words, [...sentByOther, ...(await storage(page)).items])).toEqual([]);
 });

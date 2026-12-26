@@ -27,6 +27,7 @@
     import {
         IdentityLinking,
         newPasskeyForLinking,
+        sessionProvider,
         signInWithAuthClient,
         type LinkingIdentity,
     } from "@src/logic/auth/identityLinking.svelte";
@@ -152,7 +153,7 @@
             signInAgain({
                 title: $_("identity.linkIdentity"),
                 lead: $_("identity.signIn_approver"),
-                only: linked?.find((p) => p.isCurrentIdentity)?.provider ?? $selectedAuthProviderStore,
+                only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
                 onSignedIn: async (approver) => {
                     await flow.signedIn(approver);
                     // not this session's sign-in: the user can try again
@@ -190,14 +191,25 @@
     async function linkPhrase(phrase: string) {
         phraseOpen = false;
         phraseKey++; // drops the sheet, and its words
-        const { confirm } = await linkingRecoveryPhrase(client, phrase, linked ?? []);
+        let confirm: Awaited<ReturnType<typeof linkingRecoveryPhrase>>["confirm"];
+        try {
+            ({ confirm } = await linkingRecoveryPhrase(client, phrase));
+        } catch (err) {
+            console.warn("Unable to start linking a recovery phrase", err);
+            context.toast($_("identity.failure.link"));
+            return;
+        }
         signInAgain({
             title: $_("ui.recoveryPhrase.name"),
             lead: $_("identity.signIn_approver"),
-            only: linked?.find((p) => p.isCurrentIdentity)?.provider ?? $selectedAuthProviderStore,
+            only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
             onSignedIn: async (approver) => {
                 const failure = await confirm(approver);
-                if (failure !== undefined) return failure;
+                if (failure !== undefined) {
+                    // it may be linked, with the old one still to go
+                    void load();
+                    return failure;
+                }
                 done(
                     $_("ui.profileDialog.signin.linked", {
                         values: { method: $_("ui.recoveryPhrase.name") },

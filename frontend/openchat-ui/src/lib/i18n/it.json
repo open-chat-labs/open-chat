@@ -2535,7 +2535,7 @@
       "replace": "Sostituisci la frase di recupero",
       "none": "Ancora nessuna frase di recupero.",
       "about": "Una frase di recupero è composta da 12 parole con cui accedi al tuo account da qualsiasi dispositivo, anche se perdi la passkey.",
-      "aboutReplace": "La nuova frase sostituisce quella che hai ora, che smetterà di funzionare.",
+      "aboutReplace": "La nuova frase sostituisce quella che hai ora. Nessuno potrà più accedere con quella vecchia.",
       "generate": "Genera frase di recupero",
       "warning": "Scrivi queste 12 parole in ordine e conservale in un posto sicuro. Chi le possiede può entrare nel tuo account e nel tuo portafoglio.",
       "once": "Non potrai rivedere questa frase. Se la perdi, puoi generarne una nuova finché hai effettuato l'accesso.",

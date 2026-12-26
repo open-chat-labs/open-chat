@@ -1539,7 +1539,8 @@
         "mismatch": "This does not match the principal that you are currently signed in with. Are you sure you used the same authentication provider?",
         "recoveryPhrase": {
             "invalid": "That isn't a recovery phrase. Check the spelling and order of the words.",
-            "notFound": "No account uses that recovery phrase."
+            "notFound": "No account uses that recovery phrase.",
+            "oldStillLinked": "Your new phrase works, but the old one couldn't be removed. Unlink it from your sign-in methods."
         },
         "recoveryEmail": {
             "add": "Add a recovery email",

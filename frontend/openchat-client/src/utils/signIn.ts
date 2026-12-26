@@ -18,8 +18,8 @@ export function signInProvider(method: SignInMethod): AuthProvider {
     switch (method.kind) {
         case "passkey":
         case "linking_code":
-        // to the backend a phrase's key is a passkey
         case "recovery_phrase":
+            // (to the backend a phrase's key is a passkey)
             return AuthProvider.PASSKEY;
         case "auth_client":
             return method.provider === "ii" ? AuthProvider.II : AuthProvider.NFID;

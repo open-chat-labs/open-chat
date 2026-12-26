@@ -1857,11 +1857,11 @@ export class OpenChat {
                 once: true,
             }),
         );
-        const outcome = await Promise.race([this.#signIn(method), abandoned]);
+        const outcome = await Promise.race([this.#signIn(method, signal), abandoned]);
         return signal?.aborted ? { kind: "cancelled" } : outcome;
     }
 
-    async #signIn(method: SignInMethod): Promise<SignInOutcome> {
+    async #signIn(method: SignInMethod, signal?: AbortSignal): Promise<SignInOutcome> {
         selectedAuthProviderStore.set(signInProvider(method));
         try {
             switch (method.kind) {
@@ -1892,7 +1892,10 @@ export class OpenChat {
                     break;
                 }
                 case "recovery_phrase": {
-                    const stopped = await this.#signInWithRecoveryPhrase(method.phrase);
+                    const stopped = await this.#signInWithRecoveryPhrase(
+                        method.phrase,
+                        signal,
+                    );
                     if (stopped !== undefined) return stopped;
                     break;
                 }
@@ -14718,7 +14721,10 @@ export class OpenChat {
      * The account is looked up first, and nothing is kept until there is one: words nobody has
      * linked must not become a session, or go on to make a new account.
      */
-    async #signInWithRecoveryPhrase(phrase: string): Promise<SignInOutcome | undefined> {
+    async #signInWithRecoveryPhrase(
+        phrase: string,
+        signal?: AbortSignal,
+    ): Promise<SignInOutcome | undefined> {
         const failed = (key: string) => ({ kind: "failed", reason: i18nKey(key) }) as const;
         let identity: RecoveryPhraseIdentity | undefined;
         try {
@@ -14736,6 +14742,8 @@ export class OpenChat {
             console.warn("Unable to look up a recovery phrase's account", err);
             return failed("loginDialog.unexpectedError");
         }
+        // given up meanwhile: it mustn't replace a sign-in made since
+        if (signal?.aborted) return { kind: "cancelled" };
         await this.#finaliseWebAuthnSignin(identity, () => identity!, true);
         return undefined;
     }
