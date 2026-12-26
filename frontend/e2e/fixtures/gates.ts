@@ -1,9 +1,9 @@
 import { ICP_LEDGER } from "./money";
 
-// Access gates as the client takes them (openchat-shared domain/access), for createPublicGroup.
-// Amounts are strings of e8s: createGroup makes them bigints in the page.
+// Access gates as the client takes them (openchat-shared domain/access), for the group,
+// community and channel fixtures.
 
-const ICP_FEE = "10000";
+const ICP_FEE = 10_000n;
 
 export const diamondGate = { kind: "diamond_gate" };
 
@@ -16,7 +16,7 @@ export const lockedGate = { kind: "locked_gate" };
 export const paymentGate = (icp: number) => ({
     kind: "payment_gate",
     ledgerCanister: ICP_LEDGER,
-    amount: String(Math.round(icp * 1e8)),
+    amount: BigInt(Math.round(icp * 1e8)),
     fee: ICP_FEE,
 });
 
@@ -38,5 +38,5 @@ export const anyOf = (...gates: Record<string, unknown>[]) => ({
 export const balanceGate = (icp: number) => ({
     kind: "token_balance_gate",
     ledgerCanister: ICP_LEDGER,
-    minBalance: String(Math.round(icp * 1e8)),
+    minBalance: BigInt(Math.round(icp * 1e8)),
 });

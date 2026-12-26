@@ -9,6 +9,11 @@ const NOT_YET = { untested: "not yet" };
 
 const DIAMOND = "a Diamond-gated group lets a Diamond member in and holds others back";
 const PAY = "a payment gate charges the joiner its price and pays the owner 98%";
+const SET = "a payment set in the group's settings is the one a joiner is charged";
+const ANY = "a gate set to take any one of two payments charges only the one picked";
+const LOCKED = "a locked group lets in who its owner invites, and no one else";
+const TWO = "a channel with a payment of its own in a community with one asks for both";
+const LAPSE = "a member whose paid membership runs out is kept out, and pays again to come back";
 const BALANCE =
     "a token balance gate refuses someone short of it, and admits them once they hold it";
 const RECURS =
@@ -61,7 +66,7 @@ export const rows = [
             "components/home/access/LeafGateBuilder.svelte:308",
             "components_mobile/home/access_gates/EditPaymentGate.svelte:50",
         ],
-        ...both(NOT_YET),
+        ...both(SET),
     },
     {
         id: "gate-set-balance",
@@ -121,7 +126,7 @@ export const rows = [
             "components/home/access/AccessGateBuilder.svelte:248",
             "components_mobile/home/access_gates/AccessGates.svelte:203",
         ],
-        ...both(NOT_YET),
+        ...both(ANY),
     },
     {
         id: "gate-recheck",
@@ -273,11 +278,7 @@ export const rows = [
             "components/home/access/AccessGateEvaluator.svelte:129",
             "components_mobile/home/access/AccessGateEvaluator.svelte:162",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/join/JoinSheet.svelte (sheetChoice: a requirement already met, else the payment picked)",
-        },
+        ...both(ANY),
     },
     {
         id: "gate-two-levels",
@@ -288,7 +289,7 @@ export const rows = [
             "components/home/Home.svelte:891",
             "components_mobile/home/SlidingModals.svelte:912",
         ],
-        ...both(NOT_YET),
+        ...both(TWO),
     },
     {
         id: "gate-refused",
@@ -306,7 +307,7 @@ export const rows = [
             "components/home/PreviewFooter.svelte:84",
             "components_mobile/home/PreviewFooter.svelte:71",
         ],
-        ...both(NOT_YET),
+        ...both(LOCKED),
     },
     {
         id: "gate-invited-bypass",
@@ -315,7 +316,7 @@ export const rows = [
             "../../openchat-client/src/openchat.ts:8600",
             "components/home/access/AccessGateControl.svelte:39",
         ],
-        ...both(NOT_YET),
+        ...both(LOCKED),
     },
     {
         id: "gate-referral",
@@ -335,7 +336,7 @@ export const rows = [
             "components/home/PreviewFooter.svelte:61",
             "components_mobile/home/CurrentChat.svelte:310",
         ],
-        ...both(NOT_YET),
+        ...both(LAPSE),
     },
     {
         id: "gate-rejoin",
@@ -345,7 +346,7 @@ export const rows = [
             "components/home/PreviewFooter.svelte:90",
             "components_mobile/home/PreviewFooter.svelte:79",
         ],
-        ...both(NOT_YET),
+        ...both(LAPSE),
     },
     {
         id: "gate-lapsed-list",

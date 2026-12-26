@@ -8,9 +8,9 @@ import {
     lockedGate,
     paymentGate,
 } from "../fixtures/gates";
-import { createPublicGroup } from "../fixtures/groups";
+import { createPublicGroup, openGroupDetails } from "../fixtures/groups";
 import { composer, expectMessage, sendText } from "../fixtures/messages";
-import { fundIcp, icpBalance } from "../fixtures/money";
+import { chatBalance, fundChat, fundIcp, icpBalance } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { escapeSheet, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
@@ -43,6 +43,49 @@ function joinAction(user: User, name: string) {
     return requirements(user, name).getByRole("button", {
         name: /^(Pay .*and join|Join group|Join community)$/,
     });
+}
+
+/** Opens the access gates in the open group's settings. */
+async function openGates(owner: User) {
+    await openGroupDetails(owner);
+    await owner.page.getByRole("button", { name: /^Access gates/ }).click();
+}
+
+/** Adds a payment of `amount` in the token with this symbol to the open access gates. */
+async function addPayment({ page, tree }: User, symbol: string, amount: string) {
+    if (tree === "mobile") {
+        await page.getByRole("button", { name: /^Payment/ }).click();
+        await page.getByRole("button", { name: "Add a token" }).click();
+        await page.getByPlaceholder("Search tokens").fill(symbol);
+        await page.getByRole("button", { name: new RegExp(`^${symbol} `) }).click();
+        await page.getByRole("textbox", { name: "Price" }).fill(amount);
+        await page.getByRole("button", { name: "Add token", exact: true }).click();
+        await page.getByRole("button", { name: "Back" }).last().click();
+    } else {
+        await page.getByRole("button", { name: "Add requirement" }).click();
+        await page
+            .getByRole("button", { name: /^Payment/ })
+            .last()
+            .click();
+        await page.getByRole("button", { name: "More tokens" }).click();
+        await page.getByPlaceholder("Search by symbol or name").fill(symbol);
+        await page
+            .getByRole("button", { name: new RegExp(`^${symbol} `) })
+            .last()
+            .click();
+        await page.getByPlaceholder("Amount").fill(amount);
+        await page.getByRole("button", { name: "Done", exact: true }).click();
+    }
+}
+
+async function saveGates({ page, tree }: User) {
+    await page.getByRole("button", { name: "Save changes" }).click();
+    // there until it's saved: a reload any sooner could stop it on its way
+    await expect(
+        page.getByRole("button", {
+            name: tree === "mobile" ? /^(Save changes|Saving)/ : "Discard changes",
+        }),
+    ).toHaveCount(0);
 }
 
 test("a Diamond-gated group lets a Diamond member in and holds others back", async ({
@@ -373,4 +416,144 @@ test("a channel whose gate refuses someone joining its community from it leaves 
     await page.goto(`/community/${communityId}`);
     await expect(page.getByRole("button", { name: /^#?\s*general\b/ }).first()).toBeVisible();
     await expect(previewed).toHaveCount(0);
+});
+
+test("a payment set in the group's settings is the one a joiner is charged", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    await fundIcp(b, 1);
+    const name = unique("priced");
+    const groupId = await createPublicGroup(owner, name);
+    await openGroup(owner, groupId);
+    await openGates(owner);
+    await addPayment(owner, "ICP", "0.25");
+    await saveGates(owner);
+    const before = await icpBalance(b);
+
+    await openGroup(b, groupId);
+    await joinButton(b, name).click();
+    await joinAction(b, name).click();
+    await expect(composer(b)).toBeVisible();
+    await expect.poll(() => icpBalance(b)).toBe(before - 25_000_000n);
+});
+
+test("a gate set to take any one of two payments charges only the one picked", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    // their own person, so both balances are just what's sent here
+    const joiner = await users.signedIn("chooser");
+    await fundIcp(joiner, 1);
+    await fundChat(joiner, 10);
+    const name = unique("either token");
+    const groupId = await createPublicGroup(owner, name);
+    await openGroup(owner, groupId);
+    await openGates(owner);
+    await addPayment(owner, "ICP", "0.25");
+    await addPayment(owner, "CHAT", "3");
+    if (owner.tree === "mobile") {
+        await owner.page.getByRole("button", { name: /^Members must meet/ }).click();
+        await owner.page.getByRole("menuitemradio", { name: "Any one gate" }).click();
+    } else {
+        await owner.page.getByRole("tab", { name: "Any one gate" }).click();
+    }
+    await saveGates(owner);
+
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    // the second, as the first may be picked to begin with
+    await requirements(joiner, name).getByRole("radio", { name: /CHAT/ }).click();
+    await joinAction(joiner, name).click();
+    await expect(composer(joiner)).toBeVisible();
+    await expect.poll(() => chatBalance(joiner)).toBe(700_000_000n);
+    expect(await icpBalance(joiner)).toBe(100_000_000n);
+});
+
+test("a locked group lets in who its owner invites, and no one else", async ({ users, pair }) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { a, b, idB } = pair;
+    const name = unique("locked");
+    const groupId = await createPublicGroup(owner, name, lockedGate, false, undefined, [idB]);
+
+    await openGroup(a, groupId);
+    const locked = a.page.getByRole("button", { name: "Locked", exact: true });
+    await expect(locked).toBeVisible();
+    if (a.tree === "desktop") await expect(locked).toHaveAttribute("aria-disabled", "true");
+    else await expect(locked).toBeDisabled();
+    await expect(composer(a)).toHaveCount(0);
+
+    await openGroup(b, groupId);
+    await joinButton(b, name).click();
+    await expect(composer(b)).toBeVisible();
+});
+
+test("a channel with a payment of its own in a community with one asks for both", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const joiner = await users.signedIn("payer");
+    const { page } = joiner;
+    await fundIcp(joiner, 1);
+    const name = unique("two doors");
+    const channel = `inner-${Date.now().toString(36)}`;
+    const communityId = await createCommunity(owner, name, { gate: paymentGate(0.2) });
+    const channelId = await createChannel(owner, communityId, channel, {
+        gateConfig: { gate: paymentGate(0.3), expiry: undefined },
+    });
+    // the community's preview first, then the channel's, as someone reaches it
+    const communityBar = page.getByRole("region", { name: new RegExp(`^Previewing ${name}`) });
+    await page.goto(`/community/${communityId}`);
+    await expect(
+        joiner.tree === "desktop"
+            ? communityBar
+            : page.getByRole("button", { name: "Review and join", exact: true }),
+    ).toBeVisible();
+    await page.goto(`/community/${communityId}/channel/${channelId}`);
+    const bar = joiner.tree === "desktop" ? communityBar : page;
+    // the channel's own: on a phone the community's preview, under it, has one too
+    await bar.getByRole("button", { name: "Review and join", exact: true }).last().click();
+
+    for (const [level, price] of [
+        [joiner.tree === "desktop" ? "Join community" : `Join ${name}`, /0\.20? ICP/],
+        [joiner.tree === "desktop" ? "Join channel" : `Join ${channel}`, /0\.30? ICP/],
+    ] as const) {
+        const asked = page.getByRole("dialog", { name: level });
+        await expect(asked.getByText(price).first()).toBeVisible();
+        await asked.getByRole("button", { name: /^(Pay|Next|Continue)/ }).click();
+    }
+    await expect(composer(joiner)).toBeVisible();
+    // both prices, less a fee: the wallet approves the two payments at once
+    await expect.poll(() => icpBalance(joiner)).toBe(50_010_000n);
+});
+
+test("a member whose paid membership runs out is kept out, and pays again to come back", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const joiner = await users.signedIn("lapser");
+    await fundIcp(joiner, 1);
+    const name = unique("runs out");
+    // 10 seconds: a replica in test mode checks them again 30 after that
+    const groupId = await createPublicGroup(owner, name, paymentGate(0.2), false, 10 / 86_400);
+    await openGroup(joiner, groupId);
+    await joinButton(joiner, name).click();
+    await joinAction(joiner, name).click();
+    await expect(composer(joiner)).toBeVisible();
+    await expect.poll(() => icpBalance(joiner)).toBe(80_000_000n);
+
+    const rejoin = joiner.page.getByRole("button", { name: "Re-join group", exact: true });
+    await expect(async () => {
+        await openGroup(joiner, groupId);
+        await expect(rejoin).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 120_000 });
+    await expect(composer(joiner)).toHaveCount(0);
+    expect(await icpBalance(joiner)).toBe(80_000_000n);
+
+    await rejoin.click();
+    await joinAction(joiner, name).click();
+    await expect(composer(joiner)).toBeVisible();
+    await expect.poll(() => icpBalance(joiner)).toBe(60_000_000n);
 });
