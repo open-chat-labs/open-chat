@@ -13,8 +13,10 @@
     title: string;
     /** Resource key (or literal text). */
     kicker?: string;
-    /** CHIT counted up on the chip; 0 hides the chip. */
+    /** CHIT counted up on the chip; 0 hides the chip, unless `showZeroReward`. */
     reward?: number;
+    /** A reward of 0 plays as any other: the chip with "+0", its confetti, and in the announcement. */
+    showZeroReward?: boolean;
     /** Icon name from icons.css for the medal. */
     icon?: string;
     onClick?: () => void;
@@ -25,8 +27,9 @@
     outroSpeed?: number;
   }
 
-  let { title, kicker = 'ui.achievementToast.unlocked', reward = 0, icon = 'camera', onClick, onDone, speed = 1, outroSpeed = 1 }: Props = $props();
+  let { title, kicker = 'ui.achievementToast.unlocked', reward = 0, showZeroReward = false, icon = 'camera', onClick, onDone, speed = 1, outroSpeed = 1 }: Props = $props();
   const t = useT();
+  const rewarded = $derived(reward > 0 || showZeroReward);
 
   let pill: HTMLDivElement;
   let sweep: HTMLSpanElement;
@@ -168,7 +171,7 @@
   bind:this={pill}
   role="status"
   aria-live="polite"
-  aria-label={t(reward ? 'ui.achievementToast.announceReward' : 'ui.achievementToast.announce', { kicker: t(kicker), title: t(title), reward })}
+  aria-label={t(rewarded ? 'ui.achievementToast.announceReward' : 'ui.achievementToast.announce', { kicker: t(kicker), title: t(title), reward })}
   onclick={() => onClick?.()}
   onmouseenter={() => main && (main.currentTime as number) > 1300 / sp() && each((a) => a.pause())}
   onmouseleave={() => each((a) => a.play())}
@@ -188,7 +191,7 @@
         <span class="title-line"><span class="kicker-small">{t(kicker)}</span><span class="title">{t(title)}</span></span>
       </div>
     </div>
-    {#if reward > 0}
+    {#if rewarded}
       <span class="chip" bind:this={chip}
         ><div class="burst"><Confetti fire={chipBurst} count={34} spread={120} power={0.36} /></div>
         <span class="chit-icon"></span><span bind:this={num}>+0</span></span

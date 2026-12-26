@@ -9406,7 +9406,18 @@
         "section": null,
         "required": false,
         "componentDefault": "0",
-        "doc": "CHIT counted up on the chip; 0 hides the chip."
+        "doc": "CHIT counted up on the chip; 0 hides the chip, unless `showZeroReward`."
+      },
+      {
+        "name": "showZeroReward",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "A reward of 0 plays as any other: the chip with \"+0\", its confetti, and in the announcement."
       },
       {
         "name": "icon",
@@ -24518,7 +24529,7 @@
         "section": null,
         "required": false,
         "componentDefault": "[]",
-        "doc": "Badges under the name (Diamond, streak, CHIT, their roles), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount."
+        "doc": "Badges under the name (their roles; Diamond, streak and CHIT are `userBadges`), drawn by Badge. Labels: resource keys (or literal text); a chit badge's is the amount."
       },
       {
         "name": "cover",
@@ -24738,7 +24749,7 @@
         "section": null,
         "required": false,
         "componentDefault": "null",
-        "doc": "Their badges after the name (UserBadges chips); null for none."
+        "doc": "Their badges on a line of their own under the name, handle and last seen (UserBadges chips, spelled out); null for none."
       },
       {
         "name": "userBadgesMine",

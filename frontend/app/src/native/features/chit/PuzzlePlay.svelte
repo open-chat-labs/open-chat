@@ -89,6 +89,7 @@
             onFailure: (reason) => onFailure(tr(reason)),
             translate: (key) => $_(key),
             locale: () => $locale ?? "en",
+            holdsOwnSolve: true,
         },
     );
     const { def, game } = opened;
@@ -538,6 +539,7 @@
                         kicker={$_("native.chit.challengeSolved")}
                         title={$_(gameNameKey(game.puzzle.gameId))}
                         reward={solved.reward}
+                        showZeroReward
                         icon="trophy"
                         speed={1.25}
                         outroSpeed={1.8}
