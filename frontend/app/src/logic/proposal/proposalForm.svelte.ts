@@ -5,7 +5,7 @@ import {
     cryptoBalanceStore,
     currentUserIdStore,
     currentUserStore,
-    executionPaymentAmount,
+    executionFundsRequired,
     formatTokens,
     pinNumberFailureStore,
     PROPOSAL_EXECUTION_WINDOW,
@@ -137,7 +137,7 @@ export class ProposalForm {
     #fundsNeeded = $derived.by(
         () =>
             this.#fundsRequired +
-            executionPaymentAmount(this.#executionPayment, this.#token.transferFee),
+            executionFundsRequired(this.#executionPayment, this.#token.transferFee),
     );
     #insufficientFundsForPayment = $derived(this.#balance < this.#fundsNeeded);
     #titleValid = $derived(
@@ -407,7 +407,7 @@ export class ProposalForm {
                 ? "proposal.maker.addTokenChatCost"
                 : "proposal.maker.achievementChatCost",
             {
-                cost: formatTokens(executionPaymentAmount(payment, transferFee), decimals),
+                cost: formatTokens(executionFundsRequired(payment, transferFee), decimals),
                 chat: symbol,
             },
         );

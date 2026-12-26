@@ -6,7 +6,7 @@ import {
     type SubmitProposalResponse,
 } from "@shared";
 
-// 500 CHAT plus the transfer fee
+// 500 CHAT, which is burnt, so its transfer takes no fee, plus the fee for approving it
 export const TOKEN_LISTING_FEE = 50_000_100_000n;
 // 1/5000th of a CHAT
 export const CHAT_FEE_PER_CHIT_AWARD = 20_000n;
@@ -20,7 +20,8 @@ export function proposalFee({ proposalRejectionFee, token }: NervousSystemDetail
     return proposalRejectionFee + 2n * token.transferFee;
 }
 
-// What the user needs in their wallet to submit a proposal, before any payment its execution takes
+// What the user needs in their wallet to submit a proposal, before any payment its execution takes: what
+// the ProposalsBot is approved to take, and the fee for approving it
 export function proposalFundsRequired({
     proposalRejectionFee,
     token,
@@ -28,7 +29,7 @@ export function proposalFundsRequired({
     return proposalRejectionFee + 3n * token.transferFee;
 }
 
-// What a proposal's execution takes once it passes
+// What the canister that takes the payment for a proposal's execution is approved to take
 export function executionPaymentAmount(
     payment: ProposalExecutionPayment | undefined,
     transferFee: bigint,
@@ -44,6 +45,16 @@ export function executionPaymentAmount(
                 transferFee
             );
     }
+}
+
+// What the user needs in their wallet for a proposal's execution, on top of what submitting it takes:
+// the payment, and the fee for approving it, which TOKEN_LISTING_FEE has in it
+export function executionFundsRequired(
+    payment: ProposalExecutionPayment | undefined,
+    transferFee: bigint,
+): bigint {
+    const amount = executionPaymentAmount(payment, transferFee);
+    return payment?.kind === "achievement" ? amount + transferFee : amount;
 }
 
 export function proposalFailed(): MakeProposalOutcome {

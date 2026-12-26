@@ -115,7 +115,7 @@ export {
 } from "./utils/miniApp";
 export type { MiniAppGameListener } from "./utils/miniAppService";
 export {
-    executionPaymentAmount,
+    executionFundsRequired,
     PROPOSAL_EXECUTION_WINDOW,
     proposalFundsRequired,
 } from "./utils/proposal";
