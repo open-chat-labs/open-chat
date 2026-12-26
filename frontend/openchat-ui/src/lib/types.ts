@@ -274,7 +274,7 @@ export interface GroupSettings {
     about: string;
     color: string;
     coverKey: string;
-    /** The existing cover image URL; null for a swatch or when a new coverFile replaces it. */
+    /** The existing cover image URL; null when there's none, when removed or when a new coverFile replaces it. */
     coverUrl: string | null;
     /** The existing photo URL; '' when removed or when a new avatarFile replaces it. */
     avatar: string;

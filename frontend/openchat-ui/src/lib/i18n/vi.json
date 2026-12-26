@@ -1659,6 +1659,7 @@
       "publicGroup": "{noun, select, community {Cộng đồng công khai} channel {Kênh công khai} other {Nhóm công khai}}",
       "publicHintOff": "{noun, select, community {Riêng tư — chỉ người được mời mới tham gia được. Ai cũng có thể tìm và tham gia cộng đồng công khai.} channel {Riêng tư — chỉ người được mời mới tham gia được. Ai cũng có thể tìm và tham gia kênh công khai.} other {Riêng tư — chỉ người được mời mới tham gia được. Ai cũng có thể tìm và tham gia nhóm công khai.}}",
       "publicHintOn": "{noun, select, community {Ai cũng có thể tìm và tham gia cộng đồng này.} channel {Ai cũng có thể tìm và tham gia kênh này.} other {Ai cũng có thể tìm và tham gia nhóm này.}}",
+      "removeCover": "Xóa ảnh bìa",
       "removePhoto": "Xóa ảnh",
       "resetDefaults": "Đặt lại mặc định",
       "role": {

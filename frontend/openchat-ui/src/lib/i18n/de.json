@@ -1659,6 +1659,7 @@
       "publicGroup": "{noun, select, community {Öffentliche Community} channel {Öffentlicher Kanal} other {Öffentliche Gruppe}}",
       "publicHintOff": "{noun, select, community {Privat – nur Eingeladene können beitreten. Öffentliche Communitys können von allen gefunden und betreten werden.} channel {Privat – nur Eingeladene können beitreten. Öffentliche Kanäle können von allen gefunden und betreten werden.} other {Privat – nur Eingeladene können beitreten. Öffentliche Gruppen können von allen gefunden und betreten werden.}}",
       "publicHintOn": "{noun, select, community {Alle können diese Community finden und ihr beitreten.} channel {Alle können diesen Kanal finden und ihm beitreten.} other {Alle können diese Gruppe finden und ihr beitreten.}}",
+      "removeCover": "Titelbild entfernen",
       "removePhoto": "Foto entfernen",
       "resetDefaults": "Auf Standard zurücksetzen",
       "role": {

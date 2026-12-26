@@ -1659,6 +1659,7 @@
       "publicGroup": "{noun, select, community {Public community} channel {Public channel} other {Public group}}",
       "publicHintOff": "{noun, select, community {Private — only invited people can join. Public communities can be found and joined by anyone.} channel {Private — only invited people can join. Public channels can be found and joined by anyone.} other {Private — only invited people can join. Public groups can be found and joined by anyone.}}",
       "publicHintOn": "{noun, select, community {Anyone can find this community and join it.} channel {Anyone can find this channel and join it.} other {Anyone can find this group and join it.}}",
+      "removeCover": "Remove cover",
       "removePhoto": "Remove photo",
       "resetDefaults": "Reset to defaults",
       "role": {

@@ -1659,6 +1659,7 @@
       "publicGroup": "{noun, select, community {公開コミュニティ} channel {公開チャンネル} other {公開グループ}}",
       "publicHintOff": "{noun, select, community {非公開 — 招待された人だけが参加できます。公開コミュニティは誰でも見つけて参加できます。} channel {非公開 — 招待された人だけが参加できます。公開チャンネルは誰でも見つけて参加できます。} other {非公開 — 招待された人だけが参加できます。公開グループは誰でも見つけて参加できます。}}",
       "publicHintOn": "{noun, select, community {誰でもこのコミュニティを見つけて参加できます。} channel {誰でもこのチャンネルを見つけて参加できます。} other {誰でもこのグループを見つけて参加できます。}}",
+      "removeCover": "カバーを削除",
       "removePhoto": "写真を削除",
       "resetDefaults": "デフォルトに戻す",
       "role": {
