@@ -68,6 +68,18 @@ async function openBuilder(inside?: Element): Promise<() => Promise<void>> {
     };
 }
 
+/** One that's always on the page, and a dialog only while it's open, as native's community switcher. */
+async function openInPlace(): Promise<() => Promise<void>> {
+    const el = document.body.appendChild(document.createElement("div"));
+    await settled();
+    el.setAttribute("aria-modal", "true");
+    await settled();
+    return async () => {
+        el.removeAttribute("aria-modal");
+        await settled();
+    };
+}
+
 beforeEach(() => {
     chitPopup.set(true);
     disableChit.set(false);
@@ -82,6 +94,7 @@ describe("achievement toasts and dialogs (#11393)", () => {
     test.each([
         ["a dialog", openDialog],
         ["a builder", openBuilder],
+        ["a dialog that was already on the page", openInPlace],
     ])("invariant 1: one that's playing goes as %s opens", async (_, open) => {
         host();
         earn("received_direct_message");
