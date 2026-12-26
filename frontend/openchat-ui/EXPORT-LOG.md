@@ -2259,3 +2259,12 @@
 - Strings: `ui.profileDialog.chats.activeSpeaker` and `activeSpeakerHint` back in every locale.
 - Used by the app: the web's calls and profile.
 - `large` is not in the design export: to take back to it.
+
+## 2026-12-26 — WalletSend: an amount's decimals (#11423), by hand
+- `WalletToken.decimals` (optional): the places Send counts in and accepts, when more than `dp` shows. Without it, `dp`, as before.
+- `WalletMain`: the toast and pending row after a send show all of its decimals.
+- Used by the app: the web's Send. Not in the design export: to take back to it.
+
+## 2026-12-26 — ProfileDialog: fields that can only be read (#11424), by hand
+- `ProfileDialog`: `fieldsReadOnly` (optional) shows the name, username and bio with no editor. Without `onCommunityName`, the community rows no longer show a pencil or a hover. `meta.json`.
+- Used by the app: a suspended user's profile on the web. Not in the design export: to take back to it.
