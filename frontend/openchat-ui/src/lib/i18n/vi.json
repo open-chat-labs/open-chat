@@ -415,6 +415,7 @@
       "listAnd": "{items} và {last}",
       "listSeparator": ", ",
       "noDescription": "Bot này chưa đăng mô tả.",
+      "noLongerInstalled": "{name} không còn được cài trong {group}.",
       "perms": {
         "deleteMessages": "Xóa tin nhắn",
         "mentionAll": "Nhắc đến tất cả thành viên",

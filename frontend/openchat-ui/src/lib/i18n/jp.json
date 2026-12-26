@@ -415,6 +415,7 @@
       "listAnd": "{items}、{last}",
       "listSeparator": "、",
       "noDescription": "このボットはまだ説明を公開していません。",
+      "noLongerInstalled": "{name} は {group} にインストールされなくなりました。",
       "perms": {
         "deleteMessages": "メッセージを削除",
         "mentionAll": "全メンバーにメンション",

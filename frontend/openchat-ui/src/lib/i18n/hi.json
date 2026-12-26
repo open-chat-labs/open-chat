@@ -415,6 +415,7 @@
       "listAnd": "{items} और {last}",
       "listSeparator": ", ",
       "noDescription": "इस बॉट ने अभी तक विवरण प्रकाशित नहीं किया है।",
+      "noLongerInstalled": "{name} अब {group} में इंस्टॉल नहीं है।",
       "perms": {
         "deleteMessages": "संदेश हटाएँ",
         "mentionAll": "सभी सदस्यों का उल्लेख करें",

@@ -415,6 +415,7 @@
       "listAnd": "{items} et {last}",
       "listSeparator": ", ",
       "noDescription": "Ce bot n'a pas encore publié de description.",
+      "noLongerInstalled": "{name} n’est plus installé dans {group}.",
       "perms": {
         "deleteMessages": "Supprimer des messages",
         "mentionAll": "Mentionner tous les membres",

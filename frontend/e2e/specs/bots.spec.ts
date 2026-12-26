@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Principal } from "@icp-sdk/core/principal";
-import { botId, forwardPriceChart, installBot } from "../fixtures/bots";
+import { botId, forwardPriceChart, installBot, uninstallBot } from "../fixtures/bots";
 import { groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageRow } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
@@ -149,6 +149,15 @@ test("a bot's name on its message opens its profile, which only an owner can cha
     await openProfile(b);
     await expect(b.page.getByText(/Only admins can change its permissions/)).toBeVisible();
     await expect(change(b)).toHaveCount(0);
+
+    // #11390 invariant 2: removed while A still has it open, it isn't offered to install in its place
+    await expect(change(a)).toBeVisible();
+    await uninstallBot(a, groupId, "EchoBot");
+    await expect(a.page.getByText(/EchoBot isn’t installed in .* any more/)).toBeVisible();
+    await expect(change(a)).toHaveCount(0);
+    await expect(
+        a.page.getByRole("button", { name: /^(Install|Choose permissions)$/ }),
+    ).toHaveCount(0);
 });
 
 test("the built-in /poll command opens the poll builder", async ({ pair }) => {

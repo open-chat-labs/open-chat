@@ -11,17 +11,22 @@
         directChatBotsStore,
         permissionsToGrant,
         routeForScope,
+        selectedChatDetailsFailedStore,
         selectedChatIdStore,
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
         selectedChatBotsStore,
         selectedCommunityBotsStore,
+        selectedCommunityDetailsFailedStore,
+        selectedServerChatStore,
+        selectedServerCommunityStore,
         type OpenChat,
     } from "@client";
     import BotDialog, {
         type BotInstall as DialogInstall,
     } from "@openchat/ui/src/features/components/BotDialog.svelte";
     import { BotInstall } from "@src/logic/bots/botInstall.svelte";
+    import { botHere, BotOffers } from "@src/logic/bots/botOffer";
     import { loadBotOwner } from "@src/logic/bots/botOwner";
     import { toastStore } from "@src/stores/toast";
     import { i18nKey } from "@src/i18n/i18n";
@@ -44,15 +49,29 @@
     const bot = untrack(() => dialog.bot);
     const location = untrack(() => dialog.location);
 
-    // what it has now, if it's installed here
-    const installed = $derived(
-        (location.kind === "community"
-            ? $selectedCommunityBotsStore
-            : location.kind === "direct_chat"
-              ? $directChatBotsStore
-              : $selectedChatBotsStore
-        ).get(bot.id),
+    // what it has now, if it's installed here, and what the dialog offers: nothing until that's known
+    const here = $derived(
+        botHere(
+            bot.id,
+            location,
+            {
+                heldFor: $selectedServerChatStore?.chatId,
+                failed: $selectedChatDetailsFailedStore,
+                bots: $selectedChatBotsStore,
+            },
+            {
+                heldFor: $selectedServerCommunityStore?.communityId,
+                failed: $selectedCommunityDetailsFailedStore,
+                bots: $selectedCommunityBotsStore,
+            },
+            $directChatBotsStore,
+        ),
     );
+    // an install, save or removal of its own is on its way, or done as the dialog leaves
+    let busy = $state(false);
+    const offers = new BotOffers();
+    const offer = $derived(offers.update(here, busy));
+    const installed = $derived(offer.kind === "review" ? offer.granted : undefined);
 
     const permissions = $derived(
         botPermissions(bot.definition, location, {
@@ -117,10 +136,13 @@
     async function save(choice: DialogInstall) {
         // what it may ask for here: no community permissions outside a community
         const requested = permissionsToGrant(bot.definition, location);
+        if (offer.kind !== "install" && offer.kind !== "review") throw new Error("not offered");
         const flow = new BotInstall(client, bot, location, installed);
         flow.grantedPermissions = grantedFromDialog(choice.granted, requested);
+        busy = true;
         const outcome = await flow.save();
         if (outcome.kind === "failed") {
+            busy = false;
             toastStore.showFailureToast(outcome.message);
             throw new Error("not saved");
         }
@@ -129,7 +151,7 @@
     // a DM's bot left uninstalled leaves the DM, as the old trees' installer does: it can't take
     // messages (#10721)
     function close() {
-        if (location.kind === "direct_chat" && installed === undefined) {
+        if (location.kind === "direct_chat" && here.kind === "not_installed") {
             client.turnDownDirectBot(bot.id);
             // removed from its row in the list, another chat may be open
             if (
@@ -141,8 +163,20 @@
         onClose();
     }
 
+    // the backend gives a group's details to its members only
+    const cantLoad = $derived(
+        offer.kind === "failed" && location.kind === "group_chat" && client.isPreviewing(location),
+    );
+
+    function retry() {
+        if (location.kind === "community") client.retryCommunityDetails();
+        else client.retryChatDetails();
+    }
+
     async function remove() {
+        busy = true;
         if (!(await client.uninstallBot(location, bot.id))) {
+            busy = false;
             toastStore.showFailureToast(i18nKey("bots.manage.removeFailed"));
             throw new Error("not removed");
         }
@@ -157,6 +191,8 @@
     initialStep={dialog.step}
     installed={installed !== undefined}
     {canManage}
+    unavailable={offer.kind === "install" || offer.kind === "review" ? undefined : offer.kind}
+    onRetry={cantLoad ? undefined : retry}
     onInstall={save}
     onRemove={remove}
     onCancel={close}

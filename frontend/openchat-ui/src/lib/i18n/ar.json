@@ -415,6 +415,7 @@
       "listAnd": "{items} و{last}",
       "listSeparator": "، ",
       "noDescription": "لم ينشر هذا البوت وصفًا بعد.",
+      "noLongerInstalled": "لم يعد {name} مثبّتًا في {group}.",
       "perms": {
         "deleteMessages": "حذف الرسائل",
         "mentionAll": "الإشارة إلى كل الأعضاء",

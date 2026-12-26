@@ -415,6 +415,7 @@
       "listAnd": "{items} ו{last}",
       "listSeparator": ", ",
       "noDescription": "הבוט הזה עדיין לא פרסם תיאור.",
+      "noLongerInstalled": "{name} כבר לא מותקן ב-{group}.",
       "perms": {
         "deleteMessages": "מחיקת הודעות",
         "mentionAll": "אזכור כל החברים",

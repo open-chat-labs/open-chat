@@ -415,6 +415,7 @@
       "listAnd": "{items} و {last}",
       "listSeparator": "، ",
       "noDescription": "این ربات هنوز توضیحی منتشر نکرده است.",
+      "noLongerInstalled": "{name} دیگر در {group} نصب نیست.",
       "perms": {
         "deleteMessages": "حذف پیام‌ها",
         "mentionAll": "اشاره به همه اعضا",

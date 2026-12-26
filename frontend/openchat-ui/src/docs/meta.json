@@ -10228,6 +10228,28 @@
         "doc": "The viewer has bot rights here: can install, change permissions and remove. Without it: details only."
       },
       {
+        "name": "unavailable",
+        "type": "'loading' | 'failed' | 'removed'",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why there's nothing to do for now: whether the bot is installed is still loading or couldn't be loaded, or it was installed and has been removed since. Shows the details only, and says so."
+      },
+      {
+        "name": "onRetry",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Loads whether it's installed again, once it `failed`."
+      },
+      {
         "name": "initialStep",
         "type": "'details' | 'configure' | 'remove'",
         "default": "details",
