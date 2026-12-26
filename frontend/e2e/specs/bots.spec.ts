@@ -354,9 +354,19 @@ test("a bot is registered, updated and removed by its owner, from the commands @
         // only its owner is offered it
         const bot = (user: User) =>
             user.page.getByRole("dialog").getByRole("button", { name: new RegExp(name) });
+        // once the dialog has its list: the seed's first user owns another bot, EchoBot
+        const notOffered = async (user: User) => {
+            const dialog = user.page.getByRole("dialog");
+            await expect(
+                dialog
+                    .getByText(/not the owner of any registered bots/)
+                    .or(dialog.getByRole("button", { name: /EchoBot/ })),
+            ).toBeVisible();
+            await expect(bot(user)).toHaveCount(0);
+        };
         await openGroup(b, groupId);
         await (await offered(b, "/update_bot", "update_bot")).click();
-        await expect(b.page.getByText(/not the owner of any registered bots/)).toBeVisible();
+        await notOffered(b);
         await b.page.keyboard.press("Escape");
 
         await run("update_bot");
@@ -374,7 +384,7 @@ test("a bot is registered, updated and removed by its owner, from the commands @
             .click();
         await expect(a.page.getByRole("dialog")).toHaveCount(0);
         await run("remove_bot");
-        await expect(a.page.getByText(/not the owner of any registered bots/)).toBeVisible();
+        await notOffered(a);
         await a.page.keyboard.press("Escape");
     });
 });
