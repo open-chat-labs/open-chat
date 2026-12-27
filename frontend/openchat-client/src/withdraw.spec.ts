@@ -26,6 +26,7 @@ import { LEDGER_CANISTER_CHAT, anonymousUser, type Withdrawal, type WorkerReques
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import { currentUserStore, pinNumberRequiredStore, pinNumberResolverStore } from "./state";
+import { CatchUpGate } from "./utils/eventWindowTarget";
 import { WorkerAgent } from "./workerAgent";
 
 class FakeWorker {
@@ -114,6 +115,51 @@ describe("withdrawing from the wallet", () => {
         pinNumberRequiredStore.set(true);
 
         const outcome = client.withdraw(withdrawal);
+        pinNumberResolverStore.value?.reject();
+
+        expect(await outcome).toEqual({ kind: "cancelled" });
+        expect(sent.filter((r) => r.kind === "withdrawCryptocurrency")).toEqual([]);
+    });
+
+    // Invariant: a payment made before the server has said whether the user has a PIN waits to
+    // hear, rather than going by what was cached
+    test.each([undefined, false])(
+        "before the chats have caught up, with the PIN setting %s, nothing is sent until it is known",
+        async (cached) => {
+            pinNumberRequiredStore.set(cached);
+            const caughtUp = vi
+                .spyOn(CatchUpGate.prototype, "caughtUp", "get")
+                .mockReturnValue(false);
+            let arrived = () => {};
+            vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockReturnValue(
+                new Promise((resolve) => (arrived = resolve)),
+            );
+
+            const outcome = client.withdraw(withdrawal);
+            await new Promise((resolve) => setTimeout(resolve));
+            expect(sent).toEqual([]);
+
+            pinNumberRequiredStore.set(true);
+            caughtUp.mockReturnValue(true);
+            arrived();
+            await vi.waitFor(() => expect(pinNumberResolverStore.value).toBeDefined());
+            expect(sent).toEqual([]);
+            pinNumberResolverStore.value?.resolve("123456");
+
+            expect(await outcome).toEqual({ kind: "sent", blockIndex: 7n });
+            expect(sent).toContainEqual(
+                expect.objectContaining({ kind: "withdrawCryptocurrency", pin: "123456" }),
+            );
+        },
+    );
+
+    // Invariant: a payment is never sent without a PIN because the server didn't answer in time
+    test("a user whose PIN setting never arrives is asked for a PIN", async () => {
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        vi.spyOn(CatchUpGate.prototype, "whenCaughtUp").mockResolvedValue();
+
+        const outcome = client.withdraw(withdrawal);
+        await vi.waitFor(() => expect(pinNumberResolverStore.value).toBeDefined());
         pinNumberResolverStore.value?.reject();
 
         expect(await outcome).toEqual({ kind: "cancelled" });
