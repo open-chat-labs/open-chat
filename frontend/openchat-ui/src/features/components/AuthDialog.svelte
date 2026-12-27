@@ -92,6 +92,8 @@
     variant?: 'stack' | 'grid' | 'split';
     /** Render in place instead of as a modal. */
     inline?: boolean;
+    /** Signing in again to confirm it's the user: titled so, and only as tall as what it offers. Say what for in `reason`. */
+    confirming?: boolean;
     /** Subtitle, e.g. why sign-in is needed. Resource key (or literal text). */
     reason?: string;
     /** People a new user can name as their referrer (searched by name or handle). */
@@ -149,6 +151,7 @@
     kind = 'login',
     variant = 'grid',
     inline = false,
+    confirming = false,
     reason = '',
     referrers = [],
     searchReferrers,
@@ -511,7 +514,7 @@
 
 <div class="backdrop" class:inline>
   {#if !inline}<div class="scrim" onclick={close} aria-hidden="true"></div>{/if}
-  <div class="card {variant}" class:signup role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby="oc-auth-title" use:modal={inline ? undefined : close}>
+  <div class="card {variant}" class:signup class:confirming role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby="oc-auth-title" use:modal={inline ? undefined : close}>
     {#if variant === 'split'}
       <div class="brand">
         <Logo size={56} />
@@ -525,7 +528,7 @@
       <div class="head">
         {#if variant !== 'split'}<Logo size={48} />{/if}
         <div class="head-text">
-          <h2 id="oc-auth-title">{t(link ? 'ui.authDialog.linkTitle' : signup ? 'ui.authDialog.createAccountTitle' : 'ui.authDialog.signInTitle')}</h2>
+          <h2 id="oc-auth-title">{t(link ? 'ui.authDialog.linkTitle' : signup ? 'ui.authDialog.createAccountTitle' : confirming ? 'ui.authDialog.confirmTitle' : 'ui.authDialog.signInTitle')}</h2>
           <span class="sub">{t(reason || (link ? 'ui.authDialog.linkReason' : 'ui.authDialog.defaultReason'))}</span>
         </div>
         {#if step !== 'methods'}
@@ -873,6 +876,10 @@
   .card.grid {
     max-width: 540px;
     min-height: 548px;
+  }
+
+  .card.confirming {
+    min-height: 0;
   }
 
   .card.split {

@@ -1602,7 +1602,7 @@
             "tryAnother": "Spróbuj innego"
         },
         "proceed": "Przystępować",
-        "signIn_approver": "Zaloguj się przy użyciu aktualnie używanego dostawcy tożsamości",
+        "signIn_approver": "Zanim połączymy nową metodę logowania, musimy sprawdzić, czy to na pewno Ty. Zaloguj się ponownie tak jak zwykle, a nie nową metodą.",
         "signIn_initiator": "Zaloguj się przy użyciu dostawcy tożsamości, którego chcesz połączyć ze swoim kontem OpenChat",
         "signInCurrent": "Zaloguj się przy użyciu dostawcy tożsamości, którego aktualnie używasz",
         "signInNext": "Utwórz lub zaloguj się przy użyciu tożsamości internetowej, którą chcesz połączyć ze swoim kontem OpenChat",

@@ -196,6 +196,7 @@ async function addPhrase(user: User, action = "Add a recovery phrase"): Promise<
     await page.getByRole("button", { name: "Generate recovery phrase" }).click();
     // invariant 9: no words until they're linked, so words that were copied always work
     await expect(passkeyAgain(user)).toBeVisible();
+    await expect(page.getByText(/^Before we create your recovery phrase/)).toBeVisible();
     await expect(word).toHaveCount(0);
     await passkeyAgain(user).click();
     await expect(page.getByText("Recovery phrase linked", { exact: true }).first()).toBeVisible({
@@ -357,6 +358,7 @@ test("someone who recovered with the phrase can add a passkey, confirming with t
     );
     await page.getByRole("button", { name: "Add a passkey" }).click();
     if (DESKTOP(other)) await page.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(page.getByText(/^Before we link your new way to sign in/)).toBeVisible();
     await confirmWithPhrase(other, words, true);
     await expect.poll(methods, { timeout: 60_000 }).toBe(3);
     expect(leaks(words, [...sentByOther, ...(await storage(page)).items])).toEqual([]);

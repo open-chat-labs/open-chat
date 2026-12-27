@@ -580,7 +580,7 @@
         let stopped = false;
         try {
             await signInAgain(
-                $_("identity.signIn_approver"),
+                $_("ui.recoveryPhrase.confirm"),
                 (approver) => (confirming = confirm(approver, () => (stopped = givenUp))),
                 sessionProvider(linked, selectedAuthProviderStore.value),
             );

@@ -1602,7 +1602,7 @@
             "tryAnother": "Essayer un autre"
         },
         "proceed": "Procéder",
-        "signIn_approver": "Connectez-vous avec le fournisseur d'identité que vous utilisez actuellement",
+        "signIn_approver": "Avant d'associer votre nouveau moyen de connexion, nous devons vérifier que c'est bien vous. Reconnectez-vous comme d'habitude, pas avec le nouveau.",
         "signIn_initiator": "Connectez-vous avec le fournisseur d'identité que vous souhaitez lier à votre compte OpenChat",
         "signInCurrent": "Connectez-vous avec le fournisseur d'identité que vous utilisez actuellement",
         "signInNext": "Créez ou connectez-vous avec l'identité Internet que vous souhaitez associer à votre compte OpenChat",

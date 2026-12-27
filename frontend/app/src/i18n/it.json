@@ -1602,7 +1602,7 @@
             "tryAnother": "Prova un'altra"
         },
         "proceed": "Procedere",
-        "signIn_approver": "Accedi con il provider di identità che stai utilizzando attualmente",
+        "signIn_approver": "Prima di collegare il tuo nuovo metodo di accesso, dobbiamo verificare che sia davvero tu. Accedi di nuovo come fai di solito, non con quello nuovo.",
         "signIn_initiator": "Accedi con il provider di identità che desideri collegare al tuo account OpenChat",
         "signInCurrent": "Accedi con il provider di identità che stai attualmente utilizzando",
         "signInNext": "Crea o accedi con l'identità Internet che desideri collegare al tuo account OpenChat",
