@@ -363,5 +363,10 @@ describe("SyncPuller", () => {
         puller.onHead({ userId: "u1", version: 2 });
         pulls[1].deferred.resolve(answer(2));
         expect(await puller.settled()).toBe(true);
+
+        // another account's cache can be at a lower version
+        puller.clear();
+        await puller.seed(answer(1, "u2"), async () => {});
+        expect(await puller.settled()).toBe(true);
     });
 });

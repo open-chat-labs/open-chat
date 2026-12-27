@@ -171,13 +171,19 @@ describe("withdrawing from the wallet", () => {
         pinNumberRequiredStore.set(true);
 
         const first = client.withdraw(withdrawal);
+        const replaced = pinNumberResolverStore.value;
         const second = client.withdraw({ ...withdrawal, amount: 2_000_000n });
         expect(await first).toEqual({ kind: "cancelled" });
+        // the first's PIN, entered as it was replaced
+        replaced?.resolve("654321");
         pinNumberResolverStore.value?.resolve("123456");
 
         expect(await second).toEqual({ kind: "sent", blockIndex: 7n });
         expect(sent.filter((r) => r.kind === "withdrawCryptocurrency")).toEqual([
-            expect.objectContaining({ domain: expect.objectContaining({ amountE8s: 2_000_000n }) }),
+            expect.objectContaining({
+                domain: expect.objectContaining({ amountE8s: 2_000_000n }),
+                pin: "123456",
+            }),
         ]);
     });
 });

@@ -16081,17 +16081,22 @@ export class OpenChat {
         pinNumberResolverStore.value?.reject();
 
         return new Promise((resolve, reject) => {
-            pinNumberResolverStore.set({
+            // an answer that comes after another prompt has replaced this one leaves that one be
+            const close = () => {
+                if (pinNumberResolverStore.value === prompt) pinNumberResolverStore.set(undefined);
+            };
+            const prompt = {
                 resolve: (pin: string) => {
-                    pinNumberResolverStore.set(undefined);
+                    close();
                     resolve(pin);
                 },
                 reject: () => {
-                    pinNumberResolverStore.set(undefined);
+                    close();
                     reject("cancelled");
                 },
                 message,
-            });
+            };
+            pinNumberResolverStore.set(prompt);
         });
     }
 
