@@ -1,7 +1,8 @@
 <!-- Recover account (native design notes §3.1): the account's 12 words, typed or pasted, sign in to it.
-     The words are only in this field: they go when the screen does. -->
+     The words are only in these boxes: they go when the screen does. -->
 <script lang="ts">
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
+    import PhraseBoxes from "@openchat/ui/src/lib/components/PhraseBoxes.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import { resumeSignIn } from "@src/logic/auth/signUp";
     import { isRecoveryPhrase, type OpenChat } from "@client";
@@ -49,16 +50,14 @@
 <div class="body">
     <h1>{$_("ui.recoveryPhrase.recoverTitle")}</h1>
     <p>{$_("ui.recoveryPhrase.recoverSub")}</p>
-    <textarea
-        rows="4"
+    <PhraseBoxes
         bind:value={phrase}
-        oninput={() => (refused = undefined)}
-        aria-label={$_("ui.recoveryPhrase.name")}
-        placeholder={$_("ui.recoveryPhrase.placeholder")}
-        autocomplete="off"
-        autocapitalize="none"
-        spellcheck="false"
-        {...{ autocorrect: "off" }}></textarea>
+        label="ui.recoveryPhrase.name"
+        size="lg"
+        disabled={busy}
+        onEdit={() => (refused = undefined)}
+        onSubmit={recover} />
+    <p class="hint">{$_("ui.recoveryPhrase.paste")}</p>
     {#if refused !== undefined}
         <p class="error" role="alert">{$_(refused)}</p>
     {/if}
@@ -98,23 +97,12 @@
         color: var(--ink-3);
     }
 
-    .error {
-        color: var(--status-danger);
+    .hint {
+        font-size: text-size(13px);
     }
 
-    textarea {
-        padding: var(--space-16);
-        border: 0;
-        outline: 0;
-        resize: none;
-        border-radius: var(--radius-xl);
-        background: var(--overlay-1);
-        color: var(--ink);
-        font: var(--weight-medium) text-size(16px) / 1.6 var(--font-sans);
-
-        &:focus {
-            box-shadow: inset 0 0 0 1.5px var(--accent);
-        }
+    .error {
+        color: var(--status-danger);
     }
 
     .footer {

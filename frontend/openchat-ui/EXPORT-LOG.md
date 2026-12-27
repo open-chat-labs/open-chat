@@ -2273,3 +2273,14 @@
 - `WalletSend`: what's typed is searched again when `onSearchUsers` is a new function. Give it a new one when the people change, and the same one otherwise.
 - `WalletSettingsDialog`: its title is its accessible name.
 - Used by the app: the web's wallet. Not in the design export: to take back to it.
+
+## 2026-12-27 — ProfileDialog: a recovery phrase is linked before its words are shown (#11407), by hand
+- `ProfileDialog`: "Generate recovery phrase" calls `onLinkPhrase` straight away, and the words show once it resolves. "I've saved my phrase" only closes them. Their title says it's linked, with no toast, which covered that button. No prop changes. `meta.json`.
+- `ui.recoveryPhrase.next` reworded in every locale: it's said before Generate now.
+- Used by the app: the web's profile. v3 mobile's sheet uses the strings. Not in the design export: to take back to it.
+
+## 2026-12-27 — PhraseBoxes: a recovery phrase in 12 boxes (#11407), by hand
+- `PhraseBoxes` (new): the 12 words in numbered boxes, to type or paste into or, `readonly`, to show. A whole phrase pasted into any box fills them all (`lib/phraseBoxes.ts`). `size`: `md` | `lg`. `columns`. It exports `focus()`. Exported from `lib/index.ts`; `meta.json` (new entry).
+- `AuthDialog`: "Use a recovery phrase" has the boxes in place of the text box. `ProfileDialog`: a new phrase's words are shown in them. No prop changes.
+- `ui.recoveryPhrase.placeholder` is gone, and `ui.recoveryPhrase.paste` new, in every locale.
+- Used by the app: the web's sign-in and profile, v3 mobile's Recover account, sign-in again and new phrase sheets. Not in the design export: to take back to it.

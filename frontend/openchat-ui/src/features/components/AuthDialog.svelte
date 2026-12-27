@@ -70,6 +70,7 @@
   import Translate from '../../lib/components/Translate.svelte';
   import Logo from '../../lib/components/Logo.svelte';
   import CopyButton from '../../lib/components/CopyButton.svelte';
+  import PhraseBoxes from '../../lib/components/PhraseBoxes.svelte';
   import { onMount, untrack } from 'svelte';
   import { ReferralLookup } from '../../lib/referralLookup.svelte';
 
@@ -402,6 +403,11 @@
     attempt(m, () => onMethod(m, signup ? 'signup' : 'login', wallet.id));
   }
 
+  let phraseBoxes = $state<ReturnType<typeof PhraseBoxes>>();
+  $effect(() => {
+    const boxes = phraseBoxes;
+    untrack(() => boxes?.focus());
+  });
   const phraseOk = $derived(phrase.trim().split(/\s+/).length === 12);
 
   async function submitPhrase() {
@@ -616,23 +622,15 @@
           }}
         >
           <span class="wallets-title">{t('ui.recoveryPhrase.recoverSub')}</span>
-          <textarea
-            data-auth-input=""
-            rows="3"
+          <PhraseBoxes
+            bind:this={phraseBoxes}
             bind:value={phrase}
-            oninput={() => (failed = null)}
-            onkeydown={(e) => {
-              if (e.key !== 'Enter') return;
-              e.preventDefault();
-              submitPhrase();
-            }}
-            placeholder={t('ui.recoveryPhrase.placeholder')}
-            aria-label={t('ui.recoveryPhrase.name')}
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
+            label="ui.recoveryPhrase.name"
             disabled={!!waiting}
-          ></textarea>
+            onEdit={() => (failed = null)}
+            onSubmit={submitPhrase}
+          />
+          <span class="phrase-hint">{t('ui.recoveryPhrase.paste')}</span>
           {#if failed}<span class="wait failed" role="alert">{t(failReason ?? 'ui.authDialog.methodFailed')}</span>{/if}
           <button class="continue" class:ready={phraseOk} class:busy={waiting === 'phrase'} type="submit" disabled={!phraseOk || !!waiting} aria-busy={waiting === 'phrase'}
             >{#if waiting === 'phrase'}{@render spinner(16)}{/if}{t('ui.common.continue')}</button
@@ -1275,16 +1273,9 @@
     margin: 0;
   }
 
-  textarea {
-    padding: 14px 16px;
-    border: 0;
-    outline: 0;
-    resize: none;
-    border-radius: var(--radius-lg);
-    background: var(--field);
-    box-shadow: inset 0 0 0 1px var(--line-2);
-    font: var(--weight-regular) var(--text-base) / 1.6 var(--font-sans);
-    color: var(--ink);
+  .phrase-hint {
+    font: var(--weight-regular) var(--text-sm) / 1.4 var(--font-sans);
+    color: var(--ink-3);
   }
 
   .phrase .continue {
