@@ -53,6 +53,7 @@
     <!-- TODO(design): signing in again has no design; the sign-in dialog, with why it's asked -->
     <AuthDialog
         kind="login"
+        confirming
         reason={flow.linkFailure ?? reason}
         {methods}
         passkeySignup={false}

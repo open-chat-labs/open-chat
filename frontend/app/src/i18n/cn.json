@@ -1602,7 +1602,7 @@
             "tryAnother": "换一个"
         },
         "proceed": "继续",
-        "signIn_approver": "使用您当前正在使用的身份提供商登录",
+        "signIn_approver": "要批准新的登录方式，请用你现有的方式登录。",
         "signIn_initiator": "使用您想要链接到 OpenChat 帐户的身份提供商登录",
         "signInCurrent": "使用您当前正在使用的身份提供商登录",
         "signInNext": "创建或使用您想要链接到 OpenChat 帐户的互联网身份登录",

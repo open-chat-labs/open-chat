@@ -9798,6 +9798,17 @@
         "doc": "Render in place instead of as a modal."
       },
       {
+        "name": "confirming",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Signing in again to confirm it's the user: titled so, and only as tall as what it offers. Say what for in `reason`."
+      },
+      {
         "name": "reason",
         "type": "string",
         "default": "",

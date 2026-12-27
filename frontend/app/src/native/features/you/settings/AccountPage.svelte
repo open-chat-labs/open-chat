@@ -153,7 +153,7 @@
             await flow.signedIn(initiator);
             const label = $_(`native.you.account.${type === AuthProvider.PASSKEY ? "passkey" : "ii"}`);
             signInAgain({
-                title: $_("identity.linkIdentity"),
+                title: $_("ui.authDialog.confirmTitle"),
                 lead: $_("identity.signIn_approver"),
                 only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
                 onSignedIn: async (approver) => {
@@ -203,8 +203,8 @@
             return;
         }
         signInAgain({
-            title: $_("ui.recoveryPhrase.name"),
-            lead: $_("identity.signIn_approver"),
+            title: $_("ui.authDialog.confirmTitle"),
+            lead: $_("ui.recoveryPhrase.confirm"),
             only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
             onSignedIn: async (approver) => {
                 const failure = await confirm(approver);

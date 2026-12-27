@@ -1602,7 +1602,7 @@
             "tryAnother": "別のアドレスを試す"
         },
         "proceed": "進む",
-        "signIn_approver": "現在使用しているIDプロバイダーでサインインしてください",
+        "signIn_approver": "新しいサインイン方法を承認するには、現在お使いの方法でサインインしてください。",
         "signIn_initiator": "OpenChatアカウントにリンクしたいIDプロバイダーでサインインしてください",
         "signInCurrent": "現在使用しているIDプロバイダーでサインインしてください",
         "signInNext": "OpenChatアカウントにリンクしたいインターネットIDを作成またはサインインします",

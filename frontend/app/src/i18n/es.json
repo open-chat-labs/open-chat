@@ -1602,7 +1602,7 @@
             "tryAnother": "Probar otro"
         },
         "proceed": "Proceder",
-        "signIn_approver": "Inicie sesión con el proveedor de identidad que esté utilizando actualmente",
+        "signIn_approver": "Para aprobar tu nuevo método de inicio de sesión, inicia sesión con el que ya usas.",
         "signIn_initiator": "Inicie sesión con el proveedor de identidad que desea vincular a su cuenta de OpenChat",
         "signInCurrent": "Inicie sesión con el proveedor de identidad que está utilizando actualmente",
         "signInNext": "Cree o inicie sesión con la identidad de Internet que desea vincular a su cuenta de OpenChat.",

@@ -1602,7 +1602,7 @@
             "tryAnother": "Thử email khác"
         },
         "proceed": "Tiếp tục",
-        "signIn_approver": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",
+        "signIn_approver": "Để chấp thuận cách đăng nhập mới, hãy đăng nhập bằng cách bạn đang dùng.",
         "signIn_initiator": "Đăng nhập bằng nhà cung cấp danh tính mà bạn muốn liên kết với tài khoản OpenChat của mình",
         "signInCurrent": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",
         "signInNext": "Tạo hoặc đăng nhập bằng danh tính internet mà bạn muốn liên kết với tài khoản OpenChat của mình",
