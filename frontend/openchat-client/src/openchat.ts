@@ -3076,10 +3076,7 @@ export class OpenChat {
         );
         if (toApprove.length === 0) return CommonResponses.success();
 
-        let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const results = await Promise.all(
             toApprove.map(([ledger, approval]) =>
@@ -3161,8 +3158,8 @@ export class OpenChat {
         expiresIn: bigint,
         pin: string | undefined,
     ): Promise<ApproveTransferResponse> {
-        if (pinNumberRequiredStore.value && pin === undefined) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+        if (pin === undefined) {
+            pin = await this.#promptForPinIfRequired();
         }
 
         return this.#worker
@@ -4540,9 +4537,7 @@ export class OpenChat {
     // A cancelled load ends with the one that took its place, if any, so that what waits on it (the
     // empty chat check) sees that one's events
     async #endCancelledWindow(chatId: ChatIdentifier): Promise<undefined> {
-        await this.#windowLoads
-            .get(chatIdentifierToString(chatId))
-            ?.loaded?.catch(() => undefined);
+        await this.#windowLoads.get(chatIdentifierToString(chatId))?.loaded?.catch(() => undefined);
         return undefined;
     }
 
@@ -7355,8 +7350,8 @@ export class OpenChat {
 
         let pin: string | undefined = undefined;
 
-        if (pinNumberRequiredStore.value && isTransfer(message.content)) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+        if (isTransfer(message.content)) {
+            pin = await this.#promptForPinIfRequired();
         }
 
         if (this.#throttleSendMessage()) {
@@ -11155,11 +11150,7 @@ export class OpenChat {
     async #withdrawCryptocurrency(
         domain: PendingCryptocurrencyWithdrawal,
     ): Promise<WithdrawCryptocurrencyResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         return this.#worker.send({ kind: "withdrawCryptocurrency", domain, pin }).then((resp) => {
             if (resp.kind === "error") {
@@ -12316,7 +12307,9 @@ export class OpenChat {
                         });
                     }
                     if (userPass !== undefined && userReached) {
-                        this.#syncPuller.settled().then(() => this.#userCatchUp.settle(userPass));
+                        this.#syncPuller.settled().then((folded) => {
+                            if (folded) this.#userCatchUp.settle(userPass);
+                        });
                     }
                 });
             this.#worker
@@ -12551,13 +12544,9 @@ export class OpenChat {
         let refused = refusal();
         if (refused !== undefined) return refused;
 
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-            refused = refusal();
-            if (refused !== undefined) return refused;
-        }
+        const pin = await this.#promptForPinIfRequired();
+        refused = refusal();
+        if (refused !== undefined) return refused;
 
         const undo = localUpdates.setP2PSwapStatus(messageId, {
             kind: "p2p_swap_reserved",
@@ -12864,8 +12853,8 @@ export class OpenChat {
         // The user approves the payment from their wallet, which is only approved once their PIN
         // is checked. A payment from another account approves nothing.
         let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value && fromAccount === undefined) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+        if (fromAccount === undefined) {
+            pin = await this.#promptForPinIfRequired();
         }
 
         return this.#worker
@@ -13161,13 +13150,11 @@ export class OpenChat {
         if (chat === undefined) return tipResult({ kind: "failure" });
 
         let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value) {
-            try {
-                pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-            } catch {
-                // the user dismissed the PIN prompt
-                return { kind: "cancelled" };
-            }
+        try {
+            pin = await this.#promptForPinIfRequired();
+        } catch {
+            // the user dismissed the PIN prompt
+            return { kind: "cancelled" };
         }
 
         const userId = currentUserIdStore.value;
@@ -13725,11 +13712,7 @@ export class OpenChat {
         dex: DexId,
         onStep?: (step: SwapFromWalletStep) => void,
     ): Promise<SwapTokensResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const lookup = cryptoLookup.value;
 
@@ -14434,11 +14417,7 @@ export class OpenChat {
     }
 
     async #withdrawBtc(address: string, amount: bigint): Promise<WithdrawBtcResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const response = await this.#worker.send({
             kind: "withdrawBtc",
@@ -14457,11 +14436,7 @@ export class OpenChat {
     }
 
     async #withdrawSol(address: string, amount: bigint): Promise<WithdrawSolResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const response = await this.#worker.send({
             kind: "withdrawSol",
@@ -14486,11 +14461,7 @@ export class OpenChat {
         address: string,
         amount: bigint,
     ): Promise<WithdrawBtcResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const response = await this.#worker.send({
             kind: "withdrawViaOneSec",
@@ -16092,27 +16063,40 @@ export class OpenChat {
         });
     }
 
-    #promptForPinIfRequired(): Promise<string | undefined> {
-        return pinNumberRequiredStore.value
-            ? this.#promptForCurrentPin("pinNumber.enterPinInfo")
-            : Promise.resolve(undefined);
+    // Every payment asks for the PIN through here. Until the chats have caught up with the server,
+    // whether the user has a PIN is unknown or what was cached, so unless that already says they
+    // have one, the payment waits for the server's answer. If none comes in time the PIN is asked
+    // for: the user's canister checks it before anything is paid, and accepts any if none is set.
+    async #promptForPinIfRequired(): Promise<string | undefined> {
+        if (!pinNumberRequiredStore.value) {
+            await this.#userCatchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+            if (!pinNumberRequiredStore.value && this.#userCatchUp.caughtUp) return undefined;
+        }
+        return this.#promptForCurrentPin("pinNumber.enterPinInfo");
     }
 
     #promptForCurrentPin(message: string | undefined): Promise<string> {
         pinNumberFailureStore.set(undefined);
+        // One prompt shows at a time: a payment still waiting on another is given up
+        pinNumberResolverStore.value?.reject();
 
         return new Promise((resolve, reject) => {
-            pinNumberResolverStore.set({
+            // an answer that comes after another prompt has replaced this one leaves that one be
+            const close = () => {
+                if (pinNumberResolverStore.value === prompt) pinNumberResolverStore.set(undefined);
+            };
+            const prompt = {
                 resolve: (pin: string) => {
-                    pinNumberResolverStore.set(undefined);
+                    close();
                     resolve(pin);
                 },
                 reject: () => {
-                    pinNumberResolverStore.set(undefined);
+                    close();
                     reject("cancelled");
                 },
                 message,
-            });
+            };
+            pinNumberResolverStore.set(prompt);
         });
     }
 
@@ -17325,10 +17309,7 @@ export class OpenChat {
             return { kind: "error", code: ErrorCode.NoActiveStreak, message: undefined };
         }
 
-        let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const local = {
             ...serverStreakInsuranceStore.value,

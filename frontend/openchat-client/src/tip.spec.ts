@@ -41,6 +41,7 @@ import {
     serverGroupChatsStore,
 } from "./state";
 import { messageLocalUpdates } from "./state/message/localUpdates";
+import { CatchUpGate } from "./utils/eventWindowTarget";
 import { WorkerAgent } from "./workerAgent";
 
 class FakeWorker {
@@ -165,6 +166,17 @@ describe("tipping a message", () => {
         pinNumberResolverStore.value?.reject();
 
         expect(await outcome).toEqual({ kind: "cancelled" });
+        expect(sent.filter((r) => r.kind === "tipMessage")).toEqual([]);
+    });
+
+    // #11436 invariant 1: a tip made before the server has given the PIN setting waits for it
+    test("a tip made before the chats have caught up isn't sent by a cached PIN setting", async () => {
+        pinNumberRequiredStore.set(false);
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+
+        void client.tipMessage(messageContext, message, transfer);
+        await new Promise((resolve) => setTimeout(resolve));
+
         expect(sent.filter((r) => r.kind === "tipMessage")).toEqual([]);
     });
 });
