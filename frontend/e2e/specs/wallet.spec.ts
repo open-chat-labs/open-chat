@@ -139,16 +139,23 @@ test("ICP sent from the wallet to a person reaches their wallet and your chat, f
     const payeeId = (await userIdOf(payee))!;
     await fundIcp(sender, 1);
     const before = await icpBalance(payee);
-    // Send offers the people you've messaged
-    await openDirectChat(sender, payeeId);
+    // Send offers the people you have a direct chat with
     const hello = unique("hello");
-    await sendText(sender, hello);
-    await expectConfirmed(sender, hello);
-
-    await openSend(sender, ICP_LEDGER);
     if (tree === "desktop") {
-        await page.getByRole("main").getByRole("button", { name: payee.username! }).click();
+        // #11425 invariant 1: what's typed finds them once their chat has loaded, not typed again
+        await openSend(sender, ICP_LEDGER);
+        await page.getByRole("textbox", { name: "Search OpenChat users" }).fill(payee.username!);
+        await expect(page.getByText("No one found")).toBeVisible();
+        await openDirectChat(payee, (await userIdOf(sender))!);
+        await sendText(payee, hello);
+        const found = page.getByRole("option", { name: payee.username! });
+        await expect(found).toBeVisible({ timeout: 60_000 });
+        await found.click();
     } else {
+        await openDirectChat(sender, payeeId);
+        await sendText(sender, hello);
+        await expectConfirmed(sender, hello);
+        await openSend(sender, ICP_LEDGER);
         await page
             .getByRole("button", { name: "Choose who to pay", disabled: false })
             .first()
@@ -283,7 +290,7 @@ test("a token hidden from the wallet is still held, and comes back with its bala
     if (tree === "desktop") {
         await page.getByRole("button", { name: "More options" }).first().click();
         await page.getByRole("menuitem", { name: "Settings" }).click();
-        const settings = page.getByRole("dialog");
+        const settings = page.getByRole("dialog", { name: "Wallet settings" });
         await settings.getByRole("button", { name: /^Token list/ }).click();
         await settings.getByPlaceholder("Search tokens…").fill("ICP");
         await settings

@@ -404,6 +404,11 @@
     // picks and all of them searched (sendPeople); the client asks for the PIN
     const sending = $derived(region.view === "send");
     const people = $derived(sendPeople(directChatUsers($serverDirectChatsStore, $allUsersStore)));
+    // a new function as the people change, so what's typed is searched again
+    const searchPeople = $derived.by(() => {
+        const { search } = people;
+        return async (query: string) => search(query);
+    });
 
     // a Bitcoin send's minter fee and minimum, asked each time Send opens while BTC is held (Send
     // may pick BTC itself when opened without a token), and again 10 s after a failure; only the
@@ -838,7 +843,7 @@
     sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}
-    onSearchUsers={async (query) => people.search(query)}
+    onSearchUsers={searchPeople}
     onPickSaved={pickSaved}
     onScanQr={scanQr}
     recipients={walletRecipients($namedAccountsStore, recipientLedgers)}

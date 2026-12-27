@@ -66,7 +66,7 @@
   import { getI18n, useT } from '../../lib/i18n';
   import { amountText, cleanAmount, floorTo, formatUnits, fromUnits, parseAmount, plain, textUnits, toUnits, usdText } from '../../lib/amount';
   import { addressProblem, detectNetwork, type AddressNetwork } from '../../lib/networks';
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { sendingNote, txRefOf } from '../../lib/wallet';
   import { PIN_LENGTH } from '../../lib/pinBoxes';
@@ -174,10 +174,7 @@
   let userQuery = $state('');
   let userResults = $state<SendContact[]>([]);
   // a search can match thousands of people: a page of them at a time, from the first again at each search
-  let resultLimit = $derived.by(() => {
-    void userResults;
-    return PAGE;
-  });
+  let resultLimit = $state(PAGE);
   let searching = $state(false);
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let searchRun = 0;
@@ -344,6 +341,7 @@
 
   function searchUsers(q: string) {
     userQuery = q;
+    resultLimit = PAGE;
     clearTimeout(searchTimer);
     const mine = ++searchRun;
     if (!onSearchUsers || !q.trim()) {
@@ -352,17 +350,28 @@
       return;
     }
     searching = true;
-    searchTimer = setTimeout(async () => {
-      try {
-        const found = await onSearchUsers(q.trim());
-        if (mine === searchRun) userResults = found;
-      } catch {
-        if (mine === searchRun) userResults = [];
-      } finally {
-        if (mine === searchRun) searching = false;
-      }
-    }, 250);
+    searchTimer = setTimeout(() => void runSearch(q, mine), 250);
   }
+
+  async function runSearch(q: string, mine: number) {
+    try {
+      const found = (await onSearchUsers?.(q.trim())) ?? [];
+      if (mine === searchRun) userResults = found;
+    } catch {
+      if (mine === searchRun) userResults = [];
+    } finally {
+      if (mine === searchRun) searching = false;
+    }
+  }
+
+  // a new onSearchUsers has other people to search (they've loaded since): what's typed is searched again,
+  // with the results left up meanwhile. A search still waiting to start is left to, with the new one.
+  $effect(() => {
+    void onSearchUsers;
+    untrack(() => {
+      if (userQuery.trim() && !searching) void runSearch(userQuery, ++searchRun);
+    });
+  });
 
   function pickUser(c: SendContact) {
     picked = c;
