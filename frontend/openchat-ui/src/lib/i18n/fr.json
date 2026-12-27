@@ -2543,7 +2543,7 @@
       "warning": "Notez ces 12 mots dans l'ordre et gardez-les en lieu sûr. Toute personne qui les possède peut accéder à votre compte et à votre portefeuille.",
       "once": "Vous ne pourrez plus revoir cette phrase. Si vous la perdez, vous pourrez en générer une nouvelle tant que vous êtes connecté.",
       "next": "Vous vous reconnecterez pour confirmer votre identité, puis vous verrez vos 12 mots.",
-      "confirm": "Avant de créer votre phrase de récupération, nous devons vérifier que c'est bien vous. Reconnectez-vous comme d'habitude et nous vous montrerons vos 12 mots.",
+      "confirm": "Reconnectez-vous : nous créerons votre phrase de récupération et vous montrerons les 12 mots.",
       "copy": "Copier la phrase",
       "saved": "J'ai enregistré ma phrase",
       "paste": "Vous pouvez coller les 12 mots dans n'importe quelle case.",

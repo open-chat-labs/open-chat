@@ -1602,7 +1602,7 @@
             "tryAnother": "Andere versuchen"
         },
         "proceed": "Fortfahren",
-        "signIn_approver": "Bevor wir deine neue Anmeldemethode verknüpfen, müssen wir prüfen, ob du es wirklich bist. Melde dich noch einmal wie gewohnt an, nicht mit der neuen Methode.",
+        "signIn_approver": "Um deine neue Anmeldemethode zu bestätigen, melde dich mit der an, die du bereits verwendest.",
         "signIn_initiator": "Melden Sie sich mit dem Identitätsanbieter an, den Sie mit Ihrem OpenChat-Konto verknüpfen möchten",
         "signInCurrent": "Melden Sie sich mit dem Identitätsanbieter an, den Sie aktuell verwenden",
         "signInNext": "Erstellen Sie die Internetidentität, die Sie mit Ihrem OpenChat-Konto verknüpfen möchten, oder melden Sie sich damit an.",

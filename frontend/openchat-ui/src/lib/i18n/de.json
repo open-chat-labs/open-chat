@@ -2543,7 +2543,7 @@
       "warning": "Schreib diese 12 Wörter der Reihe nach auf und bewahre sie sicher auf. Wer sie hat, kommt in dein Konto und an deine Wallet.",
       "once": "Du kannst diese Phrase nicht noch einmal ansehen. Wenn du sie verlierst, kannst du eine neue erzeugen, solange du angemeldet bist.",
       "next": "Du meldest dich zur Bestätigung noch einmal an und siehst dann deine 12 Wörter.",
-      "confirm": "Bevor wir deine Wiederherstellungsphrase erstellen, müssen wir prüfen, ob du es wirklich bist. Melde dich noch einmal wie gewohnt an, dann zeigen wir dir deine 12 Wörter.",
+      "confirm": "Melde dich noch einmal an, dann erstellen wir deine Wiederherstellungsphrase und zeigen dir die 12 Wörter.",
       "copy": "Phrase kopieren",
       "saved": "Ich habe meine Phrase gespeichert",
       "paste": "Du kannst alle 12 Wörter in ein beliebiges Feld einfügen.",

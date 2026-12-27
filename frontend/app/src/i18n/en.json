@@ -1561,7 +1561,7 @@
             "tryAnother": "Try another"
         },
         "proceed": "Proceed",
-        "signIn_approver": "Before we link your new way to sign in, we need to check that it's really you. Sign in again the way you usually do, not with the new one.",
+        "signIn_approver": "To approve your new sign-in method, sign in with the one you already use.",
         "signIn_initiator": "Sign in with the identity provider that you would like to link to your OpenChat account",
         "signInCurrent": "Sign in with the identity provider that you are currently using",
         "signInNext": "Create or signin with the internet identity that you would like to link to your OpenChat account",
