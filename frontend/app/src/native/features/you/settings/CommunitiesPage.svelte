@@ -5,14 +5,17 @@
      switch isn't a setting the app has. Without a community, where to find one. -->
 <script lang="ts">
     import {
+        anonUserStore,
         currentUserProfileStore,
         sortedCommunitiesStore,
+        suspendedUserStore,
         unrestrictedCommunities,
         type CommunitySummary,
     } from "@client";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsLink from "@openchat/ui/src/native/SettingsLink.svelte";
+    import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { navigate } from "@src/utils/navigation";
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
@@ -26,6 +29,7 @@
     const displayName = $derived(
         $currentUserProfileStore.displayName ?? $currentUserProfileStore.username,
     );
+    const readOnly = $derived(!ownAccountAccess($anonUserStore, $suspendedUserStore).editProfile);
     // a store build lists no restricted community
     const communities = $derived(unrestrictedCommunities($sortedCommunitiesStore));
 
@@ -65,6 +69,7 @@
             <SettingsLink
                 label={community.name}
                 value={community.membership.displayName ?? displayName}
+                {readOnly}
                 onClick={() => edit(community)} />
         {/each}
     </SettingsGroup>
