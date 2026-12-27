@@ -12307,7 +12307,9 @@ export class OpenChat {
                         });
                     }
                     if (userPass !== undefined && userReached) {
-                        this.#syncPuller.settled().then(() => this.#userCatchUp.settle(userPass));
+                        this.#syncPuller.settled().then((folded) => {
+                            if (folded) this.#userCatchUp.settle(userPass);
+                        });
                     }
                 });
             this.#worker
@@ -16075,6 +16077,8 @@ export class OpenChat {
 
     #promptForCurrentPin(message: string | undefined): Promise<string> {
         pinNumberFailureStore.set(undefined);
+        // One prompt shows at a time: a payment still waiting on another is given up
+        pinNumberResolverStore.value?.reject();
 
         return new Promise((resolve, reject) => {
             pinNumberResolverStore.set({

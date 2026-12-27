@@ -1932,7 +1932,8 @@ export class OpenChatAgent extends EventTarget {
 
     // Fetches the updates since `current`, writes the new state to the cache and returns it
     // (undefined when nothing changed). The UI learns of the changes by pulling from the cache.
-    // `userReached` is whether the user's canister answered.
+    // `userReached` is whether the user's canister answered, and the UI can pull what it said: not
+    // when the cache couldn't be written.
     private async _getUpdates(
         current: ChatStateFull | undefined,
         initialLoad: boolean,
@@ -2405,6 +2406,7 @@ export class OpenChatAgent extends EventTarget {
                 // The cache still holds the previous state, so the next pass fetches these updates
                 // again and gets another go at writing them
                 this._logger.error("Failed to write the chats cache", err);
+                userReached = false;
             }
         }
 

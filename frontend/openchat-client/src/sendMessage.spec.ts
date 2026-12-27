@@ -66,6 +66,7 @@ import { allUsersStore } from "./state/users/stores";
 import { draftRestoredStore, type DraftRestored } from "./stores/draftRestored";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { mostRecentStore } from "./stores/throttling";
+import { CatchUpGate } from "./utils/eventWindowTarget";
 import { WorkerAgent } from "./workerAgent";
 
 // Sending from the composer settles once the message shows in the chat, or when it's refused
@@ -312,6 +313,14 @@ describe("sending from the composer", () => {
         await vi.advanceTimersByTimeAsync(0);
         pinNumberResolverStore.value?.reject();
         expect(await settled(result)).toEqual({ kind: "pin_cancelled" });
+        expect(sent).toHaveLength(0);
+    });
+
+    /** #11436 invariant 1: a payment made before the server has given the PIN setting waits for it. */
+    test("a transfer before the chats have caught up isn't sent by a cached PIN setting", async () => {
+        pinNumberRequiredStore.set(false);
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        expect(await settled(send(transfer))).toBe("pending");
         expect(sent).toHaveLength(0);
     });
 

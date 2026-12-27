@@ -349,4 +349,19 @@ describe("SyncPuller", () => {
         await settle();
         expect(settledWith).toEqual(["v2", "v3"]);
     });
+
+    // #11436 invariant 1: a PIN setting that was announced but not folded isn't taken as known
+    test("settled() says whether everything announced was folded, until a later pull makes up for it", async () => {
+        const { puller, pulls } = harness();
+        await puller.seed(answer(1), async () => {});
+        expect(await puller.settled()).toBe(true);
+
+        puller.onHead({ userId: "u1", version: 2 });
+        pulls[0].deferred.reject(new Error("lost"));
+        expect(await puller.settled()).toBe(false);
+
+        puller.onHead({ userId: "u1", version: 2 });
+        pulls[1].deferred.resolve(answer(2));
+        expect(await puller.settled()).toBe(true);
+    });
 });

@@ -165,4 +165,19 @@ describe("withdrawing from the wallet", () => {
         expect(await outcome).toEqual({ kind: "cancelled" });
         expect(sent.filter((r) => r.kind === "withdrawCryptocurrency")).toEqual([]);
     });
+
+    // Invariant: a payment waiting on the PIN always ends, whatever else asks for it meanwhile
+    test("a second payment's PIN prompt gives up the first's, and only the second is sent", async () => {
+        pinNumberRequiredStore.set(true);
+
+        const first = client.withdraw(withdrawal);
+        const second = client.withdraw({ ...withdrawal, amount: 2_000_000n });
+        expect(await first).toEqual({ kind: "cancelled" });
+        pinNumberResolverStore.value?.resolve("123456");
+
+        expect(await second).toEqual({ kind: "sent", blockIndex: 7n });
+        expect(sent.filter((r) => r.kind === "withdrawCryptocurrency")).toEqual([
+            expect.objectContaining({ domain: expect.objectContaining({ amountE8s: 2_000_000n }) }),
+        ]);
+    });
 });
