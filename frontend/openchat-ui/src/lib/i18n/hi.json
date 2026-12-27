@@ -3396,6 +3396,8 @@
       "zToA": "Z से A"
     },
     "walletReceive": {
+      "getSol": "Bitpont पर USDC से SOL पाएं",
+      "getSolNote": "Bitpont पर शुल्क देखें और पहले अपने वॉलेट में SOL प्राप्त करें। फिर एक अलग ट्रांसफ़र में ऊपर दिए गए पते पर SOL भेजें।",
       "addressFailed": "आपका पता नहीं बनाया जा सका। बाद में फिर से कोशिश करें।",
       "arrivesAs": "{token} के रूप में पहुँचता है",
       "copyAddress": "पता कॉपी करें",

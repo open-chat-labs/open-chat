@@ -252,6 +252,17 @@
               >{/if}</span
           >
         </div>
+        <!-- Only the host's native SOL receive network. Never pass the minter address to a swap or bridge. -->
+        {#if hostCurrent?.id === 'SOL' && hostCurrent.token === 'SOL' && address && !addressFailed}
+          <details class="sol-funding">
+            <summary>{t('ui.walletReceive.getSol')}</summary>
+            <p>{t('ui.walletReceive.getSolNote')}</p>
+            <div class="sol-routes" dir="ltr">
+              <a href="https://www.bitpont.com/swap/usdc/sol/" target="_blank" rel="noopener noreferrer">USDC (Solana) → SOL ↗</a>
+              <a href="https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/" target="_blank" rel="noopener noreferrer">USDC (Ethereum) → SOL ↗</a>
+            </div>
+          </details>
+        {/if}
         {#if handle}
           <div class="group">
             <ListSectionLabel label={t('ui.walletReceive.fromOpenChat')} />
@@ -613,6 +624,32 @@
 
   .address-mid {
     color: var(--ink-3);
+  }
+
+  .sol-funding {
+    font: var(--weight-regular) text-size(13px) / 1.5 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  .sol-funding summary {
+    cursor: pointer;
+    color: var(--ink);
+  }
+
+  .sol-funding p {
+    margin: 8px 0;
+  }
+
+  .sol-routes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .sol-routes a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .warning {

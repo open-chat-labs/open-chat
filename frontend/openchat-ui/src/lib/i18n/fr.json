@@ -3396,6 +3396,8 @@
       "zToA": "De Z à A"
     },
     "walletReceive": {
+      "getSol": "Obtenir des SOL avec des USDC sur Bitpont",
+      "getSolNote": "Vérifiez les frais sur Bitpont et recevez d’abord les SOL dans votre propre portefeuille. Envoyez ensuite les SOL à l’adresse ci-dessus dans un transfert distinct.",
       "addressFailed": "Votre adresse n'a pas pu être générée. Réessayez plus tard.",
       "arrivesAs": "Arrive en {token}",
       "copyAddress": "Copier l'adresse",
