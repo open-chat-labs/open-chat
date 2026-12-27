@@ -31,6 +31,7 @@ import {
     type PollVotes,
     type UserLookup,
     type UserSummary,
+    getContentAsFormattedText,
 } from "@shared";
 import DRange from "drange";
 import { localUpdates } from "../state";
@@ -1242,4 +1243,10 @@ describe("a message read by them", () => {
         // not loaded: the index it had is all there is
         expect(readByThemNowConfirmed([dm(3)], [], [], unconfirmed)).toEqual([104n]);
     });
+});
+
+// #11427 invariant 1
+test("a message hidden for its blocked sender isn't previewed as deleted", () => {
+    const words = (key: string) => key;
+    expect(getContentAsFormattedText(words, { kind: "blocked_content" })).toBe("messageBlocked");
 });

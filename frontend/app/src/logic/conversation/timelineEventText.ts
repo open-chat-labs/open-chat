@@ -208,7 +208,10 @@ function eventText(event: TextEvent, ctx: EventTextContext, words: LevelWords): 
 export type AggregateEventText = {
     /** Who joined, or how many past ten. */
     joined: string | undefined;
-    /** How many messages were deleted; the line expands them (client.expandDeletedMessages). */
+    /**
+     * How many messages were deleted, or hidden if any are only hidden (their sender is blocked);
+     * the line expands them (client.expandDeletedMessages).
+     */
     deleted: string | undefined;
     /** A line per role given, per user who gave it. */
     rolesChanged: string[];
@@ -253,8 +256,10 @@ function aggregateText(
             deleted === 0
                 ? undefined
                 : deleted === 1
-                  ? t("oneMessageDeleted")
-                  : t("nMessagesDeleted", { values: { number: deleted } }),
+                  ? t(event.anyBlocked ? "oneMessageHidden" : "oneMessageDeleted")
+                  : t(event.anyBlocked ? "nMessagesHidden" : "nMessagesDeleted", {
+                        values: { number: deleted },
+                    }),
         rolesChanged: [...event.rolesChanged].flatMap(([changedBy, roles]) =>
             [...roles].map(([role, userIds]) => {
                 const ids = [...userIds];

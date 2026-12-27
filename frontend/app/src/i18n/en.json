@@ -1310,7 +1310,7 @@
     "errorSendingMessage": "An unexpected error occurred sending your message",
     "excessiveLinksNote": "Link previews are hidden for messages with more than 5 links.",
     "expand": "Expand",
-    "expandDeletedMessages": "Expand deleted messages in this chat",
+    "expandDeletedMessages": "Show each of these messages",
     "exploreGroups": "Explore groups",
     "externalContent": {
         "disclaimer": "This content is external to OpenChat. Any issues with this content should be reported to the Community owner",
@@ -3694,6 +3694,7 @@
     "newLimit": "{limit} / 1GB",
     "next": "Next",
     "nMessagesDeleted": "{number} messages deleted",
+    "nMessagesHidden": "{number} messages hidden",
     "no": "No",
     "moderationReport": {
         "title": "Moderation report",
@@ -3873,6 +3874,7 @@
     "oneDay": "1 day",
     "oneHour": "1 hour",
     "oneMessageDeleted": "1 message deleted",
+    "oneMessageHidden": "1 message hidden",
     "onlineNow": "Online now",
     "openChat": "OpenChat",
     "original": "original",

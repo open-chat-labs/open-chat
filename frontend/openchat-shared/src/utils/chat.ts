@@ -202,8 +202,10 @@ export function getContentAsFormattedText(
             }),
             content.caption,
         );
-    } else if (content.kind === "deleted_content" || content.kind === "blocked_content") {
+    } else if (content.kind === "deleted_content") {
         text = "Deleted message";
+    } else if (content.kind === "blocked_content") {
+        text = formatter("messageBlocked");
     } else if (content.kind === "placeholder_content") {
         text = "Placeholder content";
     } else if (content.kind === "bot_placeholder_content") {

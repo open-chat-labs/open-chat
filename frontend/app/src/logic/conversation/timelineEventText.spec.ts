@@ -109,6 +109,13 @@ describe("a run of joins, deletions and role changes", () => {
         });
     });
 
+    test("never calls a message hidden for its blocked sender deleted (#11427 invariant 1)", () => {
+        const deletedText = (messagesDeleted: number[]) =>
+            aggregateEventText(aggregate({ messagesDeleted, anyBlocked: true }), ctx).deleted;
+        expect(deletedText([4])).toBe("oneMessageHidden");
+        expect(deletedText([4, 5])).toBe('nMessagesHidden{"number":2}');
+    });
+
     test("tells the reader their own role changed", () => {
         const roles = new Map([
             ["alice", new Map<MemberRole, Set<string>>([[ROLE_ADMIN, new Set(["me"])]])],
