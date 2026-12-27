@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
+import type { Browser, BrowserContext, Locator, Page, TestInfo } from "@playwright/test";
 import {
     contextOptions,
     expect,
@@ -9,6 +9,7 @@ import {
     userIdOf,
     type User,
 } from "../fixtures/users";
+import { closeSheet } from "../fixtures/routes";
 
 // The recovery phrase (#11407), on both trees. Invariants 1, 5 and the order in 6 have unit tests:
 // openchat-client/src/utils/recoveryPhrase.spec.ts and app/src/logic/auth/recoveryPhrase.spec.ts.
@@ -126,6 +127,17 @@ async function barePhone(
     };
 }
 
+const firstBox = (scope: Page | Locator) =>
+    scope.getByRole("textbox", { name: "Recovery phrase 1", exact: true });
+
+/** All 12 words into the first box, which shares them out. */
+async function fillPhrase(scope: Page | Locator, words: string) {
+    await firstBox(scope).fill(words);
+    await expect(
+        scope.getByRole("textbox", { name: "Recovery phrase 12", exact: true }),
+    ).toHaveValue(words.split(" ")[11]);
+}
+
 const DESKTOP = (user: User) => user.tree === "desktop";
 
 /** Where the account's ways to sign in are. */
@@ -145,41 +157,36 @@ async function openAccount(user: User) {
     await page.getByRole("button", { name: /^Account/ }).click();
 }
 
-/** Signs in again with the passkey, in what asks for it. */
-async function confirmWithPasskey(user: User) {
-    if (DESKTOP(user))
-        await user.page.getByRole("button", { name: "Sign in with Passkey" }).click();
-    else
-        await user.page
-            .getByRole("dialog")
-            .getByRole("button", { name: /passkey/i })
-            .click();
-}
+/** The passkey, in what asks the user to sign in again. */
+const passkeyAgain = (user: User) =>
+    DESKTOP(user)
+        ? user.page.getByRole("button", { name: "Sign in with Passkey" })
+        : user.page.getByRole("dialog").getByRole("button", { name: /passkey/i });
 
 /** Signs in again with the phrase, picked from the ways offered or, with `only`, the one way there is. */
 async function confirmWithPhrase(user: User, words: string, only = false) {
     const { page } = user;
     if (DESKTOP(user)) {
         const use = page.getByRole("button", { name: "Use a recovery phrase" });
-        if (only)
-            await expect(page.getByRole("textbox", { name: "Recovery phrase" })).toBeVisible();
+        if (only) await expect(firstBox(page)).toBeVisible();
         if (only)
             await expect(page.getByRole("button", { name: "Sign in with Passkey" })).toHaveCount(0);
         else await use.click();
-        await page.getByRole("textbox", { name: "Recovery phrase" }).fill(words);
+        await fillPhrase(page, words);
         await page.getByRole("button", { name: "Continue", exact: true }).click();
         return;
     }
     const sheet = page.getByRole("dialog");
-    await sheet.getByRole("textbox", { name: "Recovery phrase" }).fill(words);
+    if (!only) await sheet.getByRole("button", { name: "Use a recovery phrase" }).click();
+    await fillPhrase(sheet, words);
     if (only)
         await expect(sheet.getByRole("button", { name: "Passkey", exact: true })).toHaveCount(0);
-    await sheet.getByRole("button", { name: "Recovery phrase", exact: true }).click();
+    await sheet.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
 async function addPhrase(user: User, action = "Add a recovery phrase"): Promise<string> {
     const { page } = user;
-    const word = page.locator(DESKTOP(user) ? ".phrase-word" : ".word");
+    const word = page.locator(".phrase-word .word");
     await openAccount(user);
     await page.getByRole("button", { name: action }).click();
     await expect(word).toHaveCount(0);
@@ -187,17 +194,24 @@ async function addPhrase(user: User, action = "Add a recovery phrase"): Promise<
         action.startsWith("Replace") ? 1 : 0,
     );
     await page.getByRole("button", { name: "Generate recovery phrase" }).click();
-    const words = (await word.allTextContents()).map((w) => w.replace(/^\d+/, "").trim()).join(" ");
+    // invariant 9: no words until they're linked, so words that were copied always work
+    await expect(passkeyAgain(user)).toBeVisible();
+    await expect(word).toHaveCount(0);
+    await passkeyAgain(user).click();
+    await expect(page.getByText("Recovery phrase linked", { exact: true }).first()).toBeVisible({
+        timeout: 60_000,
+    });
+    await expect(word).toHaveCount(12);
+    const words = (await word.allTextContents()).join(" ");
     expect(words.split(" ")).toHaveLength(12);
     await expect(page.getByText(/won't be able to see this phrase again/)).toBeVisible();
     await user.context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.getByRole("button", { name: "Copy phrase" }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(words);
-    await page.getByRole("button", { name: "I've saved my phrase" }).click();
-    await confirmWithPasskey(user);
-    await expect(page.getByText("Recovery phrase linked", { exact: true }).first()).toBeVisible({
-        timeout: 60_000,
-    });
+    await closeSheet(user, () =>
+        page.getByRole("button", { name: "I've saved my phrase" }).click(),
+    );
+    await expect(word).toHaveCount(0);
     return words;
 }
 
@@ -207,14 +221,14 @@ async function recover(user: User, words: string, from = "/home") {
         await page.goto(from);
         await page.getByRole("button", { name: "Sign in" }).first().click();
         await page.getByRole("button", { name: "Use a recovery phrase" }).click();
-        await page.getByRole("textbox", { name: "Recovery phrase" }).fill(words);
+        await fillPhrase(page, words);
         await page.getByRole("button", { name: "Continue", exact: true }).click();
         return;
     }
     await page.goto("/");
     await page.getByRole("button", { name: "I already have an account" }).click();
     await page.getByRole("button", { name: /^Recover account/ }).click();
-    await page.getByRole("textbox", { name: "Recovery phrase" }).fill(words);
+    await fillPhrase(page, words);
     await page.getByRole("button", { name: "Recover account" }).last().click();
 }
 

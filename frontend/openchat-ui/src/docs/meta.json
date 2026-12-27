@@ -6396,6 +6396,106 @@
     "group": "library"
   },
   {
+    "name": "PhraseBoxes",
+    "source": "by hand (2026-12-27)",
+    "hash": "",
+    "description": "A recovery phrase's 12 words, each in a numbered box, to type or paste into or, `readonly`, to show. A whole phrase pasted into any box fills them all; a space or Enter moves on to the next. The sign-in dialog, the profile's new phrase and v3 mobile's.",
+    "preview": {
+      "width": 420,
+      "height": 190
+    },
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "The words, a space between boxes. Bindable."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "Resource key (or literal text): what the words are, for a screen reader. Each box's name is this and its number."
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "false",
+        "required": false,
+        "doc": "Shows the words, with nothing to type into."
+      },
+      {
+        "name": "size",
+        "type": "'md' | 'lg'",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "'md'",
+        "required": false,
+        "doc": "md for a desktop dialog, lg for a phone."
+      },
+      {
+        "name": "columns",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "3",
+        "required": false,
+        "doc": "Boxes in a row."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "false",
+        "required": false,
+        "doc": ""
+      },
+      {
+        "name": "onEdit",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": false,
+        "doc": "The words were changed by the user."
+      },
+      {
+        "name": "onSubmit",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": false,
+        "doc": "Enter, with every box filled."
+      }
+    ]
+  },
+  {
     "name": "PinBoxes",
     "source": "lib/WalletSend.dc.html (its PIN step), by hand (2026-12-03)",
     "hash": "",
@@ -21250,7 +21350,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Link a new recovery phrase, in place of the account's old one (the host also confirms with the current method). Hidden without it."
+        "doc": "Link a new recovery phrase, in place of the account's old one (the host also confirms with the current method). Its words are shown once this resolves. Hidden without it."
       },
       {
         "name": "newPhrase",

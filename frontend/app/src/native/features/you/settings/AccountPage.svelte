@@ -2,7 +2,7 @@
      issue (OpenChat's bug report channel, as the old toasts' "report a bug") and Delete account,
      whose steps are a screen of their own (DeleteAccountScreen). A recovery phrase is
      generated and linked here, or replaced (RecoveryPhraseSheet, logic/auth/recoveryPhrase); it's
-     shown once and can't be viewed again, as it's never stored. A recovery email is added here (RecoveryEmailSheet), offered while no
+     shown once, when it's linked, and can't be viewed again, as it's never stored. A recovery email is added here (RecoveryEmailSheet), offered while no
      email is linked, with a notice while there's only one way to sign in. A passkey or an Internet
      Identity is linked as the web's profile links one (logic/auth/identityLinking): sign in with
      it, then again the way this session did (SignInAgainSheet). Unlinking asks the user to sign in
@@ -13,6 +13,7 @@
         AuthProvider,
         currentUserIdStore,
         currentUserProfileStore,
+        generateRecoveryPhrase,
         passkeyPromptDismissed,
         routeForChatIdentifier,
         selectedAuthProviderStore,
@@ -116,10 +117,11 @@
         sheetOpen = true;
     }
 
-    // what it was for is done: the sheet closes, the list is loaded again, and a toast says so
-    function done(message: string) {
+    // what it was for is done: the sheet closes, the list is loaded again, and a toast says so,
+    // given its message
+    function done(message?: string) {
         sheetOpen = false;
-        context.toast(message);
+        if (message !== undefined) context.toast(message);
         void load();
     }
 
@@ -177,20 +179,21 @@
         }
     }
 
-    // ---- the recovery phrase: a new one is shown, then signing in again links it, and only once
-    // it's linked is the one it replaces unlinked
+    // ---- the recovery phrase: signing in again links a new one, and only once it's linked is the
+    // one it replaces unlinked, and are its words shown, so words anyone has copied always work
     const phraseAction = $derived(linked && recoveryPhraseAction(linked));
     let phraseOpen = $state(false);
-    let phraseKey = $state(0);
-    useOverlay(
-        overlays,
-        () => phraseOpen,
-        () => (phraseOpen = false),
-    );
-
-    async function linkPhrase(phrase: string) {
+    // the words linked, only while they're shown
+    let newPhrase = $state<string>();
+    function closePhrase() {
         phraseOpen = false;
-        phraseKey++; // drops the sheet, and its words
+        newPhrase = undefined;
+    }
+    useOverlay(overlays, () => phraseOpen, closePhrase);
+
+    async function linkPhrase() {
+        closePhrase();
+        const phrase = generateRecoveryPhrase();
         let confirm: Awaited<ReturnType<typeof linkingRecoveryPhrase>>["confirm"];
         try {
             ({ confirm } = await linkingRecoveryPhrase(client, phrase));
@@ -210,11 +213,9 @@
                     void load();
                     return failure;
                 }
-                done(
-                    $_("ui.profileDialog.signin.linked", {
-                        values: { method: $_("ui.recoveryPhrase.name") },
-                    }),
-                );
+                done();
+                newPhrase = phrase;
+                phraseOpen = true;
             },
         });
     }
@@ -303,15 +304,14 @@
     onClose={() => (adding = false)}
     onLinked={load} />
 
-{#key phraseKey}
-    {#if phraseOpen}
-        <RecoveryPhraseSheet
-            open={phraseOpen}
-            replacing={phraseAction === "replace"}
-            onSaved={(phrase) => void linkPhrase(phrase)}
-            onClose={() => (phraseOpen = false)} />
-    {/if}
-{/key}
+{#if phraseOpen}
+    <RecoveryPhraseSheet
+        open={phraseOpen}
+        replacing={phraseAction === "replace"}
+        phrase={newPhrase}
+        onGenerate={() => void linkPhrase()}
+        onClose={closePhrase} />
+{/if}
 
 {#key sheetKey}
     {#if signingInAgain !== undefined}

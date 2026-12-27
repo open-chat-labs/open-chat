@@ -220,6 +220,7 @@
   import { getI18n, segments, useT, type I18nParams } from '../../lib/i18n';
   import Button from '../../lib/components/Button.svelte';
   import CopyButton from '../../lib/components/CopyButton.svelte';
+  import PhraseBoxes from '../../lib/components/PhraseBoxes.svelte';
   import LanguageSelect from './LanguageSelect.svelte';
   import Translate from '../../lib/components/Translate.svelte';
   import UndoToast from '../../lib/components/UndoToast.svelte';
@@ -373,9 +374,9 @@
     /** Sign-in methods. Each control is hidden when its callback is absent; rejections show an error, the given one when they reject with { reason } (resource key or literal text), none when they reject with { cancelled: true } (the user gave the step up). */
     /** Create a passkey / sign in with II and link it (the host also confirms with the current method). */
     onLinkMethod?: (type: 'passkey' | 'ii') => Promise<SigninMethod>;
-    /** Link a new recovery phrase, in place of the account's old one (the host also confirms with the current method). */
+    /** Link a new recovery phrase, in place of the account's old one (the host also confirms with the current method). Its words are shown once this resolves. */
     onLinkPhrase?: (phrase: string) => Promise<SigninMethod>;
-    /** Makes the 12 words shown for onLinkPhrase. */
+    /** Makes the 12 words for onLinkPhrase. */
     newPhrase?: () => string;
     /** Email a link to this address and link it once the link is followed (the host also confirms with the current method). `onSent` is called once the link is sent, with the code to enter on the page it opens; `signal` aborts when the user cancels. */
     onLinkEmail?: (email: string, onSent: (code: string) => void, signal: AbortSignal) => Promise<SigninMethod>;
@@ -723,7 +724,7 @@
   // passkey / II: one host call (create or sign in, then confirm with the current method); email: one host call too, which emails a link
   // and waits for it to be followed (`sent`, showing the code to enter on the link's page)
   type Adding = { type: SigninMethod['type']; step: 'new' | 'email' | 'sent'; email: string; code: string; waiting?: boolean; error?: string };
-  // the new recovery phrase, once asked for: its words are here only while its form is open
+  // the new recovery phrase, once it's linked: its words are here only while its form is open
   let siPhrase = $state('');
   const forgetPhrase = () => (siPhrase = '');
   // its form is the last thing in the list: each step scrolls into view
@@ -757,11 +758,16 @@
   }
 
   function finishAdding(method: SigninMethod) {
+    siAdding = null;
+    listAdded(method);
+    toast(linkedText(method.type));
+  }
+
+  const linkedText = (type: SigninMethod['type']) => t('ui.profileDialog.signin.linked', { method: t(SI_TYPES[type].noun) });
+
+  function listAdded(method: SigninMethod) {
     // a new recovery phrase takes the place of one linked here before it
     siAdded = [...siAdded.filter((a) => method.type !== 'phrase' || a.type !== 'phrase'), { ...method, current: false }];
-    siAdding = null;
-    forgetPhrase();
-    toast(t('ui.profileDialog.signin.linked', { method: t(SI_TYPES[method.type].noun) }));
   }
 
   // runs a host step for the open "add" form; a newer form or Cancel makes it stale
@@ -782,7 +788,11 @@
     done(value);
   }
 
+  // the words are shown once this is done, and only then, so its form stays until it is
+  const siLinkingPhrase = $derived(siAdding?.type === 'phrase' && !!siAdding.waiting);
+
   function startAdding(type: SigninMethod['type']) {
+    if (siLinkingPhrase) return;
     siRun++;
     siEmail?.abort();
     siAdding = { type, step: type === 'email' ? 'email' : 'new', email: type === 'email' ? (emailToLink ?? '') : '', code: '' };
@@ -823,9 +833,16 @@
   }
 
   function linkPhrase() {
-    if (siAdding?.type !== 'phrase' || siAdding.waiting || !siPhrase || !onLinkPhrase) return;
-    const phrase = siPhrase;
-    siStep(() => onLinkPhrase(phrase), 'ui.profileDialog.signin.linkFailed', finishAdding);
+    if (siAdding?.type !== 'phrase' || siAdding.waiting || !newPhrase || !onLinkPhrase) return;
+    const phrase = newPhrase();
+    siStep(
+      () => onLinkPhrase(phrase),
+      'ui.profileDialog.signin.linkFailed',
+      (method) => {
+        siPhrase = phrase;
+        listAdded(method);
+      },
+    );
   }
 
   // hidden while it runs, restored if the host rejects: with a message, or with nothing said when the user gave it up
@@ -835,6 +852,8 @@
     siRemoved = [...siRemoved, x.id];
     try {
       await onUnlinkMethod(x.id);
+      // its words, if they're still shown, no longer work
+      if (x.type === 'phrase' && siPhrase) cancelAdding();
       toast(t('ui.profileDialog.signin.unlinked', { method: x.title }));
     } catch (e) {
       siRemoved = siRemoved.filter((id) => id !== x.id);
@@ -1592,7 +1611,7 @@
                     {#if canAdd(type)}<div class="add" onclick={() => startAdding(type)} role="button" tabindex="0">{@render glyph('plus', 'add-glyph')}{t(type === 'phrase' && items.length ? 'ui.recoveryPhrase.replace' : T.addLabel)}</div>{/if}
                   {:else if siAdding}
                     <div class="adding">
-                      <div class="adding-head"><span class="adding-title">{t(SI_TYPES[siAdding.type].addTitle)}</span><span class="adding-cancel" onclick={cancelAdding} role="button" tabindex="0">{t('ui.common.cancel')}</span></div>
+                      <div class="adding-head"><span class="adding-title">{siPhrase ? linkedText('phrase') : t(SI_TYPES[siAdding.type].addTitle)}</span>{#if !siLinkingPhrase && !siPhrase}<span class="adding-cancel" onclick={cancelAdding} role="button" tabindex="0">{t('ui.common.cancel')}</span>{/if}</div>
                       {#if siAdding.type === 'email' && siAdding.step === 'email'}
                         <div class="inline-form">
                           <div class="line-input grow">
@@ -1625,20 +1644,16 @@
                         {#if !siPhrase}
                           <span class="adding-hint">{t('ui.recoveryPhrase.about')}</span>
                           {#if items.length}<span class="adding-hint">{t('ui.recoveryPhrase.aboutReplace')}</span>{/if}
-                          <span class="primary fit" use:inView onclick={() => (siPhrase = newPhrase?.() ?? '')} role="button" tabindex="0">{t('ui.recoveryPhrase.generate')}</span>
-                        {:else}
-                          <span class="adding-hint">{t('ui.recoveryPhrase.warning')}</span>
-                          <div class="phrase-words">
-                            {#each siPhrase.split(' ') as word, i (i)}
-                              <span class="phrase-word"><span class="phrase-n">{i + 1}</span>{word}</span>
-                            {/each}
-                          </div>
-                          <span class="fit"><CopyButton value={siPhrase} variant="text" label="ui.recoveryPhrase.copy" /></span>
-                          <span class="adding-hint strong">{t('ui.recoveryPhrase.once')}</span>
                           <span class="adding-hint">{t('ui.recoveryPhrase.next')}</span>
                           <span class="primary fit" use:inView class:blocked={siAdding.waiting} onclick={linkPhrase} role="button" tabindex="0" aria-disabled={siAdding.waiting}
-                            >{t(siAdding.waiting ? 'ui.profileDialog.signin.waiting' : 'ui.recoveryPhrase.saved')}</span
+                            >{t(siAdding.waiting ? 'ui.profileDialog.signin.waiting' : 'ui.recoveryPhrase.generate')}</span
                           >
+                        {:else}
+                          <span class="adding-hint">{t('ui.recoveryPhrase.warning')}</span>
+                          <PhraseBoxes value={siPhrase} label="ui.recoveryPhrase.name" readonly columns={4} />
+                          <span class="fit"><CopyButton value={siPhrase} variant="text" label="ui.recoveryPhrase.copy" /></span>
+                          <span class="adding-hint strong">{t('ui.recoveryPhrase.once')}</span>
+                          <span class="primary fit" use:inView onclick={cancelAdding} role="button" tabindex="0">{t('ui.recoveryPhrase.saved')}</span>
                         {/if}
                         {#if siAdding.error}<span class="adding-hint invalid" role="alert">{t(siAdding.error)}</span>{/if}
                       {:else if siAdding.type !== 'email'}
@@ -3475,26 +3490,6 @@
   .adding .fit {
     align-self: flex-start;
     scroll-margin-block-end: 40px;
-  }
-
-  .phrase-words {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-    gap: 8px;
-  }
-
-  .phrase-word {
-    display: flex;
-    gap: 8px;
-    padding: 11px 12px;
-    border-radius: var(--radius-sm);
-    background: var(--overlay-1);
-    font: var(--weight-semibold) text-size(13px) / 1 var(--font-sans);
-    color: var(--ink);
-  }
-
-  .phrase-n {
-    color: var(--ink-4);
   }
 
   .adding-head {
