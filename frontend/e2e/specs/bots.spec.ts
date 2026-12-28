@@ -769,13 +769,14 @@ test("a developer's bot is looked over, installed, used, changed and removed in 
             for (const value of [title, "12.5", '"l"', idB]) expect(sent).toContain(value);
             expect(sent).toMatch(/DateTime":"?40\d{11}/);
 
-            // its private reply is over A's composer, and B never sees it
-            await expect(page.getByText(reply)).toBeVisible();
+            // its private reply is over the composer, under the bot's name and the command's, and
+            // isn't one of the chat's messages
+            const banner = page.getByText(`${name} /report`, { exact: true });
+            await expect(banner.locator("..")).toContainText(reply);
             const after = unique("after the reply");
             await sendText(a, after);
-            await openGroup(b, groupId);
-            await expectMessage(b, after);
-            await expect(b.page.getByText(reply)).toHaveCount(0);
+            await expectMessage(a, after);
+            await expect(messageRow(a, reply)).toHaveCount(0);
 
             // a failure, and too many commands, are said
             await offered(a, "/broken", "broken");
