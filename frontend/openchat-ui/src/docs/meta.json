@@ -18049,7 +18049,7 @@
     "name": "MediaViewer",
     "source": "lib/MediaViewer.dc.html",
     "hash": "70bfbc8d",
-    "description": "A photo, video or GIF full screen: the sender, time and Download / Reply / Forward / Close on top; ‹ › and ←/→, dots and \"2 / 5\" for several items; the caption, quick reactions (with EmojiPicker over the viewer) and the zoom pill under it. Zoom 1×–4× (wheel, double click, pinch, + − 0), pan where the image overflows, with a rubber-band edge. The bar fades after 3s idle. `touch`: drag between items, a tap shows or hides the chrome. `index` is bindable, and each item may carry its own message's sender, time, caption and reactions, so a host can page through several messages.",
+    "description": "A photo, video or GIF full screen: the sender, time and Download / Reply / Forward / Close on top; ‹ › and ←/→, dots and \"2 / 5\" for several items; the caption, quick reactions (with EmojiPicker over the viewer) and the zoom pill under it. Zoom 1×–4× (wheel, double click, pinch, + − 0), pan where the image overflows, with a rubber-band edge. The bar fades after 3s idle. A click on an image or GIF hides all the chrome until the mouse moves off, a click, a wheel zoom or a key. `touch`: drag between items, a tap shows or hides the chrome. `index` is bindable, and each item may carry its own message's sender, time, caption and reactions, so a host can page through several messages.",
     "preview": {
       "width": 900,
       "height": 640
