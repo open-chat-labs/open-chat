@@ -5,6 +5,7 @@ import {
     filePermission,
     FREE_MAX_SIZES,
     maxMediaSizes,
+    messageContentFromFile,
     scaleToFit,
 } from "./media";
 
@@ -36,6 +37,33 @@ describe("the media size limits", () => {
     test("are a Diamond member's or everyone else's", () => {
         expect(maxMediaSizes(true)).toBe(DIAMOND_MAX_SIZES);
         expect(maxMediaSizes(false)).toBe(FREE_MAX_SIZES);
+    });
+
+    // an image isn't refused: it's made smaller instead
+    test.each([
+        ["video/mp4", FREE_MAX_SIZES.video, "maxVideoSize"],
+        ["audio/mpeg", FREE_MAX_SIZES.audio, "maxAudioSize"],
+        ["application/pdf", FREE_MAX_SIZES.file, "maxFileSize"],
+    ])("refuse a %s over the free limit without Diamond", async (type, limit, refusal) => {
+        const file = new File([new Uint8Array(limit + 1)], "big", { type });
+        await expect(messageContentFromFile(file, false)).rejects.toBe(refusal);
+    });
+
+    test("let a Diamond member attach a file over the free limit, up to their own", async () => {
+        const file = (size: number) => {
+            const bytes = new Uint8Array(size);
+            // jsdom's File can't be read
+            return Object.assign(new File([bytes], "big.pdf", { type: "application/pdf" }), {
+                arrayBuffer: async () => bytes.buffer,
+            });
+        };
+        const over = file(FREE_MAX_SIZES.file + 1);
+        await expect(messageContentFromFile(over, true)).resolves.toMatchObject({
+            kind: "file_content",
+            fileSize: over.size,
+        });
+        const tooBig = file(DIAMOND_MAX_SIZES.file + 1);
+        await expect(messageContentFromFile(tooBig, true)).rejects.toBe("maxFileSize");
     });
 });
 
