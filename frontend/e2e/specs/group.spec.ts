@@ -517,6 +517,26 @@ test(
     },
 );
 
+// a phone lists favourites under a scope of its own, and marks what the list shows
+test("Mark all as read clears what's unread in the Chats tab @mobile-only", async ({ users }) => {
+    // their own people: everything of a's is marked read
+    const [a, b] = await Promise.all([users.signedIn("a"), users.signedIn("b")]);
+    const name = unique("unread here");
+    await groupOfTwo(a, b, (await userIdOf(b))!, name);
+    await a.page.goto("/");
+    await sendText(b, unique("unread"));
+    const tab = (label: RegExp) => a.page.getByRole("tab", { name: label });
+    await expect(tab(/^Chats, \d+ unread$/)).toBeVisible({ timeout: 60_000 });
+    await a.page.getByRole("button", { name: "Chats options" }).click();
+    await a.page.getByRole("menuitem", { name: "Mark all as read" }).click();
+    await expect(a.page.getByText("All chats marked as read")).toBeVisible();
+    await expect(tab(/^Chats$/)).toBeVisible();
+    // and it holds for the next load
+    await a.page.reload();
+    await expect(chatRow(a, name)).toBeVisible({ timeout: 60_000 });
+    await expect(tab(/^Chats$/)).toBeVisible();
+});
+
 // #10906: on a phone, New group opened while the app is still starting stays open once the chats
 // are in and "/" has gone on to the chat list. The chats are kept from loading until it's open:
 // the device's copy of them is deleted, and their first load from the user's canister held

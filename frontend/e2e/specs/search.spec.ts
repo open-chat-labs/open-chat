@@ -22,7 +22,7 @@ test("the chat list's search finds a group by its name, and leaves out the chats
 }) => {
     const { a, b, idA, idB, nameA } = pair;
     const name = unique("findable");
-    await groupOfTwo(a, b, idB, name);
+    const groupId = await groupOfTwo(a, b, idB, name);
     // a chat the search won't match (OpenChatBot's would: its invite names the group)
     await openDirectChat(a, idB);
     await sendText(a, unique("hello"));
@@ -37,7 +37,18 @@ test("the chat list's search finds a group by its name, and leaves out the chats
     await expect(b.page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
     // a phone's results cover the list rather than replacing it, and count what they found
     if (b.tree === "desktop") await expect(dmRow).toHaveCount(0);
-    else await expect(b.page.getByText(/^Chats\s*·\s*1$/i)).toBeVisible();
+    else {
+        await expect(b.page.getByText(/^Chats\s*·\s*1$/i)).toBeVisible();
+        // a phone's search closes, empty, once a result is picked
+        await b.page
+            .getByRole("button", { name: new RegExp(name) })
+            .first()
+            .click();
+        await expect(b.page).toHaveURL(new RegExp(groupId));
+        await b.page.goBack();
+        await expect(b.page.getByRole("tab", { name: /^Chats/ })).toBeVisible();
+        await expect(await chatListSearch(b)).toHaveValue("");
+    }
 });
 
 test("searching a chat finds its messages and steps between them @mobile-only", async ({

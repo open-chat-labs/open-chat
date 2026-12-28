@@ -56,6 +56,7 @@ declare global {
                 ): Promise<{ kind: string }>;
                 pinMessage(chatId: GroupId, messageIndex: number): Promise<boolean>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
+                archiveChat(chatId: GroupId, narrow: boolean): Promise<boolean>;
                 addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
                 joinGroup(chat: object): Promise<{ kind: string; reason?: string }>;
