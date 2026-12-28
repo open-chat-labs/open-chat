@@ -240,7 +240,7 @@ test("today's puzzle opens from CHIT", async ({ users }) => {
     }));
     await openChit(user);
     await page
-        .getByRole("button", { name: tree === "desktop" ? "Try it" : /^Daily puzzle/ })
+        .getByRole("button", { name: tree === "desktop" ? /^Play$/ : /^Daily puzzle/ })
         .click();
     // someone new to the game is shown how it works first
     await page.getByRole("button", { name: "Skip", exact: true }).click();
