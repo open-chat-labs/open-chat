@@ -491,13 +491,12 @@
     let webhookAsked = false;
     function pickCommand(key: string): Promise<boolean> {
         webhookAsked = key === "openchat/register_webhook";
-        return pickComposerCommand(
-            commandPicker,
-            context,
-            offeredCommands,
-            key,
-            (result) => void reportCommand(result),
-        );
+        const at = context;
+        return pickComposerCommand(commandPicker, at, offeredCommands, key, (result) => {
+            // /search takes the composer away before it can say its text went
+            localUpdates.draftMessages.setTextContent(at, undefined);
+            void reportCommand(result);
+        });
     }
     $effect(() =>
         subscribe("createPoll", (at) => {
