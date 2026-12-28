@@ -62,7 +62,11 @@ declare global {
                 lookupChatSummary(chatId: GroupId | ChannelId):
                     | {
                           name?: string;
-                          membership?: { role: number; latestThreads?: { readUpTo?: number }[] };
+                          membership?: {
+                              role: number;
+                              readByMeUpTo?: number;
+                              latestThreads?: { readUpTo?: number }[];
+                          };
                           permissions?: { mentionAllMembers: number };
                           latestMessage?: { event: { messageIndex: number } };
                       }

@@ -446,3 +446,46 @@ test("someone typing in a thread shows to whoever has it open", async ({ users }
         });
     }).toPass({ timeout: 60_000 });
 });
+
+/** Whether `user`'s chats say that their canister has the group's latest message as read. */
+function groupReadSaved(user: User, groupId: string): Promise<boolean> {
+    return user.page.evaluate((groupId) => {
+        const chat = window.__ocTest?.client.lookupChatSummary({ kind: "group_chat", groupId });
+        const latest = chat?.latestMessage?.event.messageIndex;
+        return latest !== undefined && (chat?.membership?.readByMeUpTo ?? -1) >= latest;
+    }, groupId);
+}
+
+// #11497 invariant 1: with nothing unread the group's events are loaded newest first
+test("someone typing in a group shows to whoever opened it with nothing unread", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const [fromA, fromB] = [unique("from a"), unique("from b")];
+    const groupId = await groupOfTwo(a, b, idB, unique("typing, all read"));
+    await openGroup(a, groupId);
+    await sendText(a, fromA);
+    await expectMessage(b, fromA);
+    await sendText(b, fromB);
+    await expectMessage(a, fromB);
+    await expectConfirmed(b, fromB);
+    for (const user of [a, b]) {
+        await expect.poll(() => groupReadSaved(user, groupId), { timeout: 60_000 }).toBe(true);
+    }
+
+    // from here the devices can find each other, and only reopening the group connects them
+    await standInForSignalling(a, b);
+    await Promise.all(
+        [a, b].map(async (user) => {
+            await openGroup(user, groupId);
+            await expectMessage(user, fromB);
+        }),
+    );
+
+    await expect(async () => {
+        await composer(a).pressSequentially("thinking ", { delay: 50 });
+        await expect(b.page.getByText(`${a.username} is typing`).last()).toBeVisible({
+            timeout: 3_000,
+        });
+    }).toPass({ timeout: 60_000 });
+});
