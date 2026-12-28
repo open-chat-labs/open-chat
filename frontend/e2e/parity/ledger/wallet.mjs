@@ -25,6 +25,23 @@ const SEND_SAVED =
     "Send offers only the saved addresses its token can go to, and pays the one picked";
 const HIDE = "a token hidden from the wallet is still held, and comes back with its balance";
 const RECEIVE = "what's sent to the address Receive shows arrives, for ICP and for CHAT";
+const TOTAL =
+    "the wallet's total shows in the currency picked, and the balances hide and show again";
+const QR = "ICP's QR code says its address, and a camera pointed at it fills in Send";
+const SHOWN =
+    "a wallet's tokens are searched to send one, and show above a minimum value or as picked by hand";
+const PIN =
+    "a PIN is set, changed, reset by signing in again and turned off, and each is what a send asks for";
+const RECIPIENTS =
+    "Recipients adds, renames and removes a saved address, and takes only a new one it knows";
+const HISTORY =
+    "a token's history says what each transaction was, and opens it on the explorer (history stubbed)";
+const NETWORKS =
+    "BTC, SOL and USDC are received on their own networks, each at its address, or on the IC (addresses stubbed)";
+const SEND_BTC =
+    "BTC to a Bitcoin address asks for that address and amount, over the minter's minimum (withdrawal stubbed)";
+const SWAP =
+    "a swap offers what exchanges swap, takes the best quote, and won't take less than 98% of it (swap stubbed)";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -40,12 +57,22 @@ export const rows = [
     },
     {
         id: "wallet-total",
-        capability: "See the wallet's total in USD, ICP, BTC or ETH, and switch between them",
+        capability: "See the wallet's total in USD or ICP, and switch between them",
         legacy: [
             "components/home/profile/Accounts.svelte:140",
             "components_mobile/home/wallet/OverallBalance.svelte:33",
         ],
-        ...both({ untested: "not yet (local ledgers have no prices)" }),
+        ...both(TOTAL),
+    },
+    {
+        id: "wallet-total-btc-eth",
+        capability: "The total's currencies include BTC and ETH, where they have a price",
+        legacy: [
+            "components/home/profile/Accounts.svelte:140",
+            "components_mobile/home/wallet/OverallBalance.svelte:33",
+        ],
+        desktop: { covered: "openchat-ui/src/lib/wallet.spec.ts" },
+        mobile: { covered: "openchat-ui/src/lib/wallet.spec.ts" },
     },
     {
         id: "wallet-hide-balances",
@@ -54,7 +81,7 @@ export const rows = [
             "components/home/profile/AccountsModal.svelte:55",
             "components_mobile/home/wallet/OverallBalance.svelte:46",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(TOTAL),
     },
     {
         id: "wallet-refresh",
@@ -70,7 +97,7 @@ export const rows = [
         id: "wallet-token-page",
         capability: "Open a token's page: its balance, value, price and what it offers",
         legacy: ["components_mobile/home/wallet/TokenPage.svelte:31"],
-        ...both({ untested: "not yet" }),
+        ...both(TOTAL),
     },
     {
         id: "wallet-history",
@@ -79,7 +106,7 @@ export const rows = [
             "components/home/profile/AccountTransactions.svelte:50",
             "components_mobile/home/wallet/Transactions.svelte:161",
         ],
-        ...both({ untested: "not yet (the local index canisters failed to load)" }),
+        ...both({ missing: "#11502" }),
     },
     {
         id: "wallet-history-explorer",
@@ -88,8 +115,8 @@ export const rows = [
             "components/home/profile/AccountTransactions.svelte:57",
             "components_mobile/home/wallet/Transactions.svelte:60",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "built: native/features/wallet/TokenScreen.svelte (openExplorer)" },
+        desktop: HISTORY,
+        mobile: HISTORY,
     },
     {
         id: "wallet-receive",
@@ -112,8 +139,8 @@ export const rows = [
             "components_mobile/home/wallet/BalanceActions.svelte:111",
             "components_mobile/home/AccountInfo.svelte:92",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "built: native/features/wallet/ReceiveFlow.svelte" },
+        desktop: QR,
+        mobile: QR,
     },
     {
         id: "wallet-receive-networks",
@@ -125,11 +152,8 @@ export const rows = [
             "components_mobile/home/AccountInfo.svelte:102",
             "components_mobile/home/AccountInfo.svelte:109",
         ],
-        desktop: { untested: "not yet (no ckBTC, ckSOL or oneSec locally)" },
-        mobile: {
-            untested:
-                "built: native/features/wallet/ReceiveFlow.svelte (walletFlows' receiveNetworks)",
-        },
+        desktop: NETWORKS,
+        mobile: NETWORKS,
     },
     {
         id: "wallet-send-address",
@@ -151,13 +175,8 @@ export const rows = [
             "components_mobile/home/wallet/SendToAddress.svelte:102",
             "logic/wallet/withdrawForm.svelte.ts:94",
         ],
-        desktop: {
-            untested:
-                "not yet (no ckBTC locally); the minter's fee is sent on top, where the old trees take it out of the amount",
-        },
-        mobile: {
-            untested: "built: native/features/wallet/SendFlow.svelte (BtcWithdrawalFees)",
-        },
+        desktop: SEND_BTC,
+        mobile: SEND_BTC,
     },
     {
         id: "wallet-send-sol",
@@ -197,7 +216,7 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:181",
             "components_mobile/home/wallet/SendToAddress.svelte:99",
         ],
-        desktop: { untested: "needs a fake camera" },
+        desktop: QR,
         mobile: { missing: "#10996" },
     },
     {
@@ -229,7 +248,7 @@ export const rows = [
             "components_mobile/home/wallet/ManageRecipients.svelte:35",
             "components_mobile/home/wallet/EditRecipient.svelte:56",
         ],
-        desktop: { untested: "not yet" },
+        desktop: RECIPIENTS,
         mobile: { missing: "#10996" },
     },
     {
@@ -251,9 +270,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:105",
             "components_mobile/home/wallet/WalletSettings.svelte:148",
         ],
-        desktop: {
-            untested: "not yet",
-        },
+        desktop: SHOWN,
         mobile: { missing: "#10995" },
     },
     {
@@ -266,7 +283,7 @@ export const rows = [
             "components_mobile/home/wallet/WalletSettings.svelte:64",
             "components_mobile/home/wallet/WalletSettings.svelte:91",
         ],
-        desktop: { untested: "not yet" },
+        desktop: PIN,
         mobile: { missing: "#10998" },
     },
     {
@@ -286,7 +303,7 @@ export const rows = [
             "components/home/ForgotPinLabel.svelte:14",
             "components_mobile/home/ForgotPinLabel.svelte:14",
         ],
-        desktop: { untested: "not yet" },
+        desktop: PIN,
         mobile: { missing: "#10998" },
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
@@ -309,7 +326,7 @@ export const rows = [
             "components/pincode/Pincode.svelte:90",
             "components_mobile/pincode/Pincode.svelte:95",
         ],
-        desktop: { untested: "built: openchat-ui/src/lib/components/PinBoxes.svelte" },
+        desktop: PIN,
         mobile: {
             difference: "the PIN is typed on the keypad",
             decided: "Julian 2026-12-22",
@@ -324,11 +341,8 @@ export const rows = [
             "components_mobile/home/wallet/Transactions.svelte:70",
             "logic/wallet/accountTransactions.ts:99",
         ],
-        desktop: {
-            untested:
-                "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/transactionPurpose)",
-        },
-        mobile: { untested: "built: native/features/wallet/TokenScreen.svelte" },
+        desktop: HISTORY,
+        mobile: HISTORY,
     },
     {
         id: "wallet-send-user-id-refused",
@@ -351,10 +365,7 @@ export const rows = [
             "components/home/profile/AccountSelector.svelte:57",
             "components_mobile/home/wallet/AccountSelector.svelte:95",
         ],
-        desktop: {
-            untested:
-                "built: web/features/wallet/SavedAddressPicker.svelte (the network's name, not its icon)",
-        },
+        desktop: SEND_SAVED,
         mobile: {
             difference: "the name and a shortened address show, without the network",
             decided: "Julian 2026-12-22",
@@ -362,14 +373,25 @@ export const rows = [
     },
     {
         id: "wallet-token-search",
-        capability: "Search the tokens when picking one to send or swap",
+        capability: "Search the tokens when picking one to swap",
         legacy: [
             "components/home/CryptoSelector.svelte:24",
             "components_mobile/home/wallet/TokenSelector.svelte:64",
         ],
-        desktop: {
-            untested: "built: openchat-ui/src/lib/components/TokenPicker.svelte (Swap's pickers)",
+        desktop: SWAP,
+        mobile: {
+            difference: "the lists of held tokens to send or pay with have no search",
+            decided: "Julian 2026-12-22",
         },
+    },
+    {
+        id: "wallet-token-search-send",
+        capability: "Search the tokens when picking one to send",
+        legacy: [
+            "components/home/CryptoSelector.svelte:24",
+            "components_mobile/home/wallet/TokenSelector.svelte:64",
+        ],
+        desktop: SHOWN,
         mobile: {
             difference: "the lists of held tokens to send or pay with have no search",
             decided: "Julian 2026-12-22",
@@ -383,11 +405,8 @@ export const rows = [
             "components/home/CryptoSelector.svelte:23",
             "components_mobile/home/wallet/TokenSelector.svelte:36",
         ],
-        desktop: {
-            untested:
-                "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/disabledTokens)",
-        },
-        mobile: { untested: "built: logic/wallet/disabledTokens.ts" },
+        desktop: { covered: "app/src/logic/wallet/disabledTokens.spec.ts" },
+        mobile: { covered: "app/src/logic/wallet/disabledTokens.spec.ts" },
     },
     {
         id: "wallet-hide-balances-pickers",
