@@ -26,8 +26,10 @@ if [ -z "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_REPLICA_PORT" != "8080" 
     OC_INTERNET_IDENTITY_CANISTER_ID=$("$(dirname "$0")/../../scripts/local-ii-canister-id.sh" "$OC_REPLICA_PORT")
 fi
 export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-qhbym-qaaaa-aaaaa-aaafq-cai}
-export OC_INTERNET_IDENTITY_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
-export OC_NFID_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
+# Its pages are the canister's own, unless OC_INTERNET_IDENTITY_URL says otherwise: on ICP CLI's network
+# (icp.yaml) they are at http://id.ai.localhost:<port>
+export OC_INTERNET_IDENTITY_URL=${OC_INTERNET_IDENTITY_URL:-http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT}
+export OC_NFID_URL=$OC_INTERNET_IDENTITY_URL
 export OC_NODE_ENV=$NODE_ENV
 export OC_PREVIEW_PROXY_URL=https://dy7sqxe9if6te.cloudfront.net
 export OC_TRANSLATE_PROXY_URL=https://5rabdwftr36yvlgf5xmr34swb40nxsgs.lambda-url.eu-west-2.on.aws

@@ -36,8 +36,13 @@ export OC_DEV_PORT=${OC_DEV_PORT:-5001}
 export OC_IC_URL=http://$(ipconfig getifaddr en0):8081
 export OC_DFX_NETWORK=local
 # Internet Identity, as the local network has it: ICP CLI's (icp.yaml), or else a dfx replica's. The local
-# "NFID" is Internet Identity too. Set OC_INTERNET_IDENTITY_CANISTER_ID and OC_INTERNET_IDENTITY_URL to override.
+# "NFID" is Internet Identity too. Set OC_INTERNET_IDENTITY_CANISTER_ID to use another canister, which is taken
+# to serve its own pages unless OC_INTERNET_IDENTITY_URL says where they are.
 read -r LOCAL_II_CANISTER_ID LOCAL_II_URL <<< "$("$SCRIPT_DIR/../../scripts/local-internet-identity.sh" "$OC_REPLICA_PORT")"
+if [ -n "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_INTERNET_IDENTITY_CANISTER_ID" != "$LOCAL_II_CANISTER_ID" ]
+then
+    LOCAL_II_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
+fi
 export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-$LOCAL_II_CANISTER_ID}
 export OC_INTERNET_IDENTITY_URL=${OC_INTERNET_IDENTITY_URL:-$LOCAL_II_URL}
 export OC_NFID_URL=$OC_INTERNET_IDENTITY_URL

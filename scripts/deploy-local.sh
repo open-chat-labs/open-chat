@@ -79,7 +79,13 @@ then
     echo "PocketIC's instance 0 isn't running at $POCKET_IC_URL"
     exit 1
   fi
-  SYSTEM_SUBNET=$(curl -sf $POCKET_IC_URL/instances/0/read/topology \
+  TOPOLOGY=$(curl -sf $POCKET_IC_URL/instances/0/read/topology)
+  if ! echo "$TOPOLOGY" | jq -e '.subnet_configs | length > 0' > /dev/null
+  then
+    echo "Couldn't read the local network's subnets from $POCKET_IC_URL"
+    exit 1
+  fi
+  SYSTEM_SUBNET=$(echo "$TOPOLOGY" \
     | jq -r '.subnet_configs | to_entries[] | select(.value.subnet_kind == "System") | .key' | head -n1)
   # dfx.json puts OpenChat's canisters on a system subnet, where dfx's CMC creates canisters only once
   # governance has named it. ICP CLI's network has an application subnet in its place, as mainnet does, and its

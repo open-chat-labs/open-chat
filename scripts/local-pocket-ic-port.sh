@@ -6,7 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DESCRIPTOR=$SCRIPT_DIR/../.icp/cache/networks/local/descriptor.json
 PORT=${1:-8080}
 
-# ICP CLI's description of the network it started, which may be left over from one that has stopped
+# ICP CLI's description of the network it started. It removes it when the network stops, but one left behind
+# by a network that died is passed over
 if [ -f "$DESCRIPTOR" ]
 then
   GATEWAY_PORT=$(sed -n 's/.*"port": *\([0-9]*\).*/\1/p' "$DESCRIPTOR" | head -n1)
