@@ -120,6 +120,17 @@ export const rows = [
         mobile: { untested: "built: native/shell/Shell.svelte (logic/appEvents)" },
     },
     {
+        id: "app-swap-offer-failed",
+        capability: "A swap offer that fails to send says so, rather than vanishing",
+        legacy: [
+            "logic/appEvents/appEvents.ts:88",
+            "components/home/Home.svelte:221",
+            "components_mobile/home/Home.svelte:151",
+        ],
+        desktop: "a swap offer that fails to send says so, and sending again doesn't pay twice",
+        mobile: "a swap offer that fails to send says so, and sending again doesn't pay twice",
+    },
+    {
         id: "app-unarchive-failed",
         capability: "Told when an archived chat you write in fails to come out of the archive",
         legacy: [

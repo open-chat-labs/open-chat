@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { failAddressBook } from "../fixtures/addressBook";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
@@ -37,6 +37,9 @@ import { userIdOf, type User } from "../fixtures/users";
 // in its test ICP (fixtures/money.ts). v3 mobile can't buy Diamond yet, so that's desktop's. Send
 // crypto and Prize are dialogs in v3 desktop and pushed screens in v3 mobile (N9, #10376); a tip is
 // a dialog in v3 desktop and a sheet in v3 mobile (#10836).
+
+/** The backend's code for a frozen chat (ErrorCode.ChatFrozen). */
+const CHAT_FROZEN = 233;
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -148,6 +151,20 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     expect(status).toBe("active");
 });
 
+/**
+ * Opens `a`'s direct chat with `idB`, once `b` has written in it and `a`'s device has it. Opened
+ * before that, the app goes to it again once it has looked `b` up, which closes a builder open by then.
+ */
+async function openWrittenChat(a: User, b: User, idA: string, idB: string) {
+    await openDirectChat(b, idA);
+    const hello = unique("hello");
+    await sendText(b, hello);
+    await openDirectChat(a, idB);
+    await expectMessage(a, hello);
+    await a.page.reload();
+    await expectMessage(a, hello);
+}
+
 /** A swap offer's `builder` won't take under ten fees, nor a unit more than `held` less its three. */
 async function refusesOver({ page, tree }: User, builder: Locator, held: bigint) {
     const offer = builder.getByRole("textbox", { name: "You offer" });
@@ -178,9 +195,7 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
     // a new group doesn't take swap offers by default; a DM does
     const { a, b, idA, idB } = pair;
     await fundIcp(a, 2);
-    await openDirectChat(b, idA);
-    await sendText(b, unique("hello"));
-    await openDirectChat(a, idB);
+    await openWrittenChat(a, b, idA, idB);
     // the funds reach the ledger before the balance is read
     await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
     const before = await icpBalance(a);
@@ -637,6 +652,81 @@ test("a user's id is refused as an address to send to, saying why @desktop-only"
     );
 });
 
+/** Attaches an offer of 0.5 ICP for 10 CHAT, made in the builder, in the direct chat open. */
+async function attachSwapOffer({ page, tree }: User) {
+    await page.getByRole("button", { name: "Add to message" }).click();
+    if (tree === "mobile") {
+        const attach = page.getByRole("group", { name: "Attach" });
+        await attach.getByRole("button", { name: "Swap" }).click();
+        const builder = page.getByRole("region", { name: "Swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    } else {
+        await page.getByRole("menuitem", { name: "Swap crypto" }).click();
+        const builder = page.getByRole("dialog", { name: "Create swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await page.getByRole("button", { name: "Attach offer" }).click();
+    }
+}
+
+/**
+ * The next message `page` sends reaches the backend, but the app is told at once that it was refused,
+ * as it is when a payment goes through and what follows it doesn't. Told later, the chat's update
+ * may have brought the message by then, and the app rightly counts it as sent.
+ */
+async function refuseNextSend(page: Page) {
+    await page.evaluate((code) => {
+        const { postMessage } = Worker.prototype;
+        Worker.prototype.postMessage = function (this: Worker, req, ...rest: unknown[]) {
+            postMessage.apply(this, [req, ...rest] as Parameters<typeof postMessage>);
+            if (req?.kind !== "sendMessage") return;
+            Worker.prototype.postMessage = postMessage;
+            const data = {
+                kind: "worker_response",
+                requestKind: req.kind,
+                correlationId: req.correlationId,
+                response: [{ kind: "error", code }, req.event.event],
+                final: true,
+            };
+            setTimeout(() => this.onmessage?.(new MessageEvent("message", { data })));
+        };
+    }, CHAT_FROZEN);
+}
+
+// The builder is done once it's attached, so it's Send that fails, after the money is approved. The
+// money may have gone, so the app says to check, and lets go of the offer: a second Send can't pay
+test("a swap offer that fails to send says so, and sending again doesn't pay twice", async ({
+    pair,
+}) => {
+    const { a, b, idA, idB } = pair;
+    await fundIcp(a, 2);
+    await openWrittenChat(a, b, idA, idB);
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
+    const before = await icpBalance(a);
+    const paid = before - 50_000_000n - 30_000n;
+
+    await attachSwapOffer(a);
+    const staged = a.page.getByRole("button", { name: "Edit", exact: true });
+    await expect(staged).toBeVisible();
+    await refuseNextSend(a.page);
+    await a.page.getByRole("button", { name: "Send message" }).click();
+    await expect(
+        a.page.getByText(/Couldn't confirm whether the payment went through\. Check your balance/),
+    ).toBeVisible();
+    await expect(staged).toBeHidden();
+    await expect.poll(() => icpBalance(a)).toBe(paid);
+
+    // what's sent next goes without the offer
+    const text = unique("again");
+    await sendText(a, text);
+    await expectMessage(b, text);
+    expect(await icpBalance(a)).toBe(paid);
+});
+
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
 // make it, one to accept it)
 test("a swap offer says what accepting it takes, and its author can cancel it", async ({
@@ -648,29 +738,11 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     ]);
     const [idA, idB] = await Promise.all([userIdOf(a), userIdOf(b)]);
     await fundIcp(a, 2);
-    await openDirectChat(b, idA!);
-    await sendText(b, unique("hello"));
-    await openDirectChat(a, idB!);
+    await openWrittenChat(a, b, idA!, idB!);
     await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
     const before = await icpBalance(a);
 
-    await a.page.getByRole("button", { name: "Add to message" }).click();
-    if (a.tree === "mobile") {
-        const attach = a.page.getByRole("group", { name: "Attach" });
-        await attach.getByRole("button", { name: "Swap" }).click();
-        const builder = a.page.getByRole("region", { name: "Swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
-        await builder.getByRole("textbox", { name: "You want" }).fill("10");
-        await builder.getByRole("button", { name: "Attach offer" }).click();
-        await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
-    } else {
-        await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
-        const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
-        await builder.getByRole("textbox", { name: "You want" }).fill("10");
-        await builder.getByRole("button", { name: "Attach offer" }).click();
-        await a.page.getByRole("button", { name: "Attach offer" }).click();
-    }
+    await attachSwapOffer(a);
     await a.page.getByRole("button", { name: "Send message" }).click();
     await expect.poll(() => icpBalance(a)).toBe(before - 50_000_000n - 30_000n);
 
