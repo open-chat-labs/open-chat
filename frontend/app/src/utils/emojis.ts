@@ -73,7 +73,7 @@ let emojiSupportLevel: number | undefined;
 
 // What each emoji reacted with is called, looked up once: in the old trees every reaction chip asks
 // as it mounts, and each lookup is a read of the emoji database in IndexedDB
-const nativeShortcodes = new Map<string, Promise<string>>();
+const nativeShortcodes = new Map<string, Promise<string | undefined>>();
 
 /**
  * What a reaction is called in its popover's "reacted with …" (as the old trees' reaction tooltips):
@@ -88,20 +88,28 @@ export async function reactionShortcode(reaction: string): Promise<string> {
         lookup = nativeShortcode(reaction);
         nativeShortcodes.set(reaction, lookup);
     }
-    try {
-        return await lookup;
-    } catch (err) {
-        // the emoji database couldn't be read, so the next to ask looks it up again
+    // the next to ask looks it up again
+    const forget = () => {
         if (nativeShortcodes.get(reaction) === lookup) nativeShortcodes.delete(reaction);
+    };
+    try {
+        const shortcode = await lookup;
+        // An emoji the database doesn't know isn't kept: it answers from the data it has while it
+        // brings itself up to date, and may know the emoji by the next time
+        if (shortcode === undefined) forget();
+        return shortcode ?? reaction;
+    } catch (err) {
+        // the emoji database couldn't be read
+        forget();
         throw err;
     }
 }
 
-async function nativeShortcode(reaction: string): Promise<string> {
+async function nativeShortcode(reaction: string): Promise<string | undefined> {
     const emoji = (await getEmojiDatabase().getEmojiByUnicodeOrName(reaction)) as
         | NativeEmoji
         | undefined;
-    if (!emoji) return reaction;
+    if (!emoji) return undefined;
     return emoji.shortcodes !== undefined
         ? `:${emoji.shortcodes[emoji.shortcodes.length - 1]}:`
         : `"${emoji.annotation}"`;

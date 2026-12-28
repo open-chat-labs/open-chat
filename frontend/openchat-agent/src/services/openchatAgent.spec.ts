@@ -2647,7 +2647,11 @@ function testAgent(): any {
 // #11068 invariant 1: the bots a user has are only known for sure once their canister has answered,
 // so a pass that didn't reach it says so
 describe("OpenChatAgent loading the chats when the user's canister may not answer", () => {
-    async function finalResult(userClient: object, initialLoad = false): Promise<unknown> {
+    async function finalResult(
+        userClient: object,
+        initialLoad = false,
+        chatsDb: object = {},
+    ): Promise<unknown> {
         const agent = testAgent();
         agent._chatsDb = {
             getSyncHead: () => Promise.resolve(1),
@@ -2657,7 +2661,10 @@ describe("OpenChatAgent loading the chats when the user's canister may not answe
                     groupChats: [],
                     communities: [],
                     achievements: new Set(),
+                    chitState: {},
+                    pinnedChannels: [],
                 }),
+            ...chatsDb,
         };
         agent._userClient = { userId: "me", ...userClient };
         return new Promise((resolve, reject) =>
@@ -2685,6 +2692,32 @@ describe("OpenChatAgent loading the chats when the user's canister may not answe
     test("says so when the app starts offline, with only its cached chats", async () => {
         vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
         expect(await finalResult({}, true)).toBe("user_not_reached");
+    });
+
+    // #11436 invariant 1: the UI only learns what the canister said by pulling it from the cache
+    test("says so when what it answered couldn't be written to the cache", async () => {
+        const none = { added: [], updated: [], removed: [] };
+        const answers = {
+            getUpdates: () =>
+                Promise.resolve({
+                    kind: "success",
+                    timestamp: 10n,
+                    directChats: none,
+                    groupChats: none,
+                    communities: none,
+                    favouriteChats: {},
+                    achievements: [],
+                    referrals: [],
+                    botsAddedOrUpdated: [],
+                    botsRemoved: [],
+                }),
+        };
+        const write = (setCachedChats: () => Promise<number>) =>
+            finalResult(answers, false, { setCachedChats });
+        expect(await write(() => Promise.resolve(2))).toBeUndefined();
+        expect(await write(() => Promise.reject(new Error("QuotaExceededError")))).toBe(
+            "user_not_reached",
+        );
     });
 });
 

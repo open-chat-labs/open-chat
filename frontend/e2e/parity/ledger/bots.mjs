@@ -13,6 +13,14 @@ const PROFILE =
     "a bot's name on its message opens its profile, which only an owner can change it from";
 const REGISTERED = "a webhook registered in Manage posts what's sent to its URL @desktop-only";
 
+const OWN_BOTS =
+    "a bot is registered, updated and removed by its owner, from the commands @desktop-only";
+// developers register from a computer; whether phones need it is to be looked at again
+const DESKTOP_ONLY = {
+    difference: "Bots are registered, updated and removed on desktop only, for now",
+    decided: "Julian 2026-12-23",
+};
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 const NOT_YET = { untested: "not yet" };
@@ -252,10 +260,11 @@ export const rows = [
         capability: "Register a bot: its principal, endpoint and definition, and autonomous config",
         legacy: [
             "components_mobile/home/communities/explore/Explore.svelte:275",
-            "components_mobile/bots/BotBuilderModal.svelte:46",
+            "components_mobile/bots/BotBuilderModal.svelte:51",
             "components/home/Home.svelte:815",
         ],
-        ...both({ missing: "#10984" }),
+        desktop: OWN_BOTS,
+        mobile: DESKTOP_ONLY,
     },
     {
         id: "bot-update",
@@ -264,7 +273,8 @@ export const rows = [
             "components/home/Home.svelte:817",
             "components_mobile/home/SlidingModals.svelte:629",
         ],
-        ...both({ missing: "#10984" }),
+        desktop: OWN_BOTS,
+        mobile: DESKTOP_ONLY,
     },
     {
         id: "bot-unregister",
@@ -273,16 +283,20 @@ export const rows = [
             "components/home/Home.svelte:819",
             "components_mobile/home/SlidingModals.svelte:635",
         ],
-        ...both({ missing: "#10984" }),
+        desktop: OWN_BOTS,
+        mobile: DESKTOP_ONLY,
     },
     {
         id: "bot-proposal",
         capability: "Propose publishing a bot, or removing one, from a governance chat",
         legacy: [
-            "components/home/proposal/MakeProposalModal.svelte:207",
-            "components_mobile/home/proposal/MakeProposalModal.svelte:234",
+            "components/home/proposal/MakeProposalModal.svelte:211",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:237",
         ],
-        ...both({ missing: "#10984" }),
+        ...both({
+            untested:
+                "built: core/proposal/BotFields.svelte (logic/proposal/proposalForm.svelte.ts)",
+        }),
     },
     {
         id: "webhook-register",
@@ -410,7 +424,10 @@ export const rows = [
             difference: "the dialog lists command names and descriptions only",
             decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11213" },
+        mobile: {
+            difference: "a bot's screen lists command names and descriptions only",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "bot-permissions-explained",
@@ -436,7 +453,7 @@ export const rows = [
             "components/bots/install/BotInstaller.svelte:35",
             "components_mobile/bots/install/BotInstaller.svelte:56",
         ],
-        desktop: { missing: "#11233" },
+        desktop: COMMAND,
         mobile: {
             untested:
                 "built: native/features/botsSettings/BotScreen.svelte (logic/bots/botPermissions.ts permissionToggles)",
@@ -493,7 +510,10 @@ export const rows = [
             "components/bots/install/BotProperties.svelte:72",
             "components_mobile/bots/install/BotProperties.svelte:72",
         ],
-        desktop: { missing: "#11233" },
+        desktop: {
+            difference: "a bot's details don't show its id, to its owner or anyone else",
+            decided: "Julian 2026-12-23",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -522,7 +542,10 @@ export const rows = [
             "components/home/ChatSummary.svelte:342",
             "components_mobile/home/ChatSummary.svelte:437",
         ],
-        desktop: { missing: "#11233" },
+        desktop: {
+            difference: "a bot's chat looks like any other in the list",
+            decided: "Julian 2026-12-23",
+        },
         mobile: {
             difference: "a bot's chat looks like any other in the list",
             decided: "Julian 2026-12-22",

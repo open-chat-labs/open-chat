@@ -28,6 +28,7 @@
   import DailyResultMessage from './DailyResultMessage.svelte';
   import { BAR_W, barBeside, barPlacement, overBubble, type BarPlacement } from '../hoverBar';
   import { atStartEdge } from '../edgeSwipe';
+  import { WHEEL_END_MS, wheelSwipe } from '../wheelSwipe';
   import ReactionChips from './ReactionChips.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import FileMessage from './FileMessage.svelte';
@@ -197,7 +198,7 @@
   let justSwiped = 0;
   let gesture: { x: number; y: number; i: number; swiping: boolean; fromEdge: boolean; id: number; type: string } | null = null;
   let swipe: { i: number; d: number; past: boolean } | null = null;
-  let wheel: { i: number; dx: number } | null = null;
+  let wheeled: { i: number; m: GroupMessage } | null = null;
   let group = $state<HTMLDivElement>();
   onDestroy(() => {
     clearTimeout(hoverTimer);
@@ -236,7 +237,7 @@
     if (!wrap) return null;
     const W = wrap.getBoundingClientRect();
     let el: Element | null | undefined = [...wrap.children].find(
-      (c) => !c.hasAttribute('data-msg-acts') && !c.hasAttribute('data-swipe-hint') && !c.hasAttribute('data-swipe-hint-end') && !c.hasAttribute('data-msg-mark'),
+      (c) => !c.hasAttribute('data-msg-acts') && !c.hasAttribute('data-swipe-hint') && !c.hasAttribute('data-swipe-hint-end') && !c.hasAttribute('data-msg-mark') && !c.classList.contains('byline'),
     );
     for (let n = 0; el && n < 8; n++) {
       const r = el.getBoundingClientRect();
@@ -280,7 +281,7 @@
     return { right: has(map.right), left: m.swipeLeft ? !!onSwipeLeft : has(map.left) };
   }
 
-  // the run's avatar and name, which go with its first message when that's swiped
+  // the run's avatar, and its name with the badges after it, which go with its first message when that's swiped
   function head(i: number): HTMLElement[] {
     return i === 0 && group ? [...group.querySelectorAll<HTMLElement>('[data-group-head]')] : [];
   }
@@ -398,18 +399,16 @@
     onReactPicker?.(i, pos(i, { anchor: rectOf(bar ?? emojis[i]), align: 'end' }));
   }
 
+  function pointerOverBubble(e: MouseEvent, i: number, beside: boolean): boolean {
+    const w = rows[i], b = bubbleOf(w);
+    return !!w && !!b && overBubble(e.clientX - w.getBoundingClientRect().left, b, beside, mirrored, barW);
+  }
+
   // the bar belongs to the bubble: show it only while the cursor is over the bubble (or the bar itself)
   function mouseMove(e: MouseEvent, i: number, m: GroupMessage) {
     if (!barred(m) || touch) return;
     const target = e.target as Element;
-    let over = !!target.closest?.('[data-msg-acts]');
-    if (!over) {
-      const w = rows[i], b = bubbleOf(w);
-      if (w && b) {
-        const x = e.clientX - w.getBoundingClientRect().left;
-        over = overBubble(x, b, besideBar(m), mirrored, barW);
-      }
-    }
+    const over = !!target.closest?.('[data-msg-acts]') || pointerOverBubble(e, i, besideBar(m));
     if (over && hover !== i) {
       // short intent delay so the bar doesn't flicker while the cursor passes over the chat
       if (pending !== i) {
@@ -552,17 +551,19 @@
     swipeEnd(i, m);
   }
 
-  // trackpad: two-finger horizontal scroll drives the same swipe; ends ~140ms after the last wheel event
+  // trackpad: a two-finger gesture that's clearly sideways, started over the bubble, drives the same swipe (wheelSwipe.ts)
   function onWheel(e: WheelEvent, i: number, m: GroupMessage) {
-    if (!menuable(m) || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 1) return;
-    const w = wheel && wheel.i === i ? wheel : (wheel = { i, dx: 0 });
-    w.dx -= e.deltaX;
-    swipeTo(i, w.dx, m);
+    const d = wheelSwipe.wheel(e.deltaX, e.deltaY, e.timeStamp, () => menuable(m) && pointerOverBubble(e, i, false));
+    if (d === undefined) return;
+    // the message it started on, whichever is under the pointer now
+    const w = (wheeled ??= { i, m });
+    swipeTo(w.i, d, w.m);
     clearTimeout(wheelTimer);
     wheelTimer = setTimeout(() => {
-      wheel = null;
-      swipeEnd(i, m);
-    }, 140);
+      wheeled = null;
+      wheelSwipe.end();
+      swipeEnd(w.i, w.m);
+    }, WHEEL_END_MS);
   }
 
   // a mouse drag that swiped must not also click whatever it ended over
@@ -592,9 +593,9 @@
   <div class="column">
     {#if showName}
       {#if onSenderClick}
-        <span class="name-row"><span class="name sender" class:badged={botBadge} data-group-head onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
+        <span class="name-row" data-group-head><span class="name sender" class:badged={botBadge} onclick={(e) => onSenderClick(e.currentTarget)} onkeydown={(e) => senderKey(e)} role="button" tabindex="0"><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
       {:else}
-        <span class="name-row"><span class="name" class:badged={botBadge} data-group-head><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
+        <span class="name-row" data-group-head><span class="name" class:badged={botBadge}><span class="name-text">{senderName}</span>{@render botMark()}</span>{@render senderMarks()}</span>
       {/if}
     {/if}
     {#each messages as m, i (m.id ?? i)}
@@ -829,6 +830,7 @@
     text-align: start;
   }
 
+  /* the name and the sender's badges, on one centre line, at the column's inline start: only as wide as they are */
   .name-row {
     align-self: flex-start;
     max-width: 100%;
@@ -836,10 +838,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-4);
-
-    .name {
-      min-width: 0;
-    }
   }
 
   .sender-badges {
@@ -848,10 +846,7 @@
   }
 
   .name {
-    /* only the name is its hit target (the column would stretch it across the chat): at the
-       inline start, as wide as it is, truncated past the column */
-    align-self: flex-start;
-    max-width: 100%;
+    /* only the name is its hit target: as wide as it is, truncated past the room its badges leave */
     min-width: 0;
     box-sizing: border-box;
     padding: 0 var(--space-4);
@@ -997,7 +992,7 @@
     justify-items: end;
   }
 
-  .mirrored .name {
+  .mirrored .name-row {
     align-self: flex-end;
   }
 

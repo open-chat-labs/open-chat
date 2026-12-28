@@ -293,6 +293,7 @@
         type MessageHandlers,
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure } from "@src/logic/conversation/videoLength.svelte";
     import {
         canRemovePreviews,
         previewLink,
@@ -911,7 +912,7 @@
                 permitted,
                 installedBots,
             },
-            (c) => carriesOutCommand(c.name, attachKinds),
+            (c) => carriesOutCommand(c.name, attachKinds, true),
         );
     });
     const commands = $derived(offeredCommands.map((c) => composerCommand(c, (key) => $_(key))));
@@ -2071,6 +2072,7 @@
                 {readonly}
                 maintainScroll={thread === undefined}
                 visible
+                followOwnMessages
                 bind:initialised
                 stickyDateElTop={stickyTop}
                 bind:stickyDateTimestamp={stickyDate}
@@ -2256,6 +2258,7 @@
                     observer: args.messageObserver,
                     read: readByMe(evt, args),
                 }}
+                use:measureVideo={videoToMeasure(content, $lowBandwidth)}
             >
                 {#if firstUnread === msg.messageIndex && msg.sender !== me}
                     <div class="unread" class:fading={dividerFading}>

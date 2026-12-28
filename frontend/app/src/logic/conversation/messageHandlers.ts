@@ -20,6 +20,7 @@ import { isSingleEmoji } from "@src/utils/emojis";
 import { getProxyAdjustedBlobUrl } from "@src/utils/media";
 import type { Snippet } from "svelte";
 import { isMedia, isWordedKind, withFields, type MessageRow } from "./messageRow";
+import { withVideoLength } from "./videoLength.svelte";
 import type { VoicePlayer, VoiceSpeed } from "./voicePlayer.svelte";
 
 // A message row's controls (MessageGroup's cards and players) wired to what the conversation does
@@ -70,7 +71,8 @@ export function withHandlers(
 ): GroupMessage {
     const content = msg.content;
     if (isMedia(content)) {
-        return { ...row.message, onOpen: () => handlers.openMedia(msg) } as GroupMessage;
+        const opened = { ...row.message, onOpen: () => handlers.openMedia(msg) } as GroupMessage;
+        return withVideoLength(opened, content);
     }
     switch (content.kind) {
         case "crypto_content": {

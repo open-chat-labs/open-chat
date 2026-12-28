@@ -37,6 +37,17 @@ export async function installBot(owner: User, groupId: string, name: string): Pr
     expect(installed, `adding ${name} (the seed's: replica/bots.mjs)`).toBe(true);
 }
 
+/** Removes the bot published as `name` from a group through its owner's client. */
+export async function uninstallBot(owner: User, groupId: string, name: string): Promise<void> {
+    const id = await botId(owner, name);
+    const removed = await owner.page.evaluate(
+        ({ groupId, id }) =>
+            window.__ocTest!.client.uninstallBot({ kind: "group_chat", groupId }, id),
+        { groupId, id },
+    );
+    expect(removed, `removing ${name}`).toBe(true);
+}
+
 /**
  * Puts a bot's price chart called `title` in a group through a member's client. Only a bot can post
  * one and the sample bot doesn't, but anyone can forward one, so the member does.

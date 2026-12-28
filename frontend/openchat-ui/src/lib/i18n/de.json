@@ -332,6 +332,7 @@
       "signIn": "Anmelden",
       "signInPasskey": "Mit Passkey anmelden",
       "signInTitle": "Bei OpenChat anmelden",
+      "confirmTitle": "Bestätige, dass du es bist",
       "signInWith": "Mit {name} anmelden",
       "signupFailed": "Dein Konto konnte nicht erstellt werden. Versuche es erneut.",
       "taken": "Vergeben",
@@ -415,6 +416,7 @@
       "listAnd": "{items} und {last}",
       "listSeparator": ", ",
       "noDescription": "Dieser Bot hat noch keine Beschreibung veröffentlicht.",
+      "noLongerInstalled": "{name} ist nicht mehr in {group} installiert.",
       "perms": {
         "deleteMessages": "Nachrichten löschen",
         "mentionAll": "Alle Mitglieder erwähnen",
@@ -1073,8 +1075,8 @@
       "extendNote": "Deine Mitgliedschaft endet in {days}, am {date}. Verlängerungen beginnen ab diesem Datum.",
       "extendTo": "Bis {date} verlängern",
       "feature": {
-        "airdrops": "Airdrops & Belohnungen",
         "createCommunities": "Communitys erstellen",
+        "createGroups": "Gruppen, die du erstellen kannst",
         "diamondBadge": "Diamond-Abzeichen",
         "directChats": "Direktchats",
         "gatedGroups": "Gruppen mit Zugangstoren",
@@ -1083,7 +1085,6 @@
         "notifications": "Benachrichtigungen",
         "p2pSwaps": "P2P-Tausch",
         "polls": "Umfragen",
-        "privateGroups": "Private Gruppen",
         "publicGroups": "Öffentliche Gruppen",
         "reactions": "Reaktionen",
         "reminders": "Erinnerungen",
@@ -1103,13 +1104,14 @@
         "media": "MEDIEN & SPEICHER",
         "messaging": "NACHRICHTEN"
       },
-      "heroBody": "Mehr Speicher, größere Gruppen, Videoanrufe und Übersetzungen – dazu das Diamond-Abzeichen neben deinem Namen.",
+      "heroBody": "Mehr Speicher, mehr Gruppen, längere Videoanrufe und Übersetzungen – dazu das Diamond-Abzeichen neben deinem Namen.",
       "heroMemberBody": "Das ist alles in deiner Mitgliedschaft enthalten.",
       "heroMemberTitle": "Danke, dass du Diamond-Mitglied bist",
       "heroTitle": "Mehr machen mit OpenChat",
       "highlight": {
-        "privateGroups": "private Gruppen",
-        "publicGroups": "öffentliche Gruppen",
+        "calls": "Videoanrufe",
+        "callsValue": "2 Std.",
+        "groups": "Gruppen zum Erstellen",
         "storage": "Speicher (1 GB)"
       },
       "insufficientBody": "Du brauchst mindestens {amount}, um Diamond zu bekommen. Wähle einen anderen Token oder nutze „Aufladen“, um deine Empfangsadresse zu erhalten.",
@@ -1155,7 +1157,9 @@
       "upgrade": "Upgrade auf Diamond",
       "upgradeLifetime": "Upgrade auf lebenslange Mitgliedschaft",
       "value": {
-        "eligible": "Berechtigt",
+        "callsDiamond": "Bis zu 2 Stunden",
+        "callsFree": "Bis zu 1 Stunde",
+        "groupsDiamond": "{diamond} ({lifetime} mit Lebenslang)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Mobil & Desktop",
@@ -1656,6 +1660,7 @@
       "publicGroup": "{noun, select, community {Öffentliche Community} channel {Öffentlicher Kanal} other {Öffentliche Gruppe}}",
       "publicHintOff": "{noun, select, community {Privat – nur Eingeladene können beitreten. Öffentliche Communitys können von allen gefunden und betreten werden.} channel {Privat – nur Eingeladene können beitreten. Öffentliche Kanäle können von allen gefunden und betreten werden.} other {Privat – nur Eingeladene können beitreten. Öffentliche Gruppen können von allen gefunden und betreten werden.}}",
       "publicHintOn": "{noun, select, community {Alle können diese Community finden und ihr beitreten.} channel {Alle können diesen Kanal finden und ihm beitreten.} other {Alle können diese Gruppe finden und ihr beitreten.}}",
+      "removeCover": "Titelbild entfernen",
       "removePhoto": "Foto entfernen",
       "resetDefaults": "Auf Standard zurücksetzen",
       "role": {
@@ -2526,6 +2531,27 @@
       "youWon": "Du hast {amount} gewonnen",
       "youWonIt": "Du hast gewonnen"
     },
+    "recoveryPhrase": {
+      "name": "Wiederherstellungsphrase",
+      "nameCaps": "WIEDERHERSTELLUNGSPHRASE",
+      "add": "Wiederherstellungsphrase hinzufügen",
+      "replace": "Wiederherstellungsphrase ersetzen",
+      "none": "Noch keine Wiederherstellungsphrase.",
+      "about": "Eine Wiederherstellungsphrase besteht aus 12 Wörtern, mit denen du dich auf jedem Gerät bei deinem Konto anmelden kannst, auch wenn du deinen Passkey verlierst.",
+      "aboutReplace": "Die neue Phrase ersetzt deine jetzige. Mit der alten kann sich dann niemand mehr anmelden.",
+      "generate": "Wiederherstellungsphrase erzeugen",
+      "warning": "Schreib diese 12 Wörter der Reihe nach auf und bewahre sie sicher auf. Wer sie hat, kommt in dein Konto und an deine Wallet.",
+      "once": "Du kannst diese Phrase nicht noch einmal ansehen. Wenn du sie verlierst, kannst du eine neue erzeugen, solange du angemeldet bist.",
+      "next": "Du meldest dich zur Bestätigung noch einmal an und siehst dann deine 12 Wörter.",
+      "confirm": "Melde dich noch einmal an, dann erstellen wir deine Wiederherstellungsphrase und zeigen dir die 12 Wörter.",
+      "copy": "Phrase kopieren",
+      "saved": "Ich habe meine Phrase gespeichert",
+      "paste": "Du kannst alle 12 Wörter in ein beliebiges Feld einfügen.",
+      "recover": "Konto wiederherstellen",
+      "use": "Wiederherstellungsphrase verwenden",
+      "recoverTitle": "Stell dein Konto wieder her",
+      "recoverSub": "Gib deine Wiederherstellungsphrase aus 12 Wörtern ein."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Architektur",
@@ -2561,7 +2587,8 @@
         "host": "IC-Host-URL",
         "lead": "Du baust einen OpenChat-Bot? Du brauchst diese Werte für diese Umgebung – in der {docs} steht, wohin jeder gehört.",
         "publicKey": "Öffentlicher Schlüssel von OpenChat",
-        "storage": "OpenStorage-Index-Canister"
+        "storage": "OpenStorage-Index-Canister",
+        "register": "Bot registrieren"
       },
       "chats": {
         "activeSpeaker": "In der Sprecheransicht starten",

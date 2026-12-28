@@ -118,14 +118,14 @@ export function createAuth(client: OpenChat, { translate, onEmailSignedIn }: Aut
     const signupFailure = (key: string): AuthFailure | Error =>
         key === "unexpectedError" ? new Error("Sign-up failed") : failure(key);
 
-    async function signIn(method: AuthMethod, wallet: string | undefined): Promise<SignedIn> {
+    async function signIn(
+        provider: AuthProvider,
+        method: (signal: AbortSignal) => Promise<SignInMethod>,
+    ): Promise<SignedIn> {
         resumeSignIn();
         const signal = attempts.signal;
-        client.gaTrack("initiated_signin", "registration", PROVIDERS[method]);
-        const outcome = await client.signIn(
-            await signInMethod(client, method, wallet, signal),
-            signal,
-        );
+        client.gaTrack("initiated_signin", "registration", provider);
+        const outcome = await client.signIn(await method(signal), signal);
         switch (outcome.kind) {
             case "logged_in":
                 return "logged_in";
@@ -150,7 +150,11 @@ export function createAuth(client: OpenChat, { translate, onEmailSignedIn }: Aut
 
         // sign-up is the form (onSignup); every method signs in, and an identity without an
         // account goes on to the form from there (identityStateStore "registering")
-        onMethod: (method, _kind, wallet) => signIn(method, wallet),
+        onMethod: (method, _kind, wallet) =>
+            signIn(PROVIDERS[method], (signal) => signInMethod(client, method, wallet, signal)),
+
+        onRecoveryPhrase: (phrase) =>
+            signIn(AuthProvider.PASSKEY, async () => ({ kind: "recovery_phrase", phrase })),
 
         async onRequestEmailLink(address): Promise<EmailLinkSent> {
             resumeSignIn();

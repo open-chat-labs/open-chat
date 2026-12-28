@@ -447,6 +447,21 @@ describe("no-bridge marks under a crossing bridge", () => {
     });
 });
 
+test("progress counts the islands with exactly their number", () => {
+    const at = (entries: [number, number][]) => bridges.progress?.(square, state(entries));
+    expect(at([])).toEqual({ done: 0, total: 4 });
+    // both ends of a double have their 2; a single leaves both short
+    expect(at([[0, 2]])).toEqual({ done: 2, total: 4 });
+    expect(at([[0, 1]])).toEqual({ done: 0, total: 4 });
+    // over its number is not done
+    expect(
+        at([
+            [0, 2],
+            [1, 1],
+        ]),
+    ).toEqual({ done: 1, total: 4 });
+});
+
 // Invariant 24: every step of a generated trace, as the server serves it (the target withheld
 // when it names a cell the conclusions settle, no conclusions), gets a caption. The fixture is
 // written by the Rust test `write_hint_fixture` from real generated puzzles.

@@ -7,6 +7,7 @@ import en from "@src/i18n/en.json";
 import { describe, expect, test, vi } from "vitest";
 import {
     DIAMOND_PERKS,
+    diamondPerks,
     diamondAction,
     diamondLinkLabel,
     displayNameNote,
@@ -117,6 +118,13 @@ test("the Diamond screen lists translating messages", () => {
     expect(DIAMOND_PERKS.map((p) => p.label)).toContain(
         "native.conversation.message.translateTitle",
     );
+});
+
+// #11218: an app store build makes no swap offers, so it can't say Diamond gives them
+test("the Diamond screen lists swap offers, but not in an app store build", () => {
+    const swaps = "ui.diamondDialog.feature.p2pSwaps";
+    expect(diamondPerks(false).map((p) => p.label)).toContain(swaps);
+    expect(diamondPerks(true).map((p) => p.label)).not.toContain(swaps);
 });
 
 describe("the Diamond screen's button", () => {

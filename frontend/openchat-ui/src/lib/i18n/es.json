@@ -332,6 +332,7 @@
       "signIn": "Iniciar sesión",
       "signInPasskey": "Iniciar sesión con clave de acceso",
       "signInTitle": "Inicia sesión en OpenChat",
+      "confirmTitle": "Confirma que eres tú",
       "signInWith": "Iniciar sesión con {name}",
       "signupFailed": "No se pudo crear tu cuenta. Inténtalo de nuevo.",
       "taken": "No disponible",
@@ -415,6 +416,7 @@
       "listAnd": "{items} y {last}",
       "listSeparator": ", ",
       "noDescription": "Este bot aún no ha publicado una descripción.",
+      "noLongerInstalled": "{name} ya no está instalado en {group}.",
       "perms": {
         "deleteMessages": "Eliminar mensajes",
         "mentionAll": "Mencionar a todos los miembros",
@@ -1073,8 +1075,8 @@
       "extendNote": "Tu membresía termina dentro de {days}, el {date}. Las ampliaciones empiezan en esa fecha.",
       "extendTo": "Ampliar hasta el {date}",
       "feature": {
-        "airdrops": "Airdrops y recompensas",
         "createCommunities": "Crear comunidades",
+        "createGroups": "Grupos que puedes crear",
         "diamondBadge": "Insignia Diamond",
         "directChats": "Chats directos",
         "gatedGroups": "Grupos con requisitos",
@@ -1083,7 +1085,6 @@
         "notifications": "Notificaciones",
         "p2pSwaps": "Intercambios P2P",
         "polls": "Encuestas",
-        "privateGroups": "Grupos privados",
         "publicGroups": "Grupos públicos",
         "reactions": "Reacciones",
         "reminders": "Recordatorios",
@@ -1103,13 +1104,14 @@
         "media": "MULTIMEDIA Y ALMACENAMIENTO",
         "messaging": "MENSAJERÍA"
       },
-      "heroBody": "Más almacenamiento, grupos más grandes, videollamadas y traducciones — además de la insignia Diamond junto a tu nombre.",
+      "heroBody": "Más almacenamiento, más grupos, videollamadas más largas y traducciones — además de la insignia Diamond junto a tu nombre.",
       "heroMemberBody": "Esto es todo lo que incluye tu membresía.",
       "heroMemberTitle": "Gracias por ser miembro Diamond",
       "heroTitle": "Haz más con OpenChat",
       "highlight": {
-        "privateGroups": "grupos privados",
-        "publicGroups": "grupos públicos",
+        "calls": "videollamadas",
+        "callsValue": "2 h",
+        "groups": "grupos que puedes crear",
         "storage": "almacenamiento (1 GB)"
       },
       "insufficientBody": "Necesitas al menos {amount} para obtener Diamond. Elige otro token o usa Recargar para obtener tu dirección de recepción.",
@@ -1155,7 +1157,9 @@
       "upgrade": "Pásate a Diamond",
       "upgradeLifetime": "Pasarte a la membresía de por vida",
       "value": {
-        "eligible": "Elegible",
+        "callsDiamond": "Hasta 2 horas",
+        "callsFree": "Hasta 1 hora",
+        "groupsDiamond": "{diamond} ({lifetime} de por vida)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Móvil y ordenador",
@@ -1656,6 +1660,7 @@
       "publicGroup": "{noun, select, community {Comunidad pública} channel {Canal público} other {Grupo público}}",
       "publicHintOff": "{noun, select, community {Privada — solo pueden unirse las personas invitadas. Cualquiera puede encontrar las comunidades públicas y unirse.} channel {Privado — solo pueden unirse las personas invitadas. Cualquiera puede encontrar los canales públicos y unirse.} other {Privado — solo pueden unirse las personas invitadas. Cualquiera puede encontrar los grupos públicos y unirse.}}",
       "publicHintOn": "{noun, select, community {Cualquiera puede encontrar esta comunidad y unirse.} channel {Cualquiera puede encontrar este canal y unirse.} other {Cualquiera puede encontrar este grupo y unirse.}}",
+      "removeCover": "Quitar portada",
       "removePhoto": "Quitar foto",
       "resetDefaults": "Restablecer valores predeterminados",
       "role": {
@@ -2526,6 +2531,27 @@
       "youWon": "Has ganado {amount}",
       "youWonIt": "Has ganado"
     },
+    "recoveryPhrase": {
+      "name": "Frase de recuperación",
+      "nameCaps": "FRASE DE RECUPERACIÓN",
+      "add": "Añadir una frase de recuperación",
+      "replace": "Reemplazar la frase de recuperación",
+      "none": "Aún no hay frase de recuperación.",
+      "about": "Una frase de recuperación son 12 palabras con las que inicias sesión en tu cuenta en cualquier dispositivo, aunque pierdas tu clave de acceso.",
+      "aboutReplace": "La nueva frase reemplaza la que tienes ahora. Nadie podrá iniciar sesión con la anterior.",
+      "generate": "Generar frase de recuperación",
+      "warning": "Anota estas 12 palabras en orden y guárdalas en un lugar seguro. Quien las tenga puede entrar en tu cuenta y en tu monedero.",
+      "once": "No podrás volver a ver esta frase. Si la pierdes, puedes generar una nueva mientras tengas la sesión iniciada.",
+      "next": "Volverás a iniciar sesión para confirmar que eres tú y después verás tus 12 palabras.",
+      "confirm": "Vuelve a iniciar sesión y crearemos tu frase de recuperación y te mostraremos las 12 palabras.",
+      "copy": "Copiar la frase",
+      "saved": "He guardado mi frase",
+      "paste": "Puedes pegar las 12 palabras en cualquier casilla.",
+      "recover": "Recuperar la cuenta",
+      "use": "Usar una frase de recuperación",
+      "recoverTitle": "Recupera tu cuenta",
+      "recoverSub": "Introduce tu frase de recuperación de 12 palabras."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Arquitectura",
@@ -2561,7 +2587,8 @@
         "host": "URL del host del IC",
         "lead": "¿Estás creando un bot de OpenChat? Necesitarás estos valores para este entorno — consulta la {docs} para ver dónde va cada uno.",
         "publicKey": "Clave pública de OpenChat",
-        "storage": "Canister de índice de OpenStorage"
+        "storage": "Canister de índice de OpenStorage",
+        "register": "Registrar un bot"
       },
       "chats": {
         "activeSpeaker": "Empezar en vista de orador",

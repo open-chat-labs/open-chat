@@ -378,6 +378,11 @@
 - `state` gains `pending` (taken, not yet settled: `doneText` says how, in a quiet segment with no check) and `cancelled` (dimmed like `expired`, headed "Cancelled"); the design had only open, done and expired, so a cancelled offer would have read "Expired" and one being settled had nothing to show. Strings `ui.swapOffer.cancelled` and `ui.swapOffer.inProgress`. `caption` shows the offer's message under the card, as `TransferMessage` does; the design had none. `canAct` (default true) leaves the action out for a reader who can't take it (previewing the chat). `meta.json` updated.
 - Not in the design export: to go back to it.
 
+## 2026-12-23 — AchievementToast: a reward of 0, by hand (#10654)
+- `AchievementToast`: `showZeroReward` (optional, off by default) plays a reward of 0 as any other: the chip with "+0", its count's timing, pulse and confetti, and "plus 0 CHIT" in the announcement. Without it 0 hides the chip, as before. `meta.json`.
+- Used by the app: the daily puzzle's "Challenge solved" banner, web and native. The achievements' own toasts don't ask for it.
+- Not in the design export: to take back to it.
+
 ## 2026-10-27 — pass 5, ported by hand
 - From the pass 5 export (13 components and the icon set); its `.logic.js` and demo data not taken. `WalletPanel`'s rows are ported with the wallet (6a).
 - Icons: `backspace`, `keyboard` and `minus` added; `screen-share` and `phone-off` redrawn; `calendar`, `video-off`, `maximize` and `minimize` take the export's path order. Ours keeps `moon`, `sun`, `smartphone`, `pause-filled` and `play-filled`, which the export doesn't have (154 icons).
@@ -2179,3 +2184,108 @@
 - `DiamondContent`: `plansNote` (optional), the host's text about what the plans are bought for, at the top of the plans step in the extension note's style. Without it the step is as it was. `DiamondDialog` passes it on. `meta.json`.
 - Used by the app: the web's Diamond dialog opened from a join, when the channel also accepts lifetime Diamond.
 - Not in the design export: to take back to it.
+
+## 2026-12-23 — ProfileDialog: Register a bot, by hand (#10984)
+- `ProfileDialog`: `onRegisterBot` (optional) puts a Register a bot button under the Bot configuration page's rows. Without it the page is as it was. `meta.json`.
+- Strings: `ui.profileDialog.bots.register`, in every locale.
+- Used by the app: the web's settings.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — MessageGroup: a trackpad swipe has to be meant, by hand
+- `MessageGroup`: two fingers swipe a message only when the gesture starts over its bubble, not beside it in the row, and is clearly sideways: 30px, and twice as far as up or down. A scroll that drifts sideways stays a scroll. A message with a `byline` has its hover bar over its bubble, no longer at the row's end.
+- `lib/wheelSwipe.ts` (new, spec'd): that decision, shared by every message. Not exported from the package.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — GroupSettingsDialog: going public is the host's rule, by hand (#11235)
+- `GroupSettingsDialog`: `canGoPublic` (optional) says whether a private group can be made public. Without it, `isDiamond` decides, as before. `meta.json`.
+- Used by the app: the web's Manage, where editing never needs Diamond.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — DiamondContent: the real group limits and call lengths, and no airdrops row, by hand (#11218)
+- `DiamondContent`: `DiamondLimits` has `groups` (free, diamond, lifetime) in place of `privateGroups` and `publicGroups`, as one limit covers both kinds. The table says how many groups you can create and how long a call can be. The highlights are storage, groups and call length. `meta.json`.
+- Strings: `ui.diamondDialog` `feature.createGroups`, `highlight.groups`, `highlight.calls`, `highlight.callsValue`, `value.groupsDiamond`, `value.callsFree` and `value.callsDiamond` added, `heroBody` reworded, and the private and public group highlights and `feature.privateGroups` removed, in every locale.
+- `DiamondContent`: the comparison's Extras no longer list Airdrops & rewards. The monthly CHIT airdrop has ended.
+- Strings: `ui.diamondDialog.feature.airdrops` and `ui.diamondDialog.value.eligible` removed from every locale.
+- Used by the app: the web's Diamond dialog and `/diamond`.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — ProfileDialog: no speaker view switch, by hand (#11234)
+- `ProfileDialog`: `ChatSettings.activeSpeaker` and its row are gone, as the app's calls have a grid only. #11386 brings them back with the view itself.
+- Strings: `ui.profileDialog.chats.activeSpeaker` and `activeSpeakerHint` removed from every locale.
+- The design export still has the switch.
+
+## 2026-12-23 — BotDialog: the host says what a new install starts with; ProfileDialog: Metrics on another site, by hand (#11233, #11239)
+- `BotDialog`: `bot.granted` is what the switches start from on a new install too, not only for an installed bot. Without it a new install starts with nothing on, as before. The user's switches are kept over it when it changes. `meta.json`.
+- `ProfileDialog`: `metricsUrl` (optional), where About's Metrics opens. Without it, `${aboutBaseUrl}/metrics`, as before. About's links are also `noreferrer`. `meta.json`.
+- Used by the app: the web's bot dialog and profile.
+- `metricsUrl` is not in the design export: to take back to it. The design's BotDialog already starts with everything on.
+
+## 2026-12-23 — UserDialog: the badges have a line of their own, by hand
+- `UserDialog`: `userBadges` (Diamond, streak, CHIT earned) are drawn under the name, handle and last seen, spelled out, as `DmPanel` and native's profile sheet draw them. They were short chips after the name, which cut a long name off sooner. They wrap where the card is narrow. The verified and Suspended tags stay beside the name, and the roles stay on the row below. No prop changes. `meta.json`.
+- Used by the app: the web's user card, wherever it's opened from.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — MessageGroup: the sender's badges go with their name, by hand
+- `MessageGroup`: a swipe on a run's first message takes the sender's badges along with the name and the avatar. Only the name used to move.
+- `MessageGroup`: the name is centred on its badges. It sat at the top of their line, 3.75px too high.
+- Not in the design export: to take back to it.
+
+## 2026-12-26 — AuthDialog and ProfileDialog: a recovery phrase (#11407), by hand
+- `AuthDialog`: `onRecoveryPhrase` (optional). "Use a recovery phrase" under the methods opens a field for the 12 words. With `methods` empty it's the only way offered.
+- `ProfileDialog`: `onLinkPhrase` and `newPhrase` (optional). Sign-in providers lists a recovery phrase (`SigninMethod` type `phrase`), and generates one: the words are shown once, with Copy.
+- `pageAuth`: `onRecoveryPhrase`, for the pages' own dialog. `meta.json`.
+- New strings: `ui.recoveryPhrase.*`.
+- Used by the app: the web's sign-in and profile. Not in the design export: to take back to it.
+
+## 2026-12-26 — modal: which dialogs are open, by hand (#11393)
+- `lib/behaviours/modal.ts`: `openDialogs()` returns the open dialogs' elements: those on the dialog stack, and any marked `aria-modal` that aren't on it (the composer's builders). Nothing looks different.
+- Used by the app: the achievement toasts wait while a dialog is open, on the web and on native.
+- Not in the design export: to take back to it.
+
+## 2026-12-26 — BotDialog: nothing to install while that isn't known, by hand (#11390)
+- `BotDialog`: `unavailable` (optional: `loading`, `failed` or `removed`) shows the bot's details only, with the reason in place of the footnote. `onRetry` (optional) is the failed banner's Retry. Without them, as before. `meta.json`.
+- New string: `ui.botDialog.noLongerInstalled`.
+- Used by the app: the web's bot dialog. v3 mobile's bot screen uses the string.
+- Not in the design export: to take back to it.
+
+## 2026-12-26 — GroupSettingsDialog: Remove cover (#11113), by hand
+- `GroupSettingsDialog`: a community with a cover picture has "Remove cover" beside "Change cover", and `onSave` gets `coverUrl: null` with no `coverFile`. The colour swatches show only while there is no picture. No prop changes.
+- New string: `ui.groupSettingsDialog.removeCover`.
+- Used by the app: the web's Manage. Not in the design export: to take back to it.
+
+## 2026-12-26 — CallPanel: speaker view; ProfileDialog: its switch is back, by hand (#11386)
+- `CallPanel`: `large` (optional), the id of the person shown large, with everyone else and you in the strip that sharing your screen has. The strip scrolls. Your own shared screen comes first. Without `large`, the tiles, as before. `meta.json`.
+- `ProfileDialog`: `ChatSettings.activeSpeaker` and its row are back, as the design has them.
+- Strings: `ui.profileDialog.chats.activeSpeaker` and `activeSpeakerHint` back in every locale.
+- Used by the app: the web's calls and profile.
+- `large` is not in the design export: to take back to it.
+
+## 2026-12-26 — WalletSend: an amount's decimals (#11423), by hand
+- `WalletToken.decimals` (optional): the places Send counts in and accepts, when more than `dp` shows. Without it, `dp`, as before.
+- `WalletMain`: the toast and pending row after a send show all of its decimals.
+- Used by the app: the web's Send. Not in the design export: to take back to it.
+
+## 2026-12-26 — ProfileDialog: fields that can only be read (#11424), by hand
+- `ProfileDialog`: `fieldsReadOnly` (optional) shows the name, username and bio with no editor. Without `onCommunityName`, the community rows no longer show a pencil or a hover. `meta.json`.
+- Used by the app: a suspended user's profile on the web. Not in the design export: to take back to it.
+
+## 2026-12-26 — WalletSend: people who load late; WalletSettingsDialog: a name (#11425, #11426), by hand
+- `WalletSend`: what's typed is searched again when `onSearchUsers` is a new function. Give it a new one when the people change, and the same one otherwise.
+- `WalletSettingsDialog`: its title is its accessible name.
+- Used by the app: the web's wallet. Not in the design export: to take back to it.
+
+## 2026-12-27 — ProfileDialog: a recovery phrase is linked before its words are shown (#11407), by hand
+- `ProfileDialog`: "Generate recovery phrase" calls `onLinkPhrase` straight away, and the words show once it resolves. "I've saved my phrase" only closes them. Their title says it's linked, with no toast, which covered that button. No prop changes. `meta.json`.
+- `ui.recoveryPhrase.next` reworded in every locale: it's said before Generate now.
+- Used by the app: the web's profile. v3 mobile's sheet uses the strings. Not in the design export: to take back to it.
+
+## 2026-12-27 — PhraseBoxes: a recovery phrase in 12 boxes (#11407), by hand
+- `PhraseBoxes` (new): the 12 words in numbered boxes, to type or paste into or, `readonly`, to show. A whole phrase pasted into any box fills them all (`lib/phraseBoxes.ts`). `size`: `md` | `lg`. `columns`. It exports `focus()`. Exported from `lib/index.ts`; `meta.json` (new entry).
+- `AuthDialog`: "Use a recovery phrase" has the boxes in place of the text box. `ProfileDialog`: a new phrase's words are shown in them. No prop changes.
+- `ui.recoveryPhrase.placeholder` is gone, and `ui.recoveryPhrase.paste` new, in every locale.
+- Used by the app: the web's sign-in and profile, v3 mobile's Recover account, sign-in again and new phrase sheets. Not in the design export: to take back to it.
+
+## 2026-12-27 — AuthDialog: signing in again says why (#11407), by hand
+- `AuthDialog`: `confirming` (optional) titles it "Confirm it's you" and drops the grid's minimum height, which left one button above an empty card. `meta.json`.
+- New strings: `ui.authDialog.confirmTitle` and `ui.recoveryPhrase.confirm`, in every locale.
+- Used by the app: every time the web asks the user to sign in again. v3 mobile's new phrase uses the strings. Not in the design export: to take back to it.

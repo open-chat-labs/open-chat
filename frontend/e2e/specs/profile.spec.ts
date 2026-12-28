@@ -330,6 +330,38 @@ test("a browser that hasn't been asked is offered notifications, and a no is rem
     await expect(notificationsOffer(a)).toBeHidden();
 });
 
+// #11386 invariant 2: speaker view is offered where the call screen has it (v3 desktop), and not in
+// v3 mobile, whose call screen doesn't
+test("speaker view for calls is offered only where calls have it, and is kept", async ({
+    users,
+}) => {
+    // their own person: the setting is kept in their browser
+    const { page, tree, username } = await users.signedIn("a");
+    const openCallSettings = async () => {
+        await page.goto("/");
+        if (tree === "desktop") {
+            await page.getByRole("button", { name: new RegExp(`@${username}$`) }).click();
+            await page.getByRole("button", { name: "Chats & calls", exact: true }).click();
+        } else {
+            await page.getByRole("tab", { name: "You" }).click();
+            await page.getByRole("button", { name: "Chats", exact: true }).click();
+        }
+        await expect(page.getByRole("switch", { name: /camera on$/ })).toBeVisible();
+    };
+    const speakerView = page.getByRole("switch", { name: /speaker view$/i });
+
+    await openCallSettings();
+    if (tree === "mobile") {
+        await expect(speakerView).toHaveCount(0);
+        return;
+    }
+    await expect(speakerView).toHaveAttribute("aria-checked", "false");
+    await speakerView.click();
+    await expect(speakerView).toHaveAttribute("aria-checked", "true");
+    await openCallSettings();
+    await expect(speakerView).toHaveAttribute("aria-checked", "true");
+});
+
 /** Sets the largest font size in Appearance. */
 async function largestFontSize({ page, tree, username }: User): Promise<void> {
     await page.goto("/");
@@ -592,6 +624,21 @@ test(
         await expect(dialog.getByText("Gets lifetime Diamond").locator("..")).toContainText(
             "15,000",
         );
+    },
+);
+
+// #11239: the link only, as the page is another site's
+test(
+    "the profile's About links to OpenChat's metrics, in a new tab",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("a");
+        await page.goto("/chats?profile");
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "About", exact: true }).click();
+        const metrics = dialog.getByRole("link", { name: "Metrics" });
+        await expect(metrics).toHaveAttribute("href", /tokenterminal\.com\/.*openchat/);
+        await expect(metrics).toHaveAttribute("target", "_blank");
     },
 );
 

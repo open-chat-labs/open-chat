@@ -3,8 +3,8 @@ import type { DemoFrame } from "./games/types";
 import type { DailyPuzzleGameDef } from "./registry";
 
 // Stepping through a game's "how to play" demo (its DemoSpec's stills), as every tree's demo
-// does: the web's and the old trees' GameDemo, and the native puzzle screen's tutorial, each
-// drawing it its own way. The reader steps through the frames; nothing advances on a timer.
+// does: the old trees' GameDemo, the native puzzle screen's tutorial and the web's puzzle dialog's,
+// each drawing it its own way. The reader steps through the frames; nothing advances on a timer.
 
 type DemoBoard = ReturnType<DailyPuzzleGameDef["newBoard"]>;
 

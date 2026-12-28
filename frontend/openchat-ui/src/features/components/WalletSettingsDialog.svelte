@@ -330,7 +330,7 @@
   </div>
 {/snippet}
 
-<div class="layer oc-dialog-layer" class:closing={flow.closing} data-screen-label="Wallet settings" role="dialog" aria-modal="true" use:modal={flow.closing ? undefined : escape}>
+<div class="layer oc-dialog-layer" class:closing={flow.closing} data-screen-label="Wallet settings" role="dialog" aria-modal="true" aria-label={t('ui.walletSettingsDialog.title')} use:modal={flow.closing ? undefined : escape}>
   <div class="oc-veil" class:closing={flow.closing} onclick={close} aria-hidden="true"></div>
 
   <div class="card" class:closing={flow.closing}>

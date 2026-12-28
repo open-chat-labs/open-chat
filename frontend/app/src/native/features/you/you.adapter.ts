@@ -1,4 +1,5 @@
 import {
+    isRecoveryPhraseKey,
     AuthProvider,
     formatFileSize,
     type DiamondMembershipStatus,
@@ -9,7 +10,7 @@ import { canUnlink } from "@src/logic/auth/unlinkSignInMethod";
 import type { ThemePref } from "@src/logic/profile/appearance";
 import type { NotificationSwitch } from "@src/logic/profile/notifications";
 import type { UsernameStatus } from "@src/logic/profile/usernameCheck.svelte";
-import { disableDiamondPaymentFeature } from "@src/utils/features";
+import { disableDiamondPaymentFeature, disableP2PSwapFeature } from "@src/utils/features";
 import type { SettingsPage } from "../../router/locations";
 import { usernameNote, type FieldNote } from "../start/start.adapter";
 
@@ -165,17 +166,32 @@ export function diamondLinkLabel(getLabel: string): string {
     return disableDiamondPaymentFeature ? "native.you.diamond.explore" : getLabel;
 }
 
-/**
- * What Diamond gives, as the app's Diamond upgrade lists it (its `upgrade.*` strings): an icon, the
- * feature and Diamond's allowance, and translating messages from the prototype's list. The rest of
- * that list (1 GB uploads, 10 GB, unlimited groups) isn't what Diamond gives.
- */
-export const DIAMOND_PERKS: readonly { icon: string; label: string; sub: string }[] = [
+export type DiamondPerk = { icon: string; label: string; sub: string };
+
+/** Swap offers are left out where they're off (`swapsOff`, an app store build). */
+export function diamondPerks(swapsOff: boolean): DiamondPerk[] {
+    return swapsOff ? PERKS : [...PERKS, SWAP_PERK];
+}
+
+const SWAP_PERK: DiamondPerk = {
+    icon: "swap",
+    label: "ui.diamondDialog.feature.p2pSwaps",
+    sub: "upgrade.p2pSwap",
+};
+
+const PERKS: DiamondPerk[] = [
     { icon: "diamond", label: "upgrade.diamondBadge", sub: "native.you.diamond.badgeSub" },
     { icon: "disk", label: "upgrade.storage", sub: "upgrade.diamondStorage" },
     { icon: "image", label: "upgrade.mediaMessages", sub: "upgrade.diamondMediaMessages" },
-    { icon: "chat", label: "upgrade.textMessages", sub: "upgrade.diamondTextMessages" },
-    { icon: "users", label: "upgrade.publicGroups", sub: "upgrade.diamondPublicGroups" },
+    // private and public groups count together (the backend's Membership::group_creation_limit)
+    {
+        icon: "group",
+        label: "ui.diamondDialog.feature.createGroups",
+        sub: "native.you.diamond.groupsSub",
+    },
+    { icon: "users", label: "upgrade.publicGroups", sub: "native.you.diamond.publicGroupsSub" },
+    // anyone can start a call: Diamond makes the longest one 2 hours instead of 1 (video-bridge)
+    { icon: "video", label: "upgrade.videoCalls", sub: "native.you.diamond.callsSub" },
     {
         icon: "community",
         label: "upgrade.createCommunities",
@@ -188,6 +204,13 @@ export const DIAMOND_PERKS: readonly { icon: string; label: string; sub: string 
         sub: "native.you.diamond.translateSub",
     },
 ];
+
+/**
+ * What Diamond gives, as the app's Diamond upgrade lists it (its `upgrade.*` strings): an icon, the
+ * feature and Diamond's allowance, and translating messages from the prototype's list. The rest of
+ * that list (1 GB uploads, 10 GB, unlimited groups) isn't what Diamond gives.
+ */
+export const DIAMOND_PERKS: readonly DiamondPerk[] = diamondPerks(disableP2PSwapFeature);
 
 /** Whether the user is a Diamond member (the pill by their name). */
 export function isDiamond(status: DiamondMembershipStatus): boolean {
@@ -247,7 +270,9 @@ export function signInMethodRows(
 ): SignInMethodRow[] {
     return linked.map((p) => ({
         id: p.principal,
-        label: p.passkeyProvider ?? t(PROVIDER_NAMES[p.provider]),
+        label: isRecoveryPhraseKey(p.webAuthnKey)
+            ? t("ui.recoveryPhrase.name")
+            : p.passkeyProvider ?? t(PROVIDER_NAMES[p.provider]),
         value: p.isCurrentIdentity
             ? t("native.you.account.thisSession")
             : p.lastUsed !== undefined

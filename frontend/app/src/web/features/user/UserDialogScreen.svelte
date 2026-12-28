@@ -114,7 +114,7 @@
         });
     });
 
-    // their Diamond, streak and CHIT badges after the name, as the users store has them (the card's
+    // their Diamond, streak and CHIT badges under the name, as the users store has them (the card's
     // own copy of the user is loaded once), the same object while they're the same; none till the
     // card's loaded
     const keepBadges = badgeKeeper();

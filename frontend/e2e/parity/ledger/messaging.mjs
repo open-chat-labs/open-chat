@@ -5,6 +5,7 @@
 const SEND = "a direct message reaches the person it was sent to";
 const EDIT = "an edited message reaches the other person, marked as edited";
 const DELETE = "a deleted message is gone for the other person";
+const DELETE_OTHERS = "a member can't delete someone else's message, and a moderator can";
 const REPLY = "a reply reaches the other person quoting the message it replies to";
 const REACT =
     "a reaction to a new DM's first message reaches the other person, and so does taking it back";
@@ -53,7 +54,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:553",
             "components_mobile/home/ChatMessageOptions.svelte:708",
         ],
-        ...both({ untested: "the roles and permissions area" }),
+        ...both(DELETE_OTHERS),
     },
     {
         id: "msg-reveal",
@@ -408,11 +409,10 @@ export const rows = [
         id: "msg-video-length",
         capability: "A video message shows how long it runs",
         legacy: ["components_mobile/home/VideoContent.svelte:170"],
-        desktop: {
-            difference: "the old desktop UI never had it",
-            decided: "nothing to carry over (triage, 2026-12-21)",
+        desktop: { untested: "built: logic/conversation/videoLength.svelte.ts" },
+        mobile: {
+            untested: "built: logic/conversation/videoLength.svelte.ts, shared with desktop",
         },
-        mobile: { missing: "#11208" },
     },
     {
         id: "msg-photo-fallback",
@@ -689,7 +689,7 @@ export const rows = [
             "Messages can be set to disappear after any length of time (old desktop) or one of fifteen (old mobile)",
         legacy: [
             "components/home/DurationPicker.svelte:85",
-            "components/home/VisibilityControl.svelte:173",
+            "components/home/VisibilityControl.svelte:174",
             "components/home/groupdetails/DirectChatDetails.svelte:233",
             "components_mobile/home/DisappearingDuration.svelte:26",
         ],

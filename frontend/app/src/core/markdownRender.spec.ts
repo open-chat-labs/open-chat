@@ -280,6 +280,22 @@ describe("renderMarkdown, text rendered before", () => {
         sanitising.restore();
     });
 
+    // The one order in which html kept from before could be stale: text is kept as it was rendered
+    // with nobody to fill in, and must not be given again once there is somebody
+    test("that mentions someone the app hadn't got is rendered with them once they've come", () => {
+        const text = "hi @UserId(late-1)";
+
+        expect(renderMarkdown(plain(text), noop)).toBe(text);
+        expect(renderMarkdown(plain(text), noop)).toBe(text);
+        const html = renderMarkdown(
+            plain(text, { users: [{ id: "late-1", userId: "late-1", username: "late" }] }),
+            noop,
+        );
+
+        expect(html).toContain("profile-link");
+        expect(html).toContain(`text="late"`);
+    });
+
     test("is rendered again after a render that failed", () => {
         const logError = vi.fn();
         const spy = vi.spyOn(DOMPurifyDefault, "sanitize").mockImplementationOnce(() => {
@@ -295,6 +311,7 @@ describe("renderMarkdown, text rendered before", () => {
 
     test("is forgotten, least recently used first, once more than a million characters are kept", () => {
         const long = (n: number) => `${n} `.padEnd(50_000, "x");
+        const sanitising = countSanitising();
         renderMarkdown(plain(long(0)), noop);
         renderMarkdown(plain(long(1)), noop);
         // ten more, each about 100,000 characters of text and html, with the first used in between
@@ -302,12 +319,14 @@ describe("renderMarkdown, text rendered before", () => {
             renderMarkdown(plain(long(n)), noop);
             renderMarkdown(plain(long(0)), noop);
         }
-        const sanitising = countSanitising();
+        // Twelve texts, each rendered once. Forgotten oldest first, whenever it was last used,
+        // the first would have been forgotten in the loop and rendered a second time by it.
+        expect(sanitising.count()).toBe(12);
 
         renderMarkdown(plain(long(0)), noop);
-        expect(sanitising.count()).toBe(0);
+        expect(sanitising.count()).toBe(12);
         renderMarkdown(plain(long(1)), noop);
-        expect(sanitising.count()).toBe(1);
+        expect(sanitising.count()).toBe(13);
         sanitising.restore();
     });
 });

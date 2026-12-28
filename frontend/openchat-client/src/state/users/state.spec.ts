@@ -40,9 +40,14 @@ describe("user store no-op publishes", () => {
     afterEach(() => unsubs.forEach((u) => u()));
 
     describe("setUpdated", () => {
-        test("real update publishes once", () => {
+        // #11367: when a user was last checked isn't shown anywhere, and each publish re-runs
+        // every reader of the store. A user cached under an id from before their migration is
+        // asked for every session and only ever comes back under the new one.
+        test("brings the users the store holds up to date without publishing them", () => {
+            const a = userStore.get("a");
             userStore.setUpdated(["a", "b"], BigInt(5));
-            expect(publishes).toBe(1);
+            expect(publishes).toBe(0);
+            expect(userStore.get("a")).toBe(a);
             expect(userStore.get("a")?.updated).toBe(BigInt(5));
             expect(userStore.get("b")?.updated).toBe(BigInt(5));
         });
@@ -64,9 +69,10 @@ describe("user store no-op publishes", () => {
             expect(publishes).toBe(0);
         });
 
-        test("mix of known and unknown users publishes once", () => {
+        test("unknown users among them are passed over", () => {
             userStore.setUpdated(["x", "a"], BigInt(5));
-            expect(publishes).toBe(1);
+            expect(publishes).toBe(0);
+            expect(userStore.get("x")).toBeUndefined();
             expect(userStore.get("a")?.updated).toBe(BigInt(5));
         });
 
@@ -74,7 +80,7 @@ describe("user store no-op publishes", () => {
             userStore.addMany([deletedUser("d")]);
             publishes = 0;
             userStore.setUpdated(["d", "a"], BigInt(5));
-            expect(publishes).toBe(1);
+            expect(publishes).toBe(0);
             expect(isDeletedUser(userStore.get("d"))).toBe(true);
             expect(userStore.get("a")?.updated).toBe(BigInt(5));
         });

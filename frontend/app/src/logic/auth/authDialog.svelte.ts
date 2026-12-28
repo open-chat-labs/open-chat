@@ -19,6 +19,7 @@ export type AuthDialogHost = Required<
     Pick<
         PageAuth,
         | "onMethod"
+        | "onRecoveryPhrase"
         | "onSignup"
         | "onRequestEmailLink"
         | "onCancelEmailLink"
@@ -92,6 +93,7 @@ export class AuthDialogProps {
             searchReferrers: auth.searchReferrers,
             resolveReferrer: auth.resolveReferrer,
             onMethod: auth.onMethod,
+            onRecoveryPhrase: auth.onRecoveryPhrase,
             onRequestEmailLink: auth.onRequestEmailLink,
             onCancelEmailLink: auth.onCancelEmailLink,
             onSignup: auth.onSignup,

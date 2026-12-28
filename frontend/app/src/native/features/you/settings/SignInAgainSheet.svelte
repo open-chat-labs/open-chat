@@ -7,10 +7,12 @@
      it again each time it opens, and closes it for Android's back through `close`, which stops
      waiting for an emailed link and refuses while `onSignedIn` runs (`isBusy`). -->
 <script lang="ts">
-    import { AuthProvider, signInOptions, type OpenChat, type ResourceKey } from "@client";
+    import { AuthProvider, isRecoveryPhrase, signInOptions, type OpenChat, type ResourceKey } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
+    import PhraseBoxes from "@openchat/ui/src/lib/components/PhraseBoxes.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
+    import { recoveryPhraseOffer } from "@src/logic/auth/recoveryPhrase";
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { ReAuthentication, type ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
@@ -52,8 +54,39 @@
         client,
         untrack(() => sessionsOwn),
     );
-    onMount(() => void reAuth.loadProviders());
-    onDestroy(() => reAuth.destroy());
+    let phraseOffer = $state<"none" | "offered" | "only">("none");
+    let phrase = $state("");
+    // the user chose the phrase over the other ways: its boxes, in their place
+    let withWords = $state(false);
+    onMount(async () => {
+        void reAuth.loadProviders();
+        phraseOffer = await recoveryPhraseOffer(client, sessionsOwn);
+    });
+
+    async function withPhrase() {
+        if (busy || working) return;
+        if (!isRecoveryPhrase(phrase)) {
+            failure = i18nKey("identity.recoveryPhrase.invalid");
+            return;
+        }
+        busy = true;
+        failure = undefined;
+        try {
+            const success = await reAuth.withRecoveryPhrase(phrase);
+            if (success !== undefined) {
+                phrase = "";
+                await signedIn(success);
+            }
+        } finally {
+            busy = false;
+        }
+    }
+    // closed: a sign-in still going on then counts for nothing, however it ends
+    let closed = false;
+    onDestroy(() => {
+        closed = true;
+        reAuth.destroy();
+    });
 
     // the ways this phone can sign in again with: no wallets here
     const WALLETS: AuthProvider[] = [AuthProvider.ETH, AuthProvider.SOL];
@@ -61,7 +94,7 @@
         signInOptions(reAuth.providers, {
             webAuthn: "PublicKeyCredential" in window,
             native: client.isNativeApp(),
-        }).filter((p) => !WALLETS.includes(p) && (only === undefined || p === only)),
+        }).filter((p) => !WALLETS.includes(p) && phraseOffer !== "only" && (only === undefined || p === only)),
     );
 
     const LABELS: Record<AuthProvider, string> = {
@@ -99,6 +132,7 @@
 
     // done, it stays as it is until the host closes it (or the app signs out, deleted)
     async function signedIn(signedInAgain: ReAuthSuccess) {
+        if (closed) return;
         working = true;
         try {
             failure = await onSignedIn(signedInAgain);
@@ -112,6 +146,7 @@
     /** Closes it, stopping an emailed link's sign-in; not once `onSignedIn` is running. */
     export function close() {
         if (working) return;
+        closed = true;
         reAuth.destroy();
         onClose();
     }
@@ -145,39 +180,66 @@
                 onClick={() => reAuth.cancelEmail()} />
         {:else}
             <p class="lead">{lead}</p>
-            {#each options as provider (provider)}
-                {#if provider === AuthProvider.EMAIL}
-                    <label class="field">
-                        <input
-                            type="email"
-                            value={email}
-                            oninput={(e) => (email = e.currentTarget.value)}
-                            placeholder={$_("native.you.account.emailPlaceholder")}
-                            aria-label={$_("native.you.account.email")}
-                            autocomplete="email"
-                            autocapitalize="none" />
-                    </label>
-                    <Button
-                        label={$_("native.you.account.sendLink")}
-                        icon="mail"
-                        variant="secondary"
-                        size="lg"
-                        fullWidth
-                        disabled={busy || !email.includes("@")}
-                        onClick={() => void signIn(provider)} />
+            {#if !withWords}
+                {#each options as provider (provider)}
+                    {#if provider === AuthProvider.EMAIL}
+                        <label class="field">
+                            <input
+                                type="email"
+                                value={email}
+                                oninput={(e) => (email = e.currentTarget.value)}
+                                placeholder={$_("native.you.account.emailPlaceholder")}
+                                aria-label={$_("native.you.account.email")}
+                                autocomplete="email"
+                                autocapitalize="none" />
+                        </label>
+                        <Button
+                            label={$_("native.you.account.sendLink")}
+                            icon="mail"
+                            variant="secondary"
+                            size="lg"
+                            fullWidth
+                            disabled={busy || !email.includes("@")}
+                            onClick={() => void signIn(provider)} />
+                    {:else}
+                        <Button
+                            label={$_(LABELS[provider])}
+                            icon={provider === AuthProvider.PASSKEY ? "passkey" : "key"}
+                            variant={provider === options[0] ? "primary" : "secondary"}
+                            size="lg"
+                            fullWidth
+                            disabled={busy}
+                            onClick={() => void signIn(provider)} />
+                    {/if}
                 {:else}
-                    <Button
-                        label={$_(LABELS[provider])}
-                        icon={provider === AuthProvider.PASSKEY ? "passkey" : "key"}
-                        variant={provider === options[0] ? "primary" : "secondary"}
-                        size="lg"
-                        fullWidth
-                        disabled={busy}
-                        onClick={() => void signIn(provider)} />
-                {/if}
-            {:else}
-                <p class="lead">{noSignIn}</p>
-            {/each}
+                    {#if phraseOffer === "none"}<p class="lead">{noSignIn}</p>{/if}
+                {/each}
+            {/if}
+            {#if phraseOffer === "offered" && !withWords}
+                <Button
+                    label={$_("ui.recoveryPhrase.use")}
+                    icon="key"
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                    disabled={busy}
+                    onClick={() => (withWords = true)} />
+            {:else if phraseOffer !== "none"}
+                <PhraseBoxes
+                    bind:value={phrase}
+                    label="ui.recoveryPhrase.name"
+                    size="lg"
+                    disabled={busy}
+                    onEdit={() => (failure = undefined)}
+                    onSubmit={() => void withPhrase()} />
+                <p class="lead">{$_("ui.recoveryPhrase.paste")}</p>
+                <Button
+                    label={$_("ui.common.continue")}
+                    size="lg"
+                    fullWidth
+                    disabled={busy || phrase.trim().split(/\s+/).length !== 12}
+                    onClick={() => void withPhrase()} />
+            {/if}
         {/if}
         {#if error !== undefined && !working}
             <p class="error">{error}</p>

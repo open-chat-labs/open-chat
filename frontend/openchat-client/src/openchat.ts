@@ -473,6 +473,7 @@ import {
     chatListScopeStore,
     chatSummariesListStore,
     chatSummariesStore,
+    chatsCaughtUpStore,
     chatsInitialisedStore,
     chatsLoadedForUserStore,
     chitStateStore,
@@ -928,6 +929,7 @@ import {
     userAvatarUrl,
 } from "./utils/user";
 import { MultiWebAuthnIdentity, createWebAuthnIdentity } from "./utils/webAuthn";
+import { RecoveryPhraseIdentity } from "./utils/recoveryPhrase";
 import { WorkerAgent } from "./workerAgent";
 
 export const DEFAULT_WORKER_TIMEOUT = 1000 * 90;
@@ -989,6 +991,9 @@ type DraftAfterSend = "clear" | "keep" | "clear_reply" | "keep_payment";
 
 // A load of a chat's message window (not a thread's)
 type WindowLoad = {
+    chatId: ChatIdentifier;
+    // Its events are no longer wanted (cancelEventWindows)
+    cancelled: boolean;
     // Whether it may wait for the chats to catch up before deciding where the window goes
     mayAwaitCatchUp: boolean;
     // Called if it does wait
@@ -1147,13 +1152,15 @@ export class OpenChat {
     // Whether the chats have caught up with the server since they last may have fallen behind
     // (a session's first pass, or the app coming back): until then a summary may be stale. The
     // pass that catches up announces `chatsCaughtUp`.
-    readonly #catchUp = new CatchUpGate();
+    readonly #catchUp = new CatchUpGate((caughtUp) => chatsCaughtUpStore.set(caughtUp));
     // The same, but only a pass the user's canister answered settles it: until one does, each pass
     // tries again
     readonly #userCatchUp = new CatchUpGate();
     // The latest message window load of each chat (by its key) still in flight, so that one which
     // waited for the chats to catch up knows whether a newer one has started meanwhile
     readonly #windowLoads = new Map<string, WindowLoad>();
+    // Every one still in flight, the superseded ones too
+    readonly #windowLoadsInFlight = new Set<WindowLoad>();
     // The window load of each chat (by its key) that announced its target last
     // (`loadingMessageWindow`), so that a superseded one knows whether its announcement still
     // stands, for it to end
@@ -1850,11 +1857,11 @@ export class OpenChat {
                 once: true,
             }),
         );
-        const outcome = await Promise.race([this.#signIn(method), abandoned]);
+        const outcome = await Promise.race([this.#signIn(method, signal), abandoned]);
         return signal?.aborted ? { kind: "cancelled" } : outcome;
     }
 
-    async #signIn(method: SignInMethod): Promise<SignInOutcome> {
+    async #signIn(method: SignInMethod, signal?: AbortSignal): Promise<SignInOutcome> {
         selectedAuthProviderStore.set(signInProvider(method));
         try {
             switch (method.kind) {
@@ -1882,6 +1889,14 @@ export class OpenChat {
                     if (resp.kind !== "success") {
                         return { kind: "failed", reason: i18nKey("loginDialog.unexpectedError") };
                     }
+                    break;
+                }
+                case "recovery_phrase": {
+                    const stopped = await this.#signInWithRecoveryPhrase(
+                        method.phrase,
+                        signal,
+                    );
+                    if (stopped !== undefined) return stopped;
                     break;
                 }
                 case "linking_code": {
@@ -3061,10 +3076,7 @@ export class OpenChat {
         );
         if (toApprove.length === 0) return CommonResponses.success();
 
-        let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const results = await Promise.all(
             toApprove.map(([ledger, approval]) =>
@@ -3146,8 +3158,8 @@ export class OpenChat {
         expiresIn: bigint,
         pin: string | undefined,
     ): Promise<ApproveTransferResponse> {
-        if (pinNumberRequiredStore.value && pin === undefined) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+        if (pin === undefined) {
+            pin = await this.#promptForPinIfRequired();
         }
 
         return this.#worker
@@ -4371,6 +4383,7 @@ export class OpenChat {
         messageIndex: number,
         threadRootEvent: EventWrapper<Message>,
         initialLoad = false,
+        replace = false,
     ): Promise<number | undefined> {
         if (threadRootEvent.event.thread === undefined) return undefined;
 
@@ -4390,9 +4403,17 @@ export class OpenChat {
                 latestKnownUpdate: chat.lastUpdated,
             })
             .aggregate(mergeEventStreamResponses, emptyEventsResponse())
-            .mapAsync((resp) =>
-                this.#handleEventsResponse(visit, chat, threadRootMessageIndex, resp),
-            )
+            .mapAsync(async (resp) => {
+                // NB. no await between the clear and the add (see #handleEventsResponse)
+                if (
+                    replace &&
+                    isSuccessfulEventsResponse(resp) &&
+                    !isContiguousInThread(context, resp.events)
+                ) {
+                    visit?.clearEvents();
+                }
+                return this.#handleEventsResponse(visit, chat, threadRootMessageIndex, resp);
+            })
             .toPromise()
             .catch(CommonResponses.failure);
 
@@ -4439,7 +4460,24 @@ export class OpenChat {
         messageIndex: number,
         threadRootEvent?: EventWrapper<Message>,
         initialLoad = false,
+        // a thread's window that doesn't join the replies loaded takes their place, as a chat's
+        // always does, rather than being left out
+        replaceThread = false,
     ): Promise<number | undefined> {
+        if (replaceThread && threadRootEvent?.event.thread !== undefined) {
+            const chat =
+                allServerChatsStore.value.get(chatId) ?? chatSummariesStore.value.get(chatId);
+            if (chat === undefined || this.#isPrivatePreview(chat) || messageIndex < 0) {
+                return Promise.resolve(undefined);
+            }
+            return this.#loadThreadEventWindow(
+                chat,
+                messageIndex,
+                threadRootEvent,
+                initialLoad,
+                true,
+            );
+        }
         return this.#startEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
     }
 
@@ -4456,8 +4494,15 @@ export class OpenChat {
             return this.#loadEventWindow(chatId, messageIndex, threadRootEvent, initialLoad);
         }
         const key = chatIdentifierToString(chatId);
-        const load: WindowLoad = { mayAwaitCatchUp: true, onAwaitCatchUp, loaded: undefined };
+        const load: WindowLoad = {
+            chatId,
+            cancelled: false,
+            mayAwaitCatchUp: true,
+            onAwaitCatchUp,
+            loaded: undefined,
+        };
         this.#windowLoads.set(key, load);
+        this.#windowLoadsInFlight.add(load);
         const loaded = this.#loadEventWindow(
             chatId,
             messageIndex,
@@ -4468,9 +4513,32 @@ export class OpenChat {
         load.loaded = loaded;
         const done = () => {
             if (this.#windowLoads.get(key) === load) this.#windowLoads.delete(key);
+            this.#windowLoadsInFlight.delete(load);
         };
         loaded.then(done, done);
         return loaded;
+    }
+
+    /**
+     * Gives up the chat's message windows still loading: the events they bring are left out, where
+     * they would replace those loaded, and nothing more is published about them. For when the user
+     * has gone elsewhere in the chat since (sent a message, say). A thread's windows never replace
+     * its events unless asked to, so they need no cancelling.
+     */
+    cancelEventWindows(chatId: ChatIdentifier): void {
+        for (const load of this.#windowLoadsInFlight) {
+            if (chatIdentifiersEqual(load.chatId, chatId)) load.cancelled = true;
+        }
+        const key = chatIdentifierToString(chatId);
+        this.#windowLoads.delete(key);
+        this.#windowAnnounced.delete(key);
+    }
+
+    // A cancelled load ends with the one that took its place, if any, so that what waits on it (the
+    // empty chat check) sees that one's events
+    async #endCancelledWindow(chatId: ChatIdentifier): Promise<undefined> {
+        await this.#windowLoads.get(chatIdentifierToString(chatId))?.loaded?.catch(() => undefined);
+        return undefined;
     }
 
     // `load`: the chat's window load this is (not for a thread's)
@@ -4517,6 +4585,7 @@ export class OpenChat {
                 this.#windowAnnounced.set(chatIdentifierToString(chatId), load);
                 load.onAwaitCatchUp?.();
                 await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+                if (load.cancelled) return this.#endCancelledWindow(chatId);
                 // The user has moved on: the new selection loads its own window
                 if (selectedChatFor(chatId) !== visit) return undefined;
                 // A newer load of the chat's window has started meanwhile (the user went
@@ -4582,12 +4651,14 @@ export class OpenChat {
                     latestKnownUpdate: serverChat?.lastUpdated,
                 })
                 .aggregate(mergeEventStreamResponses, emptyEventsResponse())
-                .mapAsync((resp, index) =>
-                    this.#handleEventsResponse(visit, clientChat, undefined, resp, index > 0),
+                .mapAsync(async (resp, index) =>
+                    load?.cancelled
+                        ? resp
+                        : this.#handleEventsResponse(visit, clientChat, undefined, resp, index > 0),
                 )
                 .toPromise()
                 .catch((err) => {
-                    if (initialLoad && !this.maskChatMessages(clientChat)) {
+                    if (initialLoad && !load?.cancelled && !this.maskChatMessages(clientChat)) {
                         this.#reportEmptyChat("window_load_failed", {
                             chatId: chatIdentifierToString(chatId),
                             messageIndex,
@@ -4596,6 +4667,8 @@ export class OpenChat {
                     }
                     return CommonResponses.failure();
                 });
+
+            if (load?.cancelled) return this.#endCancelledWindow(chatId);
 
             if (!isSuccessfulEventsResponse(eventsResponse)) {
                 publish("loadedMessageWindow", { context, messageIndex: undefined, initialLoad });
@@ -7277,8 +7350,8 @@ export class OpenChat {
 
         let pin: string | undefined = undefined;
 
-        if (pinNumberRequiredStore.value && isTransfer(message.content)) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+        if (isTransfer(message.content)) {
+            pin = await this.#promptForPinIfRequired();
         }
 
         if (this.#throttleSendMessage()) {
@@ -11077,11 +11150,7 @@ export class OpenChat {
     async #withdrawCryptocurrency(
         domain: PendingCryptocurrencyWithdrawal,
     ): Promise<WithdrawCryptocurrencyResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         return this.#worker.send({ kind: "withdrawCryptocurrency", domain, pin }).then((resp) => {
             if (resp.kind === "error") {
@@ -12238,7 +12307,9 @@ export class OpenChat {
                         });
                     }
                     if (userPass !== undefined && userReached) {
-                        this.#syncPuller.settled().then(() => this.#userCatchUp.settle(userPass));
+                        this.#syncPuller.settled().then((folded) => {
+                            if (folded) this.#userCatchUp.settle(userPass);
+                        });
                     }
                 });
             this.#worker
@@ -12473,13 +12544,9 @@ export class OpenChat {
         let refused = refusal();
         if (refused !== undefined) return refused;
 
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-            refused = refusal();
-            if (refused !== undefined) return refused;
-        }
+        const pin = await this.#promptForPinIfRequired();
+        refused = refusal();
+        if (refused !== undefined) return refused;
 
         const undo = localUpdates.setP2PSwapStatus(messageId, {
             kind: "p2p_swap_reserved",
@@ -12786,8 +12853,8 @@ export class OpenChat {
         // The user approves the payment from their wallet, which is only approved once their PIN
         // is checked. A payment from another account approves nothing.
         let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value && fromAccount === undefined) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
+        if (fromAccount === undefined) {
+            pin = await this.#promptForPinIfRequired();
         }
 
         return this.#worker
@@ -13083,13 +13150,11 @@ export class OpenChat {
         if (chat === undefined) return tipResult({ kind: "failure" });
 
         let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value) {
-            try {
-                pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-            } catch {
-                // the user dismissed the PIN prompt
-                return { kind: "cancelled" };
-            }
+        try {
+            pin = await this.#promptForPinIfRequired();
+        } catch {
+            // the user dismissed the PIN prompt
+            return { kind: "cancelled" };
         }
 
         const userId = currentUserIdStore.value;
@@ -13647,11 +13712,7 @@ export class OpenChat {
         dex: DexId,
         onStep?: (step: SwapFromWalletStep) => void,
     ): Promise<SwapTokensResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const lookup = cryptoLookup.value;
 
@@ -14356,11 +14417,7 @@ export class OpenChat {
     }
 
     async #withdrawBtc(address: string, amount: bigint): Promise<WithdrawBtcResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const response = await this.#worker.send({
             kind: "withdrawBtc",
@@ -14379,11 +14436,7 @@ export class OpenChat {
     }
 
     async #withdrawSol(address: string, amount: bigint): Promise<WithdrawSolResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const response = await this.#worker.send({
             kind: "withdrawSol",
@@ -14408,11 +14461,7 @@ export class OpenChat {
         address: string,
         amount: bigint,
     ): Promise<WithdrawBtcResponse> {
-        let pin: string | undefined = undefined;
-
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const response = await this.#worker.send({
             kind: "withdrawViaOneSec",
@@ -14638,6 +14687,54 @@ export class OpenChat {
         return undefined;
     }
 
+    /**
+     * Signs in with a recovery phrase. Resolves undefined once it's signed in, or how it stopped.
+     * The account is looked up first, and nothing is kept until there is one: words nobody has
+     * linked must not become a session, or go on to make a new account.
+     */
+    async #signInWithRecoveryPhrase(
+        phrase: string,
+        signal?: AbortSignal,
+    ): Promise<SignInOutcome | undefined> {
+        const failed = (key: string) => ({ kind: "failed", reason: i18nKey(key) }) as const;
+        let identity: RecoveryPhraseIdentity | undefined;
+        try {
+            identity = this.#recoveryPhraseIdentity(phrase);
+            if (identity === undefined) return failed("identity.recoveryPhrase.invalid");
+            const [key, delegation] = await this.#finaliseWebAuthnSignin(
+                identity,
+                () => identity!,
+                false,
+            );
+            if ((await this.getSignInProof(key, delegation)) === undefined) {
+                return failed("identity.recoveryPhrase.notFound");
+            }
+        } catch (err) {
+            console.warn("Unable to look up a recovery phrase's account", err);
+            return failed("loginDialog.unexpectedError");
+        }
+        // given up meanwhile: it mustn't replace a sign-in made since
+        if (signal?.aborted) return { kind: "cancelled" };
+        await this.#finaliseWebAuthnSignin(identity, () => identity!, true);
+        return undefined;
+    }
+
+    #recoveryPhraseIdentity(phrase: string): RecoveryPhraseIdentity | undefined {
+        const origin = this.config.webAuthnOrigin;
+        if (origin === undefined) throw new Error("WebAuthn origin not set");
+        return RecoveryPhraseIdentity.fromPhrase(phrase, origin);
+    }
+
+    /** A new phrase's sign-in, to link to the account (linkIdentities). Only its public key is kept. */
+    async recoveryPhraseForLinking(
+        phrase: string,
+    ): Promise<[ECDSAKeyIdentity, DelegationChain, WebAuthnKey]> {
+        const identity = this.#recoveryPhraseIdentity(phrase);
+        if (identity === undefined) throw new Error("Not a recovery phrase");
+        await this.#storeWebAuthnKeyInCache(identity.webAuthnKey());
+        return this.#finaliseWebAuthnSignin(identity, () => identity, false);
+    }
+
     async signInWithWebAuthn() {
         await this.#signInWithAnyWebAuthnIdentity(true);
     }
@@ -14726,7 +14823,7 @@ export class OpenChat {
 
     async #finaliseWebAuthnSignin(
         initialKey: SignIdentity,
-        webAuthnIdentityFn: () => WebAuthnIdentity,
+        webAuthnIdentityFn: () => Pick<WebAuthnIdentity, "getPublicKey" | "rawId">,
         assumeIdentity: boolean,
         registering: boolean = false,
     ): Promise<[ECDSAKeyIdentity, DelegationChain, WebAuthnKey]> {
@@ -15040,6 +15137,16 @@ export class OpenChat {
                 const [key, delegation] = await (this.isNativeApp()
                     ? this.signInWithAndroidWebAuthn(false)
                     : this.#signInWithAnyWebAuthnIdentity(false));
+                return { provider: AuthProvider.PASSKEY, key, delegation };
+            }
+            case "recovery_phrase": {
+                const identity = this.#recoveryPhraseIdentity(method.phrase);
+                if (identity === undefined) return "failed";
+                const [key, delegation] = await this.#finaliseWebAuthnSignin(
+                    identity,
+                    () => identity,
+                    false,
+                );
                 return { provider: AuthProvider.PASSKEY, key, delegation };
             }
             case "session_passkey": {
@@ -15956,27 +16063,40 @@ export class OpenChat {
         });
     }
 
-    #promptForPinIfRequired(): Promise<string | undefined> {
-        return pinNumberRequiredStore.value
-            ? this.#promptForCurrentPin("pinNumber.enterPinInfo")
-            : Promise.resolve(undefined);
+    // Every payment asks for the PIN through here. Until the chats have caught up with the server,
+    // whether the user has a PIN is unknown or what was cached, so unless that already says they
+    // have one, the payment waits for the server's answer. If none comes in time the PIN is asked
+    // for: the user's canister checks it before anything is paid, and accepts any if none is set.
+    async #promptForPinIfRequired(): Promise<string | undefined> {
+        if (!pinNumberRequiredStore.value) {
+            await this.#userCatchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+            if (!pinNumberRequiredStore.value && this.#userCatchUp.caughtUp) return undefined;
+        }
+        return this.#promptForCurrentPin("pinNumber.enterPinInfo");
     }
 
     #promptForCurrentPin(message: string | undefined): Promise<string> {
         pinNumberFailureStore.set(undefined);
+        // One prompt shows at a time: a payment still waiting on another is given up
+        pinNumberResolverStore.value?.reject();
 
         return new Promise((resolve, reject) => {
-            pinNumberResolverStore.set({
+            // an answer that comes after another prompt has replaced this one leaves that one be
+            const close = () => {
+                if (pinNumberResolverStore.value === prompt) pinNumberResolverStore.set(undefined);
+            };
+            const prompt = {
                 resolve: (pin: string) => {
-                    pinNumberResolverStore.set(undefined);
+                    close();
                     resolve(pin);
                 },
                 reject: () => {
-                    pinNumberResolverStore.set(undefined);
+                    close();
                     reject("cancelled");
                 },
                 message,
-            });
+            };
+            pinNumberResolverStore.set(prompt);
         });
     }
 
@@ -17189,10 +17309,7 @@ export class OpenChat {
             return { kind: "error", code: ErrorCode.NoActiveStreak, message: undefined };
         }
 
-        let pin: string | undefined = undefined;
-        if (pinNumberRequiredStore.value) {
-            pin = await this.#promptForCurrentPin("pinNumber.enterPinInfo");
-        }
+        const pin = await this.#promptForPinIfRequired();
 
         const local = {
             ...serverStreakInsuranceStore.value,

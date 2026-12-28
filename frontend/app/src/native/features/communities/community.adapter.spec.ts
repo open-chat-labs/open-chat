@@ -3,6 +3,7 @@ import type {
     CombinedUnreadCounts,
     CommunityIdentifier,
     CommunitySummary,
+    UnreadCounts,
 } from "@client";
 import { CommunityMap } from "@client";
 import { muteAll } from "@src/logic/communities/muteAll";
@@ -235,7 +236,7 @@ describe("a community shown as a preview, over Explore", () => {
 describe("the switcher's communities", () => {
     const id = (communityId: string): CommunityIdentifier => ({ kind: "community", communityId });
 
-    test("in their order, the current one marked, with their unread counts", () => {
+    test("in their order, the current one marked, with a dot for something unread", () => {
         const unread = new CommunityMap<CombinedUnreadCounts>();
         unread.set(id("b"), counts(4));
         const listed = switcherCommunities(
@@ -246,11 +247,30 @@ describe("the switcher's communities", () => {
             (key) => key === communityKey(id("left")),
             () => "Public · 3 members",
         );
-        expect(listed.map((c) => [c.key, c.current, c.unread])).toEqual([
-            ["community/a", false, 0],
-            ["community/b", true, 4],
+        expect(listed.map((c) => [c.key, c.current, c.dot])).toEqual([
+            ["community/a", false, false],
+            ["community/b", true, true],
         ]);
         expect(listed[0].sub).toBe("Public · 3 members");
+    });
+
+    // the Communities tab's dot is lit by a mention, so the switcher has to say whose it is
+    test("have a dot for a mention, in a muted channel too, and none for a muted channel alone", () => {
+        const dot = (chats: Partial<UnreadCounts>) => {
+            const unread = new CommunityMap<CombinedUnreadCounts>();
+            const none = counts(0);
+            unread.set(id("a"), { ...none, chats: { ...none.chats, ...chats } });
+            return switcherCommunities(
+                [community("a")],
+                id("a"),
+                unread,
+                () => false,
+                () => false,
+                () => "",
+            )[0].dot;
+        };
+        expect(dot({ muted: 1, mentions: true })).toBe(true);
+        expect(dot({ muted: 1 })).toBe(false);
     });
 
     test("searched by name", () => {

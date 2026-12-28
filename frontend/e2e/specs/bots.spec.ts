@@ -1,4 +1,8 @@
-import { botId, forwardPriceChart, installBot } from "../fixtures/bots";
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Principal } from "@icp-sdk/core/principal";
+import { botId, forwardPriceChart, installBot, uninstallBot } from "../fixtures/bots";
 import { groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageRow } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
@@ -32,9 +36,8 @@ test("a bot added to a group answers its command, for everyone in it @desktop-on
         .first()
         .click();
     await a.page.getByRole("button", { name: "Choose permissions" }).click();
-    // every permission starts off; /echo needs to send text
+    // every permission starts on (#11233); /echo needs to send text
     const sendText = a.page.getByRole("switch", { name: /send text messages/i });
-    await sendText.click();
     await expect(sendText).toHaveAttribute("aria-checked", "true");
     await a.page.getByRole("button", { name: "Install into group" }).click();
     // The dialog closes once the backend has installed it. Manage lists it before then (the
@@ -146,6 +149,15 @@ test("a bot's name on its message opens its profile, which only an owner can cha
     await openProfile(b);
     await expect(b.page.getByText(/Only admins can change its permissions/)).toBeVisible();
     await expect(change(b)).toHaveCount(0);
+
+    // #11390 invariant 2: removed while A still has it open, it isn't offered to install in its place
+    await expect(change(a)).toBeVisible();
+    await uninstallBot(a, groupId, "EchoBot");
+    await expect(a.page.getByText(/EchoBot isn’t installed in .* any more/)).toBeVisible();
+    await expect(change(a)).toHaveCount(0);
+    await expect(
+        a.page.getByRole("button", { name: /^(Install|Choose permissions)$/ }),
+    ).toHaveCount(0);
 });
 
 test("the built-in /poll command opens the poll builder", async ({ pair }) => {
@@ -239,16 +251,15 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await turnDown();
 
     // asked again the next time, and installed with what's switched on: not what it starts with
-    // (all on on mobile, all off on desktop)
+    // (all on)
     await goToDirectChat(a, bot);
     await permissions();
-    const granted = mobile ? "false" : "true";
     // with it off, /echo is said to stop working (#11213 invariant 1)
     const stopping = a.page.getByText(/will stop working/);
-    if (!mobile) await expect(stopping).toBeVisible();
+    await expect(sendText).toHaveAttribute("aria-checked", "true");
     await sendText.click();
-    await expect(sendText).toHaveAttribute("aria-checked", granted);
-    if (mobile) await expect(stopping).toBeVisible();
+    await expect(sendText).toHaveAttribute("aria-checked", "false");
+    await expect(stopping).toBeVisible();
     await install.click();
     await expect(sendText).toHaveCount(0);
 
@@ -256,7 +267,7 @@ test("a bot's direct chat asks which permissions to give it, reviews them and re
     await expect(async () => {
         await openDirectChat(a, bot);
         await chatMenu("Review bot permissions");
-        await expect(sendText).toHaveAttribute("aria-checked", granted, { timeout: 5_000 });
+        await expect(sendText).toHaveAttribute("aria-checked", "false", { timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
     await a.page
         .getByRole("button", { name: mobile ? "Back" : "Close", exact: true })
@@ -299,6 +310,89 @@ test("a bot's price chart message shows its chart and where its prices are from"
     const message = messageRow(b, title);
     await expect(message.getByRole("slider", { name: title })).toBeVisible();
     await expect(message.getByRole("link", { name: "CoinGecko" })).toBeVisible();
+});
+
+/** Serves a bot's definition as a bot developer's own server does, until the callback is done. */
+async function servingBot(run: (endpoint: string) => Promise<void>): Promise<void> {
+    const permissions = { chat: 0, community: 0, message: 1 };
+    const server = createServer((_, res) => {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Content-Type", "application/json");
+        res.end(
+            JSON.stringify({
+                description: "Says hello",
+                commands: [{ name: "hello", description: "Say it", params: [], permissions }],
+            }),
+        );
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+        await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+    } finally {
+        server.close();
+    }
+}
+
+// #10984
+test("a bot is registered, updated and removed by its owner, from the commands @desktop-only", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("own bots"));
+    const name = `hello_${Date.now().toString(36)}`;
+    await openGroup(a, groupId);
+    const run = async (command: string) => (await offered(a, `/${command}`, command)).click();
+    const field = (dialog: ReturnType<typeof a.page.getByRole>, label: string) =>
+        dialog.getByRole("textbox", { name: label });
+
+    await servingBot(async (endpoint) => {
+        await run("register_bot");
+        const register = a.page.getByRole("dialog", { name: "Register a bot" });
+        const submit = register.getByRole("button", { name: "Register", exact: true });
+        await field(register, "Bot name").fill(name);
+        await field(register, "Principal").fill(
+            Principal.fromUint8Array(randomBytes(29)).toText(),
+        );
+        await field(register, "Bot endpoint").fill(endpoint);
+        await expect(submit).toBeDisabled();
+        await register.getByRole("button", { name: "Load definition" }).click();
+        await expect(register.getByText("/hello")).toBeVisible();
+        await submit.click();
+        await expect(register).toHaveCount(0);
+
+        const dialog = a.page.getByRole("dialog");
+        const bot = dialog.getByRole("button", { name: new RegExp(name) });
+        await run("update_bot");
+        await bot.click();
+        const update = a.page.getByRole("dialog", { name: `Update ${name}` });
+        // #11396 invariant 3
+        await update.locator('input[type="file"]').setInputFiles({
+            name: "broken.png",
+            mimeType: "image/png",
+            buffer: Buffer.from("not a picture"),
+        });
+        await expect(update.getByText("Avatar update failed")).toBeVisible();
+        await update.getByRole("button", { name: "Load definition" }).click();
+        await update.getByRole("button", { name: "Update", exact: true }).click();
+        await expect(update).toHaveCount(0);
+
+        await run("remove_bot");
+        await bot.click();
+        await a.page
+            .getByRole("dialog", { name: `Remove ${name}?` })
+            .getByRole("button", { name: "Remove bot" })
+            .click();
+        await expect(a.page.getByRole("dialog")).toHaveCount(0);
+        await run("remove_bot");
+        // the seed's first user owns another bot, EchoBot
+        await expect(
+            dialog
+                .getByText(/not the owner of any registered bots/)
+                .or(dialog.getByRole("button", { name: /EchoBot/ })),
+        ).toBeVisible();
+        await expect(bot).toHaveCount(0);
+        await a.page.keyboard.press("Escape");
+    });
 });
 
 test("a message posted to a group's webhook reaches its members under the webhook's name", async ({

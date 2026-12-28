@@ -97,6 +97,8 @@ describe("a bot's permissions in BotDialog", () => {
     });
 
     // #11030 invariant: a bot's profile shows what it has here, also when that loads after it opens
+    // #11233 invariants 1 and 2: a new install starts with all it asks for on, and an installed bot
+    // with what it was granted only
     test("the switches follow what the bot has once it's known, keeping the user's changes", () => {
         const none = { chatPermissions: [], communityPermissions: [], messagePermissions: [] };
         const installed: GrantedBotPermissions = {

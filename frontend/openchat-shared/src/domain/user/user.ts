@@ -196,7 +196,9 @@ export type SignInMethod =
     | { kind: "wallet"; token: "eth" | "sol"; address: string; signature: string }
     // the six-character code a signed-in device shows (Profile → Link a device): a new passkey on
     // this device (the native app's or the browser's) is linked to that account and signs in
-    | { kind: "linking_code"; code: string };
+    | { kind: "linking_code"; code: string }
+    // the account's recovery phrase: 12 words that are a linked sign-in of their own
+    | { kind: "recovery_phrase"; phrase: string };
 
 /**
  * How a sign-in went, once the identity has loaded. `needs_account`: signed in with an identity

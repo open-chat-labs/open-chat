@@ -1,6 +1,7 @@
 import type {
     DailyGame,
     GameElement,
+    GameProgress,
     HintCaption,
     HintKeyStatus,
     HintStep,
@@ -33,6 +34,8 @@ export interface PuzzleBoard {
     readonly violations: Violation[];
     /** No violations and complete. */
     readonly solved: boolean;
+    /** How far the board is, for a game that counts it; see DailyGame.progress. */
+    readonly progress: GameProgress | undefined;
     /** Cycle the mark on `key`; false when the key takes no mark and nothing changed. */
     tap(key: number): boolean;
     /** Whether a tap on `key` would change the board. */
@@ -83,6 +86,7 @@ class BoundBoard<M, S> implements Omit<PuzzleBoard, "Board" | "Pictogram"> {
     lit = $derived.by(() => this.game.lit?.(this.model, this.state) ?? new Set<number>());
     violations = $derived.by(() => this.game.check(this.model, this.state));
     solved = $derived.by(() => this.game.solved(this.model, this.state));
+    progress = $derived.by(() => this.game.progress?.(this.model, this.state));
 
     constructor(
         private readonly game: DailyGame<M, S>,

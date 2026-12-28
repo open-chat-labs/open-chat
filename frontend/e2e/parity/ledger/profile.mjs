@@ -8,6 +8,8 @@ const NAME = "a new display name reaches the people you chat with";
 
 const OWN_CARD = "your own profile card leads to your settings, where the language picked is kept";
 
+const HIDE_BLOCKED =
+    "someone you've blocked can't reach you, and the setting hides them in groups too";
 const SUSPEND =
     "someone a moderator suspends can't send, is told why, and can ask for a human review";
 
@@ -132,6 +134,15 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:124",
         ],
         ...both({ untested: "not yet" }),
+    },
+    {
+        id: "profile-block-dm",
+        capability: "Block someone from your direct chat's menu, so that they can't reach you",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:712",
+            "components_mobile/home/CurrentChatMenu.svelte:219",
+        ],
+        ...both(HIDE_BLOCKED),
     },
     {
         id: "profile-suspend",
@@ -264,7 +275,16 @@ export const rows = [
     },
     {
         id: "profile-hide-blocked",
-        capability: "Hide messages from blocked users in groups and communities too",
+        capability: "Hide messages from blocked users in groups too",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:481",
+            "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
+        ],
+        ...both(HIDE_BLOCKED),
+    },
+    {
+        id: "profile-hide-blocked-channels",
+        capability: "Hide messages from blocked users in communities' channels too",
         legacy: [
             "components/home/profile/UserProfile.svelte:481",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
@@ -273,7 +293,7 @@ export const rows = [
     },
     {
         id: "profile-call-settings",
-        capability: "Choose how calls start (camera, microphone, speaker view) and the ringtone",
+        capability: "Choose how calls start (camera, microphone) and the ringtone",
         legacy: [
             "components/home/profile/VideoCallSettings.svelte:33",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:82",
@@ -563,7 +583,7 @@ export const rows = [
             "components/home/nav/MainMenu.svelte:138",
             "components_mobile/home/user_profile/About.svelte:126",
         ],
-        desktop: { missing: "#11239" },
+        desktop: "the profile's About links to OpenChat's metrics, in a new tab",
         mobile: { difference: "About has no metrics page", decided: "Julian 2026-12-22" },
     },
 
@@ -580,7 +600,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/MessageArea.svelte (user_referral_card, with InviteQrCode)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (user_referral_card, with QRCode)",
+        },
     },
     {
         id: "profile-referral-rewards",
@@ -619,10 +642,8 @@ export const rows = [
             "components/home/dailypuzzle/DailyPuzzle.svelte:91",
             "components_mobile/home/dailypuzzle/DailyPuzzle.svelte:97",
         ],
-        desktop: {
-            untested:
-                "built: web/features/chit/PuzzleSession.svelte (the board stays, the solved summary under it)",
-        },
+        // the design's solved view takes the board's place
+        desktop: { missing: "#10654" },
         mobile: {
             difference: "a solved puzzle shows the trophy, time, hints and streak, not the board",
             decided: "Julian 2026-12-22",
@@ -637,13 +658,20 @@ export const rows = [
             "components/home/upgrade/Features.svelte:125",
             "components_mobile/home/upgrade/Feature.svelte:52",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference:
+                "the comparison gives the limits, and doesn't explain them or say that free files expire",
+            decided: "Julian 2026-12-23",
+        },
+        mobile: {
+            difference: "the perks list doesn't explain the limits or say that free files expire",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "profile-diamond-perks",
         capability:
-            "What Diamond gives lists video calls, more private groups, translation, swap offers and airdrops",
+            "What Diamond gives lists more private groups, translation and swap offers (swap offers not in an app store build)",
         legacy: [
             "components/home/upgrade/Features.svelte:103",
             "components_mobile/home/upgrade/Features.svelte:122",
@@ -652,7 +680,9 @@ export const rows = [
             untested:
                 "built: openchat-ui/src/features/components/DiamondContent.svelte (groupsFor's rows)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested: "built: native/features/you/you.adapter.ts (diamondPerks)",
+        },
     },
     {
         id: "profile-edit-diamond-upsell",

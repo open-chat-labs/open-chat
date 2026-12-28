@@ -332,6 +332,7 @@
       "signIn": "Zaloguj się",
       "signInPasskey": "Zaloguj się kluczem dostępu",
       "signInTitle": "Zaloguj się do OpenChat",
+      "confirmTitle": "Potwierdź, że to Ty",
       "signInWith": "Zaloguj się przez {name}",
       "signupFailed": "Nie udało się utworzyć konta. Spróbuj ponownie.",
       "taken": "Zajęta",
@@ -415,6 +416,7 @@
       "listAnd": "{items} i {last}",
       "listSeparator": ", ",
       "noDescription": "Ten bot nie opublikował jeszcze opisu.",
+      "noLongerInstalled": "{name} nie jest już zainstalowany w {group}.",
       "perms": {
         "deleteMessages": "Usuwanie wiadomości",
         "mentionAll": "Wspominanie wszystkich członków",
@@ -1073,8 +1075,8 @@
       "extendNote": "Twoje członkostwo kończy się za {days}, {date}. Przedłużenia liczą się od tej daty.",
       "extendTo": "Przedłuż do {date}",
       "feature": {
-        "airdrops": "Airdropy i nagrody",
         "createCommunities": "Tworzenie społeczności",
+        "createGroups": "Grupy, które możesz utworzyć",
         "diamondBadge": "Odznaka Diamond",
         "directChats": "Czaty prywatne",
         "gatedGroups": "Grupy z warunkami dostępu",
@@ -1083,7 +1085,6 @@
         "notifications": "Powiadomienia",
         "p2pSwaps": "Wymiany P2P",
         "polls": "Ankiety",
-        "privateGroups": "Grupy prywatne",
         "publicGroups": "Grupy publiczne",
         "reactions": "Reakcje",
         "reminders": "Przypomnienia",
@@ -1103,13 +1104,14 @@
         "media": "MULTIMEDIA I MIEJSCE NA DANE",
         "messaging": "WIADOMOŚCI"
       },
-      "heroBody": "Więcej miejsca, większe grupy, rozmowy wideo i tłumaczenia — a do tego odznaka Diamond przy twojej nazwie.",
+      "heroBody": "Więcej miejsca, więcej grup, dłuższe rozmowy wideo i tłumaczenia — a do tego odznaka Diamond przy twojej nazwie.",
       "heroMemberBody": "Oto wszystko, co obejmuje twoje członkostwo.",
       "heroMemberTitle": "Dziękujemy za członkostwo Diamond",
       "heroTitle": "Rób więcej z OpenChat",
       "highlight": {
-        "privateGroups": "grupy prywatne",
-        "publicGroups": "grupy publiczne",
+        "calls": "rozmowy wideo",
+        "callsValue": "2 godz.",
+        "groups": "grup do utworzenia",
         "storage": "miejsce na dane (1 GB)"
       },
       "insufficientBody": "Aby zdobyć Diamond, potrzebujesz co najmniej {amount}. Wybierz inny token albo użyj Doładuj, aby uzyskać adres do odbioru.",
@@ -1155,7 +1157,9 @@
       "upgrade": "Przejdź na Diamond",
       "upgradeLifetime": "Przejdź na członkostwo dożywotnie",
       "value": {
-        "eligible": "Kwalifikuje się",
+        "callsDiamond": "Do 2 godzin",
+        "callsFree": "Do 1 godziny",
+        "groupsDiamond": "{diamond} ({lifetime} z dożywotnim)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Telefon i komputer",
@@ -1656,6 +1660,7 @@
       "publicGroup": "{noun, select, community {Społeczność publiczna} channel {Kanał publiczny} other {Grupa publiczna}}",
       "publicHintOff": "{noun, select, community {Prywatna — dołączyć mogą tylko zaproszone osoby. Społeczności publiczne każdy może znaleźć i do nich dołączyć.} channel {Prywatny — dołączyć mogą tylko zaproszone osoby. Kanały publiczne każdy może znaleźć i do nich dołączyć.} other {Prywatna — dołączyć mogą tylko zaproszone osoby. Grupy publiczne każdy może znaleźć i do nich dołączyć.}}",
       "publicHintOn": "{noun, select, community {Każdy może znaleźć tę społeczność i do niej dołączyć.} channel {Każdy może znaleźć ten kanał i do niego dołączyć.} other {Każdy może znaleźć tę grupę i do niej dołączyć.}}",
+      "removeCover": "Usuń okładkę",
       "removePhoto": "Usuń zdjęcie",
       "resetDefaults": "Przywróć domyślne",
       "role": {
@@ -2526,6 +2531,27 @@
       "youWon": "Wygrywasz {amount}",
       "youWonIt": "Wygrywasz"
     },
+    "recoveryPhrase": {
+      "name": "Fraza odzyskiwania",
+      "nameCaps": "FRAZA ODZYSKIWANIA",
+      "add": "Dodaj frazę odzyskiwania",
+      "replace": "Zastąp frazę odzyskiwania",
+      "none": "Brak frazy odzyskiwania.",
+      "about": "Fraza odzyskiwania to 12 słów, którymi zalogujesz się na swoje konto na dowolnym urządzeniu, nawet jeśli stracisz klucz dostępu.",
+      "aboutReplace": "Nowa fraza zastąpi obecną. Nikt nie będzie mógł zalogować się starą.",
+      "generate": "Wygeneruj frazę odzyskiwania",
+      "warning": "Zapisz te 12 słów po kolei i przechowuj je w bezpiecznym miejscu. Każdy, kto je ma, może wejść na twoje konto i do twojego portfela.",
+      "once": "Nie będzie można ponownie zobaczyć tej frazy. Jeśli ją zgubisz, możesz wygenerować nową, dopóki jesteś na swoim koncie.",
+      "next": "Zalogujesz się ponownie, aby potwierdzić tożsamość, a potem zobaczysz swoje 12 słów.",
+      "confirm": "Zaloguj się ponownie, a utworzymy Twoją frazę odzyskiwania i pokażemy Ci 12 słów.",
+      "copy": "Kopiuj frazę",
+      "saved": "Fraza zapisana",
+      "paste": "Możesz wkleić wszystkie 12 słów w dowolne pole.",
+      "recover": "Odzyskaj konto",
+      "use": "Użyj frazy odzyskiwania",
+      "recoverTitle": "Odzyskaj swoje konto",
+      "recoverSub": "Wpisz swoją 12-wyrazową frazę odzyskiwania."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Architektura",
@@ -2561,7 +2587,8 @@
         "host": "URL hosta IC",
         "lead": "Tworzysz bota dla OpenChat? Będziesz potrzebować tych wartości dla tego środowiska — w {docs} sprawdzisz, gdzie trafia każda z nich.",
         "publicKey": "Klucz publiczny OpenChat",
-        "storage": "Canister indeksu OpenStorage"
+        "storage": "Canister indeksu OpenStorage",
+        "register": "Zarejestruj bota"
       },
       "chats": {
         "activeSpeaker": "Zaczynaj w widoku mówcy",

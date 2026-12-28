@@ -332,6 +332,7 @@
       "signIn": "Sign in",
       "signInPasskey": "Sign in with Passkey",
       "signInTitle": "Sign in to OpenChat",
+      "confirmTitle": "Confirm it's you",
       "signInWith": "Sign in with {name}",
       "signupFailed": "Couldn’t create your account. Try again.",
       "taken": "Taken",
@@ -415,6 +416,7 @@
       "listAnd": "{items} and {last}",
       "listSeparator": ", ",
       "noDescription": "This bot has not published a description yet.",
+      "noLongerInstalled": "{name} isn’t installed in {group} any more.",
       "perms": {
         "deleteMessages": "Delete messages",
         "mentionAll": "Mention all members",
@@ -1073,8 +1075,8 @@
       "extendNote": "Your membership ends in {days}, on {date}. Extensions start from that date.",
       "extendTo": "Extend to {date}",
       "feature": {
-        "airdrops": "Airdrops & rewards",
         "createCommunities": "Create communities",
+        "createGroups": "Groups you can create",
         "diamondBadge": "Diamond badge",
         "directChats": "Direct chats",
         "gatedGroups": "Gated groups",
@@ -1083,7 +1085,6 @@
         "notifications": "Notifications",
         "p2pSwaps": "P2P swaps",
         "polls": "Polls",
-        "privateGroups": "Private groups",
         "publicGroups": "Public groups",
         "reactions": "Reactions",
         "reminders": "Reminders",
@@ -1103,13 +1104,14 @@
         "media": "MEDIA & STORAGE",
         "messaging": "MESSAGING"
       },
-      "heroBody": "More storage, bigger groups, video calls and translations — plus the Diamond badge next to your name.",
+      "heroBody": "More storage, more groups, longer video calls and translations — plus the Diamond badge next to your name.",
       "heroMemberBody": "Here’s everything your membership includes.",
       "heroMemberTitle": "Thanks for being a Diamond member",
       "heroTitle": "Do more with OpenChat",
       "highlight": {
-        "privateGroups": "private groups",
-        "publicGroups": "public groups",
+        "calls": "video calls",
+        "callsValue": "2 h",
+        "groups": "groups you can create",
         "storage": "storage (1 GB)"
       },
       "insufficientBody": "You need at least {amount} to get Diamond. Pick another token, or use Top up to get your receiving address.",
@@ -1155,7 +1157,9 @@
       "upgrade": "Upgrade to Diamond",
       "upgradeLifetime": "Upgrade to lifetime membership",
       "value": {
-        "eligible": "Eligible",
+        "callsDiamond": "Up to 2 hours",
+        "callsFree": "Up to 1 hour",
+        "groupsDiamond": "{diamond} ({lifetime} with lifetime)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Mobile & desktop",
@@ -1656,6 +1660,7 @@
       "publicGroup": "{noun, select, community {Public community} channel {Public channel} other {Public group}}",
       "publicHintOff": "{noun, select, community {Private — only invited people can join. Public communities can be found and joined by anyone.} channel {Private — only invited people can join. Public channels can be found and joined by anyone.} other {Private — only invited people can join. Public groups can be found and joined by anyone.}}",
       "publicHintOn": "{noun, select, community {Anyone can find this community and join it.} channel {Anyone can find this channel and join it.} other {Anyone can find this group and join it.}}",
+      "removeCover": "Remove cover",
       "removePhoto": "Remove photo",
       "resetDefaults": "Reset to defaults",
       "role": {
@@ -2526,6 +2531,27 @@
       "youWon": "You won {amount}",
       "youWonIt": "You won"
     },
+    "recoveryPhrase": {
+      "name": "Recovery phrase",
+      "nameCaps": "RECOVERY PHRASE",
+      "add": "Add a recovery phrase",
+      "replace": "Replace recovery phrase",
+      "none": "No recovery phrase yet.",
+      "about": "A recovery phrase is 12 words that sign you in to your account on any device, even if you lose your passkey.",
+      "aboutReplace": "The new phrase replaces the one you have now. Nobody will be able to sign in with the old one.",
+      "generate": "Generate recovery phrase",
+      "warning": "Write these 12 words down in order and keep them somewhere safe. Anyone who has them can get into your account and your wallet.",
+      "once": "You won't be able to see this phrase again. If you lose it, you can generate a new one while you're signed in.",
+      "next": "You'll sign in again to confirm it's you, then see your 12 words.",
+      "confirm": "Sign in again and we'll create your recovery phrase and show you the 12 words.",
+      "copy": "Copy phrase",
+      "saved": "I've saved my phrase",
+      "paste": "You can paste all 12 words into any box.",
+      "recover": "Recover account",
+      "use": "Use a recovery phrase",
+      "recoverTitle": "Recover your account",
+      "recoverSub": "Enter your 12-word recovery phrase."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Architecture",
@@ -2561,7 +2587,8 @@
         "host": "IC host URL",
         "lead": "Building an OpenChat bot? You’ll need these values for this environment — see the {docs} for where each one goes.",
         "publicKey": "OpenChat public key",
-        "storage": "OpenStorage index canister"
+        "storage": "OpenStorage index canister",
+        "register": "Register a bot"
       },
       "chats": {
         "activeSpeaker": "Start in speaker view",

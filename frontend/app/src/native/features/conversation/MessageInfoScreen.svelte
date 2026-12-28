@@ -54,6 +54,7 @@
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import Markdown from "@src/core/Markdown.svelte";
     import { captionMarkdown, textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure, withVideoLength } from "@src/logic/conversation/videoLength.svelte";
     import {
         conversationContext,
         messageRow,
@@ -223,7 +224,11 @@
                     : caption !== undefined
                       ? ({ ...row.message, captionBody } as GroupMessage)
                       : row.message}
-            <div class="panel" inert>
+            <div
+                class="panel"
+                inert
+                use:measureVideo={videoToMeasure(content, $lowBandwidth)}
+            >
                 <MessageGroup
                     compactGifs
                     side={row.side}
@@ -235,7 +240,7 @@
                     avatarSize={28}
                     mirror
                     hoverBar={false}
-                    messages={[message]}
+                    messages={[withVideoLength(message, content)]}
                 />
             </div>
 

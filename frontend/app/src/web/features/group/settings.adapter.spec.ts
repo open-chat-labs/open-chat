@@ -11,6 +11,7 @@ import {
     type CandidateGroupChat,
     type CommunityAndRules,
     type CommunitySummary,
+    type DataContent,
 } from "@client";
 import { durationMs } from "@openchat/ui/src/features/components/GroupSettingsDialog.svelte";
 import {
@@ -409,28 +410,28 @@ describe("community settings adapter", () => {
         expect(changes).toEqual({ avatar: "set_to_none" });
     });
 
-    // a swatch's colour isn't saved, so picking one in place of an uploaded banner changes nothing
-    // (removing a banner needs a design)
-    test("a cover swatch leaves the banner as it is; a new banner sends its bytes", () => {
+    // #11113 invariant 1: a removed banner is sent as a removal, one picked instead (after Remove
+    // too) as its bytes, and an untouched one not at all. A swatch's colour isn't saved.
+    test("a banner is removed only by Remove cover, and replaced only by a picked one", () => {
         const original = community();
-        const swatch = savedUnchanged(communitySettings(original, lookups));
-        swatch.info.coverUrl = null;
-        swatch.info.coverKey = "teal";
-        expect(
-            communityChanges(original, candidateCommunityFromSettings(swatch, original, lookups)),
-        ).toEqual({});
-
+        const changes = (
+            of: CommunityAndRules,
+            info: Partial<GroupSettings["info"]>,
+            images?: { banner: DataContent },
+        ) => {
+            const saved = savedUnchanged(communitySettings(of, lookups));
+            Object.assign(saved.info, info);
+            return communityChanges(of, candidateCommunityFromSettings(saved, of, lookups, images));
+        };
         const data = new Uint8Array([4, 5, 6]);
-        const picked = savedUnchanged(communitySettings(original, lookups));
-        picked.info.coverUrl = null;
-        const candidate = candidateCommunityFromSettings(picked, original, lookups, {
-            banner: {
-                blobUrl: "data:image/png;base64,BAUG",
-                blobData: data,
-                blobReference: undefined,
-            },
+        const banner = { blobUrl: "data:image/png;base64,BAUG", blobData: data };
+
+        expect(changes(original, { about: "Untouched" })).toEqual({ description: "Untouched" });
+        expect(changes(original, { coverUrl: null })).toEqual({ banner: "set_to_none" });
+        expect(changes(original, { coverUrl: null }, { banner })).toEqual({
+            banner: { value: data },
         });
-        expect(communityChanges(original, candidate)).toEqual({ banner: { value: data } });
+        expect(changes(community({ banner: {} }), { coverKey: "teal" })).toEqual({});
     });
 
     // #10819 invariant 3, for a community: its defaults are its own (all admin), not a group's

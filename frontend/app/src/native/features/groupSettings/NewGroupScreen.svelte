@@ -19,7 +19,6 @@
     import {
         channelVisibilityProblem,
         communitiesStore,
-        isDiamondStore,
         routeForChatIdentifier,
         type OpenChat,
         type UserSummary,
@@ -221,7 +220,6 @@
             <GeneralPage
                 {editor}
                 creating
-                publicNeedsDiamond={!channel && !$isDiamondStore}
                 readOnly={visibility?.fixed ? ["visibility"] : []}
                 color="violet"
                 {context}>

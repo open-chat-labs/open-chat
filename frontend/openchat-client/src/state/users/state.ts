@@ -83,24 +83,17 @@ export class UsersState {
         this.#updateSuspended(users);
     }
 
-    // Deleted users are left as they are, else they'd be requested again once this goes stale
+    // Deleted users are left as they are, else they'd be requested again once this goes stale.
+    // When a user was last checked isn't shown anywhere, so, as in addMany, it's brought up to
+    // date on the summaries the store holds without publishing them: a user cached under an id
+    // from before their migration is asked for every session and never comes back under it.
     setUpdated(userIds: string[], timestamp: bigint) {
-        const toUpdate = userIds.filter((id) => {
-            const user = allUsersStore.value.get(id);
-            return user !== undefined && !isDeletedUser(user) && user.updated !== timestamp;
-        });
-        if (toUpdate.length === 0) return;
-
-        allUsersStore.update((map) => {
-            for (const userId of toUpdate) {
-                const user = map.get(userId);
-                if (user !== undefined) {
-                    user.updated = timestamp;
-                    map.set(userId, user);
-                }
+        for (const userId of userIds) {
+            const user = allUsersStore.value.get(userId);
+            if (user !== undefined && !isDeletedUser(user)) {
+                user.updated = timestamp;
             }
-            return map;
-        });
+        }
     }
 
     userSuspended(userId: string, suspended: boolean) {

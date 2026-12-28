@@ -59,6 +59,7 @@
     import type { NativeMenuItem } from "@openchat/ui/src/native/types";
     import Markdown from "@src/core/Markdown.svelte";
     import { captionMarkdown, textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure, withVideoLength } from "@src/logic/conversation/videoLength.svelte";
     import {
         conversationContext,
         messageRow,
@@ -378,7 +379,12 @@
                             $selectedChatPinnedMessageDetailsStore.get(evt.event.messageIndex),
                             me,
                         )}
-                        <div class="pin" class:sent={!received} class:room={!canPin}>
+                        <div
+                            class="pin"
+                            class:sent={!received}
+                            class:room={!canPin}
+                            use:measureVideo={videoToMeasure(content, $lowBandwidth)}
+                        >
                             <div class="column">
                                 <!-- a tap goes to it (the long-press is its menu) -->
                                 <div
@@ -403,7 +409,7 @@
                                         pressVibration={false}
                                         pressScale
                                         onMessageMenu={(_, pos) => openMenu(evt, pos.el, row.side)}
-                                        messages={[message]}
+                                        messages={[withVideoLength(message, content)]}
                                     />
                                 </div>
                                 {#if by !== undefined}

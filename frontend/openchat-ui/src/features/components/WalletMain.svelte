@@ -449,7 +449,9 @@
     return res;
   }
 
-  const sentAmount = (x: WalletSendRequest) => `${num(x.amount, Math.min(x.dp, 8))} ${x.symbol}`;
+  // all that was sent, which can have more decimals than are shown for the token
+  const sentAmount = (x: WalletSendRequest) =>
+    `${x.amount.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: Math.min(x.dp, 8), maximumFractionDigits: 8 })} ${x.symbol}`;
 
   function addPending(x: WalletSendRequest, res: unknown) {
     const txId = txIdOf(res);

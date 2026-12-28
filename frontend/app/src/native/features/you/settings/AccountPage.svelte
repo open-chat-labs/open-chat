@@ -1,7 +1,8 @@
 <!-- You → Account (native design notes §3.11): the sign-in methods linked to the account, Report an
      issue (OpenChat's bug report channel, as the old toasts' "report a bug") and Delete account,
-     whose steps are a screen of their own (DeleteAccountScreen). The recovery phrase isn't here:
-     the backend has none. A recovery email is added here (RecoveryEmailSheet), offered while no
+     whose steps are a screen of their own (DeleteAccountScreen). A recovery phrase is
+     generated and linked here, or replaced (RecoveryPhraseSheet, logic/auth/recoveryPhrase); it's
+     shown once, when it's linked, and can't be viewed again, as it's never stored. A recovery email is added here (RecoveryEmailSheet), offered while no
      email is linked, with a notice while there's only one way to sign in. A passkey or an Internet
      Identity is linked as the web's profile links one (logic/auth/identityLinking): sign in with
      it, then again the way this session did (SignInAgainSheet). Unlinking asks the user to sign in
@@ -12,6 +13,7 @@
         AuthProvider,
         currentUserIdStore,
         currentUserProfileStore,
+        generateRecoveryPhrase,
         passkeyPromptDismissed,
         routeForChatIdentifier,
         selectedAuthProviderStore,
@@ -26,11 +28,13 @@
     import {
         IdentityLinking,
         newPasskeyForLinking,
+        sessionProvider,
         signInWithAuthClient,
         type LinkingIdentity,
     } from "@src/logic/auth/identityLinking.svelte";
     import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { hasOneSignInMethod, recoveryEmailToConfirm } from "@src/logic/auth/recoveryEmail.svelte";
+    import { linkingRecoveryPhrase, recoveryPhraseAction } from "@src/logic/auth/recoveryPhrase";
     import { unlinkSignInMethod } from "@src/logic/auth/unlinkSignInMethod";
     import { navigate } from "@src/utils/navigation";
     import { BUG_REPORT_CHANNEL } from "@src/utils/support";
@@ -40,6 +44,7 @@
     import type { ScreenContext } from "../../app/screens";
     import { signInMethodRows } from "../you.adapter";
     import RecoveryEmailSheet from "./RecoveryEmailSheet.svelte";
+    import RecoveryPhraseSheet from "./RecoveryPhraseSheet.svelte";
     import SignInAgainSheet from "./SignInAgainSheet.svelte";
 
     let { context }: { context: ScreenContext } = $props();
@@ -112,10 +117,11 @@
         sheetOpen = true;
     }
 
-    // what it was for is done: the sheet closes, the list is loaded again, and a toast says so
-    function done(message: string) {
+    // what it was for is done: the sheet closes, the list is loaded again, and a toast says so,
+    // given its message
+    function done(message?: string) {
         sheetOpen = false;
-        context.toast(message);
+        if (message !== undefined) context.toast(message);
         void load();
     }
 
@@ -147,9 +153,9 @@
             await flow.signedIn(initiator);
             const label = $_(`native.you.account.${type === AuthProvider.PASSKEY ? "passkey" : "ii"}`);
             signInAgain({
-                title: $_("identity.linkIdentity"),
+                title: $_("ui.authDialog.confirmTitle"),
                 lead: $_("identity.signIn_approver"),
-                only: linked?.find((p) => p.isCurrentIdentity)?.provider ?? $selectedAuthProviderStore,
+                only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
                 onSignedIn: async (approver) => {
                     await flow.signedIn(approver);
                     // not this session's sign-in: the user can try again
@@ -171,6 +177,47 @@
         } finally {
             starting = false;
         }
+    }
+
+    // ---- the recovery phrase: signing in again links a new one, and only once it's linked is the
+    // one it replaces unlinked, and are its words shown, so words anyone has copied always work
+    const phraseAction = $derived(linked && recoveryPhraseAction(linked));
+    let phraseOpen = $state(false);
+    // the words linked, only while they're shown
+    let newPhrase = $state<string>();
+    function closePhrase() {
+        phraseOpen = false;
+        newPhrase = undefined;
+    }
+    useOverlay(overlays, () => phraseOpen, closePhrase);
+
+    async function linkPhrase() {
+        closePhrase();
+        const phrase = generateRecoveryPhrase();
+        let confirm: Awaited<ReturnType<typeof linkingRecoveryPhrase>>["confirm"];
+        try {
+            ({ confirm } = await linkingRecoveryPhrase(client, phrase));
+        } catch (err) {
+            console.warn("Unable to start linking a recovery phrase", err);
+            context.toast($_("identity.failure.link"));
+            return;
+        }
+        signInAgain({
+            title: $_("ui.authDialog.confirmTitle"),
+            lead: $_("ui.recoveryPhrase.confirm"),
+            only: sessionProvider(linked ?? [], $selectedAuthProviderStore),
+            onSignedIn: async (approver) => {
+                const failure = await confirm(approver);
+                if (failure !== undefined) {
+                    // it may be linked, with the old one still to go
+                    void load();
+                    return failure;
+                }
+                done();
+                newPhrase = phrase;
+                phraseOpen = true;
+            },
+        });
     }
 
     // the new method's sign-in: undefined when it didn't go through, "dismissed" when the user
@@ -223,6 +270,12 @@
             icon="ii"
             label={$_("ui.profileDialog.signin.linkIi")}
             onClick={() => void link(AuthProvider.II)} />
+        {#if phraseAction !== undefined}
+            <SettingsAction
+                icon="key"
+                label={$_(`ui.recoveryPhrase.${phraseAction}`)}
+                onClick={() => (phraseOpen = true)} />
+        {/if}
         {#if canAddEmail}
             <SettingsAction
                 icon="mail"
@@ -250,6 +303,15 @@
     email={emailToConfirm}
     onClose={() => (adding = false)}
     onLinked={load} />
+
+{#if phraseOpen}
+    <RecoveryPhraseSheet
+        open={phraseOpen}
+        replacing={phraseAction === "replace"}
+        phrase={newPhrase}
+        onGenerate={() => void linkPhrase()}
+        onClose={closePhrase} />
+{/if}
 
 {#key sheetKey}
     {#if signingInAgain !== undefined}

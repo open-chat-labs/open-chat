@@ -32,6 +32,7 @@
         chatIdentifiersEqual,
         publish,
         chatIdentifierToString,
+        chatsCaughtUpStore,
         chatsInitialisedStore,
         chitStateStore,
         currentUserStore,
@@ -116,7 +117,9 @@
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
     import { chatHeaderAvatar, favouriteCommunity, underCommunity, userLoading } from "@src/logic/chats/chatRow";
     import Avatar, { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import Badge from "@openchat/ui/src/lib/components/Badge.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
+    import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import MessageGroup from "@openchat/ui/src/lib/components/MessageGroup.svelte";
     import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
@@ -134,6 +137,11 @@
         threadReplyEvents,
     } from "@src/logic/conversation/threadTimeline";
     import { threadOpenPath } from "@src/logic/threads/threadUrl";
+    import {
+        deepLinkedThreadRoot,
+        rootChat,
+        threadRootGone,
+    } from "@src/logic/threads/threadRoot";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { threadSummaryProps } from "@src/logic/threads/threadRows";
     import ChatEventList, { type ChatEventListArgs } from "@src/core/ChatEventList.svelte";
@@ -141,6 +149,7 @@
     import Markdown from "@src/core/Markdown.svelte";
     import { interpolateNewUi } from "@i18n/i18n";
     import MediaViewer from "@src/core/MediaViewer.svelte";
+    import QRCode from "@src/core/QRCode.svelte";
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
     import {
@@ -179,6 +188,7 @@
         type MessageHandlers,
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure } from "@src/logic/conversation/videoLength.svelte";
     import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
     import {
         firstUnreadMention as findFirstUnreadMention,
@@ -386,6 +396,24 @@
         );
         return heldRoot.of(onScreen && live !== undefined, live);
     });
+    // a thread whose first message is deleted with no replies, or not found, closes and leaves the
+    // user in the chat (#11362, as the web's right column does, #10774); one still loading stays
+    // open. Decided from the chat's loaded events only (deepLinkedThreadRoot)
+    const rootGone = $derived.by(() => {
+        if (rootIndex === undefined || !onScreen || chat === undefined) return false;
+        if (root !== undefined && root.event.content.kind !== "deleted_content") return false;
+        const state = deepLinkedThreadRoot(
+            rootIndex,
+            screen.route.threadMessageIndex !== undefined,
+            $eventsStore,
+            $eventIndexesLoadedStore,
+            rootChat(chat, $chatsCaughtUpStore),
+        );
+        return threadRootGone(state);
+    });
+    $effect(() => {
+        if (rootGone && context.onTop()) untrack(() => context.back?.());
+    });
     // where the messages are: the chat itself, or the thread in it
     const where = $derived<MessageContext>(
         chat === undefined
@@ -568,6 +596,8 @@
         const chitOff = $disableChit;
         return (userId: string) => keepBadges(userId, badgeData(users.get(userId), chitOff));
     });
+
+    const verified = $derived(chat?.kind === "group_chat" && chat.verified);
 
     // a DM: when they were last online (a suspended account says so; a bot, nothing)
     const dmLine = new LastOnline(client, {
@@ -2118,7 +2148,7 @@
         <NativePageHeader
             {title}
             {titleLoading}
-            titleMarks={themBadges === null ? undefined : headerBadges}
+            titleMarks={themBadges === null && !verified ? undefined : headerBadges}
             {sub}
             disappearing={chat === undefined ? undefined : disappearingLabel(chat, $_)}
             onBack={context.back}
@@ -2144,6 +2174,7 @@
     <!-- plain marks: the title is the button to the details -->
     {#snippet headerBadges()}
         {#if themBadges}<UserBadges {...themBadges} size="xs" popovers={false} />{/if}
+        {#if verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
     {/snippet}
     {#snippet pinLine()}
         <Markdown oneLine suppressLinks text={pinStrip?.line ?? ""} />
@@ -2249,6 +2280,7 @@
                     loadedRange={loaded}
                     maintainScroll={!inThread}
                     visible
+                    followOwnMessages
                     bind:initialised
                     stickyDateElTop={stickyTop}
                     bind:stickyDateTimestamp={stickyDate}
@@ -2371,6 +2403,20 @@
                                                     : false}
                                             />
                                         {/if}
+                                        {#if content.kind === "user_referral_card"}
+                                            <!-- the referral card's link to copy, and its QR code,
+                                                 as the web's -->
+                                            <div class="referral">
+                                                <CopyButton
+                                                    value={ctx.referralLink}
+                                                    variant="text"
+                                                    label={$_("native.invite.copyLink")}
+                                                />
+                                                <div class="referral-qr">
+                                                    <QRCode text={ctx.referralLink} />
+                                                </div>
+                                            </div>
+                                        {/if}
                                     {/snippet}
                                     {#snippet caption()}
                                         <Markdown
@@ -2427,6 +2473,7 @@
                                             observer: args.messageObserver,
                                             read: readByMe(evt, args),
                                         }}
+                                        use:measureVideo={videoToMeasure(content, $lowBandwidth)}
                                     >
                                         {#if firstUnread === msg.messageIndex && msg.sender !== me}
                                             <div class="unread" class:fading={dividerFading}>
@@ -2911,6 +2958,24 @@
     .date,
     .call {
         padding-block-start: var(--space-16);
+    }
+
+    .referral {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-12);
+        margin-block: var(--space-12) var(--space-4);
+    }
+
+    // on a white tile, whatever the theme, so cameras read it (as the You tab's)
+    .referral-qr {
+        width: 184px;
+        height: 184px;
+        box-sizing: border-box;
+        padding: var(--space-10);
+        border-radius: 14px;
+        background: #fff;
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */

@@ -507,8 +507,14 @@ export const rows = [
         id: "app-landing-roadmap-future",
         capability: "Read what each of the roadmap's Future items is, not only its title",
         legacy: ["components/landingpages/RoadmapPage.svelte:693"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the Future items are titles only",
+            decided: "Julian 2026-12-23",
+        },
+        mobile: {
+            difference: "the Future items are titles only",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "app-landing-logout",
