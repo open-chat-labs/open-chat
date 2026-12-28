@@ -11795,6 +11795,17 @@
         "doc": "DailyPuzzleCard's \"⋯\" menu (see there)."
       },
       {
+        "name": "puzzleHow",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The puzzle card's How to play button (see DailyPuzzleCard's `how`)."
+      },
+      {
         "name": "puzzleCountdown",
         "type": "string",
         "default": null,
@@ -13061,7 +13072,18 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The \"⋯\" menu's items, by their action; defaults to all three. With none, there's no menu."
+        "doc": "The \"⋯\" menu's items, by their action; defaults to both (Remind me, Hide). With none, there's no menu."
+      },
+      {
+        "name": "how",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "New / progress: the How to play button (onAction('puzzleHow'))."
       },
       {
         "name": "onAction",
