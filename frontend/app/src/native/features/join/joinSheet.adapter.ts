@@ -13,16 +13,16 @@ import {
     refusalNamesRequirement,
     type EvaluatedLeafGate,
 } from "@src/logic/access/gateEvaluation.svelte";
+import type { GateLookups } from "@src/logic/access/gateValues";
 import type { JoinStart } from "@src/logic/join/joinFlow.svelte";
 import {
+    neuronRequirement,
     otherRequirement,
     recheckNotice,
     recurringPaymentNotice,
     type GateChoice,
 } from "@src/logic/join/joinGate";
 import type { PreviewBar } from "@src/logic/join/previewBar";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * What the join sheet opens on: the rules to agree to first, or the requirements to meet (with
@@ -73,6 +73,8 @@ export type SheetRow = {
     icon: string;
     /** The neuron row: only the user can say they hold one, by tapping it. */
     confirmable: boolean;
+    /** The neuron row: the stake and dissolve delay asked for, where nobody confirms it (the requirements card). */
+    limits?: ResourceKey[];
     /** Diamond isn't met: the row offers Get Diamond. */
     getDiamond: boolean;
     /** short: the token to top up, for the row's Receive. */
@@ -124,6 +126,7 @@ function tokenRow(
 
 /**
  * The rows for a gate's leaves (GateEvaluation's), with the user's tokens and their balances. A
+ * neuron requirement is met once the user confirms it (`neurons`: the leaves' `originalIndex`). A
  * payment or balance is short when it's in `shortfalls` (GateEvaluation's: the payments on a
  * ledger counted together, and a balance after them). A requirement the backend refused the join
  * for (the leaf's `refused`) isn't met, saying so. A store build (`appStoreBuild`) moves no crypto and sells no
@@ -133,8 +136,9 @@ function tokenRow(
 export function sheetRows(
     leaves: EvaluatedLeafGate[],
     tokens: ReadonlyMap<string, EnhancedTokenDetails>,
+    nervousSystems: GateLookups["nervousSystems"],
     shortfalls: ReadonlyMap<number, bigint>,
-    neuronConfirmed: boolean,
+    neurons: readonly number[],
     store: boolean,
 ): SheetRow[] {
     const rows = leaves.map((leaf): SheetRow => {
@@ -157,22 +161,14 @@ export function sheetRows(
                 break;
             }
             case "neuron_gate": {
-                // the stake asked for, else the dissolve delay (days), as the old trees said them
-                const detail =
-                    leaf.minStakeE8s !== undefined
-                        ? i18nKey("access.minStakeN", {
-                              n: formatTokens(BigInt(leaf.minStakeE8s), 8),
-                          })
-                        : leaf.minDissolveDelay !== undefined
-                          ? i18nKey("access.minDissolveDelayN", {
-                                n: Math.round(leaf.minDissolveDelay / DAY_MS),
-                            })
-                          : undefined;
+                // the row says what confirming it means
+                const { label, limits, confirm } = neuronRequirement(leaf, nervousSystems);
                 return {
                     ...base,
-                    label: i18nKey("access.neuronHolder"),
-                    detail,
-                    state: neuronConfirmed || leaf.satisfied ? "met" : "todo",
+                    label,
+                    detail: confirm ?? limits[0],
+                    limits,
+                    state: neurons.includes(leaf.originalIndex) || leaf.satisfied ? "met" : "todo",
                     icon: "lock",
                     confirmable: true,
                 };
@@ -251,7 +247,7 @@ export function joinsTogether(bar: PreviewBar): boolean {
 export function sheetChoice(
     gate: EnhancedAccessGate,
     rows: SheetRow[],
-    neuronConfirmed: boolean,
+    neurons: readonly number[],
     pick?: { together: boolean; picked: number | undefined },
 ): {
     ready: boolean;
@@ -277,7 +273,7 @@ export function sheetChoice(
     const paying = ready ? chosen.filter((r) => r.state === "pay") : [];
     return {
         ready,
-        choice: { paid: paying.map((r) => r.id), neuronConfirmed },
+        choice: { paid: paying.map((r) => r.id), neurons: [...neurons] },
         payments: paying.flatMap((r) => (r.payment === undefined ? [] : [r.payment])),
         chosen: any ? chosen[0]?.id : undefined,
         pickable,

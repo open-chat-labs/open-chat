@@ -29,9 +29,11 @@ import {
     sendNetworkName,
     sendRequest,
     sendRoute,
+    failedSwap,
     showsSwapSteps,
     swapCheck,
     swapRate,
+    swapStepState,
     type SendFlowToken,
     type SendTo,
 } from "./flows.adapter";
@@ -565,5 +567,27 @@ describe("Swap's steps", () => {
         expect(showsSwapSteps({ kind: "starting" })).toBe(false);
         expect(showsSwapSteps({ kind: "swapping", step: 0 })).toBe(true);
         expect(showsSwapSteps({ kind: "swapped", out: "5 CHAT" })).toBe(true);
+    });
+
+    test("#11216 invariant 1: a failed swap keeps its reason and the step it failed on, shown", () => {
+        const failed = failedSwap({ kind: "swapping", step: 1 }, "The rate changed");
+        expect(failed).toEqual({ kind: "failed", step: 1, reason: "The rate changed" });
+        expect(showsSwapSteps(failed)).toBe(true);
+        expect([0, 1, 2].map((i) => swapStepState(failed, i))).toEqual([
+            "done",
+            "failed",
+            "pending",
+        ]);
+    });
+
+    test("#11216 invariant 1: one that failed before its first step marks none, and says why", () => {
+        const failed = failedSwap({ kind: "starting" }, "Pin incorrect");
+        expect(showsSwapSteps(failed)).toBe(true);
+        expect(failed.reason).toBe("Pin incorrect");
+        expect([0, 1, 2].map((i) => swapStepState(failed, i))).toEqual([
+            "pending",
+            "pending",
+            "pending",
+        ]);
     });
 });

@@ -1,5 +1,5 @@
 <!-- Receive (native design notes §3.9 Flows; the plan's 13): the token (its sheet, the whole
-     catalogue, opened from its field, which says "Choose a token" until one is chosen), then the QR card with the
+     catalogue but for disabled tokens, opened from its field, which says "Choose a token" until one is chosen), then the QR card with the
      address (its middle dimmed) and the network chip, the warning naming exactly what to send, the
      @username card, and Copy / Share pinned at the bottom. The networks, the address on each and
      what depositing costs are ReceiveAccount's and walletFlows' receiveNetworks (the web's
@@ -23,6 +23,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import QRCode from "@src/core/QRCode.svelte";
     import { swatchFor } from "@src/logic/swatch";
+    import { enabledLedgers } from "@src/logic/wallet/disabledTokens";
     import { ReceiveAccount, type ReceiveToken } from "@src/logic/wallet/receiveAccount.svelte";
     import { receiveNetworks } from "@src/logic/wallet/walletFlows";
     import { shareText } from "@src/utils/share";
@@ -44,7 +45,11 @@
 
     // ---- the token: the one it opened on, else chosen from its field
 
-    let chosen = $state(untrack(() => ledger));
+    let chosen = $state(
+        untrack(() =>
+            ledger !== undefined && $cryptoLookup.get(ledger)?.enabled === false ? undefined : ledger,
+        ),
+    );
     let picking = $state(false);
     useOverlay(
         overlays,
@@ -52,6 +57,8 @@
         () => (picking = false),
     );
 
+    // every token but a disabled one
+    const receivable = $derived(enabledLedgers($cryptoLookup.values()));
     const face = $derived(tokenFace(figures, chosen));
     const details = $derived(chosen === undefined ? undefined : $cryptoLookup.get(chosen));
 
@@ -230,6 +237,7 @@
     open={picking}
     {figures}
     title={$_("native.walletFlows.chooseToken")}
+    offered={(id) => receivable.has(id)}
     selected={chosen}
     onClose={() => (picking = false)}
     onPick={pick} />

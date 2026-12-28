@@ -25,10 +25,12 @@
         type PrizeToken,
     } from "@openchat/ui/src/features/components/PrizeBuilderDialog.svelte";
     import type { Prize, PrizeGateKind } from "@openchat/ui/src/lib/types";
+    import { BuilderBalances } from "@src/logic/builders/builderBalances.svelte";
     import { PrizeForm } from "@src/logic/prize/prizeForm.svelte";
+    import { offeredTokens } from "@src/logic/wallet/disabledTokens";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
-    import { getContext, untrack } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
     import NoTokensDialog from "./NoTokensDialog.svelte";
@@ -50,6 +52,7 @@
 
     const client = getContext<OpenChat>("client");
     const form = new PrizeForm();
+    const balances = new BuilderBalances(client);
     // the users remembered as excluded from the last prize (or the staged one's) are loaded to show
     // who they are
     client.getMissingUsers([
@@ -70,12 +73,21 @@
     // the tokens held (an edited prize's too, to keep it)
     const tokens = $derived(
         prizeTokens(
-            $walletTokensSorted.filter((t) => t.balance > 0n || t.ledger === editedLedger),
+            balances.held(
+                offeredTokens($walletTokensSorted, [editedLedger]),
+                editedLedger,
+            ),
             $exchangeRatesLookupStore,
             first,
         ),
     );
 
+    // read again as it opens, and on Refresh
+    async function refresh(ledger: string) {
+        const failure = await balances.refresh(ledger);
+        if (failure !== undefined) toastStore.showFailureToast(failure);
+    }
+    onMount(() => void refresh(tokens[0]?.ledger ?? first));
 
     const initial = $derived.by((): Prize | null => {
         const token = editedLedger === undefined ? undefined : $cryptoLookup.get(editedLedger);
@@ -129,9 +141,16 @@
         restrictions={RESTRICTIONS}
         {exclusions}
         {pricing}
+        onRefresh={refresh}
+        refreshing={balances.refreshing}
         onAttach={attach}
         {onClose} />
 {:else}
     <!-- nothing held to fund a prize with -->
-    <NoTokensDialog title="ui.prizeBuilderDialog.title" onReceive={receive} {onClose} />
+    <NoTokensDialog
+        title="ui.prizeBuilderDialog.title"
+        onReceive={receive}
+        onRefresh={() => refresh(first)}
+        refreshing={balances.refreshing}
+        {onClose} />
 {/if}

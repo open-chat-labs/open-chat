@@ -41,3 +41,36 @@ test(
         await expect(icon).toHaveAttribute("href", "/icon.png");
     },
 );
+
+// #11393: the toast showed over the dialog's buttons and took their clicks
+test("an achievement earned while a dialog is open is announced once the dialog closes", async ({
+    users,
+}) => {
+    const [a, b] = await Promise.all([users.signedIn("a"), users.signedIn("b")]);
+    const idB = await userIdOf(b);
+    // the suite turns the toasts off for its users
+    await b.page.evaluate(() => localStorage.setItem("openchat_chit_popup", "true"));
+    // desktop: the leaderboard; a phone: a menu, which holds the toasts back as its sheets do
+    const dialog =
+        b.tree === "desktop"
+            ? b.page.locator('[role="dialog"][data-screen-label="Leaderboard"]')
+            : b.page.getByRole("menu");
+    await b.page.goto(b.tree === "desktop" ? "/chats?hof" : "/chats");
+    if (b.tree === "mobile") await b.page.getByRole("button", { name: "Chats options" }).click();
+    await expect(dialog).toBeVisible();
+
+    // b's first direct message from a person
+    await openDirectChat(a, idB!);
+    await sendText(a, `earned ${Date.now().toString(36)}`);
+    const toast = b.page.getByRole("status", { name: /Receive a direct message/ });
+    // the chat and the achievement come in the same update
+    await expect(b.page.getByText(a.username!).first()).toBeVisible();
+    // long enough for a toast to have come up
+    await b.page.waitForTimeout(1_000);
+    await expect(toast).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+
+    await b.page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(toast).toBeVisible({ timeout: 30_000 });
+});

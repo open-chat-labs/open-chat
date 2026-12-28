@@ -1,5 +1,5 @@
-import type { EventWrapper, Message, ProposalContent, ResourceKey } from "@client";
-import type { ConversationContext } from "./messageRow";
+import type { EventWrapper, Message, MessageContent, ProposalContent, ResourceKey } from "@client";
+import type { ConversationContext, MessageStatus } from "./messageRow";
 import { namedInRow, RowCache } from "./rowCache";
 
 const ctx: ConversationContext = {
@@ -76,6 +76,31 @@ describe("the rows kept per event", () => {
         const evt = message();
         const first = rows.row("k", evt, "sent", ctx);
         expect(rows.row("k", evt, "sent", { ...ctx })).toBe(first);
+    });
+
+    test("#11209, #11231: a disappearing message's row says how long it has left, kept up to date", () => {
+        const rows = new RowCache();
+        const evt = { ...message(), timestamp: 0n, expiresAt: 10 * 60_000 };
+        const photo = {
+            kind: "image_content",
+            width: 1,
+            height: 1,
+            thumbnailData: "",
+            mimeType: "image/png",
+        } as MessageContent;
+        const at = (now: number, of = evt, status: MessageStatus = "sent") =>
+            rows.row("k", of, status, {
+                ...ctx,
+                now,
+                text: (key) => `${key.key}(${key.params?.time})`,
+            }).message;
+        expect(at(0)).toMatchObject({ time: "ui.swapOffer.timeLeft(10m) · t0" });
+        expect(at(6 * 60_000)).toMatchObject({ time: "ui.swapOffer.timeLeft(4m) · t0" });
+        // a card's too, and not one that was never sent
+        expect(at(0, { ...evt, event: { ...evt.event, content: photo } })).toMatchObject({
+            time: "ui.swapOffer.timeLeft(10m) · t0",
+        });
+        expect(at(0, evt, "failed")).toMatchObject({ time: "t0" });
     });
 
     test("are made again for a new event, status or name", () => {

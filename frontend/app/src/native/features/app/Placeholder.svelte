@@ -1,6 +1,7 @@
 <!-- Stands in for a native screen a later issue builds: its header (a tab root's title, or a pushed
      screen's back), what it will be, and links to the screens over it, so the tabs and stacks can be
-     walked meanwhile. Development text only: no translation, except a tab's title. -->
+     walked meanwhile. Development text only: no translation, except a tab's title and the detail
+     of a page a user can reach before it's built (Manage's Stats: "Coming soon"). -->
 <script lang="ts">
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";

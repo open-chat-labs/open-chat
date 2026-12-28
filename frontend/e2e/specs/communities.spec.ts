@@ -4,8 +4,9 @@ import {
     createExternalChannel,
     deleteChannels,
 } from "../fixtures/communities";
-import { expectMessage, sendText } from "../fixtures/messages";
+import { expectMessage, PHOTO, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
+import { followLink } from "../fixtures/routes";
 import { freshUsername, signUp, type User } from "../fixtures/users";
 
 // Communities and Explore (#10550 phase 3). Making a community needs a Diamond member: specs about
@@ -185,6 +186,71 @@ test("someone invited to a private community with no channel to open can join it
     );
 });
 
+// #11215, #11235: the backend refuses the owner this channel's messages, so its row only deletes it
+test("a community's owner sees a private channel they aren't in and can delete it, and a member doesn't see it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { a, b } = pair;
+    const name = unique("private channels");
+    const communityId = await createCommunity(owner, name, { membersMakePrivateChannels: true });
+    await joinCommunity(b, communityId, name);
+    const hidden = `vault-${Date.now().toString(36)}`;
+    await createChannel(b, communityId, hidden, { public: false });
+    // one a member can see, to know the channels they aren't in have loaded
+    const open = `lobby-${Date.now().toString(36)}`;
+    await createChannel(owner, communityId, open);
+    // a private channel's row is named "Private #vault…", so not from the start
+    const row = ({ page }: User, channel: string) =>
+        page.getByRole("button", { name: new RegExp(`#${channel}\\b`) });
+
+    await joinCommunity(a, communityId, name);
+    await a.page.goto(`/community/${communityId}`);
+    await expect(row(a, open).first()).toBeVisible();
+    await expect(row(a, hidden)).toHaveCount(0);
+
+    const { page } = owner;
+    await page.goto(`/community/${communityId}`);
+    if (owner.tree === "desktop") {
+        await expect(page).toHaveURL(/\/channel\/\d+/);
+        await row(owner, hidden).click({ button: "right" });
+    } else {
+        await row(owner, hidden).click();
+    }
+    await page.getByRole("menuitem", { name: "Delete channel", exact: true }).click();
+    await page.getByPlaceholder(hidden).fill(hidden);
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(row(owner, hidden)).toHaveCount(0);
+
+    // the server's: a phone sends the delete once its Undo has gone
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await expect(row(b, open).first()).toBeVisible({ timeout: 10_000 });
+        await expect(row(b, hidden)).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+// #11215: Create was only in the switcher, on the page of a community they're in
+test(
+    "someone in no community can create one from Explore",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("owner", { diamond: true });
+        const name = unique("first of all");
+        await page.goto("/communities");
+        await page.getByRole("button", { name: "Create community", exact: true }).click();
+        await page.getByPlaceholder("Community name").fill(name);
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        // the wizard's, over Explore's
+        await page.getByRole("button", { name: "Create community", exact: true }).last().click();
+        // making a community installs its canister, which a busy replica takes its time over
+        await expect(page).toHaveURL(/\/community\/[^/]+/, { timeout: 90_000 });
+    },
+);
+
 // #11088: the app looks the community up as the guest first, and again as the account they make
 test(
     "someone who signs up at the URL of a community they can't see is told so",
@@ -222,6 +288,32 @@ test(
         // the server's communities, in the rail once the page loads again
         await owner.page.goto("/");
         await expect(owner.page.getByRole("button", { name, exact: true })).toHaveCount(1);
+    },
+);
+
+// #11235: the backend refuses these with only a generic failure once Create is pressed
+test(
+    "a new community's channel names are checked as they're added, and it needs one",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("owner", { diamond: true });
+        await page.goto("/");
+        await page.getByRole("button", { name: "Create a community" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByPlaceholder("Community name").fill(unique("named"));
+        await dialog.getByRole("tab", { name: /^Channels/ }).click();
+        const draft = dialog.getByPlaceholder("channel-name");
+        const add = dialog.getByRole("button", { name: "Add", exact: true });
+        await draft.fill("ab");
+        await add.click();
+        await expect(dialog.getByText(/^That name is too short/)).toBeVisible();
+        await draft.fill("general");
+        await expect(dialog.getByText("#general is already in the list.")).toBeVisible();
+
+        await dialog.getByRole("button", { name: "More options" }).last().click();
+        await page.getByRole("menuitem", { name: "Remove" }).click();
+        await dialog.getByRole("button", { name: "Create community", exact: true }).click();
+        await expect(dialog.getByRole("alert")).toContainText("No public channels");
     },
 );
 
@@ -429,13 +521,96 @@ test("a channel with external content shows that page in place of its messages",
     const frame = owner.page.locator('iframe[aria-label="External Content"]');
     await expect(frame).toHaveAttribute("src", url);
     await expect(frame).toHaveAttribute("sandbox", /allow-scripts/);
-    // where the content comes from, in its chat list row
+    // where the content comes from: over the frame (#11236, #11248), and in its chat list row
+    const bar = frame.locator("..");
+    await expect(bar.getByText("example.com", { exact: true })).toBeVisible();
+    if (owner.tree === "desktop") {
+        await expect(bar.getByRole("link", { name: "Open in new tab" })).toHaveAttribute(
+            "href",
+            url,
+        );
+    }
     await expect(owner.page.getByText("example.com", { exact: true }).first()).toBeVisible();
     // nothing can be posted to it
     await expect(
         owner.page.getByText("This content is external to OpenChat").first(),
     ).toBeVisible();
 });
+
+// #11236, #11248: Favourites mixes communities' channels, so two called "general" look the same
+// without their community
+test("a channel in Favourites names its community, on its row and in its header", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page } = owner;
+    const name = unique("town hall");
+    const communityId = await createCommunity(owner, name);
+    const channel = `square-${Date.now().toString(36)}`;
+    const channelId = await createChannel(owner, communityId, channel);
+    const favourite = await page.evaluate(
+        ({ communityId, channelId }) =>
+            window.__ocTest!.client.addToFavourites({ kind: "channel", communityId, channelId }),
+        { communityId, channelId },
+    );
+    expect(favourite).toBe(true);
+
+    // from inside the app, which has it as a favourite already
+    await followLink(owner, "/favourite");
+    const row = page.getByRole("button", { name: new RegExp(`^${name}\\s*›\\s*#${channel}`) });
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/favourite/community/${communityId}/channel/`));
+    await expect(page.getByText(`${name} · Public`)).toBeVisible();
+});
+
+// #11353 invariant 1, the profile sheet's
+test(
+    "a member's profile opened in a channel has the name they go by in its community",
+    { tag: "@mobile-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const { b, nameB } = pair;
+        const name = unique("known as");
+        const communityId = await createCommunity(owner, name);
+        await joinCommunity(b, communityId, name);
+        const captain = unique("Captain");
+        const named = await b.page.evaluate(
+            ({ communityId, captain }) =>
+                window.__ocTest!.client.setMemberDisplayName(
+                    { kind: "community", communityId },
+                    captain,
+                ),
+            { communityId, captain },
+        );
+        expect(named.kind).toBe("success");
+        const openGeneral = ({ page }: User) =>
+            page
+                .getByRole("button", { name: /^#?\s*general\b/ })
+                .first()
+                .click();
+        await openGeneral(b);
+        const text = unique("ahoy");
+        await sendText(b, text);
+
+        // from their message, which has the name too
+        await page.goto(`/community/${communityId}`);
+        await openGeneral(owner);
+        await expectMessage(owner, text);
+        await page.getByRole("button", { name: captain, exact: true }).first().click();
+        const profile = page.getByRole("dialog", { name: captain, exact: true });
+        await expect(profile).toContainText(`@${nameB}`);
+        await page.keyboard.press("Escape");
+        await expect(profile).toHaveCount(0);
+
+        // and from the channel's members
+        await page.getByRole("button", { name: "Channel details" }).click();
+        await page.getByRole("button", { name: /^Members/ }).click();
+        await page.getByRole("button", { name: new RegExp(`${captain}.*@${nameB}$`) }).click();
+        await expect(profile).toContainText(`@${nameB}`);
+    },
+);
 
 // #11094 invariant 1: Manage opened before the rules load doesn't offer them to edit, and once they
 // do, an edit of them and one made before are both saved
@@ -522,6 +697,62 @@ test(
         await dialog.getByRole("button", { name: "Permissions", exact: true }).click();
         await expect(dialog.getByText("Who can do what", { exact: true })).toBeVisible();
         await expect(dialog.getByRole("button", { name: "Reset to defaults" })).toHaveCount(0);
+    },
+);
+
+// #11113 invariant 1 (what each save sends is settings.adapter.spec's)
+test(
+    "a community's cover picture set in Manage stays until Remove cover is saved",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { page } = owner;
+        const communityId = await createCommunity(owner, unique("covered"));
+        const dialog = page.getByRole("dialog");
+        const button = (name: string) => dialog.getByRole("button", { name, exact: true });
+        const discard = button("Discard changes");
+        const about = dialog.getByPlaceholder("Tell people what your community is about");
+        const openManage = async () => {
+            await openCommunityMenu(owner, communityId);
+            await page.getByRole("menuitem", { name: "Edit community" }).click();
+        };
+        const save = async () => {
+            await button("Save changes").click();
+            await expect(discard).toHaveCount(0);
+        };
+        // a page just loaded can open on what it had cached, from before the save
+        const expectSaved = (description: string, cover: "Upload cover" | "Change cover") =>
+            expect(async () => {
+                await openManage();
+                await expect(about).toHaveValue(description, { timeout: 5_000 });
+                await expect(button(cover)).toBeVisible({ timeout: 5_000 });
+            }).toPass({ timeout: 60_000 });
+
+        await openManage();
+        // the cover's input comes before the photo's
+        await dialog.locator('input[type="file"]').first().setInputFiles(PHOTO);
+        const crop = page.getByRole("dialog", { name: "Crop image" });
+        await crop.getByRole("button", { name: "Apply", exact: true }).click();
+        await expect(crop).toHaveCount(0);
+        await save();
+        // another change leaves the picture, one just picked and one that was there on opening
+        for (const description of ["Just covered", "Still covered"]) {
+            await about.fill(description);
+            await save();
+            await expectSaved(description, "Change cover");
+        }
+        // a colour wouldn't replace the picture, so none is offered
+        await expect(button("Slate")).toHaveCount(0);
+
+        // given up, the removal leaves the picture
+        await button("Remove cover").click();
+        await expect(button("Upload cover")).toBeVisible();
+        await discard.click();
+        await expect(button("Change cover")).toBeVisible();
+
+        await button("Remove cover").click();
+        await save();
+        await expectSaved("Still covered", "Upload cover");
     },
 );
 

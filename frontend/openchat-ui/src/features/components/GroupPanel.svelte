@@ -19,6 +19,7 @@
   import Field from '../../lib/components/Field.svelte';
   import GroupStats from './GroupStats.svelte';
   import IconButton from '../../lib/components/IconButton.svelte';
+  import Badge from '../../lib/components/Badge.svelte';
   import MemberRow from '../../lib/components/MemberRow.svelte';
   import { keepSame } from '../../lib/keepSame';
   import { PAGE, pageEnd } from '../../lib/pageEnd';
@@ -245,6 +246,8 @@
     ownerHandle: string;
     /** Undefined or empty reads "No description yet". */
     about?: string;
+    /** Rendered in place of `about` when given (the host's formatted description); `about` still decides whether there is one. */
+    aboutContent?: Snippet;
     color?: keyof typeof GRADIENTS;
     /** Cover swatch key (plum, teal, violet, amber, slate); an uploaded coverUrl wins. */
     coverKey?: string;
@@ -252,6 +255,8 @@
     /** CSS background when neither coverKey nor coverUrl is set. */
     cover?: string;
     avatar?: string;
+    /** Verified: the verified check after the title. */
+    verified?: boolean;
     isPublic?: boolean;
     /** Settings the host knows; anything left out is left out of the settings dialog's starting values too. */
     visibleHistory?: boolean;
@@ -388,11 +393,13 @@
     title,
     ownerHandle,
     about,
+    aboutContent,
     color = 'teal',
     coverKey,
     coverUrl,
     cover,
     avatar = '',
+    verified = false,
     isPublic = false,
     visibleHistory,
     disappearOn,
@@ -532,7 +539,7 @@
   onDestroy(() => clearTimeout(copyTimer));
 
   let root: HTMLDivElement;
-  let aboutEl = $state<HTMLParagraphElement>();
+  let aboutEl = $state<HTMLElement>();
 
   const view = $derived<View>(quick && storedView !== 'pinned' ? 'main' : storedView);
   const perms = $derived(permissions ?? defaultPermissions());
@@ -968,6 +975,12 @@
     return days;
   });
 
+  // the list opens at its newest pin, the last: scrolled there once the pins are in, and not again as they change
+  const openAtNewest = (list: HTMLElement) => {
+    const scroller = list.parentElement;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  };
+
   // ── sub-view header ──
   const subviewTitle = $derived(
     view === 'main'
@@ -1111,6 +1124,7 @@
         <div class="names">
           <div class="title-line">
             <span class="title">{#if loading}<span class="oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="160px" /></span>{:else}{scope === 'channel' ? '#' : ''}{title}{/if}</span>
+            {#if verified && !loading}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
             {#if !quick && isFavourite}
               <span class="fav-heart" title={t('ui.groupPanel.inFavourites')}></span>
             {/if}
@@ -1207,7 +1221,8 @@
           {#if loading}
             <p class="about-text oc-loading-part" {@attach pinSkeletonWait}><SkeletonText width="90%" /></p>
           {:else}
-          <p class="about-text" class:empty={!aboutText} bind:this={aboutEl} style:-webkit-line-clamp={aboutOpen ? 'unset' : quick ? '2' : '4'}>{aboutText || t('ui.groupPanel.noDescription')}</p>
+          <!-- a div: formatted text has paragraphs of its own -->
+          <div class="about-text" class:empty={!aboutText} bind:this={aboutEl} style:-webkit-line-clamp={aboutOpen ? 'unset' : quick ? '2' : '4'}>{#if aboutText && aboutContent}{@render aboutContent()}{:else}{aboutText || t('ui.groupPanel.noDescription')}{/if}</div>
           {/if}
           {#if aboutLong && !loading}
             <span class="about-toggle" onclick={() => (aboutOpen = !aboutOpen)} role="button" tabindex="0">{t(aboutOpen ? (quick ? 'ui.common.less' : 'ui.groupPanel.showLess') : quick ? 'ui.common.more' : 'ui.groupPanel.showMore')}</span>
@@ -1640,7 +1655,7 @@
       {/if}
 
       {#if view === 'pinned'}
-        <div class="column pinned">
+        <div class="column pinned" {@attach pinnedDays.length > 0 && openAtNewest}>
           {#each pinnedDays as day}
             <div class="pin-day">
               <span class="pin-date">{day.date}</span>

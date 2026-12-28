@@ -11,9 +11,9 @@
         priceChartTokens,
         type PriceChartData,
     } from "@src/logic/priceChart/priceChart.svelte";
+    import PriceChart from "@src/core/priceChart/PriceChart.svelte";
     import { cashtagClickedEvent } from "@src/web-components/cashTag";
     import { _, locale } from "svelte-i18n";
-    import PriceChart from "./PriceChart.svelte";
 
     interface Props {
         content: PriceChartContent;

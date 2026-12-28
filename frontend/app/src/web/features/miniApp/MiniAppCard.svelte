@@ -23,16 +23,15 @@
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Markdown from "@src/core/Markdown.svelte";
+    import MiniAppFrame from "@src/core/miniApp/MiniAppFrame.svelte";
     import { interpolateNewUi } from "@src/i18n/i18n";
     import { senderColor } from "@src/logic/conversation/messageRow";
     import { MiniAppActions } from "@src/logic/miniApp/miniAppActions.svelte";
     import { MiniAppFullScreen, MiniAppPresence } from "@src/logic/miniApp/miniAppFrame.svelte";
-    import type { HostedMiniApp } from "@src/logic/miniApp/miniAppHost.svelte";
-    import { miniAppUrl } from "@src/utils/miniApp";
+    import { hostedMiniApp } from "@src/logic/miniApp/miniAppHost.svelte";
     import { buildDisplayName } from "@src/utils/user";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
-    import MiniAppFrame from "./MiniAppFrame.svelte";
 
     const client = getContext<OpenChat>("client");
 
@@ -52,9 +51,6 @@
     const actions = game === undefined ? undefined : new MiniAppActions(client, game);
 
     let bot = $derived(botState.externalBots.get(senderId));
-    let url = $derived(
-        bot === undefined ? undefined : miniAppUrl(bot.endpoint, window.location.origin),
-    );
     // the app's artwork, from the bot's definition, shown whenever there's no app to show
     let imageUrl = $derived(
         bot === undefined ? undefined : miniAppImageUrl(bot.definition, content.app, bot.endpoint),
@@ -64,11 +60,7 @@
     );
     let view = $derived(miniAppCardView(content, live, $currentUserIdStore));
     let usersKey = $derived(view.users.join());
-    let hosted = $derived<HostedMiniApp | undefined>(
-        url !== undefined && bot !== undefined && game !== undefined
-            ? { url, botName: bot.name, game, content }
-            : undefined,
-    );
+    let hosted = $derived(hostedMiniApp(bot, game, content, window.location.origin));
 
     // The frame's in the card for its whole life, so the card has its size before the app loads, and
     // keeps it while the app's away. The app runs in it while the card's on screen, which opens the

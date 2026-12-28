@@ -159,6 +159,25 @@ describe("the composer's reply or edit strip", () => {
         ).toBe("You");
     });
 
+    // #11208 and #11232, PR invariant 2
+    test("a reply to a bridged message names the person who wrote it, not the bridge bot", () => {
+        const bridged = { kind: "bot" as const, finalised: true };
+        const relayed: ConversationContext["relayed"] = (from) =>
+            from === bridged
+                ? {
+                      userId: undefined,
+                      name: "Dana",
+                      avatarUrl: undefined,
+                      colorId: "dana",
+                      platform: "discord",
+                  }
+                : undefined;
+        const toBridged = { ...replyingTo, senderId: "bob", senderContext: bridged };
+        expect(
+            composerContext({ replyingTo: toBridged }, { ...ctx, relayed }, undefined)?.name,
+        ).toBe("Dana");
+    });
+
     test("a quote shows its mentions as the @names typed", () => {
         const mentioning = {
             ...replyingTo,
@@ -229,6 +248,14 @@ describe("a media reply's thumbnail in the strip", () => {
         expect(strip(video)).toMatchObject({
             thumb: 'center/cover no-repeat url("https://blob/frame")',
             thumbVideo: true,
+        });
+    });
+
+    // #11211 invariant 1: before it's sent too
+    test("a Klipy GIF attached carries its credit", () => {
+        const klipy = { ...gif, mobile: { ...gif.mobile, url: "https://static.klipy.com/x.gif" } };
+        expect(composerAttachment(klipy, ctx)).toMatchObject({
+            items: [{ credit: { alt: "Powered by KLIPY" } }],
         });
     });
 

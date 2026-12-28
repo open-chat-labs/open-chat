@@ -24,6 +24,7 @@
 <script lang="ts">
     import { portalState } from "component-lib";
     import {
+        allServerChatsStore,
         currentUserIdStore,
         eventIndexesLoadedStore,
         eventListLastScrolled,
@@ -44,6 +45,7 @@
     import { isSafari, mobileOperatingSystem } from "@utils/devices";
     import { recordError } from "@utils/errorPostmortem";
     import { afterLoadsInFlight } from "./afterLoadsInFlight";
+    import { afterSend } from "./afterSend";
     import type { FlatChatItem } from "./flatChatItems";
     import { vclDebug } from "@openchat/ui/src/lib/virtual/vclDebug";
     import VirtualChatList from "@openchat/ui/src/lib/virtual/VirtualChatList.svelte";
@@ -57,6 +59,8 @@
     // feels far worse than the equivalent at the top of the list.
     const LOAD_NEW_THRESHOLD = 800;
     const SCROLL_THRESHOLD = 500;
+    // As VirtualChatList's: closer than this, it stays at the bottom as a message is added
+    const AT_BOTTOM_THRESHOLD = 10;
     const client = getContext<OpenChat>("client");
 
     interface Props {
@@ -84,6 +88,9 @@
         // after the newest item, scrolling with the items (VirtualChatList's footer): the web's
         // DM typing bubble
         footer?: Snippet;
+        // bring the user's own message into view when they send it, however far up they are (the
+        // new UIs). Without it the list only goes down from near the bottom.
+        followOwnMessages?: boolean;
     }
 
     let {
@@ -104,6 +111,7 @@
         row,
         fabs,
         footer,
+        followOwnMessages = false,
     }: Props = $props();
 
     let virtualList: VirtualChatList<FlatChatItem> | undefined = $state();
@@ -118,6 +126,8 @@
     let messageObserver: IntersectionObserver | undefined = $state();
     let scrollingToMessage = false;
     let scrollToBottomOnSend = false;
+    // the list was at the very bottom, with nothing newer to load, as the message was sent
+    let atLiveBottomOnSend = false;
     // Set when the user asks for the latest messages (go-to-bottom FAB). While
     // set, incoming loads of newer messages snap to the bottom instead of
     // preserving the reading position — otherwise the catch-up cascade drifts
@@ -599,6 +609,9 @@
     function sendingMessage(ctx: MessageContext) {
         if (messageContextsEqual(ctx, messageContext)) {
             scrollToBottomOnSend = insideBottomThreshold();
+            atLiveBottomOnSend =
+                fromBottom < AT_BOTTOM_THRESHOLD &&
+                !client.moreNewMessagesAvailable(chat.id, threadRootEvent);
         }
     }
 
@@ -636,7 +649,23 @@
         }
     }
 
+    function isLoaded(messageId: bigint): boolean {
+        return allItems.some(
+            (it) =>
+                it.kind === "event" &&
+                it.event.event.kind === "message" &&
+                it.event.event.messageId === messageId,
+        );
+    }
+
     async function afterSendMessage(context: MessageContext, event: EventWrapper<Message>) {
+        // the latest message the backend has: the one just sent isn't there to load yet. A
+        // thread's is read before its summary counts the new one, below
+        const latestIndex =
+            threadRootEvent !== undefined
+                ? (threadSummary?.numberOfReplies ?? 0) - 1
+                : (allServerChatsStore.value.get(chat.id)?.latestMessage?.event.messageIndex ?? -1);
+
         if (context.threadRootMessageIndex !== undefined && threadRootEvent !== undefined) {
             const summary = {
                 participantIds: new Set<string>([$currentUserIdStore]),
@@ -647,10 +676,58 @@
             client.markThreadSummaryUpdated(threadRootEvent.event.messageId, summary);
         }
 
-        if (!client.moreNewMessagesAvailable(chat.id, threadRootEvent) && scrollToBottomOnSend) {
-            scrollBottom("smooth");
-            scrollToBottomOnSend = false;
+        const own = followOwnMessages && event.event.sender === $currentUserIdStore;
+        if (own) {
+            // already on its way to the latest, for the message sent before this one
+            if (scrollingToMessage && navToken === loadLatestToken) return;
+            // a jump to another message still under way would take the list there instead
+            if (cancelNavigation()) atLiveBottomOnSend = false;
         }
+
+        const next = afterSend(
+            own
+                ? { loaded: isLoaded(event.event.messageId), atLiveBottom: atLiveBottomOnSend }
+                : undefined,
+            scrollToBottomOnSend,
+            client.moreNewMessagesAvailable(chat.id, threadRootEvent),
+        );
+        switch (next) {
+            case "stay":
+                return;
+            case "ease_to_bottom":
+                scrollBottom("smooth");
+                scrollToBottomOnSend = false;
+                return;
+            case "jump_to_bottom":
+                await scrollBottom();
+                return;
+            case "load_latest":
+                // the window shown may still be loading: what's left of it is no longer wanted
+                if (threadRootEvent === undefined) client.cancelEventWindows(chat.id);
+                pinToBottom = true;
+                loadLatestToken = navToken + 1;
+                await loadIndexThenScrollToBottom(context, latestIndex);
+                return;
+        }
+    }
+
+    // Gives up a jump to a message still under way, the window it's loading included: that would
+    // replace the events, the message just sent among them. False if there was none.
+    function cancelNavigation(): boolean {
+        const windowLoading =
+            pendingWindowFocus !== undefined &&
+            messageContextsEqual(pendingWindowFocus.context, messageContext);
+        if (!scrollingToMessage && !windowLoading) return false;
+        navToken++;
+        scrollingToMessage = false;
+        focusIndex = undefined;
+        if (windowLoading) {
+            pendingWindowFocus = undefined;
+            // the chat's first window may be the one given up
+            initialised = true;
+            if (threadRootEvent === undefined) client.cancelEventWindows(chat.id);
+        }
+        return true;
     }
 
     async function scrollBottom(behavior: ScrollBehavior = "auto"): Promise<void> {
@@ -991,6 +1068,8 @@
     // second click) cancels an older in-flight one instead of the two loops
     // fighting each other with loads and scrolls.
     let navToken = 0;
+    // The navigation to the latest messages started for a message just sent, if any
+    let loadLatestToken: number | undefined;
 
     export function scrollToMessageIndex(
         context: MessageContext,
@@ -1161,6 +1240,8 @@
                             context.chatId,
                             index,
                             threadRootEvent,
+                            false,
+                            token === loadLatestToken,
                         );
                         vclDebug.log("scroll-to-msg-window", { index, loadedIdx });
                         await tick();

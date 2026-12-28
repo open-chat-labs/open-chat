@@ -8,6 +8,7 @@
     import type { Overlays } from "../../shell/overlays.svelte";
     import { popOut, pushIn } from "../../shell/motion";
     import LinkAccount from "./LinkAccount.svelte";
+    import RecoverAccount from "./RecoverAccount.svelte";
     import SignUp from "./SignUp.svelte";
     import type { StartStack } from "./startStack.svelte";
     import Welcome from "./Welcome.svelte";
@@ -24,7 +25,7 @@
     const back = () => start.back();
 </script>
 
-<div class="start" class:popping={start.change === "pop"}>
+<div class="start" data-fills-window class:popping={start.change === "pop"}>
     {#each start.steps as step, i (step)}
         {@const below = i < start.steps.length - 1}
         <section
@@ -39,6 +40,8 @@
                 <WelcomeBack {start} {back} />
             {:else if step === "sign_up"}
                 <SignUp {back} {overlays} />
+            {:else if step === "recover"}
+                <RecoverAccount {back} />
             {:else}
                 <LinkAccount {back} />
             {/if}

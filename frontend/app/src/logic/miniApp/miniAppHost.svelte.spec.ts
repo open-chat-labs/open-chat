@@ -7,7 +7,12 @@ import type {
     ResourceKey,
 } from "@client";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { MINI_APP_REVEAL_MS, MiniAppHost, type HostedMiniApp } from "./miniAppHost.svelte";
+import {
+    hostedMiniApp,
+    MINI_APP_REVEAL_MS,
+    MiniAppHost,
+    type HostedMiniApp,
+} from "./miniAppHost.svelte";
 
 const APP: HostedMiniApp = {
     url: new URL("https://uno.example.com/app"),
@@ -62,6 +67,16 @@ class FakeGames implements Pick<
         return this.started;
     }
 }
+
+// #11201 invariant 2
+test("a game's card frames its bot's app, once the bot is known, and never one that can't be framed", () => {
+    const { game, content } = APP;
+    const bot = { name: "Uno", endpoint: "https://uno.example.com" };
+    expect(hostedMiniApp(bot, game, content, "https://oc.app")).toEqual(APP);
+    expect(hostedMiniApp(undefined, game, content, "https://oc.app")).toBeUndefined();
+    expect(hostedMiniApp(bot, undefined, content, "https://oc.app")).toBeUndefined();
+    expect(hostedMiniApp(bot, game, content, "https://uno.example.com")).toBeUndefined();
+});
 
 describe("MiniAppHost", () => {
     let frame: HTMLIFrameElement;

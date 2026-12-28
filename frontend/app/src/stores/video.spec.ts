@@ -26,6 +26,20 @@ describe("stores/video", () => {
         expect(get(incomingVideoCall)?.messageId).toBe(2n);
     });
 
+    // #11363 invariant 1: a ringing call whose chat goes away stops ringing, and doesn't ring
+    // again if the chat comes back
+    test("a ringing call stops when its chat goes away, and doesn't ring again", async () => {
+        const { incomingVideoCall, stopRingingForGoneChats } = await import("./video");
+        const chatId = { kind: "group_chat", groupId: "g1" } as const;
+        const has = (present: boolean) => ({ has: () => present });
+        incomingVideoCall.set({ chatId, userId: "u1", messageId: 30n, callType: "default" });
+        expect(get(incomingVideoCall)?.messageId).toBe(30n);
+        stopRingingForGoneChats(has(true), has(false));
+        expect(get(incomingVideoCall)).toBeUndefined();
+        incomingVideoCall.set({ chatId, userId: "u1", messageId: 30n, callType: "default" });
+        expect(get(incomingVideoCall)).toBeUndefined();
+    });
+
     // Invariant: a call started elsewhere rings, unless the user is already in it, has been in
     // it, or it started more than two hours ago
     test("a call rings unless the user is in it, has been in it, or it is old", async () => {

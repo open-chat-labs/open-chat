@@ -37,6 +37,7 @@ native/
   App.svelte     root: styles, the i18n bridge, the client, the native root on <html>
                  (data-platform, data-os, data-mode, data-accent, --text-scale), haptics, and the
                  native apps' setup (listeners before svelteReady)
+  browserBars.ts   a phone browser's bars in the colour of the screen showing (with browserBars.css)
   platform.ts    iOS or Android: the app's own, else the user agent's
   docs/          the design: Build Brief, Design Notes, Component Changes
   PLAN.md        the epic's workstreams

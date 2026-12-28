@@ -18,9 +18,12 @@ export class SolveReveal {
         return this.#view;
     }
 
-    /** The game says whether it's solved (as it changes): a solve made here plays the banner. */
-    observe(solved: boolean): void {
-        if (solved && this.#view === "board") this.#view = "banner";
+    /**
+     * The game says whether it's solved (as it changes): a solve made here plays the banner. The
+     * web says when it wasn't (`here` false: made on another device), which shows the solved view.
+     */
+    observe(solved: boolean, here = true): void {
+        if (solved && this.#view === "board") this.#view = here ? "banner" : "solved";
     }
 
     /** The banner has played out, or was tapped to skip it. */

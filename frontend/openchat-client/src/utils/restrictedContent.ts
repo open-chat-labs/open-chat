@@ -1,9 +1,16 @@
 import {
+    emptyCombinedUnreadCounts,
+    mergeListOfCombinedUnreadCounts,
+    mergePairOfCombinedUnreadCounts,
     ModerationFlags,
     type ChatMap,
     type ChatSummary,
+    type CombinedUnreadCounts,
+    type CommunityIdentifier,
     type CommunitySummary,
     type Message,
+    type ReadonlyMap,
+    type UnreadCounts,
 } from "@shared";
 import { communitiesStore } from "../state/app/stores";
 
@@ -67,4 +74,31 @@ export function messageFlagsRestricted(moderationFlags: number | undefined): boo
 
 export function messageRestricted(message: Message): boolean {
     return messageFlagsRestricted(message.moderationFlags);
+}
+
+// The unread chats of all the communities this build may list, from each one's counts
+// (unreadCommunityChannelCountsStore): a restricted one's could never be opened to clear them.
+export function unrestrictedCommunitiesUnread(
+    communities: CommunitySummary[],
+    unread: ReadonlyMap<CommunityIdentifier, CombinedUnreadCounts>,
+): UnreadCounts {
+    return mergeListOfCombinedUnreadCounts(
+        unrestrictedCommunities(communities).map(
+            (c) => unread.get(c.id) ?? emptyCombinedUnreadCounts(),
+        ),
+    ).chats;
+}
+
+// The unread direct chats and groups this build may list, from the counts of each
+// (unreadDirectCountsStore, unreadGroupCountsStore): a restricted group could never be opened to
+// clear its own, so an app store build counts the groups again without them (`count`:
+// messagesRead's combinedUnreadCountForChats).
+export function unrestrictedChatsUnread(
+    direct: CombinedUnreadCounts,
+    groups: CombinedUnreadCounts,
+    groupChats: ChatMap<ChatSummary>,
+    count: (chats: Iterable<ChatSummary>) => CombinedUnreadCounts,
+): UnreadCounts {
+    const listed = appStoreBuild ? count(unrestrictedChats(groupChats).values()) : groups;
+    return mergePairOfCombinedUnreadCounts(direct, listed).chats;
 }

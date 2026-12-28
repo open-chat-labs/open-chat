@@ -18,6 +18,7 @@
         currentUserIdStore,
         currentUserProfileStore,
         fontScaleStore,
+        generateRecoveryPhrase,
         hideMessagesFromDirectBlocked,
         minutesOnlineStore,
         ModerationFlags,
@@ -100,6 +101,7 @@
     import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { achievementsCount } from "@src/logic/chit/achievements";
     import { loadExternalAchievements, type Loaded } from "@src/logic/chit/externalAchievements";
+    import { REFERRAL_REWARDS } from "@src/logic/chit/referralRewards";
     // what the dialog's sign-in steps reject with to cancel quietly
     import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
     import { deleteAccount } from "@src/logic/auth/deleteAccount";
@@ -112,6 +114,7 @@
         linkedAs,
         linkingPrincipal,
         newPasskeyForLinking,
+        sessionProvider,
         signInWithAuthClient,
         type LinkingIdentity,
         type LinkOutcome,
@@ -123,9 +126,10 @@
         type RecoveryEmailStage,
         recoveryEmailToConfirm,
     } from "@src/logic/auth/recoveryEmail.svelte";
+    import { linkingRecoveryPhrase, recoveryPhraseAction } from "@src/logic/auth/recoveryPhrase";
     import { unlinkOnceSignedInAgain } from "@src/logic/auth/unlinkSignInMethod";
     import { shareLink } from "@src/utils/share";
-    import { ABOUT_PAGES } from "@src/logic/profile/aboutPages";
+    import { METRICS_URL, WEB_ABOUT_PAGES } from "@src/logic/profile/aboutPages";
     import { statsProps } from "@src/logic/profile/stats";
     import { websiteVersion } from "@src/utils/openchatClient";
     import {
@@ -146,7 +150,8 @@
     import InviteQrCode from "./InviteQrCode.svelte";
     import PremiumItemDialog from "./PremiumItemDialog.svelte";
 
-    let { dialog, onClose }: DialogProps<Extract<LinkedDialog, { kind: "profile" }>> = $props();
+    let { dialog, onClose, dialogs }: DialogProps<Extract<LinkedDialog, { kind: "profile" }>> =
+        $props();
 
     const client = getContext<OpenChat>("client");
     const translate = (key: ResourceKey) => interpolateNewUi($_, key);
@@ -405,6 +410,13 @@
     }
     const bots = $derived(botConfig && botConfigProps(botConfig));
 
+    const INVITE_REWARDS = [
+        { label: "ui.profileDialog.invite.rewardDiamond", amount: REFERRAL_REWARDS.diamond },
+        {
+            label: "ui.profileDialog.invite.rewardLifetime",
+            amount: REFERRAL_REWARDS.lifetimeDiamond,
+        },
+    ];
     const inviteLink = $derived(referralLink(client.canonicalOrigin(), userId));
 
     // when the account was made, in the user's locale, as the dialog would show its `joined` (which
@@ -453,13 +465,23 @@
     const signinMethods = $derived(
         signinMethodsProps(
             linked,
-            (type) => $_(`ui.profileDialog.signin.${type}`),
+            methodName,
             (lastUsed) => translate(signInLastUsed(lastUsed, $locale ?? "en")),
         ).map((m) => ({
             ...m,
             id: idOf(m.id),
         })),
     );
+
+    const phraseAction = $derived(recoveryPhraseAction(linked));
+
+    function methodName(type: SigninMethod["type"]): string {
+        return $_(
+            type === "phrase"
+                ? "ui.recoveryPhrase.name"
+                : `ui.profileDialog.signin.${type}`,
+        );
+    }
 
     function idOf(principal: string): string {
         for (const [id, identity] of unlisted) {
@@ -519,7 +541,7 @@
         let outcome: LinkOutcome | undefined;
         let linking: Promise<LinkOutcome> | undefined;
         let givenUp = false;
-        const current = linked.find((p) => p.isCurrentIdentity)?.provider;
+        const current = sessionProvider(linked, selectedAuthProviderStore.value);
         try {
             await signInAgain(
                 $_("identity.signIn_approver"),
@@ -532,7 +554,7 @@
                     linking = flow.link();
                     outcome = await linking;
                 },
-                current ?? selectedAuthProviderStore.value,
+                current,
             );
         } catch {
             // given up: quietly, unless the link had started by then; that goes on regardless, so
@@ -547,12 +569,41 @@
         return linkedMethod(outcome.initiator, type);
     }
 
+    // linking a new recovery phrase, once the user has signed in again the way this session did; it
+    // takes the place of one the account has (logic/auth/recoveryPhrase). Giving up cancels
+    // quietly, unless the link had started by then: that goes on regardless, so it's seen through.
+    async function linkPhrase(phrase: string): Promise<SigninMethod> {
+        const { initiator, confirm } = await linkingRecoveryPhrase(client, phrase);
+        let confirming: Promise<ResourceKey | undefined> | undefined;
+        let givenUp = false;
+        // given up before anything was linked
+        let stopped = false;
+        try {
+            await signInAgain(
+                $_("ui.recoveryPhrase.confirm"),
+                (approver) => (confirming = confirm(approver, () => (stopped = givenUp))),
+                sessionProvider(linked, selectedAuthProviderStore.value),
+            );
+        } catch {
+            givenUp = true;
+            if (confirming === undefined) throw CANCELLED;
+            const reason = await confirming;
+            if (stopped) throw CANCELLED;
+            if (reason !== undefined) {
+                // it may be linked, with the old one still to go
+                await refreshSigninMethods();
+                throw failure(reason);
+            }
+        }
+        return linkedMethod(initiator, "phrase");
+    }
+
     // the method just linked, as the dialog lists it. It's linked whatever happens here: if the
     // reloaded list doesn't have it (yet), it's shown from the sign-in, under an id of its own
     // (unlisted), until the list has it
     async function linkedMethod(
         initiator: LinkingIdentity,
-        type: "passkey" | "ii" | "email",
+        type: SigninMethod["type"],
     ): Promise<SigninMethod> {
         await refreshSigninMethods();
         const entry = linkedAs(linked, initiator);
@@ -560,7 +611,7 @@
         if (listed !== undefined) return listed;
         const id = linkingPrincipal(initiator);
         unlisted.set(id, initiator);
-        return { type, id, title: $_(`ui.profileDialog.signin.${type}`) };
+        return { type, id, title: methodName(type) };
     }
 
     // the email being added: the address typed when signing up on this device, to start with, and
@@ -588,7 +639,7 @@
             emailToConfirm = undefined;
         };
         const flow = new RecoveryEmailLinking(client, settled, settled);
-        const current = linked.find((p) => p.isCurrentIdentity)?.provider;
+        const current = sessionProvider(linked, selectedAuthProviderStore.value);
         let confirming: Promise<boolean> | undefined;
         let asking: SigningInAgain | undefined;
         signal.addEventListener("abort", () => {
@@ -619,7 +670,7 @@
                             // not this session's sign-in: the user can try again
                             if (!confirmed && flow.stage.kind === "confirm") return flow.error;
                         },
-                        current ?? selectedAuthProviderStore.value,
+                        current,
                     );
                     asking = signingInAgain;
                     await signedIn;
@@ -710,7 +761,7 @@
             };
         });
     }
-    onDestroy(() => signingInAgain?.signIn.dispose());
+    onDestroy(() => signingInAgain?.giveUp());
 
     // ---- the avatar and the profile background (logic/profile/profileImages) ----
     type ImageEdit =
@@ -819,6 +870,7 @@
     onBack={back}
     onDiamond={() => openFromDialog({ kind: "diamond" })}
     onSave={save}
+    fieldsReadOnly={readOnly}
     {checkHandle}
     {handleProblem}
     onLogout={() => client.logout()}
@@ -827,17 +879,22 @@
     onAppearance={changeAppearance}
     communities={communities.communities}
     communityNames={communities.communityNames}
-    onCommunityName={setCommunityName}
+    onCommunityName={readOnly ? undefined : setCommunityName}
     storageUsedMB={storage.storageUsedMB}
     storageLimitMB={storage.storageLimitMB}
     onClearCache={() => clearCacheAndRestart(client)}
     icHost={bots?.icHost}
     storageIndex={bots?.storageIndex}
     publicKey={bots?.publicKey}
+    onRegisterBot={readOnly
+        ? undefined
+        : () => dialogs.open({ kind: "bot_builder", mode: "register" })}
     {inviteLink}
+    inviteRewards={INVITE_REWARDS}
     onShareApp={shareLink}
     aboutBaseUrl={client.canonicalOrigin()}
-    aboutPages={ABOUT_PAGES}
+    aboutPages={WEB_ABOUT_PAGES}
+    metricsUrl={METRICS_URL}
     platform="Web"
     version={websiteVersion}
     onPhotoEdit={readOnly ? undefined : () => pick("avatar")}
@@ -845,6 +902,8 @@
     onSectionChange={sectionShown}
     {signinMethods}
     onLinkMethod={access.manageAccount ? linkMethod : undefined}
+    onLinkPhrase={access.manageAccount && phraseAction !== undefined ? linkPhrase : undefined}
+    newPhrase={generateRecoveryPhrase}
     onLinkEmail={access.manageAccount ? linkEmail : undefined}
     emailToLink={emailToConfirm}
     oneSigninMethod={hasOneSignInMethod(linked)}

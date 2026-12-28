@@ -86,6 +86,7 @@
     import RepliesTo from "./RepliesTo.svelte";
     import ReportMessage from "./ReportMessage.svelte";
     import TipBuilder from "./TipBuilder.svelte";
+    import { percentExpired } from "@src/logic/conversation/disappearing";
     import { threadRootIndexFor } from "@src/logic/conversation/threadTimeline";
 
     const client = getContext<OpenChat>("client");
@@ -217,10 +218,7 @@
 
     $effect(() => {
         if (expiresAt === undefined) return;
-        const ttl = expiresAt - Number(timestamp);
-        const age = $now - Number(timestamp);
-        const expired = age > ttl;
-        const percentage = expired ? 100 : (age / ttl) * 100;
+        const percentage = percentExpired(timestamp, expiresAt, $now);
         percentageExpired = percentage;
         // if this message is the root of a thread, make sure that we close that thread when the message expires
         if (percentage >= 100 && msg.thread) {

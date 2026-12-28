@@ -364,6 +364,7 @@
             <DetailsHead
                 title={community.name}
                 {sub}
+                verified={community.verified}
                 locked={!community.public}
                 coverUrl={community.banner.blobUrl}
                 photoUrl={community.avatar.blobUrl}

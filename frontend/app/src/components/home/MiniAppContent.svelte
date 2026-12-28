@@ -17,8 +17,7 @@
     import Markdown from "@src/core/Markdown.svelte";
     import { MiniAppActions } from "@src/logic/miniApp/miniAppActions.svelte";
     import { MiniAppFullScreen, MiniAppPresence } from "@src/logic/miniApp/miniAppFrame.svelte";
-    import type { HostedMiniApp } from "@src/logic/miniApp/miniAppHost.svelte";
-    import { miniAppUrl } from "@src/utils/miniApp";
+    import { hostedMiniApp } from "@src/logic/miniApp/miniAppHost.svelte";
     import { buildDisplayName } from "@src/utils/user";
     import Translatable from "@shared_components/Translatable.svelte";
     import { getContext, untrack } from "svelte";
@@ -60,9 +59,6 @@
     const actions = game === undefined ? undefined : new MiniAppActions(client, game);
 
     let bot = $derived(botState.externalBots.get(senderId));
-    let url = $derived(
-        bot === undefined ? undefined : miniAppUrl(bot.endpoint, window.location.origin),
-    );
     // the app's artwork, from the bot's definition, shown whenever there's no app to show
     let imageUrl = $derived(
         bot === undefined ? undefined : miniAppImageUrl(bot.definition, content.app, bot.endpoint),
@@ -76,15 +72,8 @@
     // A card is sized for its app wherever it shows one, ie. unless it's pinned or a preview. That's
     // before the bot's definition has loaded too, though the frame waits for it.
     let framed = $derived(!reply && !pinned && !preview);
-    let hosted = $derived<HostedMiniApp | undefined>(
-        !reply &&
-            !pinned &&
-            !preview &&
-            url !== undefined &&
-            bot !== undefined &&
-            game !== undefined
-            ? { url, botName: bot.name, game, content }
-            : undefined,
+    let hosted = $derived(
+        framed ? hostedMiniApp(bot, game, content, window.location.origin) : undefined,
     );
 
     // The service shows the card live once it's in view

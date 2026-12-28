@@ -19,6 +19,8 @@
 
   interface Props {
     title: string;
+    /** Channels: their community's name, before the title, where a list mixes communities' channels (Favourites). */
+    community?: string;
     preview: string;
     /**
      * An icon before the preview, e.g. `forward` when the last message was forwarded; `clock`, the user's own still on
@@ -69,6 +71,7 @@
 
   let {
     title,
+    community,
     preview,
     previewIcon,
     previewText,
@@ -240,6 +243,7 @@
         {#if titleLoading}
           <SkeletonText />
         {:else}
+          {#if community}<span class="community" style:min-width="{Math.min(community.length, 6)}ch">{community}</span><span class="crumb">›</span>{/if}
           <span class="title">{kind === 'channel' ? '#' : ''}{title}</span>
         {/if}
         {#if verified && kind === 'user'}
@@ -407,6 +411,19 @@
     font: var(--weight-bold) var(--text-base) / 1.2 var(--font-sans);
     color: var(--ink);
     @include truncate;
+  }
+
+  // gives way before the channel's name, down to its first few letters (its min-width)
+  .community {
+    flex: 0 1000 auto;
+    font: var(--weight-medium) var(--text-base) / 1.2 var(--font-sans);
+    color: var(--ink-3);
+    @include truncate;
+  }
+
+  .crumb {
+    flex: none;
+    color: var(--ink-4);
   }
 
   .verified {

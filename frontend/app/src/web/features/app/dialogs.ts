@@ -10,7 +10,9 @@ import type {
     LeaveOrDelete,
     Message,
     MessageContext,
+    MultiUserChat,
     MultiUserChatIdentifier,
+    NervousSystemDetails,
     P2PSwapContentInitial,
     PriceSubject,
     PrizeContentInitial,
@@ -22,7 +24,7 @@ import type { WaitingPrompt } from "@src/logic/composer/sendPrompts";
 import type { FreezeTarget } from "@src/logic/moderation/freeze";
 import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
 import type { ManageSection } from "@src/logic/groupOrCommunity/manage.svelte";
-import type { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
+import type { DiamondOffer, GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import type { JoinTarget } from "@src/logic/join/joinFlow.svelte";
 import type { ProfileCard } from "@src/logic/profile/profileCard";
 import type { ProfileCardShown } from "@src/logic/profile/profileCardData.svelte";
@@ -113,6 +115,8 @@ export type LocalDialog =
           /** The step it opens on, when not the bot's details. */
           step?: "configure" | "remove";
       }
+    // registering a bot, or updating or removing one the user owns (#10984)
+    | { kind: "bot_builder"; mode: "register" | "update" | "remove" }
     | {
           kind: "webhook";
           chatId: MultiUserChatIdentifier;
@@ -149,9 +153,9 @@ export type LocalDialog =
           evaluation?: GateEvaluation;
       }
     // Diamond, from the join gate dialog's "Get Diamond", in its place over the same backdrop
-    // (DialogStack.handOff), its back arrow handing back to `back`; `lifetimeOnly`, when the join
-    // asks for lifetime Diamond, so no other plan is offered (#11226)
-    | { kind: "join_diamond"; back: JoinGateDialog; lifetimeOnly: boolean }
+    // (DialogStack.handOff), its back arrow handing back to `back`; `offer`, the plans that suit
+    // the join (#11226, #11264)
+    | { kind: "join_diamond"; back: JoinGateDialog; offer: DiamondOffer }
     // the rules of what's being joined, agreed to before the join (and its gates, which take
     // this dialog's place); `name` as the join gate's
     | { kind: "join_rules"; target: JoinTarget; rules: RulesToAccept; name: string }
@@ -203,6 +207,8 @@ export type LocalDialog =
     // (`replaceNeedsConfirm`): Replace goes on with `next`; Cancel, × and the backdrop keep what's
     // staged and close it, with nothing to go back to
     | { kind: "replace_staged"; question: ReplaceQuestion; next: ReplaceNext }
+    // making a proposal to the nervous system a proposals chat is for (#11199)
+    | { kind: "make_proposal"; chat: MultiUserChat; nervousSystem: NervousSystemDetails }
     // a moderation report card's (L6c, platform moderators): its media review, the vault access
     // log and the NCA filing
     | ReportCardDialog;
@@ -280,6 +286,9 @@ export const dialogs: Dialogs = {
     // a bot's details, installing it, changing its permissions or removing it (4b)
     bot: () => import("../group/BotDialogScreen.svelte"),
 
+    // registering a bot, or updating or removing one the user owns (#10984)
+    bot_builder: () => import("../bots/BotBuilderDialogScreen.svelte"),
+
     // registering or editing a group's or channel's webhook (4b)
     webhook: () => import("../group/WebhookDialogScreen.svelte"),
 
@@ -345,6 +354,9 @@ export const dialogs: Dialogs = {
 
     // asking before a staged prize, transfer or swap offer is replaced (5c)
     replace_staged: () => import("../conversation/ReplaceStagedDialogScreen.svelte"),
+
+    // making a proposal, from a proposals chat's menu (#11199)
+    make_proposal: () => import("../builders/MakeProposalDialogScreen.svelte"),
 
     // a moderation report card's media review, access log and NCA filing (L6c)
     vault_media: () => import("../moderation/VaultMediaDialogScreen.svelte"),

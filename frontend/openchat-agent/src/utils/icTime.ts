@@ -1,5 +1,6 @@
 import type { HttpAgent } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
+import type { MessageContent } from "@shared";
 
 // How long a payment waits for the time on the IC. The agent shares one reading between every
 // caller until it completes, so a reading stuck on a dead connection would otherwise hold up every
@@ -26,4 +27,22 @@ export async function icNowNanos(agent: HttpAgent, ledger: string): Promise<bigi
     clearTimeout(timer);
 
     return BigInt(Date.now() + agent.getTimeDiffMsecs()) * 1_000_000n;
+}
+
+// A message's content with the crypto it sends or the prize it offers stamped as made at
+// `createdAtNanos`. A prize's end moves with it, so a prize runs for the length picked from when
+// it's sent, however long it sat in the draft. Any other content is returned as it is.
+export function stampTransfer(content: MessageContent, createdAtNanos: bigint): MessageContent {
+    if (content.kind === "crypto_content" && content.transfer.kind === "pending") {
+        return { ...content, transfer: { ...content.transfer, createdAtNanos } };
+    }
+    if (content.kind === "prize_content_initial" && content.transfer.kind === "pending") {
+        const waitedMs = (createdAtNanos - content.transfer.createdAtNanos) / 1_000_000n;
+        return {
+            ...content,
+            endDate: content.endDate + waitedMs,
+            transfer: { ...content.transfer, createdAtNanos },
+        };
+    }
+    return content;
 }

@@ -6,6 +6,7 @@
      gradient (as the You tab's); the avatar their photo, else the chat's swatch (the header's). -->
 <script lang="ts">
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import Badge from "@openchat/ui/src/lib/components/Badge.svelte";
     import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
     import type { BadgeData } from "@openchat/ui/src/lib/userBadges";
     import type { SenderColor } from "@src/logic/conversation/messageRow";
@@ -17,6 +18,8 @@
         sub: string;
         /** A person's badges, under that; none without it. */
         badges?: BadgeData | null;
+        /** The verified check after the name (a community's). */
+        verified?: boolean;
         /** A lock before the line (a private group's or channel's). */
         locked?: boolean;
         coverUrl: string | undefined;
@@ -45,6 +48,7 @@
         title,
         sub,
         badges = null,
+        verified = false,
         locked = false,
         coverUrl,
         photoUrl,
@@ -130,7 +134,10 @@
             <Avatar size={88} shape={square ? "squircle" : "circle"} {color} />
         {/if}
     </span>
-    <span class="name">{title}</span>
+    <span class="name-line">
+        <span class="name">{title}</span>
+        {#if verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
+    </span>
     {#if sub}<span class="sub">{#if locked}<span class="lock" aria-hidden="true"></span>{/if}{sub}</span>{/if}
     {#if badges}<span class="badges"><UserBadges {...badges} variant="chips" size="md" /></span>{/if}
 </div>
@@ -273,7 +280,14 @@
         }
     }
 
+    .name-line {
+        display: flex;
+        align-items: center;
+        gap: var(--space-8);
+    }
+
     .name {
+        min-width: 0;
         font: 800 text-size(24px) / 1.15 var(--font-sans);
         letter-spacing: -0.01em;
         overflow-wrap: anywhere;

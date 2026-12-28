@@ -1483,7 +1483,7 @@
       {:else}
         <div class="search">
           <span class="search-icon"></span>
-          <input bind:this={search} bind:value={query} oninput={typedGif} placeholder={t('ui.messageComposer.searchGifs')} aria-label={t('ui.messageComposer.searchGifs')} />
+          <input bind:this={search} bind:value={query} oninput={typedGif} placeholder={gifs?.credit?.searchPlaceholder ?? t('ui.messageComposer.searchGifs')} aria-label={t('ui.messageComposer.searchGifs')} />
         </div>
         <div class="cats">
           {#each GIF_CATS as cat, i}
@@ -1541,6 +1541,9 @@
           </div>
           {/if}
         </div>
+        {#if gifs?.credit}
+          <div class="gif-credit"><img src={gifs.credit.src} alt={gifs.credit.alt} /></div>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -1607,6 +1610,7 @@
           <div class="thumb" style:background={item.src && item.kind === 'image' ? `center/cover no-repeat ${cssUrl(item.src)}` : item.bg || 'var(--surface-2)'}>
             {#if item.kind === 'video' && item.src}<video src={item.src} muted playsinline preload="metadata"></video>{/if}
             {#if item.kind === 'video'}<span class="duration"><span class="duration-icon"></span>{item.dur || t('ui.messageComposer.video')}</span>{/if}
+            {#if item.credit}<img class="thumb-credit" src={item.credit.src} alt={item.credit.alt} />{/if}
             <span class="thumb-remove" onclick={() => onRemoveMediaItem?.(i)} role="button" tabindex="0" aria-label={t(item.kind === 'video' ? 'ui.messageComposer.removeVideo' : 'ui.messageComposer.removePhoto', { n: i + 1 })} title={t('ui.common.remove')}
               ><span class="thumb-remove-icon"></span></span
             >
@@ -2114,6 +2118,12 @@
     padding: var(--space-12) 0;
   }
 
+  // who the GIFs are from: a logo drawn for a light ground, so on white in both themes
+  .gif-credit {
+    @include logo-plate;
+    align-self: center;
+  }
+
   .gif-label {
     position: absolute;
     left: 8px;
@@ -2247,6 +2257,15 @@
       object-fit: cover;
       display: block;
     }
+  }
+
+  .thumb-credit {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    width: 46px;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+    pointer-events: none;
   }
 
   .duration {

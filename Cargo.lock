@@ -11141,6 +11141,7 @@ dependencies = [
 name = "storage_bucket_client"
 version = "0.1.0"
 dependencies = [
+ "candid",
  "futures",
  "storage_bucket_canister",
  "storage_bucket_canister_c2c_client",

@@ -1,10 +1,11 @@
 <!-- A message's info (native design notes §3.3), pushed from its long-press menu over the
      conversation: the message as the conversation shows it, on a panel of its own, then when it was
      sent, its status (a DM's own message: sending, sent, read, failed), whether it was forwarded or
-     edited, and its reactions, each with who added it. Groups' "Read by" / "Delivered to" and an edit
-     history aren't kept by the backend. It follows the message as
-     it changes (a reaction added, an edit), and holds what it showed while it slides out, or once
-     the message is gone (deleted for good, disappeared). -->
+     edited, its reactions, each with who added it, and its tips, each with who gave it (a phone has
+     no hover for the tip chip's tooltip; TODO(design): the design has no tips). Groups' "Read by" /
+     "Delivered to" and an edit history aren't kept by the backend. It follows the message as it
+     changes (a reaction added, an edit), and holds what it showed while it slides out, or once the
+     message is gone (deleted for good, disappeared). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -26,6 +27,7 @@
         ownUserAvatarUrl,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        selectedCommunityMembersStore,
         revealedDeletionsStore,
         serverEventsStore,
         undeletingMessagesStore,
@@ -51,14 +53,15 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import Markdown from "@src/core/Markdown.svelte";
-    import { textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { captionMarkdown, textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure, withVideoLength } from "@src/logic/conversation/videoLength.svelte";
     import {
         conversationContext,
         messageRow,
         messageStatus,
         queuedMessage,
         senderColor,
-        sentByBot,
+        senderMark,
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { lowBandwidth } from "@src/stores/settings";
@@ -67,7 +70,7 @@
     import type { NativeScreen } from "../../router/locations";
     import type { ScreenProps } from "../app/screens";
     import { HeldWhileLeaving } from "./heldWhileLeaving";
-    import { infoStatus, reactionRows } from "./messageInfo.adapter";
+    import { infoStatus, reactionRows, tipRows } from "./messageInfo.adapter";
 
     let { screen, context }: ScreenProps<Extract<NativeScreen, { kind: "message_info" }>> =
         $props();
@@ -118,6 +121,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -180,15 +184,22 @@
             : reactionRows(evt.event.reactions, me, (userId) =>
                   userId === me
                       ? $_("native.conversation.info.you")
-                      : client.displayName($allUsersStore.get(userId)),
+                      : ctx.userName(userId),
               ),
     );
 
-    // the users who reacted that aren't known yet
+    const tips = $derived(
+        evt === undefined
+            ? []
+            : tipRows(evt.event.tips, { ...ctx, you: $_("native.conversation.info.you") }),
+    );
+
+    // the users who reacted or tipped that aren't known yet
     $effect(() => {
-        const missing = (evt?.event.reactions ?? [])
-            .flatMap((r) => [...r.userIds])
-            .filter((userId) => !$allUsersStore.has(userId));
+        const missing = [
+            ...(evt?.event.reactions ?? []).flatMap((r) => [...r.userIds]),
+            ...Object.values(evt?.event.tips ?? {}).flatMap((byUser) => Object.keys(byUser)),
+        ].filter((userId) => !$allUsersStore.has(userId));
         if (missing.length > 0) void client.getMissingUsers(missing);
     });
 </script>
@@ -203,11 +214,21 @@
                     <Markdown text={content.text} inline={!evt.event.blockLevelMarkdown} />
                 {/if}
             {/snippet}
+            {@const caption = captionMarkdown(content)}
+            {#snippet captionBody()}
+                <Markdown text={caption ?? ""} inline={!evt.event.blockLevelMarkdown} />
+            {/snippet}
             {@const message =
                 content.kind === "text_content" && textAsMarkdown(content.text)
                     ? ({ ...row.message, body } as GroupMessage)
-                    : row.message}
-            <div class="panel" inert>
+                    : caption !== undefined
+                      ? ({ ...row.message, captionBody } as GroupMessage)
+                      : row.message}
+            <div
+                class="panel"
+                inert
+                use:measureVideo={videoToMeasure(content, $lowBandwidth)}
+            >
                 <MessageGroup
                     compactGifs
                     side={row.side}
@@ -215,11 +236,11 @@
                     color={row.color}
                     showAvatar={false}
                     showName={chat?.kind !== "direct_chat" && row.side === "received"}
-                    botBadge={sentByBot(evt.event) ? $_("bots.badge") : undefined}
+                    {...senderMark(evt.event, $_)}
                     avatarSize={28}
                     mirror
                     hoverBar={false}
-                    messages={[message]}
+                    messages={[withVideoLength(message, content)]}
                 />
             </div>
 
@@ -262,17 +283,30 @@
                 {/if}
             </SettingsGroup>
 
+            {#snippet person(userId: string, name: string)}
+                <Avatar
+                    size={32}
+                    color={senderColor(userId)}
+                    url={ownUserAvatarUrl($allUsersStore.get(userId))}
+                />
+                <span class="label">{name}</span>
+            {/snippet}
             {#if reactions.length > 0}
                 <SettingsGroup label={$_("native.conversation.info.reactions")}>
                     {#each reactions as reaction (`${reaction.userId}:${reaction.emoji}`)}
                         <div class="settings-row line person">
-                            <Avatar
-                                size={32}
-                                color={senderColor(reaction.userId)}
-                                url={ownUserAvatarUrl($allUsersStore.get(reaction.userId))}
-                            />
-                            <span class="label">{reaction.name}</span>
+                            {@render person(reaction.userId, reaction.name)}
                             <span class="emoji">{reaction.emoji}</span>
+                        </div>
+                    {/each}
+                </SettingsGroup>
+            {/if}
+            {#if tips.length > 0}
+                <SettingsGroup label={$_("native.conversation.info.tips")}>
+                    {#each tips as tip (`${tip.userId}:${tip.ledger}`)}
+                        <div class="settings-row line person">
+                            {@render person(tip.userId, tip.name)}
+                            <span class="value">{tip.amount}</span>
                         </div>
                     {/each}
                 </SettingsGroup>

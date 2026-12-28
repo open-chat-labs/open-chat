@@ -179,6 +179,11 @@ impl Pusher {
             metadata,
         } = notification;
 
+        let push_type = match &kind {
+            ApnsNotificationKind::Alert { .. } => "alert",
+            ApnsNotificationKind::Voip { .. } => "voip",
+        };
+        let sandbox = token.is_sandbox();
         let outcome = match kind {
             ApnsNotificationKind::Alert { collapse_id } => {
                 apns_client.send_alert(&token, payload.to_string(), &collapse_id).await
@@ -190,8 +195,14 @@ impl Pusher {
 
         match outcome {
             SendOutcome::Delivered => true,
-            SendOutcome::RemoveToken => {
-                info!(user_id = %metadata.recipient, "APNs token no longer valid, queued to be removed");
+            SendOutcome::RemoveToken(error) => {
+                info!(
+                    error,
+                    push_type,
+                    sandbox,
+                    user_id = %metadata.recipient,
+                    "APNs token no longer valid, queued to be removed"
+                );
                 if let Err(send_error) = self
                     .tokens_to_remove_sender
                     .try_send((metadata.recipient, DeadToken::Apns(token)))
@@ -201,7 +212,7 @@ impl Pusher {
                 false
             }
             SendOutcome::Failed(error) => {
-                warn!(error, "Failed to push APNs notification");
+                warn!(error, push_type, sandbox, "Failed to push APNs notification");
                 false
             }
         }

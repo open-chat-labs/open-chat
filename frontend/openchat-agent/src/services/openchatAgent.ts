@@ -295,7 +295,11 @@ import {
     mergeGroupChats,
 } from "../utils/chat";
 import { ChatsDb } from "../utils/chatsDb";
-import { mergeWaitAllResults, summaryUpdatesArgsByLocalUserIndex } from "../utils/summaryUpdates";
+import {
+    mergeWaitAllResults,
+    saysNotMember,
+    summaryUpdatesArgsByLocalUserIndex,
+} from "../utils/summaryUpdates";
 import { CacheWriteQueue } from "../utils/cacheWriteQueue";
 import { applyRefresh, refreshArgs, refreshTarget } from "../utils/refreshChat";
 import {
@@ -311,7 +315,7 @@ import {
     mergeCommunityUpdates,
 } from "../utils/community";
 import { createHttpAgent } from "../utils/httpAgent";
-import { icNowNanos } from "../utils/icTime";
+import { icNowNanos, stampTransfer } from "../utils/icTime";
 import { chunk, distinctBy, toRecord, toRecord2 } from "../utils/list";
 import { bytesToHexString, mapOptional } from "../utils/mapping";
 import {
@@ -745,8 +749,8 @@ export class OpenChatAgent extends EventTarget {
     }
 
     // The message with the crypto it sends or the prize it offers stamped with the time on the IC
-    // (see `icNowNanos`). A swap offer carries no stamp, its deposit being stamped by the canister
-    // which makes it.
+    // (see `icNowNanos`), and a prize's end moved with it. A swap offer carries no stamp, its deposit
+    // being stamped by the canister which makes it.
     private async stampTransferWithIcTime(
         event: EventWrapper<Message>,
     ): Promise<EventWrapper<Message>> {
@@ -758,11 +762,10 @@ export class OpenChatAgent extends EventTarget {
             return event;
         }
         const createdAtNanos = await icNowNanos(this._agent, content.transfer.ledger);
-        const stamped = {
-            ...content,
-            transfer: { ...content.transfer, createdAtNanos },
-        } as MessageContent;
-        return { ...event, event: { ...event.event, content: stamped } };
+        return {
+            ...event,
+            event: { ...event.event, content: stampTransfer(content, createdAtNanos) },
+        };
     }
 
     // The fee the ledger charges for a transfer or an approval, if the token is a registered one
@@ -1929,7 +1932,8 @@ export class OpenChatAgent extends EventTarget {
 
     // Fetches the updates since `current`, writes the new state to the cache and returns it
     // (undefined when nothing changed). The UI learns of the changes by pulling from the cache.
-    // `userReached` is whether the user's canister answered.
+    // `userReached` is whether the user's canister answered, and the UI can pull what it said: not
+    // when the cache couldn't be written.
     private async _getUpdates(
         current: ChatStateFull | undefined,
         initialLoad: boolean,
@@ -2396,11 +2400,13 @@ export class OpenChatAgent extends EventTarget {
                     updatedEvents,
                     chitEvents: newAchievements.value,
                     suspensionChanged: suspensionChanged !== undefined,
+                    removed: { groupChats: groupsRemoved, communities: communitiesRemoved },
                 });
             } catch (err) {
                 // The cache still holds the previous state, so the next pass fetches these updates
                 // again and gets another go at writing them
                 this._logger.error("Failed to write the chats cache", err);
+                userReached = false;
             }
         }
 
@@ -2637,6 +2643,30 @@ export class OpenChatAgent extends EventTarget {
             return true;
         } catch (err) {
             this._logger.error("Failed to refresh a single chat", err);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the group or community itself says the user is no longer in it, having joined at
+     * `joined`. False if it can't be asked, or the answer is from before they joined.
+     */
+    async confirmRemoved(
+        id: GroupChatIdentifier | CommunityIdentifier,
+        localUserIndex: string,
+        joined: bigint,
+    ): Promise<boolean> {
+        const isCommunity = id.kind === "community";
+        const canisterId = isCommunity ? id.communityId : id.groupId;
+        try {
+            const batch = await this._localUserIndexClient.groupAndCommunitySummaryUpdates(
+                localUserIndex,
+                [{ canisterId, isCommunity, inviteCode: undefined, updatesSince: undefined }],
+                1,
+            );
+            return saysNotMember(batch, canisterId, joined);
+        } catch (err) {
+            console.warn("Unable to confirm the user was removed", err);
             return false;
         }
     }

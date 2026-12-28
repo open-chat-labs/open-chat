@@ -1,6 +1,13 @@
 import type { KlipyObject, KlipySearchResponse } from "@client";
 import { GifFeed } from "./gifFeed.svelte";
-import { gifContent, gifsNotFound, klipySuggestionsUrl, klipyUrl, nextPosition } from "./gifs";
+import {
+    gifContent,
+    gifCredit,
+    gifsNotFound,
+    klipySuggestionsUrl,
+    klipyUrl,
+    nextPosition,
+} from "./gifs";
 
 function gif(id: string): KlipyObject {
     return {
@@ -172,5 +179,19 @@ describe("a GIF search that finds none", () => {
         await feed.search("");
         expect(feed.notFound).toBeUndefined();
         expect(feed.gifs.map((g) => g.id)).toEqual(["trending"]);
+    });
+});
+
+describe("crediting a GIF", () => {
+    const from = (url: string) =>
+        gifCredit({ mobile: { url, width: 1, height: 1, mimeType: "image/gif" } });
+
+    // #11211 invariant 2
+    test("one of Klipy's is credited to Klipy, one from anywhere else isn't", () => {
+        expect(from("https://static.klipy.com/ii/ab/cd/x.gif")).toMatchObject({
+            alt: "Powered by KLIPY",
+        });
+        expect(from("https://media.tenor.com/abc/x.gif")).toBeUndefined();
+        expect(from("https://example.com/klipy.com/x.gif")).toBeUndefined();
     });
 });

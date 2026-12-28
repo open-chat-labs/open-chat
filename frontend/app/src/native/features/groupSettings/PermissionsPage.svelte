@@ -4,20 +4,17 @@
      message type" (the types' rows, each its own role or Same as default, under the switch; off,
      the types are as the defaults have them, so swap offers stay with nobody); the Threads card
      with "Separate thread permissions" (the same rows for threads under it, against the
-     messages'); and Reset to defaults (the client's defaultChatPermissions), a text link under
+     messages'); and Reset to defaults (newChatPermissions), a text link under
      the cards, as the design has it. It edits the draft until it's saved.
      Someone whose role can't change them (`readOnly`: the owner's, as the backend has it) sees the
      roles only. Adding members has a row only where it applies (`addMembers`: showsAddMembers). -->
 <script lang="ts">
-    import {
-        defaultChatPermissions,
-        type ChatPermissions,
-        type MessagePermissions,
-    } from "@client";
+    import type { ChatPermissions, MessagePermissions } from "@client";
     import SettingsGroup from "@openchat/ui/src/native/SettingsGroup.svelte";
     import SettingsSwitch from "@openchat/ui/src/native/SettingsSwitch.svelte";
     import SettingsValue from "@openchat/ui/src/native/SettingsValue.svelte";
     import type { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
+    import { newChatPermissions } from "@src/logic/groupOrCommunity/newChatPermissions";
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { useMenuOverlay } from "../../shell/overlays.svelte";
@@ -118,7 +115,7 @@
     }
 
     function reset() {
-        setPermissions(defaultChatPermissions());
+        setPermissions(newChatPermissions());
         perType = false;
         threadPerType = false;
     }

@@ -23,6 +23,7 @@
         LEDGER_CANISTER_ICP,
         publish,
         type CryptocurrencyDetails,
+        type OpenChat,
         type TokenInfo,
     } from "@client";
     import SwapOfferDialog from "@openchat/ui/src/features/components/SwapOfferDialog.svelte";
@@ -31,26 +32,43 @@
     import DialogShell from "@openchat/ui/src/lib/components/DialogShell.svelte";
     import type { SwapOffer } from "@openchat/ui/src/lib/types";
     import { interpolateNewUi } from "@src/i18n/i18n";
+    import { offeredTokens } from "@src/logic/wallet/disabledTokens";
     import { SwapOfferForm } from "@src/logic/wallet/swapOfferForm.svelte";
     import { toastStore } from "@src/stores/toast";
     import { navigate } from "@src/utils/navigation";
-    import { untrack } from "svelte";
+    import { getContext, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
+    import { BuilderBalances } from "@src/logic/builders/builderBalances.svelte";
     import { composerSwapOffer, swapDepositFees } from "@src/logic/builders/swap";
     import { builderLedger, builderTokens } from "./builders.adapter";
     import NoTokensDialog from "./NoTokensDialog.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "swap_offer" }>> = $props();
 
+    const balances = new BuilderBalances(getContext<OpenChat>("client"));
     const form = new SwapOfferForm<SwapOffer>();
     const editing = untrack(() => dialog.editing);
     const first = editing?.token0.ledger ?? lastCryptoSent.value ?? LEDGER_CANISTER_ICP;
 
-    // every token: one to offer must be held (the dialog's picker says so), any can be asked for
-    const tokens = $derived(builderTokens($cryptoTokensSorted, $exchangeRatesLookupStore, first));
+    // every enabled token: one to offer must be held (the dialog's picker says so), any can be asked
+    // for (a staged offer's own are kept)
+    const tokens = $derived(
+        builderTokens(
+            offeredTokens($cryptoTokensSorted, [editing?.token0.ledger, editing?.token1.ledger]),
+            $exchangeRatesLookupStore,
+            first,
+        ),
+    );
     // nothing held to offer (a staged offer is still shown, to edit or remove)
     const nothingHeld = $derived(editing === undefined && !tokens.some((t) => t.token.bal > 0n));
+
+    // read again as it opens, and on Refresh
+    async function refresh(ledger: string) {
+        const failure = await balances.refresh(ledger);
+        if (failure !== undefined) toastStore.showFailureToast(failure);
+    }
+    onMount(() => void refresh((tokens.find((t) => t.token.bal > 0n) ?? tokens[0])?.ledger ?? first));
 
     // the token a draft names, by its ledger (never its symbol, which two tokens can share)
     function details(id: string): CryptocurrencyDetails | undefined {
@@ -130,7 +148,12 @@
 </script>
 
 {#if nothingHeld}
-    <NoTokensDialog title="ui.swapOfferDialog.createTitle" onReceive={receive} {onClose} />
+    <NoTokensDialog
+        title="ui.swapOfferDialog.createTitle"
+        onReceive={receive}
+        onRefresh={() => refresh(first)}
+        refreshing={balances.refreshing}
+        {onClose} />
 {:else}
     <!-- kept while the confirmation shows, so going back finds the offer as it was filled in;
          kept laid out too (hidden, not taken out), so its veil and card don't play their entrance
@@ -140,6 +163,8 @@
             tokens={tokens.map((t) => t.token)}
             {initial}
             {depositFees}
+            onRefresh={refresh}
+            refreshing={balances.refreshing}
             onAttach={review}
             {onClose} />
     </div>

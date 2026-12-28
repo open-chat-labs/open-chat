@@ -79,10 +79,12 @@ export type SwapQuoteOutcome =
 /**
  * How a swap from the wallet went. `cancelled` means the user dismissed the PIN prompt, so nothing was
  * sent. The user can quote again after `rate_changed`, and change the amount after `insufficient_funds`.
+ * `pin_failed` means the PIN was refused, so nothing was sent; `pinNumberFailureStore` says how.
  */
 export type SwapOutcome =
     | { kind: "swapped"; amountOut: bigint }
     | { kind: "cancelled" }
     | { kind: "rate_changed"; message: ResourceKey }
     | { kind: "insufficient_funds"; message: ResourceKey }
+    | { kind: "pin_failed"; message: ResourceKey }
     | { kind: "failed"; message: ResourceKey };

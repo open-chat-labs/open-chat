@@ -9,9 +9,19 @@ export type ProposalState = 'open' | 'rejected' | 'expired' | 'adopted' | 'execu
 /**
  * Whether the card offers Adopt and Reject: while the host says the viewer can vote (`canVote`) and they haven't,
  * whatever the proposal's state. A host that doesn't say leaves it to the state: an open proposal can be voted on.
+ * Never where a press would do nothing (`votes`: `takesVotes`).
  */
-export function offersVote(state: ProposalState, mine: ProposalVote | null, canVote: boolean | undefined): boolean {
-  return mine === null && (canVote ?? state === 'open');
+export function offersVote(state: ProposalState, mine: ProposalVote | null, canVote: boolean | undefined, votes: boolean): boolean {
+  return votes && mine === null && (canVote ?? state === 'open');
+}
+
+/**
+ * Whether pressing Adopt or Reject votes: the host takes it (`onVote`), or the card remembers it itself, as it does
+ * for a host that passes no `myVote`. A host that owns the vote and takes none only shows the proposal (a list of
+ * pinned messages), so its card has no vote buttons (#11278).
+ */
+export function takesVotes(myVote: ProposalVote | null | undefined, onVote: ((side: ProposalVote) => void) | undefined): boolean {
+  return onVote !== undefined || myVote === undefined;
 }
 
 /**

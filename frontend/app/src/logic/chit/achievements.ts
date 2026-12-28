@@ -1,4 +1,9 @@
-import { type Achievement, type AchievementEntry, type ChitEvent } from "@client";
+import {
+    type Achievement,
+    type AchievementEntry,
+    type ChitEvent,
+    type ExternalAchievement,
+} from "@client";
 
 // The ways to earn CHIT (the achievements), as the web's AchievementsDialog and the native CHIT
 // screen's Achievements card and screen show them. Moved from the web's CHIT adapter (N11).
@@ -15,6 +20,10 @@ export type AchievementItem = {
     done: boolean;
     band: AchievementBand;
     label: string;
+    /** A partner's: their page, where it's earned (`partnerAchievementUrl`), until it's done. */
+    href?: string;
+    /** A partner's: their logo. */
+    logo?: string;
 };
 
 // AchievementsDialog's groups, for each achievement; the partners' (external) ones are "partners"
@@ -88,12 +97,35 @@ export function achievementItemId(entry: AchievementEntry): string {
 }
 
 /**
+ * A partner's page with who the user is, so the partner can credit them for the achievement.
+ * Undefined if what the partner gave isn't a web address.
+ */
+export function partnerAchievementUrl(
+    achievement: Pick<ExternalAchievement, "url">,
+    user: { userId: string; username: string },
+): string | undefined {
+    let url: URL;
+    try {
+        url = new URL(achievement.url);
+    } catch {
+        return undefined;
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    url.searchParams.set("oc_userid", user.userId);
+    url.searchParams.set("oc_username", user.username);
+    return url.href;
+}
+
+/**
  * AchievementsDialog's achievements, from the list to show (achievementList), each named by
- * `name` (the old UI's text for it, translated: the dialog takes text, not the app's keys).
+ * `name` (the old UI's text for it, translated: the dialog takes text, not the app's keys). A
+ * partner's has its logo (`logo`, by its id), and the link that earns it for `user` until it's done.
  */
 export function achievementItems(
     entries: AchievementEntry[],
     name: (achievement: Achievement) => string,
+    user: { userId: string; username: string },
+    logo: (id: number) => string,
 ): AchievementItem[] {
     return entries.map((entry) => ({
         id: achievementItemId(entry),
@@ -103,6 +135,12 @@ export function achievementItems(
         band: bandOf(entry.reward),
         // the old UI's name for it, or the partner's
         label: entry.kind === "internal" ? name(entry.id) : entry.achievement.name,
+        ...(entry.kind === "external"
+            ? {
+                  href: entry.done ? undefined : partnerAchievementUrl(entry.achievement, user),
+                  logo: logo(entry.achievement.id),
+              }
+            : {}),
     }));
 }
 

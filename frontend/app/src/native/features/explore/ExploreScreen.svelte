@@ -4,18 +4,25 @@
      the shelf's list), or one plain list where that leaves no shelf; searching, the results. Pages come from the shared
      search (communitySearchState), filtered by the languages picked (saved on this device, `communityFiltersStore`,
      as the web's) and the viewer's moderation flags, one more as the list nears its end. A community the user is in
-     opens; any other is previewed, whose Back comes back here. -->
+     opens; any other is previewed, whose Back comes back here. Someone in no community has Create community under
+     it (#11215; NewCommunityScreen says who can): the switcher, where it is otherwise, is on a community's page.
+     TODO(design): the design has no way to create a first one. -->
 <script lang="ts">
     import {
+        anonUserStore,
+        chatsInitialisedStore,
         communitiesStore,
         communityFiltersStore,
         exploreCommunitiesFiltersStore,
         isCommunityMember,
         routeStore,
+        sortedCommunitiesStore,
+        unrestrictedCommunities,
         type OpenChat,
     } from "@client";
     import { supportedLanguagesByCode } from "@i18n/i18n";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import Badge from "@openchat/ui/src/lib/components/Badge.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Field from "@openchat/ui/src/lib/components/Field.svelte";
@@ -37,6 +44,7 @@
     import { exploreTextUrl, type NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
     import type { ScreenProps } from "../app/screens";
+    import { offersFirstCommunity } from "../communitySettings/newCommunity.adapter";
     import LanguageSheet from "../start/LanguageSheet.svelte";
     import { compactCount, exploreBrowse, exploreRows, type ExploreRow } from "./explore.adapter";
     import { exploreFirstPage, exploreNextPage } from "./exploreFeed";
@@ -126,6 +134,14 @@
                 .filter(isCommunityMember)
                 .map((c) => c.id.communityId),
         ),
+    );
+    const offerCreate = $derived(
+        offersFirstCommunity({
+            signedIn: !$anonUserStore,
+            loaded: $chatsInitialisedStore,
+            communities:
+                unrestrictedCommunities($sortedCommunitiesStore).filter(isCommunityMember).length,
+        }),
     );
     const rows = $derived(exploreRows(communitySearchState.results, joined));
     const searching = $derived(term !== "");
@@ -254,7 +270,10 @@
                                             url={row.avatarUrl}
                                             color={row.color} />
                                     </span>
-                                    <span class="card-name">{row.name}</span>
+                                    <span class="card-name">
+                                        <span class="card-title">{row.name}</span>
+                                        {#if row.verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
+                                    </span>
                                     <span class="card-meta">
                                         <span class="users"></span>{compactCount(
                                             row.members,
@@ -307,6 +326,17 @@
             </section>
         {/if}
     </div>
+    {#if offerCreate}
+        <div class="footer">
+            <Button
+                label={$_("native.communitySettings.create.create")}
+                variant="secondary"
+                icon="plus"
+                size="lg"
+                fullWidth
+                onClick={() => context.push({ kind: "new_community" })} />
+        </div>
+    {/if}
 </div>
 
 <LanguageSheet
@@ -457,6 +487,12 @@
         padding: 4px 0 var(--scroll-end, 24px);
     }
 
+    // over the tab bar: Explore is the tab's root for someone in no community
+    .footer {
+        flex: none;
+        padding: 12px var(--space-16);
+    }
+
     .state {
         flex: 1;
         display: grid;
@@ -547,7 +583,14 @@
 
     .card-name {
         align-self: stretch;
+        display: flex;
+        align-items: center;
+        gap: 6px;
         font: 700 16px/1.2 var(--font-sans);
+    }
+
+    .card-title {
+        min-width: 0;
         @include truncate;
     }
 

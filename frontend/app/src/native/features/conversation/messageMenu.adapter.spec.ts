@@ -39,6 +39,12 @@ describe("a message's long-press menu", () => {
         ]);
     });
 
+    // #11212: a proposal can be collapsed by hand
+    test("a proposal's: Collapse message", () => {
+        expect(ids(["copy", "collapse_proposal"], false)).toEqual(["copy", "collapse_proposal"]);
+        expect(nativeMessageAction("collapse_proposal")).toBe("collapse_proposal");
+    });
+
     test("one divider, above the first destructive item, which are in the danger colour", () => {
         const items = messageMenuItems(
             new Set<MessageMenuAction>(["reply", "report", "delete"]),

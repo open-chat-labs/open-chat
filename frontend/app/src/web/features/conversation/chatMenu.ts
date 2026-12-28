@@ -17,6 +17,7 @@ import { installedDirectBot, type DirectBotStatus } from "@src/logic/bots/direct
 import { chatMenuActions } from "@src/logic/chats/chatMenu";
 import { muteChat } from "@src/logic/chats/muteChat";
 import { canLeave, chatDetailsPermissions } from "@src/logic/groupOrCommunity/detailsPermissions";
+import { makeProposalTo } from "@src/logic/proposal/makeProposalOffer";
 import type { PendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
 import {
     moderatorChatActionLabel,
@@ -90,6 +91,10 @@ export function chatMenuState(
         shareLabel: details?.canOpenInvite
             ? input.translate(i18nKey("group.shareToChat"))
             : undefined,
+        makeProposalLabel:
+            makeProposalTo(client, chat) === undefined
+                ? undefined
+                : input.translate(i18nKey("proposal.makeProposal")),
         moderation: moderatorChatActions(chat, {
             platformModerator: input.platformModerator,
             themSuspended: them?.suspended ?? false,
@@ -147,6 +152,13 @@ export function runChatMenuItem(
                 });
             }
             break;
+        case "makeProposal": {
+            const nervousSystem = makeProposalTo(client, chat);
+            if (chat.kind !== "direct_chat" && nervousSystem !== undefined) {
+                dialogs.open({ kind: "make_proposal", chat, nervousSystem });
+            }
+            break;
+        }
         case "chatSettings":
             if (chat.kind === "direct_chat") {
                 dialogs.open({

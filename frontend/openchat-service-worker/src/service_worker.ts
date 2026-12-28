@@ -22,11 +22,7 @@ import type {
 // the service worker does not bundle the whole shared package (rollbar, idb, ...).
 import { UnsupportedValueError } from "@shared/domain/error";
 import { isMessageNotification } from "@shared/utils/notifications";
-import {
-    routeForChatIdentifier,
-    routeForMessage,
-    routeForMessageContext,
-} from "@shared/utils/routes";
+import { routeForNotification } from "@shared/utils/routes";
 import { isStandalonePagePath } from "@shared/utils/standalonePages";
 import { buildBlobUrl } from "@shared/utils/blobs";
 import { ExpirationPlugin } from "workbox-expiration";
@@ -349,7 +345,7 @@ function buildNotification(n: Notification): [string, NotificationOptions] {
         throw new UnsupportedValueError("Unexpected notification type received", n);
     }
 
-    const path = notificationPath(n);
+    const path = routeForNotification(n);
 
     const tag = isMessageNotification(n) ? undefined : path;
 
@@ -367,54 +363,6 @@ function buildNotification(n: Notification): [string, NotificationOptions] {
     };
 
     return [title, notificationBody];
-}
-
-function notificationPath(n: Notification): string {
-    switch (n.kind) {
-        case "direct_notification":
-            return routeForChatIdentifier("chats", n.chatId);
-
-        case "direct_reaction":
-        case "direct_message_tipped":
-            return routeForMessage("chats", { chatId: n.chatId }, n.messageIndex);
-
-        case "group_notification":
-            return routeForMessageContext("chats", {
-                chatId: n.chatId,
-                threadRootMessageIndex: n.threadRootMessageIndex,
-            });
-
-        case "group_reaction":
-        case "group_message_tipped":
-            return routeForMessage(
-                "chats",
-                {
-                    chatId: n.chatId,
-                    threadRootMessageIndex: n.threadRootMessageIndex,
-                },
-                n.messageIndex,
-            );
-
-        case "channel_notification":
-            return routeForMessageContext("community", {
-                chatId: n.chatId,
-                threadRootMessageIndex: n.threadRootMessageIndex,
-            });
-
-        case "channel_reaction":
-        case "channel_message_tipped":
-            return routeForMessage(
-                "community",
-                {
-                    chatId: n.chatId,
-                    threadRootMessageIndex: n.threadRootMessageIndex,
-                },
-                n.messageIndex,
-            );
-
-        case "added_to_channel_notification":
-            return routeForChatIdentifier("none", n.chatId);
-    }
 }
 
 function isDirectNotification(

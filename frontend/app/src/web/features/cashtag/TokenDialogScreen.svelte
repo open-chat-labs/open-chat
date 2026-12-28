@@ -21,10 +21,10 @@
         showsSymbol,
         TokenPriceHistory,
     } from "@src/logic/cashtag/tokenPriceCard.svelte";
+    import PriceChart from "@src/core/priceChart/PriceChart.svelte";
     import { getContext } from "svelte";
     import { _, locale } from "svelte-i18n";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
-    import PriceChart from "./PriceChart.svelte";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "cashtag" }>> = $props();
 

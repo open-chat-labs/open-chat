@@ -14,6 +14,7 @@ const OFFER_BUILDER = {
 const ACCEPT =
     "a swap offer cancelled while it's being accepted says so, and one accepted completes in its open details";
 const EXPIRED = "a swap offer left to run out stops offering Accept";
+const OFFER_DIAMOND = "someone without Diamond who picks a swap offer is offered Diamond instead";
 const CANCEL = "a swap offer says what accepting it takes, and its author can cancel it";
 const OFFER =
     "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
@@ -129,11 +130,8 @@ export const rows = [
             "components/home/P2PSwapContentBuilder.svelte:99",
             "components_mobile/home/P2PSwapContentBuilder.svelte:110",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (swapOfferStep: anyone else gets Diamond)",
-        },
+        desktop: OFFER_DIAMOND,
+        mobile: OFFER_DIAMOND,
     },
     {
         id: "swap-offer-external-wallet",
@@ -220,8 +218,9 @@ export const rows = [
             "components/home/profile/SwapProgress.svelte:38",
             "components_mobile/home/wallet/SwapProgress.svelte:59",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop:
+            "a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only",
+        mobile: "a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only",
     },
     {
         id: "swap-quotes-all",
@@ -230,8 +229,14 @@ export const rows = [
             "components/home/profile/SwapQuotes.svelte:21",
             "components_mobile/home/wallet/SwapQuotes.svelte:27",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop: {
+            difference: "the best quote shows, with how many exchanges were checked",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the best quote shows, with how many exchanges were checked",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-details-links",
@@ -240,8 +245,14 @@ export const rows = [
             "components/home/P2PSwapProgress.svelte:29",
             "components_mobile/home/P2PSwapProgress.svelte:41",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop: {
+            difference: "the details list the same steps as plain text",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the details list the same steps as plain text",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-accept-top-up",
@@ -251,8 +262,14 @@ export const rows = [
             "components/home/AcceptP2PSwapModal.svelte:97",
             "components_mobile/home/AcceptP2PSwapModal.svelte:93",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop: {
+            difference: "it says the balance is too low, with Accept off; the Wallet has Receive",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "an alert says the balance is too low; the Wallet has Receive",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-taken-by",
@@ -261,8 +278,14 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:132",
             "components_mobile/home/P2PSwapContent.svelte:278",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop: {
+            difference: "the card says finished, and the details name who took it",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "the card says finished, and the details name who took it",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-cancel-store-build",
@@ -277,7 +300,11 @@ export const rows = [
                 "a store build never mounts the desktop tree (utils/layout.ts selectLayout)",
             decided: "epic #10363: store builds are the apps",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference:
+                "a store build shows the offer with neither Accept nor Cancel, as epic #10363 says",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "swap-offer-duration-range",
@@ -287,6 +314,9 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:258",
             "components_mobile/home/DurationSelector.svelte:30",
         ],
-        ...both({ missing: "#11249" }),
+        ...both({
+            difference: "an offer stays open for one of six lengths, from 1 hour to 90 days",
+            decided: "Julian 2026-12-22",
+        }),
     },
 ];

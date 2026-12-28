@@ -5,7 +5,7 @@
 
 import { Poller, Version, type OpenChat, type ResourceKey } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
-import { activeVideoCall } from "@stores/video";
+import { activeVideoCall, incomingVideoCall } from "@stores/video";
 import { productionBuild, websiteVersion } from "@utils/openchatClient";
 import { getContext, onMount } from "svelte";
 
@@ -21,7 +21,7 @@ export type NewVersionConfig = {
     production: boolean;
     /** The native apps never check. */
     nativeApp: boolean;
-    /** Whether the user is in a call now, which nothing may reload the page under. */
+    /** Whether a call is ringing or the user is in one now, which nothing may reload the page under. */
     inCall: () => boolean;
     fetch: (url: string, init: RequestInit) => Promise<Response>;
     reload: () => void;
@@ -40,22 +40,34 @@ export type NewVersionOffer = { available: Version; countdown: number; message: 
  */
 export function useNewVersionNotice(): NewVersionNotice {
     const client = getContext<OpenChat>("client");
-    const notice = new NewVersionNotice({
-        current: Version.parse(websiteVersion),
-        production: productionBuild,
-        nativeApp: client.isNativeApp(),
-        // every tree's call, the new trees' too (logic/video/callSession), is in this store from
-        // the moment it starts to join until it ends
-        inCall: () => activeVideoCall.current() !== undefined,
-        fetch: (url, init) => fetch(url, init),
-        reload: () => window.location.reload(),
-        log: client,
-    });
+    const notice = new NewVersionNotice(newVersionConfig(client));
     onMount(() => {
         notice.start();
         return () => notice.stop();
     });
     return notice;
+}
+
+/** What the notice runs on in the app. */
+export function newVersionConfig(
+    client: Pick<OpenChat, "isNativeApp" | "lookupChatSummary" | "logMessage" | "logError">,
+): NewVersionConfig {
+    return {
+        current: Version.parse(websiteVersion),
+        production: productionBuild,
+        nativeApp: client.isNativeApp(),
+        inCall: () => {
+            // every tree's call, the new trees' too (logic/video/callSession), is in this store
+            // from the moment it starts to join until it ends
+            if (activeVideoCall.current() !== undefined) return true;
+            // a call still ringing when its chat goes away stays in its store, but shows nowhere
+            const ringing = incomingVideoCall.current();
+            return ringing !== undefined && client.lookupChatSummary(ringing.chatId) !== undefined;
+        },
+        fetch: (url, init) => fetch(url, init),
+        reload: () => window.location.reload(),
+        log: client,
+    };
 }
 
 export class NewVersionNotice {
@@ -67,6 +79,7 @@ export class NewVersionNotice {
     #failures = 0;
     #poller: Poller | undefined;
     #ticker: number | undefined;
+    #stopped = false;
 
     constructor(config: NewVersionConfig) {
         this.#config = config;
@@ -94,7 +107,9 @@ export class NewVersionNotice {
         this.#poller = new Poller(() => this.check(), VERSION_CHECK_INTERVAL_MS);
     }
 
+    /** Stops for good: a check still waiting on the server then starts no countdown (#11279). */
     stop(): void {
+        this.#stopped = true;
         this.#poller?.stop();
         window.clearInterval(this.#ticker);
     }
@@ -108,6 +123,7 @@ export class NewVersionNotice {
     async check(): Promise<void> {
         if (this.#config.inCall()) return;
         const server = await this.#serverVersion();
+        if (this.#stopped) return;
         if (server === undefined || !server.isGreaterThan(this.#config.current)) return;
         this.#poller?.stop();
         this.#available = server;

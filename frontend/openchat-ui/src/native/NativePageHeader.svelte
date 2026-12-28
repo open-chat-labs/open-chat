@@ -17,6 +17,9 @@
     titleLoading?: boolean;
     /** Resource key (or literal text): the line under the name (a status, a member count). */
     sub?: string;
+    /** The chat's messages disappear after a while: a timer and `label` ("1 day") on the second line, `hint` in full as
+        its tooltip. Resource keys (or literal text). */
+    disappearing?: { label: string; hint: string };
     /** Resource key (or literal text): a pill right after the title (a token page's price), as PageHeader's. */
     titleTag?: string;
     /** Marks right after the title (a person's badges); plain ones, as the title is a button with onTitleClick. */
@@ -45,7 +48,7 @@
   }
 
   let {
-    title, titleLoading = false, sub = '', titleTag, titleMarks, size = 'md', avatar, onBack, backLabel = 'ui.common.back', onTitleClick, titleLabel = '', actions = [],
+    title, titleLoading = false, sub = '', disappearing, titleTag, titleMarks, size = 'md', avatar, onBack, backLabel = 'ui.common.back', onTitleClick, titleLabel = '', actions = [],
     onMore, moreLabel = 'ui.common.moreOptions', divider = false, children,
   }: Props = $props();
   const t = useT();
@@ -59,7 +62,11 @@
     {#if titleLoading}<SkeletonText />{:else if titleTag || titleMarks}<span class="title-line"
         ><span class="title">{t(title)}</span>{#if titleTag}<span class="tag">{t(titleTag)}</span>{/if}{@render titleMarks?.()}</span
       >{:else}<span class="title">{t(title)}</span>{/if}
-    {#if sub}<span class="sub">{t(sub)}</span>{/if}
+    {#if disappearing}<span class="sub-line"
+        >{#if sub}<span class="sub">{t(sub)}</span>{/if}<span class="sub timer" title={t(disappearing.hint)}
+          ><span class="timer-icon"></span>{t(disappearing.label)}</span
+        ></span
+      >{:else if sub}<span class="sub">{t(sub)}</span>{/if}
   </span>
 {/snippet}
 
@@ -244,5 +251,24 @@
     font: var(--weight-medium) text-size(12px) / 1.2 var(--font-sans);
     color: var(--ink-4);
     @include truncate;
+  }
+
+  // the line under the name with the disappearing messages' timer after it, which never shrinks
+  .sub-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+  }
+
+  .timer {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .timer-icon {
+    @include icon(timer, 12px);
   }
 </style>

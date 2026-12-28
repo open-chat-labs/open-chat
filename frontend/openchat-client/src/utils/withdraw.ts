@@ -1,5 +1,6 @@
 import {
     i18nKey,
+    pinNumberFailureFromError,
     type WithdrawBtcResponse,
     type WithdrawCryptocurrencyResponse,
     type WithdrawOutcome,
@@ -19,8 +20,11 @@ export function withdrawResult(
             return { kind: "sent", blockIndex: resp.blockIndex };
         case "success":
             return { kind: "sent" };
-        case "failed":
         case "error":
+            return pinNumberFailureFromError(resp) !== undefined
+                ? { kind: "pin_failed" }
+                : withdrawFailed(symbol);
+        case "failed":
         case "offline":
             return withdrawFailed(symbol);
         default:

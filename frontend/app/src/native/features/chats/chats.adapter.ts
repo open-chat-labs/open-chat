@@ -42,6 +42,7 @@ export function nativeChatRow(
 ): NativeChatRow {
     return {
         title: row.title,
+        community: row.community,
         preview: row.preview,
         previewAuthorLoading: row.previewAuthorLoading,
         previewIcon: row.previewIcon,
@@ -122,6 +123,8 @@ export type MatchedText = { before: string; match: string; after: string };
 export type ResultRow = {
     id: string;
     title: MatchedText;
+    /** The channel's community, before its name, as the list's rows have it. */
+    community?: string;
     sub: string;
     /** `sub` is markdown (a chat's latest message, as the list's rows have it), not plain text. */
     subMarkdown: boolean;
@@ -142,6 +145,7 @@ export function chatResult(
     return {
         id: row.id,
         title: splitAtMatch(row.title, term),
+        community: row.community,
         // a DM's @username; a group's or channel's latest message
         sub: handle !== undefined ? `@${handle}` : row.preview,
         subMarkdown: handle === undefined,

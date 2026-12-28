@@ -13,17 +13,22 @@ describe("the built-in commands the new trees carry out", () => {
         expect(carriesOutCommand("crypto", ["crypto"])).toBe(true);
     });
 
+    // #10984 invariant 6
+    test("a developer's own bots only in a tree with the screens for them", () => {
+        for (const name of ["register_bot", "update_bot", "remove_bot"]) {
+            expect(carriesOutCommand(name, [], true)).toBe(true);
+            expect(carriesOutCommand(name, [])).toBe(false);
+        }
+    });
+
     test("none of those it has no screen for", () => {
         for (const name of [
             "gif",
             "search",
-            "register_bot",
-            "update_bot",
-            "remove_bot",
             "witch",
             "test-msg",
         ]) {
-            expect(carriesOutCommand(name, ["poll", "crypto"])).toBe(false);
+            expect(carriesOutCommand(name, ["poll", "crypto"], true)).toBe(false);
         }
     });
 });

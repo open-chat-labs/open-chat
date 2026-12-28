@@ -50,6 +50,7 @@
         MIN_NAME_LENGTH,
         updateGroupState,
     } from "@src/logic/groupOrCommunity/group.svelte";
+    import { canMakePublic } from "@src/logic/groupOrCommunity/visibility";
 
     const MIN_LENGTH = 3;
     const MAX_URL_LENGTH = 500;
@@ -60,7 +61,7 @@
         !ugs.editMode ? true : client.hasOwnerRights(ugs.candidate.membership.role),
     );
     let requiresUpgrade = $derived(
-        !ugs.editMode && !$isDiamondStore && ugs.candidate.level !== "channel",
+        !canMakePublic($isDiamondStore, !ugs.editMode, ugs.candidate.level),
     );
     let confirmExit = $state(false);
 

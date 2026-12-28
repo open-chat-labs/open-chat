@@ -3,7 +3,7 @@
     import OpenInNew from "svelte-material-icons/OpenInNew.svelte";
 
     interface Props {
-        href: string;
+        href: string | undefined;
         iconColor?: string;
         children?: Snippet;
     }

@@ -6,6 +6,7 @@
 <script lang="ts">
     import {
         allUsersStore,
+        chatsCaughtUpStore,
         eventIndexesLoadedStore,
         eventsStore,
         lastRightPanelState,
@@ -24,7 +25,8 @@
     import RegionSkeleton from "./RegionSkeleton.svelte";
     import { threadChatName } from "../thread/threadChatName";
     import RegionScreen from "./RegionScreen.svelte";
-    import { deepLinkedThreadRoot, rootChat, threadLoading } from "./rightColumnLoading";
+    import { deepLinkedThreadRoot, rootChat } from "@src/logic/threads/threadRoot";
+    import { threadLoading } from "./rightColumnLoading";
     import { closeRightColumn, closeThread, rightColumnPanel } from "./rightPanel";
     import { rightScreens, screenLoader, type RightRegion, type ScreenContext } from "./screens";
 
@@ -79,7 +81,7 @@
                   $eventIndexesLoadedStore,
                   $selectedChatSummaryStore === undefined
                       ? undefined
-                      : rootChat($selectedChatSummaryStore),
+                      : rootChat($selectedChatSummaryStore, $chatsCaughtUpStore),
               )
             : undefined,
     );

@@ -28,6 +28,7 @@ export function headerCallButtons({
     isPublic,
     chatCall,
     ownCall,
+    canStartBroadcast,
 }: {
     canStart: boolean;
     isPublic: boolean;
@@ -35,13 +36,15 @@ export function headerCallButtons({
     chatCall: VideoCallType | undefined;
     /** The user's own call, when it's in this chat. */
     ownCall: VideoCallType | undefined;
+    /** Whether the device can host a broadcast: the iOS app can only watch one (#10445). */
+    canStartBroadcast: boolean;
 }): HeaderCallButton[] {
     const offer = callOffer({
         canStart,
         isPublic,
         inProgress: chatCall ?? ownCall,
         inCall: ownCall !== undefined,
-        canStartBroadcast: true,
+        canStartBroadcast,
     });
     const video = (request: HeaderCallButton["request"], live = false): HeaderCallButton => ({
         icon: "video",

@@ -46,11 +46,16 @@
     /** What an offer of a token costs on top of the amount offered (the escrow deposit's fees), in its smallest
      *  unit: two of its fees without it. */
     depositFees?: (token: CryptoToken) => bigint;
+    /** Reads the balances again (the host updates `tokens`), given the id of the token offered. Without it there is no
+     *  refresh button. */
+    onRefresh?: (id: string) => void;
+    /** The balances are being read: the refresh button's icon turns. */
+    refreshing?: boolean;
     onAttach?: (offer: SwapOffer) => void;
     onClose?: () => void;
   }
 
-  let { tokens, z = 80, initial = null, depositFees, onAttach, onClose }: Props = $props();
+  let { tokens, z = 80, initial = null, depositFees, onRefresh, refreshing = false, onAttach, onClose }: Props = $props();
   // closing plays the shared exit before the host unmounts it
   const flow = new DialogFlow();
   onDestroy(() => flow.destroy());
@@ -189,6 +194,7 @@
   <div class="dialog" bind:this={box} data-oc-managed="" tabindex="-1" role="dialog" aria-modal="true" aria-label={title} onkeydown={onKey}>
     <div class="header">
       <span class="title">{title}</span>
+      {#if onRefresh}<IconButton variant="ghost" icon="refresh" label="ui.balanceCard.refresh" spinning={refreshing} onClick={() => onRefresh(idOf(G))} />{/if}
       <IconButton variant="ghost" icon="close" label="ui.common.close" onClick={() => close()} />
     </div>
     <div class="body">

@@ -266,14 +266,6 @@
         ),
     );
 
-    // a message that couldn't be sent and can't be retried says so (as the old UI's Home); one that
-    // can shows as failed, with Retry
-    $effect(() =>
-        subscribe("sendMessageFailed", (alert) => {
-            if (alert) toastStore.showFailureToast(i18nKey("errorSendingMessage"));
-        }),
-    );
-
     // the client couldn't bring an archived chat with unread messages out of the archive
     $effect(() =>
         subscribe("unarchiveChatFailed", () =>
@@ -292,6 +284,8 @@
             } else if (outcome.kind === "join") {
                 // ?autojoin, once the preview has loaded
                 void join(client, { kind: "group", chat: outcome.chat }, dialogStack);
+            } else if (outcome.kind === "failed") {
+                toastStore.showFailureToast(outcome.message);
             } else {
                 if (outcome.closeDialogs) publish("closeModalStack");
                 navigate(outcome.path);

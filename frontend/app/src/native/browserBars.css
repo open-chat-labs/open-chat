@@ -1,0 +1,27 @@
+/* What a phone's browser colours its bars from, with browserBars.ts, which sets the attribute (in a browser only):
+   the page's own background, in the colour of the screen showing. iOS 26's Safari reads nothing else. */
+:root[data-browser-bars] body {
+    background: var(--surface-0);
+    /* global.scss fades it, and the bars' colour is read as soon as it changes */
+    transition: none;
+    /* the shell is under the page's own level (its z-index is -1, below): this keeps it over the body's background */
+    isolation: isolate;
+}
+
+/* a conversation's off-white in light; dark has no colour of its own for one */
+:root[data-browser-bars="chat"] body {
+    background: var(--chat-bg, var(--surface-0));
+}
+
+/* the call screen's, dark in both themes (CallScreen) */
+:root[data-browser-bars="call"] body {
+    background: #050507;
+}
+
+/* iOS 26's Safari takes its bars' colour from a fixed element that fills the window rather than from the page, and
+   keeps the first colour it had, whatever the theme or the screen turns to. It passes over one with a negative
+   z-index (WebKit's LocalFrameView::fixedContainerEdges), and reads the page's background again. Sheets and the
+   call screen aren't marked, so while one is up the bars go with it. */
+:root[data-browser-bars] [data-fills-window] {
+    z-index: -1;
+}

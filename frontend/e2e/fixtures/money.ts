@@ -79,3 +79,22 @@ export async function attachTransfer(user: User, icp: string) {
     await user.page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(sendCrypto(user)).toBeHidden();
 }
+
+/** Sets `user`'s PIN, through their client. Payments ask for it from then on. */
+export async function setPin(user: User, pin: string): Promise<void> {
+    const outcome = await user.page.evaluate(
+        (pin) => window.__ocTest!.client.setPinNumber({ kind: "no_verification" }, pin),
+        pin,
+    );
+    expect(outcome.kind).toBe("success");
+}
+
+/** Types `pin` where a payment asks for `user`'s PIN. */
+export async function enterPin(user: User, pin: string) {
+    // v3 web's says "Enter your pin number"
+    const prompt = user.page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    if (user.tree === "desktop") await prompt.locator("input").first().click();
+    await user.page.keyboard.type(pin, { delay: 50 });
+    await expect(prompt).toBeHidden();
+}

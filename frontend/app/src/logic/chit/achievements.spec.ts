@@ -4,29 +4,26 @@ import {
     achievementsCount,
     earnedAchievementGroup,
     latestAchievements,
+    partnerAchievementUrl,
 } from "./achievements";
 
 const NOW = 10 * 24 * 60 * 60 * 1000;
 
 describe("the ways to earn", () => {
-    const entries = achievementList(
-        achievements,
-        new Set(["sent_text"]),
-        [
-            {
-                id: 7,
-                url: "https://partner.example",
-                name: "Partner quest",
-                chitReward: 5000,
-                expires: BigInt(NOW + 1000),
-                budgetExhausted: false,
-            },
-        ],
-        NOW,
-    );
+    const quest = {
+        id: 7,
+        url: "https://partner.example",
+        name: "Partner quest",
+        chitReward: 5000,
+        expires: BigInt(NOW + 1000),
+        budgetExhausted: false,
+    };
+    const user = { userId: "abc-cai", username: "alice" };
+    const logo = (id: number) => `logo ${id}`;
+    const entries = achievementList(achievements, new Set(["sent_text"]), [quest], NOW);
 
     test("put each achievement in its group, with its reward, band and the old UI's name", () => {
-        const items = achievementItems(entries, (id) => `name of ${id}`);
+        const items = achievementItems(entries, (id) => `name of ${id}`, user, logo);
         expect(items.find((a) => a.id === "sent_text")).toEqual({
             id: "sent_text",
             group: "messaging",
@@ -45,7 +42,37 @@ describe("the ways to earn", () => {
             group: "partners",
             reward: 5000,
             label: "Partner quest",
+            logo: "logo 7",
         });
+    });
+
+    // #11245 invariant 1
+    test("a partner's links to their page until it's done", () => {
+        const partners = (earned: string[]) =>
+            achievementItems(
+                achievementList(achievements, new Set(earned), [quest], NOW),
+                (id) => id,
+                user,
+                logo,
+            ).find((a) => a.id === quest.name);
+        expect(partners([])?.href).toBe(partnerAchievementUrl(quest, user));
+        expect(partners([])?.href).toMatch(/^https:\/\/partner\.example\//);
+        expect(partners([quest.name])?.href).toBeUndefined();
+    });
+
+    // #11245 invariant 2
+    test("a partner's page is told the user's id and username, whatever its address has already", () => {
+        const url = new URL(
+            partnerAchievementUrl({ url: "https://partner.example/quest?ref=oc#go" }, user)!,
+        );
+        expect(Object.fromEntries(url.searchParams)).toEqual({
+            ref: "oc",
+            oc_userid: "abc-cai",
+            oc_username: "alice",
+        });
+        expect(url.hash).toBe("#go");
+        expect(partnerAchievementUrl({ url: "javascript:alert(1)" }, user)).toBeUndefined();
+        expect(partnerAchievementUrl({ url: "partner" }, user)).toBeUndefined();
     });
 
     test("count what's left for ChitDialog", () => {

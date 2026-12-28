@@ -100,7 +100,7 @@ async fn send_message_v2_impl(mut args: Args) -> Response {
             }
         }
         ValidateNewMessageContentResult::SuccessP2PSwap(content) => {
-            match offer_p2p_swap(content, my_index, my_user_id, args.recipient, args.message_id).await {
+            match offer_p2p_swap(content, my_index, my_user_id, args.recipient, args.message_id, &mut args.pin).await {
                 Ok((content, completed)) => MessageContent::P2PSwap(Box::new((content, completed))),
                 Err(error) => return Error(error),
             }
@@ -334,22 +334,23 @@ async fn offer_p2p_swap(
     my_user_id: UserId,
     recipient: UserId,
     message_id: MessageId,
+    pin: &mut Option<PinNumberWrapper>,
 ) -> OCResult<(MessageContentInternal, CompletedCryptoTransaction)> {
     let deposit_amount = ledger_utils::amount_with_fee(content.token0_amount, content.token0.fee)?;
-    let (my_principal, escrow_canister_id, now) = read_state(|state| {
+    let (my_principal, escrow_canister_id, now) = mutate_state(|state| {
         let now = state.env.now();
+        ledger_utils::validate_from_account(content.from_account, state.env.canister_id())?;
         let my_principal = state
             .data
             .users
-            .with_user(my_index, |user| {
-                if user.membership(now).is_diamond_member() {
-                    Ok(user.principal)
-                } else {
-                    Err(OCErrorCode::NotDiamondMember)
+            .with_user_mut(my_index, |user| {
+                if !user.membership(now).is_diamond_member() {
+                    return Err(OCErrorCode::NotDiamondMember.into());
                 }
+                user.pin_number.verify(pin.as_mut(), now)?;
+                OCResult::Ok(user.principal)
             })
             .ok_or(OCErrorCode::InitiatorNotFound)??;
-        ledger_utils::validate_from_account(content.from_account, state.env.canister_id())?;
         OCResult::Ok((my_principal, state.data.escrow_canister_id, now))
     })?;
 
@@ -396,15 +397,25 @@ async fn offer_p2p_swap(
         memo: Some(MEMO_P2P_SWAP_CREATE.to_vec().into()),
         created: now * NANOS_PER_MILLISECOND,
     };
-    let completed: CompletedCryptoTransaction = match ledger_utils::icrc2::process_transaction_for_user(
+    let deposit_result = match ledger_utils::icrc2::process_transaction_for_user(
         deposit,
         ledger_utils::spender_subaccount(my_principal),
     )
     .await
     {
-        Ok(Ok(completed)) => completed.into(),
-        Ok(Err((_, error))) => return Err(error),
-        Err(error) => return Err(error.into()),
+        Ok(Ok(completed)) => Ok(completed.into()),
+        Ok(Err((_, error))) => Err(error),
+        Err(error) => Err(error.into()),
+    };
+    let completed: CompletedCryptoTransaction = match deposit_result {
+        Ok(completed) => completed,
+        Err(error) => {
+            // The deposit may have been made even though the call failed, so the Escrow canister is
+            // notified of it once the swap is cancelled, so that it refunds any deposit
+            CancelP2PSwapInEscrowCanisterJob::run(swap_id);
+            NotifyEscrowCanisterOfDepositJob::run(swap_id, my_principal);
+            return Err(error);
+        }
     };
     NotifyEscrowCanisterOfDepositJob::run(swap_id, my_principal);
 

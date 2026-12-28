@@ -136,13 +136,12 @@
     import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import {
-        callEventProps,
         callLength,
         callMedia,
         callRequest,
         groupCalls,
         isLiveCall,
-        overCallState,
+        overCallProps,
         timelineCallState,
         type CallEventProps,
     } from "@src/logic/conversation/callItem";
@@ -268,10 +267,12 @@
         isMedia,
         mediaHeld,
         messageStatus,
+        platformRemovalText,
         queuedMessage,
+        screenDrawn,
         senderColor,
         showsSenderName,
-        sentByBot,
+        senderMark,
         untilNextDay,
         withFields,
         type ConversationContext,
@@ -279,8 +280,10 @@
     } from "@src/logic/conversation/messageRow";
     import type { GalleryActions } from "@src/logic/conversation/mediaGallery";
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
+    import { unexpired } from "@src/logic/conversation/disappearing";
     import {
         bodyMarkdown,
+        captionMarkdown,
         linkedFor,
         quoteFor,
         quoteTarget,
@@ -290,6 +293,7 @@
         type MessageHandlers,
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure } from "@src/logic/conversation/videoLength.svelte";
     import {
         canRemovePreviews,
         previewLink,
@@ -414,7 +418,7 @@
     // a proposals chat's cards count down to their deadlines, and stop offering a vote at them; a
     // prize's counts down to its end, and stops offering Claim then, as a swap offer's does Accept:
     // its rows' context is made again on the clock's ticks, and the rows key on the time left
-    const clock = new ConversationClock(() => ({ chat, events }));
+    const clock = new ConversationClock(() => ({ chat, events: allEvents }));
 
     // what a prize's requirements ask of the reader; rows are made again when it changes (joining
     // a previewed chat offers its prizes' Claim)
@@ -471,6 +475,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -907,7 +912,7 @@
                 permitted,
                 installedBots,
             },
-            (c) => carriesOutCommand(c.name, attachKinds),
+            (c) => carriesOutCommand(c.name, attachKinds, true),
         );
     });
     const commands = $derived(offeredCommands.map((c) => composerCommand(c, (key) => $_(key))));
@@ -1196,8 +1201,17 @@
     const grouper = new TimelineGrouper();
     const flattener = new TimelineFlattener();
     // a thread's: its replies alone, under the panel's card of its root (4c invariant 3)
-    const events = $derived(
+    const allEvents = $derived(
         thread === undefined ? $eventsStore : threadReplyEvents(thread, $threadEventsStore),
+    );
+    // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
+    // (the failed and unconfirmed messages are inputs of the events' stores)
+    const events = $derived(
+        unexpired(
+            allEvents,
+            clock.now,
+            (id) => localUpdates.isFailed(context, id) || localUpdates.isPendingAcceptance(context, id),
+        ),
     );
     // a proposals chat's collapsed proposals run together, and each open one stands alone
     // (groupProposals); made again as its filters change (the same object, changed), so the
@@ -1247,13 +1261,11 @@
     // long it ran, when
     function overCall(evt: EventWrapper<Message<VideoCallContent>>): CallEventProps {
         const msg = evt.event;
-        const length =
-            msg.content.ended === undefined ? undefined : callLength(msg.content, evt.timestamp, 0);
-        return callEventProps(
-            overCallState(msg.content, me),
-            callMedia(msg.content),
+        return overCallProps(
+            msg.content,
+            me,
             msg.sender === me ? { mine: true } : { mine: false, name: ctx.userName(msg.sender) },
-            length === undefined ? "" : formatClock(length / 1000),
+            evt.timestamp,
             ctx.time(evt.timestamp),
         );
     }
@@ -1453,6 +1465,8 @@
         evt: EventWrapper<Message>,
         offers: RowOffers,
         preview: Snippet,
+        caption: Snippet,
+        removal: Snippet | undefined,
     ): GroupMessage[] {
         const key = `${offers.menu}|${offers.retry !== undefined}`;
         const kept = groupMessages.get(row);
@@ -1479,6 +1493,10 @@
                     rootIndex,
                     goToQuote,
                 ),
+                ...(captionMarkdown(evt.event.content) === undefined
+                    ? {}
+                    : { captionBody: caption }),
+                ...(removal === undefined ? {} : { deletedBody: removal }),
                 menu: offers.menu,
             }),
         ];
@@ -1996,6 +2014,15 @@
         </div>
     {:else if external?.kind === "frame"}
         <div class="external">
+            <div class="address">
+                <span class="address-icon"></span>
+                <span class="address-host">{external.host}</span>
+                <a
+                    class="address-open"
+                    href={external.frame.src}
+                    target="_blank"
+                    rel="noopener noreferrer">{$_("externalContent.openInNewTab")}</a>
+            </div>
             <iframe
                 {...external.frame}
                 use:externalContentHost={{
@@ -2045,6 +2072,7 @@
                 {readonly}
                 maintainScroll={thread === undefined}
                 visible
+                followOwnMessages
                 bind:initialised
                 stickyDateElTop={stickyTop}
                 bind:stickyDateTimestamp={stickyDate}
@@ -2158,6 +2186,7 @@
             {@const offers = rowOffers(where, evt, failed, offered)}
             {@const swipeLeft = webMessageSwipeLeft(actions)}
             {@const markdown = bodyMarkdown(content, row.message)}
+            {@const removed = platformRemovalText(msg, "/guidelines?section=3", ctx)}
             <!-- a text message's text as the old UI renders it: markdown, mentions, links, custom
                  emoji (a lone emoji is the bubble's own, large); a kind without a bubble of its
                  own, its words (a reminder's notes, the referral card's link) -->
@@ -2184,6 +2213,13 @@
                         <div class="referral-qr"><InviteQrCode link={ctx.referralLink} /></div>
                     </div>
                 {/if}
+            {/snippet}
+            {#snippet caption()}
+                <Markdown text={captionMarkdown(content) ?? ""} inline={!msg.blockLevelMarkdown} />
+            {/snippet}
+            <!-- removed by the platform's moderators: the old words, with their link to the rules -->
+            {#snippet removal()}
+                <Markdown text={removed ?? ""} />
             {/snippet}
             {#snippet preview()}
                 {#if content.kind === "daily_result"}
@@ -2222,6 +2258,7 @@
                     observer: args.messageObserver,
                     read: readByMe(evt, args),
                 }}
+                use:measureVideo={videoToMeasure(content, $lowBandwidth)}
             >
                 {#if firstUnread === msg.messageIndex && msg.sender !== me}
                     <div class="unread" class:fading={dividerFading}>
@@ -2243,7 +2280,7 @@
                         ? senderBadges(ctx.relayed(msg.senderContext)?.userId ?? msg.sender)
                         : null}
                     senderBadgesMine={row.side === "sent"}
-                    botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
+                    {...senderMark(msg, $_)}
                     avatarSpace
                     endsRun={item.last}
                     onSenderClick={(el) =>
@@ -2278,14 +2315,9 @@
                     onTip={actions.has("tip")
                         ? (_, ledger) => openTip(where, evt, ledger)
                         : undefined}
-                    messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview)}
+                    messages={messagesFor(row, body, markdown !== undefined, evt, offers, preview, caption, removed === undefined ? undefined : removal)}
                     customContent={row.message.kind === "custom"
-                        ? {
-                              moderation_report_content: customCard,
-                              reported_message_content: customCard,
-                              price_chart_content: customCard,
-                              mini_app_content: customCard,
-                          }
+                        ? screenDrawn(customCard)
                         : undefined}
                 />
             </div>
@@ -2565,6 +2597,41 @@
             width: 100%;
             border: none;
         }
+    }
+
+    // the App prototype's bar over an embedded page: whose page it is, and a way to it
+    .address {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: var(--space-10);
+        height: 40px;
+        padding-inline: var(--space-14) var(--space-8);
+        border-block-end: 1px solid var(--line-1);
+    }
+
+    .address-icon {
+        @include icon(embed, 14px, var(--ink-3));
+    }
+
+    .address-host {
+        flex: 1;
+        min-width: 0;
+        font: var(--weight-medium) var(--text-sm) / 1.2 var(--font-mono);
+        color: var(--ink-3);
+        @include truncate;
+    }
+
+    .address-open {
+        flex: none;
+        display: flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 var(--space-10);
+        border-radius: var(--radius-sm);
+        font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+        color: var(--ink-2);
+        text-decoration: none;
     }
 
     // the message skeleton over a chat's list while its first messages load

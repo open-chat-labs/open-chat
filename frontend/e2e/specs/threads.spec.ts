@@ -1,8 +1,16 @@
 import { groupOfTwo } from "../fixtures/groups";
-import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
+import {
+    composer,
+    confirmDelete,
+    expectConfirmed,
+    expectMessage,
+    messageAction,
+    messageRow,
+    sendText,
+} from "../fixtures/messages";
 import type { Route } from "@playwright/test";
 import { expect, test } from "../fixtures/pair";
-import { openGroup } from "../fixtures/routes";
+import { followLink, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
 
 // Threads (#10550 phase 3): a reply in a thread reaches the other members, and the message it
@@ -221,3 +229,40 @@ test("my own thread reply isn't unread after a reload though its read never got 
     await expect(bLink).toHaveAccessibleName(/^Open thread, 2 replies, \d+ new$/);
     if (badge !== undefined) await expect(badge).toContainText("1");
 });
+
+// #11362 invariant 1: there's nothing to show in the thread, so it closes on the chat
+test(
+    "a link to the thread of a deleted message with no replies ends up in the chat",
+    {
+        tag: "@mobile-only",
+    },
+    async ({ pair }) => {
+        const { a, b, idB } = pair;
+        const root = unique("deleted before a reply");
+        const after = unique("still here");
+        const groupId = await groupOfTwo(a, b, idB, unique("deleted root"));
+        await openGroup(a, groupId);
+        await sendText(a, root);
+        await expectConfirmed(a, root);
+        await openGroup(b, groupId);
+        await expectMessage(b, root);
+        const rootIndex = await b.page.evaluate(
+            (groupId) =>
+                window.__ocTest?.client.lookupChatSummary({ kind: "group_chat", groupId })
+                    ?.latestMessage?.event.messageIndex,
+            groupId,
+        );
+        expect(rootIndex).toBeDefined();
+        await messageAction(a, root, "delete");
+        await confirmDelete(a);
+        await sendText(a, after);
+        await expectMessage(b, after);
+        await expect(b.page.getByText(root)).toHaveCount(0);
+
+        await followLink(b, `/group/${groupId}/${rootIndex}?open=true`);
+        await expect(b.page).toHaveURL(new RegExp(`/group/${groupId}$`));
+        await expect(threadComposer(b)).toHaveCount(0);
+        await expectMessage(b, after);
+        await expect(composer(b)).toBeVisible();
+    },
+);

@@ -1,7 +1,11 @@
 import {
     ChatMap,
+    CommunityMap,
+    emptyCombinedUnreadCounts,
     ModerationFlags,
     type ChannelSummary,
+    type ChatSummary,
+    type CombinedUnreadCounts,
     type CommunitySummary,
     type GroupChatSummary,
 } from "@shared";
@@ -128,5 +132,54 @@ describe("unrestrictedChats and unrestrictedCommunities", () => {
 
         expect(keys(unrestrictedChats(chats))).toEqual(keys(chats));
         expect(unrestrictedCommunities([adult, offensive, fine])).toEqual([adult, offensive, fine]);
+    });
+
+    /** #11215 invariant 4: the Communities tab's dot could never be cleared otherwise */
+    test("a restricted community's unread messages count in every build but an app store one", async () => {
+        const unread = new CommunityMap<CombinedUnreadCounts>();
+        const counts = (unmuted: number, mentions: boolean) => ({
+            ...emptyCombinedUnreadCounts(),
+            chats: { muted: 0, unmuted, mentions },
+        });
+        unread.set(adult.id, counts(2, true));
+        unread.set(fine.id, counts(1, false));
+
+        const store = await load(true);
+        expect(store.unrestrictedCommunitiesUnread([adult, fine], unread)).toEqual({
+            muted: 0,
+            unmuted: 1,
+            mentions: false,
+        });
+        const web = await load(false);
+        expect(web.unrestrictedCommunitiesUnread([adult, fine], unread)).toEqual({
+            muted: 0,
+            unmuted: 3,
+            mentions: true,
+        });
+    });
+
+    /** #11336 invariant 1: nor could the Chats tab's count */
+    test("a restricted group's unread messages and mentions count in every build but an app store one", async () => {
+        const counts = (unmuted: number, mentions: boolean) => ({
+            ...emptyCombinedUnreadCounts(),
+            chats: { muted: 0, unmuted, mentions },
+        });
+        const groups = ChatMap.fromList([group("adult", ModerationFlags.Adult), group("fine", 0)]);
+        const isAdult = (c: ChatSummary) => c.kind === "group_chat" && c.id.groupId === "adult";
+        // two unread and a mention in the adult group, one unread in the other
+        const count = (chats: Iterable<ChatSummary>) =>
+            [...chats].some(isAdult) ? counts(3, true) : counts(1, false);
+        const direct = counts(4, false);
+
+        const store = await load(true);
+        expect(
+            store.unrestrictedChatsUnread(direct, count(groups.values()), groups, count),
+        ).toEqual({ muted: 0, unmuted: 5, mentions: false });
+        const web = await load(false);
+        expect(web.unrestrictedChatsUnread(direct, count(groups.values()), groups, count)).toEqual({
+            muted: 0,
+            unmuted: 7,
+            mentions: true,
+        });
     });
 });

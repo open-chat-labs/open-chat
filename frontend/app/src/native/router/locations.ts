@@ -8,7 +8,9 @@ import {
     type CommunityIdentifier,
     type ExternalBotLike,
     type MessageContext,
+    type MultiUserChat,
     type MultiUserChatIdentifier,
+    type NervousSystemDetails,
     type RouteParams,
     type WalletRoute,
 } from "@client";
@@ -122,6 +124,8 @@ export type LocalScreen =
     | { kind: "message_info"; chatId: ChatIdentifier; messageId: bigint }
     // a group's or channel's pinned messages, from the conversation's pinned strip (plan 04)
     | { kind: "pinned_messages"; chatId: MultiUserChatIdentifier }
+    // a proposals group's filters, from the conversation's menu: the selected chat's
+    | { kind: "proposal_filters" }
     // a group's or channel's members, from its details (N6)
     | { kind: "chat_members"; chatId: MultiUserChatIdentifier }
     // Invite people (plan 10), from a group's or channel's details and its Members screen
@@ -137,6 +141,9 @@ export type LocalScreen =
     | { kind: "delete_account" }
     // a builder from a conversation's attach panel (a poll, a prize …), for that chat or thread
     | ({ kind: "builder"; builder: ComposerBuilder; messageContext: MessageContext } & BuilderStart)
+    // making a proposal to the nervous system a proposals chat is for, from its menu (#11199);
+    // never in an app store build
+    | { kind: "make_proposal"; chat: MultiUserChat; nervousSystem: NervousSystemDetails }
     // an Explore shelf's View all (N8b)
     | { kind: "explore_list"; shelf: ExploreShelfKey }
     // a community's details, from its page's header and Manage (N8a)
@@ -321,8 +328,8 @@ export function locationFor(
         case "chat_list_route":
             return tabs("chats", url, [chatsRoot(route.scope), ...threadsStep(route.scope, query)]);
         default:
-            // "/" (which redirects to a chat list once the chats are in), a share (the chat picker,
-            // to come), and the routes the table doesn't make (favourites, explore groups)
+            // "/" (which redirects to a chat list once the chats are in), a share (the router
+            // opens the chat picker over the list), and the routes the table doesn't make (favourites, explore groups)
             return tabs("chats", url, [chatsRoot({ kind: "chats" })]);
     }
 }

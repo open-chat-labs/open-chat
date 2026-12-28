@@ -18,6 +18,7 @@ import {
   returnPlace,
   sendingNote,
   tokenMenuFlows,
+  tokenOffers,
   tokenPageActions,
   walletHoldings,
   type WalletPlace,
@@ -109,6 +110,13 @@ describe("a token page's buttons and menu", () => {
     expect(tokenMenuFlows(true, (f) => f !== 'swap')).toEqual(['send', 'receive']);
     expect(tokenMenuFlows(false, () => true)).toEqual(['receive']);
   });
+});
+
+// #11237 invariant 8: Receive's token list asks this
+test('a token is received only where its host offers Receive', () => {
+  expect(tokenOffers({ actions: ['send', 'refresh'] }, 'receive')).toBe(false);
+  expect(tokenOffers({ actions: ['send', 'receive'] }, 'receive')).toBe(true);
+  expect(tokenOffers({}, 'receive')).toBe(true);
 });
 
 describe('Send to a saved recipient', () => {

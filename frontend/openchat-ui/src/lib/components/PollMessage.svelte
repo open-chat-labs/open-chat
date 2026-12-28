@@ -7,14 +7,7 @@
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import AvatarStack from './AvatarStack.svelte';
-
-  const RULES = {
-    pub: { label: 'ui.pollMessage.publicVotes', icon: 'eye' },
-    anon: { label: 'ui.pollMessage.anonymous', icon: 'eye-off' },
-    multi: { label: 'ui.pollMessage.pickAny', icon: 'check-double' },
-    single: { label: 'ui.pollMessage.pickOne', icon: 'check' },
-    change: { label: 'ui.pollMessage.canChangeVote', icon: 'rotate-back' },
-  };
+  import { pollFoot, pollRules } from '../pollCard';
 
   interface Props {
     question: string;
@@ -30,6 +23,10 @@
     readonly?: boolean;
     /** Whether the counts and bars show; defaults to once you've voted or it's closed. */
     showResults?: boolean;
+    /** Nobody sees the results until the poll ends: a chip says so, and the footer gives the number of votes. */
+    resultsAtEnd?: boolean;
+    /** Votes in all, for a poll whose options don't carry theirs yet; defaults to their sum. */
+    totalVotes?: number;
     side?: 'received' | 'sent';
     time: string;
     /** Your own's tick (MessageStamp); sent messages default to delivered. */
@@ -63,6 +60,8 @@
     myVotes = null,
     readonly = false,
     showResults,
+    resultsAtEnd = false,
+    totalVotes,
     side = 'received',
     time,
     status,
@@ -84,13 +83,13 @@
   const sent = $derived(side === 'sent');
   const mine = $derived(myVotes ?? own);
   const counts = $derived(options.map((o, j) => (o.votes || 0) + (myVotes == null && mine.includes(j) ? 1 : 0)));
-  const total = $derived(counts.reduce((a, b) => a + b, 0));
+  const total = $derived(totalVotes ?? counts.reduce((a, b) => a + b, 0));
   const voted = $derived(mine.length > 0);
   const show = $derived(showResults ?? (voted || closed));
   const locked = $derived(readonly || closed || (voted && !canChange));
-  const rules = $derived([publicVotes ? RULES.pub : RULES.anon, multiple ? RULES.multi : RULES.single, ...(canChange ? [RULES.change] : [])]);
+  const rules = $derived(pollRules({ publicVotes, multiple, canChange, resultsAtEnd }));
   const foot = $derived(
-    t(closed ? 'ui.pollMessage.footClosed' : show ? 'ui.pollMessage.footVoted' : 'ui.pollMessage.footHidden', {
+    t(pollFoot({ closed, showResults: show, resultsAtEnd }), {
       count: total,
       hasEnd: endsIn ? 'yes' : 'no',
       endsIn,

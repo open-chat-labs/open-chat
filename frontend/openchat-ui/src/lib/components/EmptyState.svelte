@@ -1,4 +1,5 @@
-<!-- Centred empty / offline / error message with an icon tile and an optional action.
+<!-- Centred empty / offline / error message with an icon tile and an optional action,
+     and a second one beside it when the first may not be enough.
      A preset fills icon, title, body, action and tone; any of them can be overridden. -->
 <script lang="ts">
   import { useT } from '../i18n';
@@ -36,14 +37,23 @@
     icon?: IconKey;
     tone?: Tone;
     actionHandler?: () => void;
+    /** A second button after the action (resource key or literal text). None without it. */
+    secondaryLabel?: string;
+    secondaryHandler?: () => void;
   }
 
-  let { preset = 'no-conversations', title, body, actionLabel, icon, tone, actionHandler }: Props = $props();
+  let { preset = 'no-conversations', title, body, actionLabel, icon, tone, actionHandler, secondaryLabel, secondaryHandler }: Props = $props();
   const t = useT();
 
   const p = $derived(PRESETS[preset] ?? PRESETS['no-conversations']);
   const label = $derived(actionLabel ?? p.actionLabel);
 </script>
+
+{#snippet button(text: string, handler: (() => void) | undefined)}
+  {#if text}
+    <div class="action" onclick={handler} role="button" tabindex="0">{t(text)}</div>
+  {/if}
+{/snippet}
 
 <div class="empty">
   <span class="tile {tone ?? p.tone ?? 'neutral'}">
@@ -53,8 +63,13 @@
     <span class="title">{t(title || p.title)}</span>
     <span class="body">{t(body || p.body)}</span>
   </div>
-  {#if label}
-    <div class="action" onclick={actionHandler} role="button" tabindex="0">{t(label)}</div>
+  {#if secondaryLabel}
+    <div class="actions">
+      {@render button(label, actionHandler)}
+      {@render button(secondaryLabel, secondaryHandler)}
+    </div>
+  {:else}
+    {@render button(label, actionHandler)}
   {/if}
 </div>
 
@@ -121,6 +136,13 @@
     font: var(--weight-regular) var(--text-md) / 1.5 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8);
   }
 
   .action {

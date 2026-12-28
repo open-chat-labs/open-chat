@@ -11,7 +11,7 @@ declare global {
                     kind: string;
                     userId?: string;
                     cryptoAccount?: string;
-                    diamondStatus?: { kind: string };
+                    diamondStatus?: { kind: string; expiresAt?: bigint };
                 }>;
                 /** Who the user's own wallet belongs to */
                 OcIdentityPrincipal: string;
@@ -19,10 +19,22 @@ declare global {
                     verification: { kind: "no_verification" },
                     newPin: string,
                 ): Promise<{ kind: string }>;
-                diamondMembershipFees(): Promise<{ token: string; lifetime: bigint }[]>;
+                loadSavedCryptoAccounts(): Promise<{ name: string; account: string }[]>;
+                saveCryptoAccount(account: {
+                    name: string;
+                    account: string;
+                }): Promise<{ kind: string }>;
+                setWalletConfig(config: {
+                    kind: "manual_wallet";
+                    tokens: Set<string>;
+                }): Promise<boolean>;
+                getExternalAchievements(): Promise<Record<string, unknown>[]>;
+                diamondMembershipFees(): Promise<
+                    { token: string; oneMonth: bigint; lifetime: bigint }[]
+                >;
                 payForDiamondMembership(
                     ledger: string,
-                    duration: "lifetime",
+                    duration: "one_month" | "lifetime",
                     recurring: boolean,
                     expectedPriceE8s: bigint,
                 ): Promise<{ kind: string }>;
@@ -42,12 +54,19 @@ declare global {
                     original: Record<string, unknown>,
                     candidate: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
+                pinMessage(chatId: GroupId, messageIndex: number): Promise<boolean>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
-                addToFavourites(chatId: GroupId): Promise<boolean>;
+                addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
-                lookupChatSummary(
-                    chatId: GroupId,
-                ): { membership?: { latestThreads?: { readUpTo?: number }[] } } | undefined;
+                joinGroup(chat: object): Promise<{ kind: string; reason?: string }>;
+                lookupChatSummary(chatId: GroupId):
+                    | {
+                          name?: string;
+                          membership?: { role: number; latestThreads?: { readUpTo?: number }[] };
+                          permissions?: { mentionAllMembers: number };
+                          latestMessage?: { event: { messageIndex: number } };
+                      }
+                    | undefined;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,
@@ -69,6 +88,7 @@ declare global {
                         autonomous: undefined;
                     },
                 ): Promise<boolean>;
+                uninstallBot(id: GroupId, botId: string): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
                 setPinNumber(
@@ -91,6 +111,10 @@ declare global {
                     kind: "community";
                     communityId: string;
                 }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                setMemberDisplayName(
+                    id: { kind: "community"; communityId: string },
+                    displayName: string | undefined,
+                ): Promise<{ kind: string }>;
                 deleteGroup(chatId: ChannelId, narrow: boolean): Promise<boolean>;
                 changeRole(
                     chatId: GroupId,
@@ -98,9 +122,19 @@ declare global {
                     newRole: number,
                     oldRole: number,
                 ): Promise<boolean>;
+                removeMember(chatId: GroupId, userId: string): Promise<{ kind: string }>;
                 sendContent(
                     context: { chatId: GroupId },
                     content: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
+                forwardMessageToChats(
+                    chatIds: GroupId[],
+                    msg: {
+                        content: Record<string, unknown>;
+                        blockLevelMarkdown: boolean;
+                        ogPreviews: [];
+                    },
+                    note: string,
                 ): Promise<{ kind: string }>;
                 setUserAvatar(data: Uint8Array, url: string): Promise<bigint | undefined>;
                 setBlockedInDirectChat(userId: string, blocked: boolean): Promise<unknown>;

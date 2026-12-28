@@ -1,4 +1,10 @@
-import type { EnhancedAccessGate, EnhancedTokenDetails, LeafGate, ResourceKey } from "@client";
+import type {
+    EnhancedAccessGate,
+    EnhancedTokenDetails,
+    LeafGate,
+    NervousSystemDetails,
+    ResourceKey,
+} from "@client";
 import type { EvaluatedLeafGate } from "@src/logic/access/gateEvaluation.svelte";
 import { describe, expect, test } from "vitest";
 import { joinGateProps, paidLeaves } from "./joinGate.adapter";
@@ -14,6 +20,9 @@ const token = {
     name: "Internet Computer",
 } as EnhancedTokenDetails;
 const tokens = new Map([[icp, token]]);
+const nervousSystems = new Map([
+    ["gov", { token: { name: "OpenChat", symbol: "CHAT", decimals: 8 } } as NervousSystemDetails],
+]);
 const text = (key: ResourceKey) => `t:${key.key}`;
 
 function leaf(gate: LeafGate, originalIndex: number, satisfied = false): EvaluatedLeafGate {
@@ -52,11 +61,20 @@ describe("the join gate dialog's props", () => {
                     { kind: "token_balance_gate", ledgerCanister: icp, minBalance: 100_000_000n },
                     0,
                 ),
-                leaf({ kind: "neuron_gate", governanceCanister: "gov" }, 1),
+                leaf(
+                    {
+                        kind: "neuron_gate",
+                        governanceCanister: "gov",
+                        minStakeE8s: 20_00000000,
+                        minDissolveDelay: 100 * 24 * 60 * 60 * 1000,
+                    },
+                    1,
+                ),
                 leaf({ kind: "lifetime_diamond_gate" }, 3),
                 leaf({ kind: "diamond_gate" }, 4),
             ],
             tokens,
+            nervousSystems,
             text,
             new Map(),
         );
@@ -66,7 +84,14 @@ describe("the join gate dialog's props", () => {
         expect(props.gates).toEqual([
             { kind: "pay", id: "2", symbol: "ICP", ledger: icp, amount: 1.5 },
             { kind: "balance", id: "0", symbol: "ICP", ledger: icp, amount: 1 },
-            { kind: "neuron", id: "1" },
+            // #11235: the neuron asked for, and what confirming it means
+            {
+                kind: "neuron",
+                id: "1",
+                label: "t:access.tokenNeuronHolder",
+                detail: "t:native.groupSettings.gates.stakeEntry · t:native.groupSettings.gates.delayEntry",
+                confirm: "t:access.confirmNeuron.stakeAndDelay",
+            },
             { kind: "diamond", id: "3" },
             { kind: "diamond", id: "4", lifetime: false },
         ]);
@@ -82,6 +107,7 @@ describe("the join gate dialog's props", () => {
             gate(),
             [pay(150_000_000n, 0), pay(150_000_000n, 1)],
             tokens,
+            nervousSystems,
             text,
             new Map([
                 [0, 50_000_000n],
@@ -97,6 +123,7 @@ describe("the join gate dialog's props", () => {
                 gate({ operator: "or" } as Partial<EnhancedAccessGate>),
                 [],
                 tokens,
+                nervousSystems,
                 text,
                 new Map(),
             ).rule,
@@ -108,6 +135,7 @@ describe("the join gate dialog's props", () => {
             gate(),
             [leaf({ kind: "chit_earned_gate", minEarned: 500 }, 0, true)],
             tokens,
+            nervousSystems,
             text,
             new Map(),
         );
@@ -130,6 +158,7 @@ describe("the join gate dialog's props", () => {
             gate(),
             [leaf({ kind: "payment_gate", ledgerCanister: "unknown", amount: 1n, fee: 0n }, 0)],
             tokens,
+            nervousSystems,
             text,
             new Map(),
         );
@@ -148,6 +177,7 @@ describe("the join gate dialog's props", () => {
                 { ...leaf({ kind: "neuron_gate", governanceCanister: "gov" }, 1), refused: true },
             ],
             tokens,
+            nervousSystems,
             text,
             new Map(),
         );
@@ -169,6 +199,7 @@ describe("the join gate dialog's props", () => {
                 ),
             ],
             tokens,
+            nervousSystems,
             text,
             new Map([[0, 50_000_000n]]),
         );
@@ -177,10 +208,13 @@ describe("the join gate dialog's props", () => {
 
     test("#11265 invariant 1: a gate that expires hands the dialog the re-check notice, even for a period of under half a day", () => {
         const expiry = BigInt(6 * 60 * 60 * 1000);
-        expect(joinGateProps(gate({ expiry }), [], tokens, text, new Map()).recheckNotice).toBe(
-            "t:native.community.preview.recheck.hour",
-        );
-        expect(joinGateProps(gate(), [], tokens, text, new Map()).recheckNotice).toBeUndefined();
+        expect(
+            joinGateProps(gate({ expiry }), [], tokens, nervousSystems, text, new Map())
+                .recheckNotice,
+        ).toBe("t:native.community.preview.recheck.hour");
+        expect(
+            joinGateProps(gate(), [], tokens, nervousSystems, text, new Map()).recheckNotice,
+        ).toBeUndefined();
     });
 
     test("#11227 invariant 1: an any-of gate with a payment that expires hands the dialog the recurring-payment notice", () => {
@@ -192,10 +226,12 @@ describe("the join gate dialog's props", () => {
             ],
             expiry: BigInt(30 * 24 * 60 * 60 * 1000),
         });
-        expect(joinGateProps(recurs, [], tokens, text, new Map()).recurring).toBe(
+        expect(joinGateProps(recurs, [], tokens, nervousSystems, text, new Map()).recurring).toBe(
             "t:access.recurringPayment.day",
         );
-        expect(joinGateProps(gate(), [], tokens, text, new Map()).recurring).toBeUndefined();
+        expect(
+            joinGateProps(gate(), [], tokens, nervousSystems, text, new Map()).recurring,
+        ).toBeUndefined();
     });
 
     test("the dialog's payments come back as the leaves they're for", () => {

@@ -10,6 +10,8 @@ const NOT_YET = { untested: "not yet" };
 const NEEDS_TIMED = { untested: "not yet (the pool's Diamond members are lifetime)" };
 
 const BUY = "someone who buys Diamond with ICP becomes a Diamond member @desktop-only";
+const EXTEND =
+    "extending a month of Diamond charges for one month, and moves its end by one month @desktop-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -86,7 +88,7 @@ export const rows = [
             "components/home/upgrade/Payment.svelte:202",
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
-        desktop: NEEDS_TIMED,
+        desktop: EXTEND,
         mobile: { missing: "#10994" },
     },
     {
@@ -141,7 +143,7 @@ export const rows = [
         capability:
             "Others see a Diamond member's badge by their name in messages, members and chats",
         legacy: [
-            "components/home/ChatMessage.svelte:636",
+            "components/home/ChatMessage.svelte:634",
             "components/home/groupdetails/User.svelte:89",
             "components/home/ChatSummary.svelte:336",
             "components_mobile/home/message/MessageBubble.svelte:254",

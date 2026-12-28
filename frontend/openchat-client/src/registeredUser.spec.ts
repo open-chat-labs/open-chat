@@ -22,7 +22,7 @@ vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
     AuthClient: { create: async () => ({}) },
 }));
 
-import { IdentityStorage, type JoinGroup, type MultiUserChat } from "@shared";
+import { IdentityStorage, LEDGER_CANISTER_CHAT, type JoinGroup, type MultiUserChat } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import {
@@ -49,7 +49,8 @@ const anonymousSnapshot = {
 class FakeWorker {
     onmessage: ((ev: MessageEvent) => void) | undefined;
     constructor() {
-        answer = (msg, response) => this.answer(msg, response);
+        answer = (msg, response, final) => this.answer(msg, response, final);
+        post = (data) => this.post(data);
     }
     postMessage(msg: Request) {
         posted.push(msg);
@@ -57,14 +58,16 @@ class FakeWorker {
         if (msg.kind === "setAuthIdentity") this.answer(msg, undefined);
         if (msg.kind === "getUpdates" && answering) this.answer(msg, anonymousSnapshot);
     }
-    answer(msg: Request, response: unknown) {
-        const data = {
+    answer(msg: Request, response: unknown, final = true) {
+        this.post({
             kind: "worker_response",
             requestKind: msg.kind,
             correlationId: msg.correlationId,
             response,
-            final: true,
-        };
+            final,
+        });
+    }
+    post(data: unknown) {
         void Promise.resolve().then(() => this.onmessage?.({ data } as MessageEvent));
     }
     addEventListener() {}
@@ -73,7 +76,9 @@ class FakeWorker {
 // whether the worker answers getUpdates by itself: only the anonymous session's
 let answering = true;
 // the worker's answer to a request it left unanswered
-let answer: ((msg: Request, response: unknown) => void) | undefined;
+let answer: ((msg: Request, response: unknown, final?: boolean) => void) | undefined;
+// anything else the worker says
+let post: ((data: unknown) => void) | undefined;
 
 function config(): OpenChatConfig {
     return {
@@ -201,5 +206,70 @@ describe("a new account", () => {
 
         await pass({ ...anonymousSnapshot, userId: "u1" });
         expect(caughtUp).toHaveBeenCalled();
+    });
+
+    // #11436 invariant 1: what lets a payment go without a PIN is the user's canister answering
+    test("a payment waits for the user's canister to answer, then goes if there is no PIN", async () => {
+        answering = false;
+        client.onRegisteredUser(
+            createdUser("newperson", { kind: "success", userId: "u1", icpAccount: "acc" }),
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        void client.withdraw({
+            ledger: LEDGER_CANISTER_CHAT,
+            symbol: "CHAT",
+            route: { kind: "ledger" },
+            to: "dfdal-2uaaa-aaaaa-qaama-cai",
+            amount: 1_000_000n,
+            fee: 100_000n,
+        });
+        const paid = () => posted.filter((m) => m.kind === "withdrawCryptocurrency");
+        const pass = async (response: unknown) => {
+            const asked = updates().at(-1);
+            if (asked === undefined || answer === undefined) throw new Error("no pass started");
+            answer(asked, response);
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        await pass("user_not_reached");
+        // long enough for the next pass to start, short of the wait's limit
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(paid()).toHaveLength(0);
+
+        await pass({ ...anonymousSnapshot, userId: "u1" });
+        expect(paid()).toHaveLength(1);
+    });
+
+    // #11436 invariant 1: the canister answered, but what it said (the PIN setting) didn't get here
+    test("chats don't count as caught up when what the canister said couldn't be pulled", async () => {
+        answering = false;
+        client.onRegisteredUser(
+            createdUser("newperson", { kind: "success", userId: "u1", icpAccount: "acc" }),
+        );
+        await vi.advanceTimersByTimeAsync(0);
+        const caughtUp = vi.fn();
+        void client.whenChatsCaughtUp().then(caughtUp);
+        const asked = updates().at(-1);
+        if (asked === undefined || answer === undefined) throw new Error("no pass started");
+
+        answer(asked, { ...anonymousSnapshot, userId: "u1" }, false);
+        await vi.advanceTimersByTimeAsync(0);
+        post?.({
+            kind: "worker_event",
+            event: { subkind: "sync_head", userId: "u1", version: 1 },
+        });
+        answer(asked, undefined);
+        await vi.advanceTimersByTimeAsync(0);
+        const pull = posted.find((m) => m.kind === "syncSince");
+        if (pull === undefined) throw new Error("nothing pulled");
+        post?.({
+            kind: "worker_error",
+            requestKind: pull.kind,
+            correlationId: pull.correlationId,
+            error: JSON.stringify("lost"),
+        });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(caughtUp).not.toHaveBeenCalled();
     });
 });

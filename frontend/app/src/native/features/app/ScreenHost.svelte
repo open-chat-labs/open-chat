@@ -14,6 +14,7 @@
     import type { NativeScreen, StackStep } from "../../router/locations";
     import Placeholder from "./Placeholder.svelte";
     import type { TabBarHides } from "../../shell/tabBarHides.svelte";
+    import { ScreenOverlays } from "../../shell/overlays.svelte";
     import type { ToastFloors } from "../../shell/toastFloors.svelte";
     import { screenModules, type ScreenContext } from "./screens";
 
@@ -22,8 +23,8 @@
         /** A tab's root, with its translated title. */
         root: { title: string } | undefined;
         /**
-         * The shell's, but for the screen's own toast floor (`floors`), tab bar (`hides`), whether
-         * it's on top, and its finishing (`finish`).
+         * The shell's, but for the screen's own overlays (which count while it's on top), toast
+         * floor (`floors`), tab bar (`hides`), whether it's on top, and its finishing (`finish`).
          */
         context: Omit<ScreenContext, "toastFloor" | "onTop" | "hideTabBar" | "finished">;
         floors: ToastFloors;
@@ -36,11 +37,12 @@
 
     let { step, root, context, floors, hides, topKey, finish }: Props = $props();
 
-    // the screen's own context: its toast floor and its hiding the tab bar are its step's, and
+    // the screen's own context: its overlays, its toast floor and its hiding the tab bar are its step's, and
     // it's on top while its step is
     const key = $derived(step.key);
     const screenContext = $derived<ScreenContext>({
         ...context,
+        overlays: new ScreenOverlays(context.overlays, () => topKey() === key),
         toastFloor: floors.for(key),
         onTop: () => topKey() === key,
         hideTabBar: hides.for(key),

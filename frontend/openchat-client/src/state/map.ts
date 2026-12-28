@@ -52,6 +52,12 @@ export class LocalMap<K, V> {
         return () => {};
     }
 
+    // for something added here that the server has since taken away
+    undoAdds(matches: (key: K) => boolean): UndoLocalUpdate {
+        this.#queue = this.#queue.filter((m) => !(m.kind === "add" && matches(m.key)));
+        return () => {};
+    }
+
     remove(key: K) {
         const remove: Remove<K> = { kind: "remove", key };
         this.#queue.push(remove);

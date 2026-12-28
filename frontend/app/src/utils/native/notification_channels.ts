@@ -59,19 +59,21 @@ export async function expectPushNotifications(): Promise<PluginListener> {
 }
 
 /**
- * Maps a tapped notification to its in-app route, or null if the payload
+ * Maps a tapped notification to its in-app route (a thread's to its open thread), or null if the payload
  * doesn't describe a navigable destination.
  */
-function notificationPath(notification: PushNotification): string | null {
-    const threadIndexPath = notification.threadIndex ? `/${notification.threadIndex}` : "";
+export function notificationPath(notification: PushNotification): string | null {
+    // 0 is the thread of the chat's first message; no thread is undefined or null
+    const threadIndex = notification.threadIndex ?? undefined;
+    const threadPath = threadIndex === undefined ? "" : `/${threadIndex}?open=true`;
     switch (notification.type) {
         case "DM":
             return notification.senderId ? `/user/${notification.senderId}` : null;
         case "GROUP":
-            return notification.groupId ? `/group/${notification.groupId}${threadIndexPath}` : null;
+            return notification.groupId ? `/group/${notification.groupId}${threadPath}` : null;
         case "CHANNEL":
             return notification.communityId && notification.channelId
-                ? `/community/${notification.communityId}/channel/${notification.channelId}${threadIndexPath}`
+                ? `/community/${notification.communityId}/channel/${notification.channelId}${threadPath}`
                 : null;
         default:
             return null;

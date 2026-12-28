@@ -8,6 +8,7 @@ import {
     type EnhancedTokenDetails,
     type LeafGate,
     type MultiUserChat,
+    type NervousSystemDetails,
 } from "@client";
 import { GateEvaluation } from "@src/logic/access/gateEvaluation.svelte";
 import { recordGateChoice } from "@src/logic/join/joinGate";
@@ -23,6 +24,10 @@ import {
 
 const icp = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 const chat = "2ouva-viaaa-aaaaq-aaamq-cai";
+
+const nervousSystems = new Map([
+    ["gov", { token: { name: "OpenChat", symbol: "CHAT", decimals: 8 } } as NervousSystemDetails],
+]);
 
 function token(ledger: string, symbol: string, balance: bigint): EnhancedTokenDetails {
     return { ledger, symbol, decimals: 8, balance, transferFee: 10_000n } as EnhancedTokenDetails;
@@ -60,11 +65,18 @@ function sheet(
         [icp, token(icp, "ICP", balances.icp ?? 0n)],
         [chat, token(chat, "CHAT", balances.chat ?? 0n)],
     ]);
-    const rows = sheetRows(evaluation.leaves, tokens, evaluation.shortfalls, false, store);
+    const rows = sheetRows(
+        evaluation.leaves,
+        tokens,
+        nervousSystems,
+        evaluation.shortfalls,
+        [],
+        store,
+    );
     const gateNow = evaluation.gate;
     if (gateNow === undefined) throw new Error("no gate");
     const how = pick === undefined ? undefined : { ...pick, picked: pick.picked(rows) };
-    return { evaluation, rows, ...sheetChoice(gateNow, rows, false, how) };
+    return { evaluation, rows, ...sheetChoice(gateNow, rows, [], how) };
 }
 
 // an "any" gate with two payments, both affordable, and Diamond (not held)
@@ -116,6 +128,43 @@ describe("the requirements sheet (#10375)", () => {
         const paying = sheet(either, { chat: 10n ** 12n });
         expect(paying.ready).toBe(true);
         expect(paying.payments).toEqual([{ amount: "5.00", symbol: "CHAT" }]);
+    });
+
+    test("#11348 invariant 2: confirming one neuron requirement leaves the other to confirm", () => {
+        const gate = enhanced({
+            kind: "composite_gate",
+            operator: "and",
+            gates: [
+                { kind: "neuron_gate", governanceCanister: "gov" },
+                { kind: "neuron_gate", governanceCanister: "other" },
+            ],
+        });
+        const { leaves } = new GateEvaluation(client(), [gate]);
+        const rows = sheetRows(leaves, new Map(), nervousSystems, new Map(), [1], false);
+
+        expect(rows.map((r) => [r.id, r.state])).toEqual([
+            [0, "todo"],
+            [1, "met"],
+        ]);
+        expect(sheetChoice(gate, rows, [1])).toMatchObject({
+            ready: false,
+            choice: { neurons: [1] },
+        });
+    });
+
+    // #11205: the user confirms the neuron by tapping its row, so the row says what that means
+    test("a neuron requirement names its nervous system and says what confirming it means", () => {
+        const { rows } = sheet(
+            { kind: "neuron_gate", governanceCanister: "gov", minStakeE8s: 20_00000000 },
+            {},
+        );
+        expect(rows).toMatchObject([
+            {
+                label: { key: "access.tokenNeuronHolder", params: { token: "OpenChat" } },
+                detail: { key: "access.confirmNeuron.stake", params: { amount: "20.00" } },
+                confirmable: true,
+            },
+        ]);
     });
 
     // #10844 invariant 3 (#8980): on a single-level join, with two payments the user can afford,
@@ -338,13 +387,20 @@ describe("the requirements sheet after a refused join (#10815)", () => {
             [gate],
             "not_diamond",
         );
-        const rows = sheetRows(evaluation.leaves, new Map(), evaluation.shortfalls, false, false);
+        const rows = sheetRows(
+            evaluation.leaves,
+            new Map(),
+            nervousSystems,
+            evaluation.shortfalls,
+            [],
+            false,
+        );
 
         expect(rows.map((r) => [r.icon, r.state])).toEqual([
             ["chit", "met"],
             ["diamond", "todo"],
         ]);
         expect(rows[1].detail?.key).toBe("access.refusedRequirement");
-        expect(sheetChoice(gate, rows, false).ready).toBe(false);
+        expect(sheetChoice(gate, rows, []).ready).toBe(false);
     });
 });

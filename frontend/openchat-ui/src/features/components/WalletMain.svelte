@@ -63,6 +63,7 @@
     tokenPageActions,
     txIdOf,
     type WalletPlace,
+    tokenOffers,
   } from '../../lib/wallet';
   import WalletSwap from './WalletSwap.svelte';
   const i18n = getI18n(); // number formatting follows the host locale
@@ -157,6 +158,8 @@
     /** Send: the host asks for the PIN itself, and its say on an address (see WalletSend). */
     sendHostPin?: boolean;
     checkAddress?: (address: string, symbol: string, token: string) => boolean;
+    /** Send: why the host refuses an address (see WalletSend's addressRefusal). */
+    addressRefusal?: (address: string) => string | undefined;
     /** Send: the routes to another chain's address, the least a send may be, and whether an address send takes a
      *  note (see WalletSend's chainRoutes, minimum and addressMemo). */
     chainRoutes?: ComponentProps<typeof WalletSend>['chainRoutes'];
@@ -235,6 +238,7 @@
     btcRoutes,
     sendHostPin = false,
     checkAddress,
+    addressRefusal,
     chainRoutes,
     sendMinimum,
     sendMaximum,
@@ -308,7 +312,7 @@
   // a page asked for a token that isn't in `tokens`: it says so, rather than showing another token's page (once the host
   // has loaded them)
   const missing = $derived(!!sym && !tokensLoading && !valued.some((t) => idOf(t) === sym));
-  const offers = (flow: 'send' | 'receive' | 'swap') => flows.includes(flow) && (!raw?.actions || raw.actions.includes(flow));
+  const offers = (flow: 'send' | 'receive' | 'swap') => flows.includes(flow) && (!raw || tokenOffers(raw, flow));
   const idForSymbol = (symbol: string) => {
     const tk = tokens.find((t) => t.symbol === symbol);
     return tk ? idOf(tk) : symbol;
@@ -445,7 +449,9 @@
     return res;
   }
 
-  const sentAmount = (x: WalletSendRequest) => `${num(x.amount, Math.min(x.dp, 8))} ${x.symbol}`;
+  // all that was sent, which can have more decimals than are shown for the token
+  const sentAmount = (x: WalletSendRequest) =>
+    `${x.amount.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: Math.min(x.dp, 8), maximumFractionDigits: 8 })} ${x.symbol}`;
 
   function addPending(x: WalletSendRequest, res: unknown) {
     const txId = txIdOf(res);
@@ -628,9 +634,11 @@
   // token's id, so two tokens sharing a symbol both show and each opens its own page
   const pickTokens = $derived.by(() => {
     const anyToken = pick?.view === 'receive' || pick?.view === 'browse';
-    const owned = rows.map((tk) => ({ id: idOf(tk), symbol: tk.symbol, name: tk.name, mark: tk.mark, gradient: tk.grad, owned: true, held: `${num(tk.held, tk.dp)} ${tk.symbol}`, note: usd(tk.value) }));
+    // Receive only asks about tokens that offer it
+    const listed = (tk: WalletToken) => pick?.view !== 'receive' || tokenOffers(tk, 'receive');
+    const owned = rows.filter(listed).map((tk) => ({ id: idOf(tk), symbol: tk.symbol, name: tk.name, mark: tk.mark, gradient: tk.grad, owned: true, held: `${num(tk.held, tk.dp)} ${tk.symbol}`, note: usd(tk.value) }));
     if (!anyToken) return owned;
-    const rest = valued.filter((tk) => !(tk.held > 0)).map((tk) => ({ id: idOf(tk), symbol: tk.symbol, name: tk.name, mark: tk.mark, gradient: tk.grad, owned: false, held: '', note: '' }));
+    const rest = valued.filter((tk) => !(tk.held > 0) && listed(tk)).map((tk) => ({ id: idOf(tk), symbol: tk.symbol, name: tk.name, mark: tk.mark, gradient: tk.grad, owned: false, held: '', note: '' }));
     const known = new Set(tokens.map((tk) => tk.symbol));
     const extra = flows.includes('receive')
       ? receivable
@@ -705,6 +713,7 @@
         canOpenChat={!!onMessage}
         hostPin={sendHostPin}
         {checkAddress}
+        {addressRefusal}
         {chainRoutes}
         minimum={sendMinimum}
         maximum={sendMaximum}

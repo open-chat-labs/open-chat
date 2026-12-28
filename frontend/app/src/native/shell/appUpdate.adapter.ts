@@ -1,3 +1,5 @@
+import { androidUpgrade, type UpgradeTarget } from "@src/logic/appUpdate/updateNotices.svelte";
+import { openChatFriendlyUrl } from "@src/utils/urls";
 import type { VersionState } from "@src/utils/version.svelte";
 
 // Which of the app's update sheets shows (#11198): the bundle check's state
@@ -73,4 +75,15 @@ export function updateView({
  */
 export function closable(view: UpdateView): boolean {
     return view.kind !== "required" && view.kind !== "downloading";
+}
+
+/**
+ * The button of the update required sheet, which nothing closes, so there's always one. Android's
+ * goes to the newer build. The repo has no App Store link for the iOS app yet (#11277), so there
+ * it's the website, where OpenChat works in the meantime.
+ */
+export function requiredWayOut(android: boolean, storeBuild: boolean): UpgradeTarget {
+    return android
+        ? androidUpgrade(storeBuild)
+        : { url: openChatFriendlyUrl, label: "native.start.link.openApp" };
 }

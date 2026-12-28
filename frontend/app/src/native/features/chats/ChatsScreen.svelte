@@ -1,6 +1,6 @@
 <!-- The Chats tab's root (native design notes §3.2): the title row with the CHIT button and the
      kebab (New group, Mark all as read), the search field that lifts into a search, the compact
-     filter, and the chats, pinned first. A row opens its conversation; a long-press opens its menu
+     filter, and the chats, pinned first; the filter scrolls away with them. A row opens its conversation; a long-press opens its menu
      (Pin, Favourite, Mute, Mark as read, Archive, Leave group / Delete chat / Remove bot, the destructive ones
      with Undo). The search has the whole window: the tab bar slides down while it's open
      (context.hideTabBar). The FAB opens New chat, and fades out while the list scrolls down. It lists the
@@ -161,6 +161,8 @@
             translations: $translationsStore,
             bridgedUsers: { get: (key) => $bridgedUsersStore.get(key) },
             pinned: $pinnedChatsStore.get(scope.kind) ?? [],
+            scope,
+            communities: { get: (id) => $communitiesStore.get(id) },
             withMentionsAndAvatars: true,
             usersLoading: $usersLoadingStore,
         });
@@ -281,11 +283,43 @@
         closedBy = me;
     }
 
-    // the chats, under the card while it shows
-    type ListItem = Listed | { entry: { id: "getting_started" } };
-    const listItems = $derived<ListItem[]>(
-        startText !== undefined ? [{ entry: { id: "getting_started" } }, ...shown] : shown,
-    );
+    // ---- what the list scrolls: the filter, then the chats, under the card while it shows
+
+    // what shows under the filter in place of the chats
+    const listState = $derived.by(() => {
+        if (!$chatsInitialisedStore) return "loading";
+        if (listed.length === 0) return startText !== undefined ? undefined : "no_chats";
+        return shown.length === 0 ? "none_match" : undefined;
+    });
+
+    type ListItem = Listed | { entry: { id: "filters" | "getting_started" | "start_empty" } };
+    const listItems = $derived.by((): ListItem[] => {
+        const items: ListItem[] = [{ entry: { id: "filters" } }];
+        if (listState !== undefined) return items;
+        if (startText !== undefined) items.push({ entry: { id: "getting_started" } });
+        // no chats yet: where they'll show
+        if (listed.length === 0) items.push({ entry: { id: "start_empty" } });
+        return items.concat(shown);
+    });
+
+    // The first item rendered: the filter's, unless it has scrolled away
+    let listStart = $state(0);
+    let listKey = $state(0);
+
+    // The chats can change altogether while the filter is scrolled away: another tab's list has
+    // the same filter, and "Mark all as read" empties Unread. The virtual list would stay where it
+    // was, past the end of a shorter list, so it starts again from the top. With the filter in
+    // view it's the same list, and the picked tab's plate slides.
+    $effect.pre(() => {
+        void [filter, listState];
+        untrack(() => {
+            if (listStart === 0) return;
+            listStart = 0;
+            listKey += 1;
+            lastScroll = 0;
+            fabHidden = false;
+        });
+    });
 
     // ---- the header: CHIT, and the kebab's menu
 
@@ -555,6 +589,18 @@
     const fabShown = $derived(!fabHidden && !fieldHidden);
 </script>
 
+{#snippet filters()}
+    <div class="filters">
+        <SegmentedTabs
+            size="sm"
+            labels={filterLabels}
+            selectedIndex={CHAT_LIST_FILTERS.indexOf(filter)}
+            dotIndexes={anyUnread ? [unreadIndex] : []}
+            onSelect={selectFilter}
+        />
+    </div>
+{/snippet}
+
 {#snippet startCard()}
     {#if startText !== undefined}
         <GettingStartedCard
@@ -602,55 +648,49 @@
         </button>
     </div>
 
-    <div class="filters">
-        <SegmentedTabs
-            size="sm"
-            labels={filterLabels}
-            selectedIndex={CHAT_LIST_FILTERS.indexOf(filter)}
-            dotIndexes={anyUnread ? [unreadIndex] : []}
-            onSelect={selectFilter}
-        />
-    </div>
-
     <div class="list" onscrollcapture={onListScroll}>
-        {#if !$chatsInitialisedStore}
-            <div class="state"><Spinner /></div>
-        {:else if listed.length === 0 && startText !== undefined}
-            <div class="start-only">
-                {@render startCard()}
-                <p class="start-empty">{$_("native.chats.empty")}</p>
-            </div>
-        {:else if listed.length === 0}
-            <div class="state">
-                <EmptyState
-                    preset="no-conversations"
-                    body={$_("native.chats.empty")}
-                    actionLabel=""
-                />
-            </div>
-        {:else if shown.length === 0}
-            <div class="state">
-                <EmptyState
-                    preset="no-results"
-                    title={$_("native.chats.noneMatch")}
-                    body=" "
-                    actionLabel={$_("native.chats.showAllChats")}
-                    actionHandler={() => selectFilter(0)}
-                />
-            </div>
-        {:else}
-            <VirtualList items={listItems} keyFn={(item) => item.entry.id}>
+        {#key listKey}
+            <VirtualList
+                items={listItems}
+                keyFn={(item) => item.entry.id}
+                bind:start={listStart}
+            >
                 {#snippet children(item)}
                     {#if "chat" in item}
                         {@const row = rowProps(item)}
                         <div class="row" use:longPress={(el) => pressRow(item, el)}>
                             <ChatRow {...row} {previewText} onClick={() => open(item.chat)} />
                         </div>
-                    {:else}
+                    {:else if item.entry.id === "filters"}
+                        {@render filters()}
+                    {:else if item.entry.id === "getting_started"}
                         {@render startCard()}
+                    {:else}
+                        <p class="start-empty">{$_("native.chats.empty")}</p>
                     {/if}
                 {/snippet}
             </VirtualList>
+        {/key}
+        {#if listState !== undefined}
+            <div class="state">
+                {#if listState === "loading"}
+                    <Spinner />
+                {:else if listState === "no_chats"}
+                    <EmptyState
+                        preset="no-conversations"
+                        body={$_("native.chats.empty")}
+                        actionLabel=""
+                    />
+                {:else}
+                    <EmptyState
+                        preset="no-results"
+                        title={$_("native.chats.noneMatch")}
+                        body=" "
+                        actionLabel={$_("native.chats.showAllChats")}
+                        actionHandler={() => selectFilter(0)}
+                    />
+                {/if}
+            </div>
         {/if}
     </div>
 
@@ -706,6 +746,11 @@
     @use "@openchat/ui/src/lib/styles/mixins" as *;
 
     .chats {
+        --fab-size: 56px;
+        // The FAB's distance from the screen's bottom. The tab bar hidden, or coming back up (the
+        // search open, and closing): the screen reaches the window's bottom (the shell's
+        // --tab-bar-room), so the FAB stays where it was as it fades, rather than dropping
+        --fab-bottom: calc(var(--space-16) + var(--tab-bar-room, 0px));
         position: relative;
         display: flex;
         flex-direction: column;
@@ -754,7 +799,7 @@
 
     .search-slot {
         flex: none;
-        padding: 10px var(--space-16) 0;
+        padding: 10px var(--space-16) var(--space-12);
 
         // the field has lifted into the search
         &.hidden {
@@ -796,9 +841,9 @@
         @include glyph-room;
     }
 
+    // in the list, whose own inline padding makes up the rest of the search field's 16px
     .filters {
-        flex: none;
-        padding: var(--space-12) var(--space-16) var(--space-14);
+        padding: 0 var(--space-10) var(--space-14);
     }
 
     .list {
@@ -806,22 +851,16 @@
         flex: 1;
         min-height: 0;
 
-        // the list scrolls clear of the FAB (notes §3.2: 104px at the end)
+        // the list scrolls clear of the FAB: its own height and place, and 32px over it (notes
+        // §3.2: 104px at the end). The virtual list is 100% high, so without border-box the
+        // padding would make it taller than the screen, and its end would be cut off
         :global(svelte-virtual-list-viewport) {
             position: absolute;
             inset: 0;
-            padding: 0 var(--space-6) 104px;
+            box-sizing: border-box;
+            padding: 0 var(--space-6) calc(var(--fab-bottom) + var(--fab-size) + var(--space-32));
             scrollbar-width: none;
         }
-    }
-
-    // no chats yet: the card, and where they'll show
-    .start-only {
-        position: absolute;
-        inset: 0;
-        overflow-y: auto;
-        padding: 0 var(--space-6) 104px;
-        scrollbar-width: none;
     }
 
     .start-empty {
@@ -832,23 +871,22 @@
         color: var(--ink-4);
     }
 
+    // under the filter: its 40px bar and the gap below it
     .state {
+        position: absolute;
+        inset: calc(var(--control-lg) + var(--space-14)) 0 0;
         display: grid;
         place-items: center;
-        height: 100%;
-        padding: var(--space-24) var(--space-16) 104px;
+        padding: calc(var(--space-24) * 2) var(--space-16) 0;
     }
 
     .fab {
         position: absolute;
         inset-inline-end: var(--space-16);
-        // The tab bar hidden, or coming back up (the search open, and closing): the screen
-        // reaches the window's bottom (the shell's --tab-bar-room), so the FAB stays where it
-        // was as it fades, rather than dropping
-        bottom: calc(var(--space-16) + var(--tab-bar-room, 0px));
+        bottom: var(--fab-bottom);
         z-index: 2;
-        width: 56px;
-        height: 56px;
+        width: var(--fab-size);
+        height: var(--fab-size);
         @include flex-center;
         padding: 0;
         border: 0;

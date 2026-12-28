@@ -8,6 +8,8 @@ const NAME = "a new display name reaches the people you chat with";
 
 const OWN_CARD = "your own profile card leads to your settings, where the language picked is kept";
 
+const HIDE_BLOCKED =
+    "someone you've blocked can't reach you, and the setting hides them in groups too";
 const SUSPEND =
     "someone a moderator suspends can't send, is told why, and can ask for a human review";
 
@@ -67,16 +69,20 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:105",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#11218" },
+        mobile: {
+            difference:
+                "the profile sheet shows everything but the cover image, which a direct chat's details show",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-open-from-message",
         capability: "Open someone's profile from a message: their avatar, name or an @mention",
         legacy: [
-            "components/home/ChatMessage.svelte:580",
-            "components/home/Home.svelte:276",
-            "components_mobile/home/ChatMessage.svelte:648",
-            "components_mobile/home/Home.svelte:175",
+            "components/home/ChatMessage.svelte:578",
+            "components/home/Home.svelte:277",
+            "components_mobile/home/ChatMessage.svelte:646",
+            "components_mobile/home/Home.svelte:176",
         ],
         desktop: { untested: "not yet" },
         mobile: {
@@ -128,6 +134,15 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:124",
         ],
         ...both({ untested: "not yet" }),
+    },
+    {
+        id: "profile-block-dm",
+        capability: "Block someone from your direct chat's menu, so that they can't reach you",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:712",
+            "components_mobile/home/CurrentChatMenu.svelte:219",
+        ],
+        ...both(HIDE_BLOCKED),
     },
     {
         id: "profile-suspend",
@@ -186,7 +201,7 @@ export const rows = [
             "components_mobile/home/user_profile/Share.svelte:75",
         ],
         desktop: { untested: "not yet" },
-        mobile: { missing: "#11218" },
+        mobile: "your invite link's QR code on the You tab says the link Share sends",
     },
     {
         id: "profile-referred",
@@ -260,7 +275,16 @@ export const rows = [
     },
     {
         id: "profile-hide-blocked",
-        capability: "Hide messages from blocked users in groups and communities too",
+        capability: "Hide messages from blocked users in groups too",
+        legacy: [
+            "components/home/profile/UserProfile.svelte:481",
+            "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
+        ],
+        ...both(HIDE_BLOCKED),
+    },
+    {
+        id: "profile-hide-blocked-channels",
+        capability: "Hide messages from blocked users in communities' channels too",
         legacy: [
             "components/home/profile/UserProfile.svelte:481",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
@@ -269,7 +293,7 @@ export const rows = [
     },
     {
         id: "profile-call-settings",
-        capability: "Choose how calls start (camera, microphone, speaker view) and the ringtone",
+        capability: "Choose how calls start (camera, microphone) and the ringtone",
         legacy: [
             "components/home/profile/VideoCallSettings.svelte:33",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:82",
@@ -379,7 +403,7 @@ export const rows = [
             "Verify humanity from your profile (the DecideAI unique person check), and be shown as verified",
         legacy: [
             "components/home/profile/UserProfile.svelte:374",
-            "components/home/Home.svelte:876",
+            "components/home/Home.svelte:871",
             "components_mobile/home/user_profile/Verify.svelte:12",
         ],
         ...both({
@@ -399,7 +423,10 @@ export const rows = [
             "components_mobile/home/profile/LinkAccounts.svelte:301",
         ],
         desktop: { missing: "#11005" },
-        mobile: { missing: "#11217" },
+        mobile: {
+            difference: "the sign-in methods are passkey, Internet Identity and email only",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-unlink-confirm",
@@ -427,7 +454,10 @@ export const rows = [
         desktop: {
             untested: "built: web/features/auth/SignInAgainDialog.svelte (AUTH_WALLETS)",
         },
-        mobile: { missing: "#11217" },
+        mobile: {
+            difference: "wallet sign-in is not offered for signing in again",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-recovery-email-no-passkey",
@@ -435,11 +465,14 @@ export const rows = [
             "Add or confirm a recovery email when signed in some other way than a passkey, by signing in again that way",
         legacy: [
             "components/home/profile/AddRecoveryEmail.svelte:28",
-            "components/home/Home.svelte:927",
+            "components/home/Home.svelte:922",
             "components_mobile/home/profile/AddRecoveryEmail.svelte:88",
         ],
-        desktop: { missing: "#11238" },
-        mobile: { missing: "#11217" },
+        desktop: { untested: "built: web/features/auth/RecoveryEmailDialog.svelte (signInAgain)" },
+        mobile: {
+            difference: "a recovery email is offered only to sessions signed in with a passkey",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-one-signin-warning",
@@ -453,7 +486,10 @@ export const rows = [
             untested:
                 "built: web/features/profile/ProfileDialogScreen.svelte (oneSigninMethod, in sign-in methods)",
         },
-        mobile: { missing: "#11217" },
+        mobile: {
+            untested:
+                "built: native/features/you/settings/AccountPage.svelte (hasOneSignInMethod), in Account settings",
+        },
     },
     {
         id: "profile-suspended-account",
@@ -478,7 +514,10 @@ export const rows = [
             "components/home/nav/LeftNav.svelte:154",
             "components/home/profile/UserProfile.svelte:301",
         ],
-        desktop: { missing: "#11238" },
+        desktop: {
+            difference: "a guest sees Sign in where the profile was",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11015" },
     },
 
@@ -490,8 +529,14 @@ export const rows = [
             "components/home/profile/FontSize.svelte:8",
             "components_mobile/home/user_profile/FontSize.svelte:12",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "there are four sizes, and a saved smallest size is kept",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "there are four sizes, and a saved smallest size is kept",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-help-link",
@@ -501,7 +546,7 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11218" },
+        mobile: { difference: "the settings have no help link", decided: "Julian 2026-12-22" },
     },
     {
         id: "profile-crash-log",
@@ -511,7 +556,7 @@ export const rows = [
             "components_mobile/home/user_profile/About.svelte:49",
         ],
         desktop: { missing: "#10987" },
-        mobile: { missing: "#11218" },
+        mobile: { difference: "the app has no crash log screen", decided: "Julian 2026-12-22" },
     },
     {
         id: "profile-about-privacy",
@@ -522,8 +567,14 @@ export const rows = [
             "components/home/nav/MainMenu.svelte:130",
             "components_mobile/home/user_profile/About.svelte:130",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            untested:
+                "built: the profile's About opens Features (logic/profile/aboutPages.ts), which is the home page, and its footer links Privacy (openchat-ui/src/pages/Landing.svelte)",
+        },
+        mobile: {
+            difference: "About lists the website's pages, whose footers link the Terms and Privacy",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-about-metrics",
@@ -532,8 +583,8 @@ export const rows = [
             "components/home/nav/MainMenu.svelte:138",
             "components_mobile/home/user_profile/About.svelte:126",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: "the profile's About links to OpenChat's metrics, in a new tab",
+        mobile: { difference: "About has no metrics page", decided: "Julian 2026-12-22" },
     },
 
     // ── referrals, CHIT and Diamond, as the profile shows them ──
@@ -549,7 +600,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/MessageArea.svelte (user_referral_card, with InviteQrCode)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested:
+                "built: native/features/conversation/ConversationScreen.svelte (user_referral_card, with QRCode)",
+        },
     },
     {
         id: "profile-referral-rewards",
@@ -559,8 +613,11 @@ export const rows = [
             "components/home/profile/ReferUsers.svelte:38",
             "components_mobile/home/user_profile/Share.svelte:40",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: "inviting friends says what CHIT each referral earns",
+        mobile: {
+            difference: "the screen says friends who go Diamond earn you CHIT, with no amounts",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-chit-balance",
@@ -572,8 +629,11 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:226",
             "components_mobile/home/user_profile/ChitSummary.svelte:118",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: { difference: "a profile shows CHIT earned only", decided: "Julian 2026-12-22" },
+        mobile: {
+            difference: "a profile shows CHIT earned and the streak badge",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "profile-puzzle-solved-board",
@@ -582,11 +642,12 @@ export const rows = [
             "components/home/dailypuzzle/DailyPuzzle.svelte:91",
             "components_mobile/home/dailypuzzle/DailyPuzzle.svelte:97",
         ],
-        desktop: {
-            untested:
-                "built: web/features/chit/PuzzleSession.svelte (the board stays, the solved summary under it)",
+        // the design's solved view takes the board's place
+        desktop: { missing: "#10654" },
+        mobile: {
+            difference: "a solved puzzle shows the trophy, time, hints and streak, not the board",
+            decided: "Julian 2026-12-22",
         },
-        mobile: { missing: "#11218" },
     },
     {
         id: "profile-diamond-limits-explained",
@@ -597,13 +658,20 @@ export const rows = [
             "components/home/upgrade/Features.svelte:125",
             "components_mobile/home/upgrade/Feature.svelte:52",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference:
+                "the comparison gives the limits, and doesn't explain them or say that free files expire",
+            decided: "Julian 2026-12-23",
+        },
+        mobile: {
+            difference: "the perks list doesn't explain the limits or say that free files expire",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "profile-diamond-perks",
         capability:
-            "What Diamond gives lists video calls, more private groups, translation, swap offers and airdrops",
+            "What Diamond gives lists more private groups, translation and swap offers (swap offers not in an app store build)",
         legacy: [
             "components/home/upgrade/Features.svelte:103",
             "components_mobile/home/upgrade/Features.svelte:122",
@@ -612,7 +680,9 @@ export const rows = [
             untested:
                 "built: openchat-ui/src/features/components/DiamondContent.svelte (groupsFor's rows)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            untested: "built: native/features/you/you.adapter.ts (diamondPerks)",
+        },
     },
     {
         id: "profile-edit-diamond-upsell",
@@ -622,6 +692,9 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11218" },
+        mobile: {
+            difference: "Edit profile has no Diamond box, and the You tab has the Diamond row",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

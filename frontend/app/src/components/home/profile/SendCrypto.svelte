@@ -108,6 +108,9 @@
                 break;
             case "cancelled":
                 break;
+            case "pin_failed":
+                // errorMessage says why, from the PIN store
+                break;
             case "failed":
                 error = outcome.message;
                 break;

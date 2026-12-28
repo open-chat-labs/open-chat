@@ -8,7 +8,9 @@ import {
     ownUserAvatarUrl,
     unreadMentionCount,
     type ChatIdentifier,
+    type ChatListScope,
     type ChatSummary,
+    type CommunityIdentifier,
     type CommunitySummary,
     type GroupAvatarLookups,
     type MessageFormatter,
@@ -40,6 +42,8 @@ export type ChatListRow = {
     /** The chat's id (chatIdentifierToString). */
     id: string;
     title: string;
+    /** The channel's community's name, before the title, in Favourites only (`favouriteCommunity`). */
+    community: string | undefined;
     /** The latest message, as markdown: its author's and mentions' names escaped. */
     preview: string;
     /**
@@ -118,6 +122,11 @@ export type RowContext = {
      * (`withMentionsAndAvatars`): without it every row has its swatch.
      */
     avatar?: (chat: ChatSummary) => string | undefined;
+    /**
+     * The community a row names before its channel. Only for a list of Favourites
+     * (`favouriteCommunity`): without it no row names one.
+     */
+    community?: (chat: ChatSummary) => string | undefined;
     /** The pinned chats in the list's scope (chatIdentifierToString). */
     pinned: ReadonlySet<string>;
     /** The selected chat (chatIdentifierToString), if any. */
@@ -129,6 +138,9 @@ export type RowContextInputs = Pick<
     PreviewText,
     "formatter" | "me" | "translations" | "bridgedUsers"
 > & {
+    /** The list's scope, and the user's communities, whose names Favourites' rows show. */
+    scope?: ChatListScope;
+    communities?: Communities;
     users: UserLookup;
     /**
      * The user groups a latest message can mention: every community's (userGroupSummariesStore),
@@ -184,6 +196,8 @@ export function rowContext(
         pinned,
         selected,
         community,
+        scope,
+        communities,
         withMentionsAndAvatars = false,
         usersLoading,
     }: RowContextInputs,
@@ -231,6 +245,10 @@ export function rowContext(
             client.unreadMessageCount(chat.id, chat.latestMessage?.event.messageIndex),
         readOnly: (chat) => client.isChatReadOnly(chat.id),
         ...extras,
+        community:
+            scope !== undefined && communities !== undefined
+                ? (chat) => favouriteCommunity(chat, scope, communities)
+                : undefined,
         pinned: new Set(pinned.map(chatIdentifierToString)),
         selected: selected && chatIdentifierToString(selected),
     };
@@ -307,6 +325,30 @@ function liveCall(chat: ChatSummary): ChatListRow["liveCall"] {
 
 export function chatTitle(chat: ChatSummary, ctx: Pick<RowContext, "userName">): string {
     return chat.kind === "direct_chat" ? ctx.userName(chat.them.userId) : chat.name;
+}
+
+/** Where a community is looked up (communitiesStore). */
+export type Communities = {
+    get(id: CommunityIdentifier): Pick<CommunitySummary, "name"> | undefined;
+};
+
+/**
+ * The name of the community a channel belongs to, where the channel is shown among the favourites:
+ * they mix communities' channels, so two called "general" look the same without it (as the old
+ * trees' rows and header). Nothing for any other chat, or in any other scope.
+ */
+export function favouriteCommunity(
+    chat: ChatSummary,
+    scope: ChatListScope,
+    communities: Communities,
+): string | undefined {
+    if (scope.kind !== "favourite" || chat.kind !== "channel") return undefined;
+    return communities.get({ kind: "community", communityId: chat.id.communityId })?.name;
+}
+
+/** The line under a conversation's name, the community (`favouriteCommunity`), if any, first. */
+export function underCommunity(community: string | undefined, line: string): string {
+    return community === undefined ? line : `${community} · ${line}`;
 }
 
 /**
@@ -395,6 +437,7 @@ export function chatRow(
         external === undefined ? ctx.preview(shown) : { text: external, authorLoading: false };
     return {
         ...entry,
+        community: ctx.community?.(chat),
         preview: preview.text,
         previewAuthorLoading: preview.authorLoading,
         previewIcon:

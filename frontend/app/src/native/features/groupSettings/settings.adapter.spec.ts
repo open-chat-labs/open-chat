@@ -19,6 +19,7 @@ import {
     type NervousSystemDetails,
 } from "@client";
 import type { GateLookups } from "@src/logic/access/gateValues";
+import { newChatPermissions } from "@src/logic/groupOrCommunity/newChatPermissions";
 import { MAX_DESC_LENGTH, MAX_NAME_LENGTH } from "@src/logic/groupOrCommunity/group.svelte";
 import { MAX_RULES_LENGTH } from "@src/logic/groupOrCommunity/groupOrCommunity.svelte";
 import { describe, expect, test } from "vitest";
@@ -334,7 +335,7 @@ describe("the permissions", () => {
 
     test("a permission other than its default is marked", () => {
         const permissions: ChatPermissions = {
-            ...defaultChatPermissions(),
+            ...newChatPermissions(),
             pinMessages: ROLE_MODERATOR,
         };
         const rows = generalRows(permissions, "moderation", false, t);
@@ -364,9 +365,9 @@ describe("the permissions", () => {
     });
 
     test("how many differ from the defaults; threads of their own count", () => {
-        expect(changedPermissions(defaultChatPermissions())).toBe(0);
+        expect(changedPermissions(newChatPermissions())).toBe(0);
         const changed: ChatPermissions = {
-            ...defaultChatPermissions(),
+            ...newChatPermissions(),
             changeRoles: ROLE_OWNER,
             threadPermissions: { ...defaultChatPermissions().messagePermissions },
         };
@@ -390,7 +391,7 @@ describe("the permissions", () => {
 
     test("threads go by the chat's messages, as the count does; the messages by the defaults", () => {
         const permissions: ChatPermissions = {
-            ...defaultChatPermissions(),
+            ...newChatPermissions(),
             messagePermissions: { default: ROLE_MEMBER, p2pSwap: ROLE_NONE, image: ROLE_ADMIN },
             threadPermissions: { default: ROLE_MEMBER, p2pSwap: ROLE_NONE, image: ROLE_ADMIN },
         };
@@ -655,12 +656,12 @@ describe("Create group's Settings card", () => {
             ),
         ).toBe('native.groupSettings.gatesCount {"count":1}');
         expect(rulesSummary(true, t)).toBe("native.groupSettings.on");
-        expect(permissionsSummary(defaultChatPermissions(), t)).toBe(
+        expect(permissionsSummary(newChatPermissions(), t)).toBe(
             "native.groupSettings.permissions.default",
         );
-        expect(
-            permissionsSummary({ ...defaultChatPermissions(), changeRoles: ROLE_OWNER }, t),
-        ).toBe('native.groupSettings.permissions.changedCount {"count":1}');
+        expect(permissionsSummary({ ...newChatPermissions(), changeRoles: ROLE_OWNER }, t)).toBe(
+            'native.groupSettings.permissions.changedCount {"count":1}',
+        );
     });
 
     test("people are invited, not bots or the user", () => {

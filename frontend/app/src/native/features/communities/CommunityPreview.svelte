@@ -12,6 +12,7 @@
         cryptoBalanceStore,
         currentUserStore,
         enhancedCryptoLookup,
+        nervousSystemLookup,
         platformModeratorStore,
         routeForChatIdentifier,
         type CommunitySummary,
@@ -63,6 +64,7 @@
                   gate,
                   (g) => client.doesUserMeetAccessGate(g),
                   $enhancedCryptoLookup,
+                  $nervousSystemLookup,
                   appStoreBuild,
               );
     });
@@ -157,6 +159,7 @@
         <DetailsHead
             title={community.name}
             sub={meta}
+            verified={community.verified}
             coverUrl={community.banner.blobUrl}
             photoUrl={community.avatar.blobUrl}
             color={swatchFor(community.id.communityId)}

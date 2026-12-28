@@ -141,6 +141,38 @@ export function settleAt(from: number, to: number, elapsed: number, duration: nu
     return from + (to - from) * eased;
 }
 
+// ---- the strip's arrows, to a dot scrolled out of view
+
+/** Where something is across the screen (px): a DOMRect's. */
+export type Span = { left: number; right: number };
+
+function middle({ left, right }: Span): number {
+    return (left + right) / 2;
+}
+
+/** How far to scroll the strip (`view`) to put an avatar in its middle. */
+export function scrollToMiddle(avatar: Span, view: Span): number {
+    return middle(avatar) - middle(view);
+}
+
+/**
+ * The nearest avatar with a dot out of view on each side of the strip (`view`), to be pointed at:
+ * one more than half hidden. By where they are on the screen, so right-to-left is no different.
+ */
+export function dotsOutOfView<T extends Span>(
+    dotted: readonly T[],
+    view: Span,
+): { left: T | undefined; right: T | undefined } {
+    const nearest = (side: T[]) =>
+        side.sort(
+            (a, b) => Math.abs(scrollToMiddle(a, view)) - Math.abs(scrollToMiddle(b, view)),
+        )[0] as T | undefined;
+    return {
+        left: nearest(dotted.filter((a) => middle(a) < view.left)),
+        right: nearest(dotted.filter((a) => middle(a) > view.right)),
+    };
+}
+
 // ---- the sheet's rows, dragged into a new order
 
 /** A sheet row's height and the gap under it (px): 58px rows, 12px apart. */

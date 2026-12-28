@@ -6,8 +6,12 @@
 <script lang="ts">
     import {
         anonUserStore,
+        canDeleteGroup,
         chatIdentifiersEqual,
         chatIdentifierToString,
+        deletedChannelsStore,
+        isDiamondStore,
+        publish,
         routeForChatIdentifier,
         selectedChatIdStore,
         selectedChatSummaryStore,
@@ -136,9 +140,15 @@
             : manage.section,
     );
 
-    // convert and import open their own dialog over Manage; the rest are its pages
+    // convert and import open their own dialog over Manage; the rest are its pages. Converting is
+    // Diamond's: anyone else is offered it first
     function select(key: string) {
         userGroupId = undefined;
+        if (key === "convert" && !$isDiamondStore) {
+            // the offer closes Manage, so unsaved edits are asked about first
+            manage.close(() => publish("upgrade"));
+            return;
+        }
         if (target?.kind === "group_chat" && (key === "convert" || key === "import")) {
             dialogs.open({
                 kind: key === "convert" ? "convert_group" : "import_group",
@@ -153,6 +163,7 @@
 
     // the ones the user isn't in that they can read (public, or invited to), found while the page
     // is open (FoundChannels, as the chat list's "Other channels"), after the joined ones.
+    // An owner also gets the private ones they can't read, only to delete (#11235).
     // TODO(design): nothing marks them as not joined
     const communityId = $derived(
         target?.kind === "community" && manage.section === "channels"
@@ -165,14 +176,37 @@
         const id = communityId;
         untrack(() => void foundChannels.load(id));
     });
-    const allChannels = $derived.by(() => {
+    const others = $derived.by(() => {
         if (target?.kind !== "community") return [];
         const joined = new Set(target.channels.map((c) => chatIdentifierToString(c.id)));
-        const others = otherChannels(foundChannels.found, {
-            has: (id) => joined.has(chatIdentifierToString(id)),
-        }).filter(canReadChannel);
-        return [...target.channels, ...others];
+        return otherChannels(
+            foundChannels.found,
+            (id) => {
+                const key = chatIdentifierToString(id);
+                return joined.has(key) || $deletedChannelsStore.has(key);
+            },
+            canDeleteGroup(target),
+        );
     });
+    const allChannels = $derived(
+        target?.kind === "community" ? [...target.channels, ...others] : [],
+    );
+    // the ones that don't open
+    const deleteOnly = $derived(
+        new Map(
+            others.filter((c) => !canReadChannel(c)).map((c) => [chatIdentifierToString(c.id), c]),
+        ),
+    );
+
+    function deleteChannel(key: string) {
+        const channel = deleteOnly.get(key);
+        if (channel === undefined) return;
+        dialogs.open({
+            kind: "leave_or_delete",
+            action: { kind: "delete", chatId: channel.id },
+            name: channel.name,
+        });
+    }
 
     const channels = $derived(
         allChannels.map((c) => ({
@@ -186,6 +220,7 @@
             meta: `${c.memberCount.toLocaleString()} · ${$_(c.public ? "access.public" : "access.private")}`,
             color: swatchFor(chatIdentifierToString(c.id)),
             current: chatIdentifiersEqual(c.id, $selectedChatIdStore),
+            deleteOnly: deleteOnly.has(chatIdentifierToString(c.id)),
         })),
     );
     const canCreateChannel = $derived(
@@ -309,6 +344,7 @@
             <ManageChannels
                 {channels}
                 onSelect={openChannel}
+                onDelete={deleteChannel}
                 onNew={canCreateChannel
                     ? () =>
                           dialogs.open({
