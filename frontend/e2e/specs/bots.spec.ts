@@ -204,8 +204,12 @@ test("the built-in commands open the poll and crypto builders, and answer /diamo
     await form.getByRole("button", { name: "Send", exact: true }).click();
     await expect(form).toHaveCount(0);
     await openGroup(b, groupId);
-    await expect(b.page.getByText(/diamond/i).first()).toBeVisible();
-    await expect(b.page.getByText(/\/faq|faq/i).first()).toBeVisible();
+    // the answers' links: the commands posted as text would have neither. The last is the chat's own,
+    // the chat list's row having one too
+    await expect(
+        b.page.getByRole("link", { name: /Tell me about Diamond membership/ }).last(),
+    ).toBeVisible();
+    await expect(b.page.getByRole("link", { name: /FAQ: / }).last()).toBeVisible();
 });
 
 // #11047 invariant 4: the sheet is closed, not just out of sight, so it can't take Android's back
@@ -523,6 +527,7 @@ test("a webhook is registered, renamed, given a new URL and deleted, and only it
     await expect(nameBox).toHaveCount(0);
     // the one in the list: its messages in the chat behind have its name on them too
     const row = page.getByRole("button", { name: new RegExp(`^${renamed}`) }).last();
+    if (desktop) await expect(row.locator('[style*="url("]')).toBeVisible();
     await row.click();
     const second = unique("alert");
     expect(await taken(url, second)).toBe(true);
@@ -705,10 +710,6 @@ test("a developer's bot is looked over, installed, used, changed and removed in 
             };
 
             // who made it, what it says it does, and its picture
-            const pictures: string[] = [];
-            page.on("request", (r) => {
-                if (r.resourceType() === "image") pictures.push(r.url());
-            });
             await expect(async () => {
                 await open(false);
                 await expect(page.getByText("Helps out").last()).toBeVisible({ timeout: 5_000 });
@@ -716,9 +717,15 @@ test("a developer's bot is looked over, installed, used, changed and removed in 
             await expect(page.getByText(`created by @${nameA}`).last()).toBeVisible();
             await expect(page.getByText("/report", { exact: true }).last()).toBeVisible();
             await expect(page.getByText("The report one").last()).toBeVisible();
-            await expect
-                .poll(() => pictures.filter((url) => /avatar/.test(url)))
-                .not.toHaveLength(0);
+            // in the details themselves: the list they're opened from has it too. On a phone they're
+            // the innermost part of the page that says who made it
+            const by = page.getByText(`created by @${nameA}`);
+            const details = desktop
+                ? page.getByRole("dialog").filter({ has: by }).last()
+                : page.locator("div").filter({ has: by }).last();
+            await expect(
+                details.locator(desktop ? '[style*="/avatar/"]' : 'img[src*="/avatar/"]'),
+            ).toBeVisible();
 
             // for its commands and to act by itself, all on to start with
             await permissions();
@@ -764,8 +771,10 @@ test("a developer's bot is looked over, installed, used, changed and removed in 
 
             // its private reply is over A's composer, and B never sees it
             await expect(page.getByText(reply)).toBeVisible();
+            const after = unique("after the reply");
+            await sendText(a, after);
             await openGroup(b, groupId);
-            await expect(composer(b)).toBeVisible();
+            await expectMessage(b, after);
             await expect(b.page.getByText(reply)).toHaveCount(0);
 
             // a failure, and too many commands, are said
@@ -799,9 +808,13 @@ test("a developer's bot is looked over, installed, used, changed and removed in 
                 await page.getByRole("button", { name: /^Remove help_/ }).click();
                 await page.getByRole("button", { name: "Remove bot" }).click();
             } else {
+                // it's sent once Undo has gone, and starting the app again could drop it
+                const uninstalled = a.context.waitForEvent("response", (r) =>
+                    Boolean(r.request().postDataBuffer()?.includes("uninstall_bot")),
+                );
                 await page.getByRole("menuitem", { name: "Remove bot" }).click();
                 await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-                await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+                await uninstalled;
             }
             if (desktop) {
                 await openGroup(b, groupId);

@@ -222,9 +222,19 @@ export const rows = [
     },
     {
         id: "bot-builtin-commands",
-        capability: "The OpenChat bot's other commands: /diamond, /faq, /crypto, /gif, /search",
+        capability: "The OpenChat bot's other commands: /diamond, /faq, /crypto",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
         ...both(BUILT_IN),
+    },
+    {
+        id: "bot-builtin-gif-search",
+        capability: "The OpenChat bot's /gif and /search commands",
+        legacy: ["../../openchat-client/src/openchat.ts:15354"],
+        ...both({
+            difference:
+                "they aren't offered: the composer has its own GIF picker, and the chat's header has search (logic/bots/builtInCommands.ts)",
+            decided: "#10513, 2026-11-19",
+        }),
     },
     {
         id: "bot-register",
