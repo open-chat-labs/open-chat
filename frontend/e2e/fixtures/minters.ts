@@ -6,13 +6,23 @@ import type { User } from "./users";
 // IC. `stubMinters` stands in for them where the page talks to its worker: the tokens, what's held of
 // them and the minters' terms are made up, and a withdrawal is recorded and answered there. It never
 // reaches the worker, so nothing is sent to a canister or a chain. The app's own code, up to the
-// request it gives the worker, is what runs. A swap is stood in for the same way, by an exchange that
-// quotes 50 USDC for any amount of SOL.
+// request it gives the worker, is what runs. A swap is stood in for the same way, by two exchanges
+// that quote 50 and 49 USDC for any amount of SOL. ICP's history is made up too: the suite's replica
+// has no index canisters.
 
 /** The ckSOL ledger, by which the app knows SOL (LEDGER_CANISTER_CKSOL). */
 export const CKSOL_LEDGER = "ls5lp-lqaaa-aaaar-qb5oa-cai";
 /** The ledger of the stand-in USDC, which oneSec takes to Ethereum, Arbitrum and Base. */
 export const USDC_LEDGER = "53nhb-haaaa-aaaar-qbn5q-cai";
+
+/** The ckBTC ledger. */
+export const CKBTC_LEDGER = "mxzaz-hqaaa-aaaar-qaada-cai";
+/** Where the stand-in minters take deposits. */
+export const DEPOSIT_ADDRESSES = {
+    btc: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+    sol: "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg",
+    evm: "0x00000000219ab540356cBB839Cbe05303d7705Fa",
+};
 
 /** A withdrawal as the app asked its worker for it. The amount is in the ledger's units. */
 export type AskedWithdrawal = Record<string, unknown> & { kind: string; amount?: bigint };
@@ -27,11 +37,11 @@ type Message = Record<string, unknown> & { kind: string; correlationId: number }
 
 /**
  * Puts the stand-ins in `user`'s pages from their next load on. Each holds 100.123456789 SOL
- * (more figures than the web counts in) and 100 USDC. `swaps` are the worker's replies to each swap in
+ * (more figures than the web counts in), 100 USDC and 100 BTC. `swaps` are the worker's replies to each swap in
  * turn, its steps then its outcome; one after them goes through. */
 export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<void> {
     await user.context.addInitScript(
-        ({ cksol, usdc, swaps }) => {
+        ({ cksol, usdc, ckbtc, deposits, swaps }) => {
             const token = {
                 index: undefined,
                 logo: "",
@@ -56,6 +66,16 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                 },
                 {
                     ...token,
+                    name: "Bitcoin",
+                    symbol: "BTC",
+                    ledger: ckbtc,
+                    decimals: 8,
+                    transferFee: 10n,
+                    oneSecEnabled: false,
+                    evmContractAddresses: [],
+                },
+                {
+                    ...token,
                     name: "USD Coin",
                     symbol: "USDC",
                     ledger: usdc,
@@ -72,9 +92,30 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
             const balances: Record<string, bigint> = {
                 [cksol]: 100_123_456_789n,
                 [usdc]: 10n ** 8n,
+                [ckbtc]: 10n ** 10n,
             };
             const asked: unknown[] = [];
             (window as unknown as { __e2eWithdrawals: unknown[] }).__e2eWithdrawals = asked;
+
+            const memos = ["TIP", "PRZCL", "MSG", "SEND", "PRZ", "PRZRF", "INS"].map(
+                (memo) => `OC_${memo}`,
+            );
+            // 12 transfers to the user, newest first, in pages of 10
+            const history = (before: bigint) =>
+                Array.from({ length: 12 }, (_, i) => BigInt(12 - i))
+                    .filter((id) => id <= before)
+                    .slice(0, 10)
+                    .map((id) => ({
+                        kind: "transfer",
+                        id,
+                        timestamp: new Date(Date.now() - Number(13n - id) * 60_000),
+                        // each its own amount: 0.12 ICP, 0.11, and so on
+                        amount: id * 1_000_000n,
+                        // what OpenChat writes on its own transfers, one of each
+                        memo: memos[Number(12n - id)],
+                        from: "8df403b9474044317fe0726d2301f90679cbe36009e9f2b35d1249b15d02dc63",
+                        to: undefined,
+                    }));
 
             // what's answered here; undefined goes on to the worker
             function answer(req: Message): { response: unknown; steps?: unknown[] } | undefined {
@@ -84,6 +125,28 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                             response: {
                                 minWithdrawalAmount: 10_000_000n,
                                 withdrawalFee: 1_990_000n,
+                            },
+                        };
+                    case "ckbtcMinterWithdrawalInfo":
+                        return {
+                            response: { minWithdrawalAmount: 50_000n, feeEstimate: 2_000n },
+                        };
+                    case "cksolMinterDepositInfo":
+                        return { response: { minimumDepositAmount: 20_000_000n } };
+                    case "ckbtcMinterDepositInfo":
+                        return { response: { minConfirmations: 4, depositFee: 100n } };
+                    case "generateBtcAddress":
+                        return { response: deposits.btc };
+                    case "generateSolAddress":
+                        return { response: deposits.sol };
+                    case "generateOneSecAddress":
+                        return { response: deposits.evm };
+                    case "getAccountTransactions":
+                        return {
+                            response: {
+                                kind: "success",
+                                transactions: history((req.fromId as bigint | undefined) ?? 12n),
+                                oldestTransactionId: 1n,
                             },
                         };
                     case "oneSecGetTransferFees":
@@ -109,13 +172,26 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                     case "getTokenSwaps":
                         return {
                             response: {
-                                [req.inputTokenLedger === cksol ? usdc : cksol]: ["icpswap"],
+                                [req.inputTokenLedger === cksol ? usdc : cksol]: [
+                                    "taco",
+                                    "icpswap",
+                                ],
                             },
                         };
                     case "getTokenSwapQuote":
-                        return { response: { kind: "quoted", amountOut: 50_000_000n } };
+                        return {
+                            response: {
+                                kind: "quoted",
+                                amountOut: req.dex === "icpswap" ? 50_000_000n : 49_000_000n,
+                            },
+                        };
                     case "swapTokens": {
-                        asked.push({ kind: req.kind, amount: req.amountIn });
+                        asked.push({
+                            kind: req.kind,
+                            amount: req.amountIn,
+                            dex: req.dex,
+                            minAmountOut: req.minAmountOut,
+                        });
                         const replies = swaps.shift() ?? [
                             { kind: "success", amountOut: 50_000_000n },
                         ];
@@ -186,14 +262,20 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                                       data.requestKind === "updateRegistry"
                                   ) {
                                       data.response[0].tokenDetails.push(...tokens);
-                                      data.response[0].swapProviders = ["icpswap"];
+                                      data.response[0].swapProviders = ["icpswap", "taco"];
                                   }
                                   handler(ev);
                               };
                 }
             };
         },
-        { cksol: CKSOL_LEDGER, usdc: USDC_LEDGER, swaps },
+        {
+            cksol: CKSOL_LEDGER,
+            usdc: USDC_LEDGER,
+            ckbtc: CKBTC_LEDGER,
+            deposits: DEPOSIT_ADDRESSES,
+            swaps,
+        },
     );
 }
 

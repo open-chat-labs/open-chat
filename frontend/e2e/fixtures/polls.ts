@@ -4,7 +4,7 @@ import type { User } from "./users";
 /**
  * Posts a poll in a group through `author`'s client: the setup for specs about voting. Making a poll
  * in the builder is its own spec. Its votes are visible as they come in, and a vote can be changed,
- * unless `strict`: then a vote is final and nobody sees the results until it ends.
+ * unless `strict`: then a vote is final and nobody sees the results until it ends, in `endsIn` ms.
  */
 export async function postPoll(
     author: User,
@@ -12,11 +12,11 @@ export async function postPoll(
     question: string,
     answers: string[],
     strict = false,
+    endsIn = 24 * 60 * 60 * 1000,
 ): Promise<void> {
     const outcome = await author.page.evaluate(
-        async ({ groupId, question, answers, strict }) => {
+        async ({ groupId, question, answers, strict, endsIn }) => {
             const client = window.__ocTest!.client;
-            const day = 24 * 60 * 60 * 1000;
             return client.sendContent(
                 { chatId: { kind: "group_chat", groupId } },
                 {
@@ -32,7 +32,7 @@ export async function postPoll(
                         allowUserToChangeVote: !strict,
                         text: question,
                         showVotesBeforeEndDate: !strict,
-                        endDate: BigInt(Date.now() + day),
+                        endDate: BigInt(Date.now() + endsIn),
                         anonymous: false,
                         options: answers,
                     },
@@ -40,7 +40,7 @@ export async function postPoll(
                 },
             );
         },
-        { groupId, question, answers, strict },
+        { groupId, question, answers, strict, endsIn },
     );
     expect(outcome.kind).toBe("posted");
 }

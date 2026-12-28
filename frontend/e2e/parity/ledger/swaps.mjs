@@ -2,15 +2,15 @@
 // through a DEX and in a chat as a P2P swap offer: making one, accepting it, cancelling it, and
 // how it shows as it's taken or runs out. Which chats allow swap offers is in the permissions
 // ledger. Legacy refs are under frontend/app/src.
+const SWAP =
+    "a swap offers what exchanges swap, takes the best quote, and won't take less than 98% of it (swap stubbed)";
+const RESTRICTED =
+    "where swaps are restricted, the wallet says so and asks for no quote (swap stubbed)";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
-const SWAP_FLOW = { untested: "built: native/features/wallet/SwapFlow.svelte (SwapForm)" };
 // the exchange is stubbed: what's shown is what the app asks for, never that it arrives
 const SWAP_RUN = "Swap says all of what it pays (swap stubbed) @mobile-only";
-const OFFER_BUILDER = {
-    untested: "built: native/features/builders/SwapOfferBuilder.svelte (SwapOfferForm)",
-};
 const ACCEPT =
     "a swap offer cancelled while it's being accepted says so, and one accepted completes in its open details";
 const EXPIRED = "a swap offer left to run out stops offering Accept";
@@ -22,16 +22,25 @@ const OFFER =
 export const rows = [
     {
         id: "swap-offered",
-        capability: "Swap is offered only for an enabled token an exchange can swap",
+        capability: "Swap is offered only for a token an exchange can swap",
         legacy: [
             "components/home/profile/Accounts.svelte:214",
             "components_mobile/home/wallet/TokenPage.svelte:50",
             "logic/wallet/tokenActions.ts:44",
         ],
-        desktop: { untested: "the local replica has no exchanges" },
-        mobile: {
-            untested: "the local replica has no exchanges; the button's flow is a placeholder",
-        },
+        desktop: SWAP,
+        mobile: SWAP,
+    },
+    {
+        id: "swap-offered-enabled",
+        capability: "Swap isn't offered for a disabled token",
+        legacy: [
+            "components/home/profile/Accounts.svelte:214",
+            "components_mobile/home/wallet/TokenPage.svelte:50",
+            "logic/wallet/tokenActions.ts:44",
+        ],
+        desktop: { covered: "app/src/logic/wallet/tokenActions.spec.ts" },
+        mobile: { covered: "app/src/logic/wallet/tokenActions.spec.ts" },
     },
     {
         id: "swap-pairs",
@@ -43,8 +52,8 @@ export const rows = [
             "components_mobile/home/wallet/SwapCrypto.svelte:78",
             "components_mobile/home/wallet/SwapCrypto.svelte:91",
         ],
-        desktop: { untested: "the local replica has no exchanges" },
-        mobile: SWAP_FLOW,
+        desktop: SWAP,
+        mobile: SWAP,
     },
     {
         id: "swap-quote",
@@ -53,10 +62,8 @@ export const rows = [
             "components/home/profile/SwapCrypto.svelte:152",
             "components_mobile/home/wallet/SwapCrypto.svelte:181",
         ],
-        desktop: {
-            untested: "the local replica has no exchanges (only the best quote shows)",
-        },
-        mobile: SWAP_FLOW,
+        desktop: SWAP,
+        mobile: SWAP,
     },
     {
         id: "swap-limits",
@@ -65,28 +72,51 @@ export const rows = [
             "components/home/profile/SwapCrypto.svelte:133",
             "components_mobile/home/wallet/SwapCrypto.svelte:166",
         ],
-        desktop: { untested: "built: logic/wallet/swapForm.svelte.ts (SWAP_MIN_FEES = 10)" },
-        mobile: SWAP_FLOW,
+        desktop: {
+            untested:
+                "fault: an amount under the minimum isn't held back for a token shown to few decimal places",
+        },
+        mobile: SWAP,
     },
     {
         id: "swap-value-warning",
-        capability: "Confirm a quote whose value has dropped, or can't be told, before swapping",
+        capability: "Confirm a quote whose value can't be told before swapping",
         legacy: [
             "components/home/profile/SwapCrypto.svelte:200",
             "components_mobile/home/wallet/SwapCrypto.svelte:288",
         ],
-        desktop: { untested: "the local replica has no exchanges" },
+        desktop: SWAP,
         mobile: SWAP_RUN,
     },
     {
+        id: "swap-value-dropped",
+        capability: "A quote worth under 90% of what's paid carries the same warning",
+        legacy: [
+            "components/home/profile/SwapCrypto.svelte:200",
+            "components_mobile/home/wallet/SwapCrypto.svelte:288",
+        ],
+        desktop: { covered: "openchat-client/src/swap.spec.ts" },
+        mobile: { covered: "openchat-client/src/swap.spec.ts" },
+    },
+    {
         id: "swap-run",
-        capability: "Swap at the quote, following its steps (approve, swap, withdraw) to the end",
+        capability: "Swap at the quote, to the end",
         legacy: [
             "components/home/profile/SwapCrypto.svelte:161",
             "components_mobile/home/wallet/SwapCrypto.svelte:397",
         ],
-        desktop: { untested: "the local replica has no exchanges" },
+        desktop: SWAP,
         mobile: SWAP_RUN,
+    },
+    {
+        id: "swap-steps",
+        capability: "Follow a swap's steps: approve, swap, withdraw",
+        legacy: [
+            "components/home/profile/SwapCrypto.svelte:161",
+            "components_mobile/home/wallet/SwapCrypto.svelte:397",
+        ],
+        desktop: { covered: "app/src/logic/wallet/swapQuote.spec.ts" },
+        mobile: { covered: "app/src/logic/wallet/swapQuote.spec.ts" },
     },
     {
         id: "swap-restricted",
@@ -96,20 +126,31 @@ export const rows = [
             "components/home/profile/Accounts.svelte:83",
             "components_mobile/home/wallet/SwapCrypto.svelte:332",
         ],
-        desktop: { untested: "not yet (needs the location check to say restricted)" },
-        mobile: SWAP_FLOW,
+        desktop: RESTRICTED,
+        mobile: RESTRICTED,
     },
     {
         id: "swap-offer-create",
         capability:
-            "Offer a swap in a chat: a held token for any other, open for at most 90 days, confirmed with what it takes from the wallet",
+            "Offer a swap in a chat: a held token for any other, confirmed with what it takes from the wallet",
         legacy: [
             "components/home/P2PSwapContentBuilder.svelte:204",
             "components/home/P2PSwapContentBuilder.svelte:281",
             "components_mobile/home/P2PSwapContentBuilder.svelte:174",
         ],
-        desktop: { untested: "not yet" },
+        desktop: OFFER,
         mobile: OFFER,
+    },
+    {
+        id: "swap-offer-expiry",
+        capability: "An offer is open for at most 90 days",
+        legacy: [
+            "components/home/P2PSwapContentBuilder.svelte:204",
+            "components/home/P2PSwapContentBuilder.svelte:281",
+            "components_mobile/home/P2PSwapContentBuilder.svelte:174",
+        ],
+        desktop: { covered: "openchat-client/src/utils/swapOffer.spec.ts" },
+        mobile: { covered: "openchat-client/src/utils/swapOffer.spec.ts" },
     },
     {
         id: "swap-offer-limits",
@@ -120,8 +161,8 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:216",
             "../../openchat-client/src/utils/swapOffer.ts:25",
         ],
-        desktop: { untested: "not yet" },
-        mobile: OFFER_BUILDER,
+        desktop: OFFER,
+        mobile: OFFER,
     },
     {
         id: "swap-offer-diamond",
@@ -150,7 +191,7 @@ export const rows = [
             "components/home/P2PSwapContent.svelte:240",
             "components_mobile/home/P2PSwapContent.svelte:344",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(CANCEL),
     },
     {
         id: "swap-offer-accept",

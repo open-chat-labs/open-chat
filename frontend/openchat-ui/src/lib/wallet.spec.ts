@@ -36,6 +36,7 @@ describe('the display currency', () => {
   test('the currencies priced, in order, and the next one round to the first', () => {
     const currencies = displayCurrencies({ USD: 1, ICP: 5, BTC: 80_000 });
     expect(currencies).toEqual(['USD', 'BTC', 'ICP']);
+    expect(displayCurrencies({ USD: 1, ETH: 3_000 })).toEqual(['USD', 'ETH']);
     expect(nextCurrency('ICP', currencies)).toBe('USD');
     expect(nextCurrency('ETH', currencies)).toBe('USD');
   });

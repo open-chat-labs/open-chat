@@ -7,7 +7,13 @@ const VOTE = "a vote reaches the poll's author, and so does changing it";
 const RULES = "the builder holds a poll back until it has a question and two different answers";
 const FINAL =
     "a poll says a vote is final and its results wait for its end, before and after a vote";
-const NATIVE_BUILDER = "native/features/builders/PollBuilder.svelte";
+const THREAD =
+    "a poll in a thread has the order, length and settings it was made with, and is voted on there";
+const ENDED = "a poll that's ended takes no more votes and shows the results it kept hidden";
+const IN_THREADS =
+    "polls kept for admins in threads are offered to a member in the chat, not in its threads";
+const OFFERED =
+    "reacting, polls and thread replies kept for admins aren't offered to a member, and are once they're one";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -50,21 +56,39 @@ export const rows = [
         id: "poll-reorder",
         capability: "Reorder the answers by dragging them",
         legacy: ["components_mobile/home/PollBuilder.svelte:255"],
-        desktop: { untested: "not yet" },
-        mobile: { untested: `built: ${NATIVE_BUILDER} (SortableInputList)` },
+        desktop: THREAD,
+        mobile: THREAD,
     },
     {
         id: "poll-settings",
         capability:
-            "Set anonymous or public votes, multiple answers, whether a vote can change (always with multiple), and whether results show before the end",
+            "Set anonymous or public votes, whether a vote can change, and whether results show before the end",
         legacy: [
             "components/home/PollBuilder.svelte:235",
             "components_mobile/home/PollBuilder.svelte:342",
         ],
-        desktop: { untested: "the builder spec checks only multiple answers" },
-        mobile: {
-            untested: `built: ${NATIVE_BUILDER}'s Settings sheet (the builder spec checks only multiple answers)`,
-        },
+        desktop: THREAD,
+        mobile: THREAD,
+    },
+    {
+        id: "poll-multiple",
+        capability: "Let people pick more than one answer",
+        legacy: [
+            "components/home/PollBuilder.svelte:235",
+            "components_mobile/home/PollBuilder.svelte:342",
+        ],
+        desktop: BUILDER,
+        mobile: BUILDER,
+    },
+    {
+        id: "poll-multiple-change",
+        capability: "Where more than one answer can be picked, votes can always change",
+        legacy: [
+            "components/home/PollBuilder.svelte:235",
+            "components_mobile/home/PollBuilder.svelte:342",
+        ],
+        desktop: { covered: "openchat-client/src/utils/polls.spec.ts" },
+        mobile: { covered: "openchat-client/src/utils/polls.spec.ts" },
     },
     {
         id: "poll-duration",
@@ -73,8 +97,8 @@ export const rows = [
             "components/home/PollBuilder.svelte:275",
             "components_mobile/home/PollBuilder.svelte:219",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: `built: ${NATIVE_BUILDER} (POLL_DURATIONS)` },
+        desktop: THREAD,
+        mobile: THREAD,
     },
     {
         id: "poll-no-end",
@@ -131,7 +155,7 @@ export const rows = [
             "components/home/PollContent.svelte:97",
             "components_mobile/home/PollContent.svelte:199",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(ENDED),
     },
     {
         id: "poll-thread",
@@ -140,19 +164,30 @@ export const rows = [
             "components/home/thread/Thread.svelte:256",
             "components_mobile/home/thread/Thread.svelte:396",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: `built: ${NATIVE_BUILDER}, pushed over the thread too` },
+        desktop: THREAD,
+        mobile: THREAD,
     },
     {
         id: "poll-permission",
         capability:
-            "Polls are offered only where the reader may post them (a role permission, its own in threads), never in a DM",
+            "Polls are offered only where the reader may post them (a role permission), never in a DM",
         legacy: [
             "components/home/MessageActions.svelte:148",
             "components/home/CurrentChat.svelte:188",
             "components_mobile/home/CustomMessageTrigger.svelte:205",
         ],
-        ...both({ untested: "the roles and permissions area" }),
+        ...both(OFFERED),
+    },
+    {
+        id: "poll-permission-thread",
+        capability: "Threads have a poll permission of their own",
+        legacy: [
+            "components/home/MessageActions.svelte:148",
+            "components/home/CurrentChat.svelte:188",
+            "components_mobile/home/CustomMessageTrigger.svelte:205",
+        ],
+        desktop: IN_THREADS,
+        mobile: IN_THREADS,
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
