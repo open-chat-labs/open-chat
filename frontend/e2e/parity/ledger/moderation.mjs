@@ -129,13 +129,23 @@ export const rows = [
     },
     {
         id: "mod-reported-message",
-        capability: "See an older reported-message card's reports, one at a time",
+        capability: "See who made a report on an older reported-message card, when and why",
         legacy: [
             "components/home/ReportedMessageContent.svelte:42",
             "components_mobile/home/ChatMessageContent.svelte:214",
         ],
-        desktop: { covered: "app/src/logic/moderation/reportedMessage.spec.ts" },
-        mobile: { covered: "app/src/logic/moderation/reportedMessage.spec.ts" },
+        ...both({ covered: "app/src/logic/moderation/reportedMessage.spec.ts" }),
+    },
+    {
+        id: "mod-reported-message-steps",
+        capability: "Step through an older reported-message card's reports, one at a time",
+        legacy: [
+            "components/home/ReportedMessageContent.svelte:42",
+            "components_mobile/home/ChatMessageContent.svelte:214",
+        ],
+        ...both({
+            byHand: "the backend no longer makes these cards, so only a chat with old ones has any",
+        }),
     },
     {
         id: "mod-csea-checklist",
@@ -243,14 +253,25 @@ export const rows = [
     },
     {
         id: "mod-frozen-composer",
-        capability:
-            "Members of a frozen group, or a frozen community's channel, can't send: it says it's frozen",
+        capability: "Members of a frozen group can't send: it says it's frozen",
         legacy: [
             "components/home/MessageEntry.svelte:465",
             "components_mobile/home/MessageEntry.svelte:712",
         ],
         desktop: FREEZE,
         mobile: FREEZE,
+    },
+    {
+        id: "mod-frozen-community-composer",
+        capability:
+            "Members of a frozen community can't send in its channels: they say they're frozen",
+        legacy: [
+            "components/home/MessageEntry.svelte:465",
+            "components_mobile/home/MessageEntry.svelte:712",
+        ],
+        ...both(
+            "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
+        ),
     },
     {
         id: "mod-frozen-timeline",
@@ -269,8 +290,8 @@ export const rows = [
             "components_mobile/home/ExternalContent.svelte:105",
         ],
         desktop:
-            "a community a moderator freezes has its embedded channel's page taken away, until it's unfrozen",
-        mobile: "a community a moderator freezes has its embedded channel's page taken away, until it's unfrozen",
+            "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
+        mobile: "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
     },
     {
         id: "mod-freeze-preview",
