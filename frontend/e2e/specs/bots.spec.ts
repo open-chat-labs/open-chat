@@ -16,7 +16,7 @@ import {
     sendText,
 } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
+import { followLink, goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 import { postToWebhook, registerWebhook } from "../fixtures/webhooks";
 
@@ -283,6 +283,7 @@ gifTest(
     async ({ pair, gifSearches }) => {
         const { a, b, idB } = pair;
         const groupId = await groupOfTwo(a, b, idB, unique("gifs"));
+        const otherId = await groupOfTwo(a, b, idB, unique("other"));
         const root = unique("a thread for a GIF");
         await openGroup(a, groupId);
         await sendText(a, root);
@@ -295,9 +296,10 @@ gifTest(
         // searched for as they are, not the trending ones first
         expect(gifSearches).toEqual(["happy cats"]);
 
-        // another chat gone to in the app has its own picker, closed
-        await goToDirectChat(a, idB);
-        await expect(a.page).toHaveURL(new RegExp(`/user/${idB}`));
+        // another chat gone to in the app has its own picker, closed. A group, which the app has
+        // already: a chat still loading would start afresh whatever the last one left open
+        await followLink(a, `${a.tree === "desktop" ? "/chats" : ""}/group/${otherId}`);
+        await expect(a.page).toHaveURL(new RegExp(`/group/${otherId}`));
         await expect(messageRow(a, root)).toHaveCount(0);
         await expect(composer(a)).toBeVisible();
         await expect(field).toHaveCount(0);
