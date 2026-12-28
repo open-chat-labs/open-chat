@@ -42,6 +42,7 @@ export class RtcConnectionsManager {
         return new Promise<boolean>((resolve) => {
             conn.on("open", () => {
                 this.connections.set(theirConnectionId, conn);
+                this.connecting.delete(theirConnectionId);
                 console.debug("RTC: connection open: ", myConnectionId, " and ", theirConnectionId);
                 resolve(true);
             });
@@ -50,6 +51,14 @@ export class RtcConnectionsManager {
                 console.debug("RTC: connection received data: ", data);
                 if (this.onMessage) {
                     this.onMessage(data);
+                }
+            });
+
+            // The next create connects again, unless a newer connection to the device has replaced
+            // this one
+            conn.on("close", () => {
+                if (this.connections.get(theirConnectionId) === conn) {
+                    this.connections.delete(theirConnectionId);
                 }
             });
 
