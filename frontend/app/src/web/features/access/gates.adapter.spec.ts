@@ -58,7 +58,7 @@ const moneyGates: AccessGateConfig = {
                 kind: "neuron_gate",
                 governanceCanister: ns.governanceCanisterId,
                 minStakeE8s: 2_550_000_000,
-                minDissolveDelay: 30 * 24 * 60 * 60 * 1000,
+                minDissolveDelay: 45 * 24 * 60 * 60 * 1000,
             },
         ],
     },
@@ -73,7 +73,7 @@ describe("the gates adapter", () => {
         expect(state.rules.map((r) => [r.a, r.b])).toEqual([
             ["1.23456789", ""],
             ["1.000000000000000001", ""],
-            ["30", "25.50"],
+            ["45", "25.50"],
         ]);
         expect(gateConfig(state, moneyGates, lookups)).toEqual(moneyGates);
 
@@ -96,7 +96,7 @@ describe("the gates adapter", () => {
                 kind: "neuron_gate",
                 governanceCanister: ns.governanceCanisterId,
                 minStakeE8s: 2_550_000_000,
-                minDissolveDelay: 30 * 24 * 60 * 60 * 1000,
+                minDissolveDelay: 45 * 24 * 60 * 60 * 1000,
             },
         ]);
     });

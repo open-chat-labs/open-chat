@@ -5,6 +5,8 @@ type ChannelId = { kind: "channel"; communityId: string; channelId: number };
 
 declare global {
     interface Window {
+        /** The user's referrals in the community open, as gates.spec.ts reads them */
+        __e2eReferrals?: string[];
         __ocTest?: {
             client: {
                 getCurrentUser(): Promise<{
@@ -32,6 +34,7 @@ declare global {
                 diamondMembershipFees(): Promise<
                     { token: string; oneMonth: bigint; lifetime: bigint }[]
                 >;
+                claimDailyChit(): Promise<{ kind: string }>;
                 payForDiamondMembership(
                     ledger: string,
                     duration: "one_month" | "lifetime",
@@ -59,12 +62,18 @@ declare global {
                 addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
                 joinGroup(chat: object): Promise<{ kind: string; reason?: string }>;
-                lookupChatSummary(chatId: GroupId):
+                lookupChatSummary(
+                    chatId: GroupId | { kind: "channel"; communityId: string; channelId: number },
+                ):
                     | {
                           name?: string;
                           membership?: { role: number; latestThreads?: { readUpTo?: number }[] };
                           permissions?: { mentionAllMembers: number };
                           latestMessage?: { event: { messageIndex: number } };
+                          gateConfig?: {
+                              gate: { kind: string; operator?: string; gates?: object[] };
+                              expiry?: bigint;
+                          };
                       }
                     | undefined;
                 reportedMessages(userId: string | undefined): Promise<string>;

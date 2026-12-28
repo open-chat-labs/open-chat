@@ -5,8 +5,6 @@
 // (logic/access) and join flow (logic/join). Streaks and account age are prize limits, not access
 // gates (prizes.mjs). Legacy refs are under frontend/app/src.
 
-const NOT_YET = { untested: "not yet" };
-
 const DIAMOND = "a Diamond-gated group lets a Diamond member in and holds others back";
 const PAY = "a payment gate charges the joiner its price and pays the owner 98%";
 const SET = "a payment set in the group's settings is the one a joiner is charged";
@@ -18,6 +16,18 @@ const BALANCE =
     "a token balance gate refuses someone short of it, and admits them once they hold it";
 const RECURS =
     "a payment that recurs says how often before it's paid, on a gate that takes any one requirement";
+const SETTINGS =
+    "the gates set in a group's settings are the ones the backend holds, and joiners are shown";
+const MADE_LOCKED =
+    "a group and a channel made locked, and a community locked later, can't be joined";
+const NOT_DIAMOND =
+    "someone without Diamond can't gate a group they're making, and is offered Diamond";
+const CHIT =
+    "a CHIT gate holds back someone who has earned too little, and lets them in once they have";
+const REFERRAL = "someone who joins a community by a member's link is that member's referral";
+const BUY = "Diamond bought from a gated join costs its price, and lets the buyer join";
+const SHORT =
+    "a payment the wallet can't cover, or that leaves a balance gate short, holds the join until topped up";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -35,20 +45,35 @@ export const rows = [
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:284",
             "components_mobile/home/SlidingModals.svelte:720",
         ],
-        desktop: NOT_YET,
-        mobile: NOT_YET,
+        desktop: MADE_LOCKED,
+        mobile: MADE_LOCKED,
     },
     {
         id: "gate-diamond-only",
-        capability: "Only Diamond members can add gates",
+        capability: "Only Diamond members can add gates to a group or community they're making",
         legacy: [
             "components/home/VisibilityControl.svelte:46",
             "components_mobile/home/access_gates/AccessGates.svelte:122",
         ],
-        ...both({
-            untested:
-                "not yet (asked only when making a group or community, never for a channel or an edit, as the old desktop: Julian, 2026-12-03, #10817)",
-        }),
+        ...both(NOT_DIAMOND),
+    },
+    {
+        id: "gate-diamond-only-later",
+        capability: "Only Diamond members can add gates to a channel, or to anything made already",
+        legacy: [
+            "components/home/VisibilityControl.svelte:46",
+            "components_mobile/home/access_gates/AccessGates.svelte:122",
+        ],
+        desktop: {
+            difference:
+                "asked only when making a group or community, never for a channel or an edit, as the old desktop",
+            decided: "Julian 2026-12-03 (#10817)",
+        },
+        mobile: {
+            difference:
+                "asked only when making a group or community, never for a channel or an edit, as the old desktop",
+            decided: "Julian 2026-12-03 (#10817)",
+        },
     },
     {
         id: "gate-set-diamond",
@@ -57,7 +82,7 @@ export const rows = [
             "components/home/access/LeafGateBuilder.svelte:355",
             "components_mobile/home/access_gates/AccessGates.svelte:157",
         ],
-        ...both(NOT_YET),
+        ...both(SETTINGS),
     },
     {
         id: "gate-set-payment",
@@ -70,12 +95,12 @@ export const rows = [
     },
     {
         id: "gate-set-balance",
-        capability: "Gate on holding a minimum balance of a token",
+        capability: "Gate on holding a minimum balance of a token (any amount above 0: #10817)",
         legacy: [
             "components/home/access/LeafGateBuilder.svelte:328",
             "components_mobile/home/access_gates/EditBalanceGate.svelte:46",
         ],
-        ...both({ untested: "not yet (any amount above 0: #10817)" }),
+        ...both(SETTINGS),
     },
     {
         id: "gate-set-neuron",
@@ -84,7 +109,7 @@ export const rows = [
             "components/home/access/LeafGateBuilder.svelte:279",
             "components_mobile/home/access_gates/EditNeuronGate.svelte:43",
         ],
-        ...both(NOT_YET),
+        ...both({ covered: "app/src/logic/access/gateValues.spec.ts" }),
     },
     {
         id: "gate-set-chit",
@@ -93,7 +118,7 @@ export const rows = [
             "components/home/access/LeafGateBuilder.svelte:348",
             "components_mobile/home/access_gates/EditChitGate.svelte:35",
         ],
-        ...both(NOT_YET),
+        ...both(SETTINGS),
     },
     {
         id: "gate-set-locked",
@@ -102,11 +127,8 @@ export const rows = [
             "utils/access.ts:165",
             "components_mobile/home/access_gates/AccessGates.svelte:34",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/groupSettings/GatesPage.svelte (settings.adapter.ts SWITCH_GATES' locked_gate)",
-        },
+        desktop: MADE_LOCKED,
+        mobile: MADE_LOCKED,
     },
     {
         id: "gate-set-credential",
@@ -136,8 +158,8 @@ export const rows = [
             "components/home/access/AccessGateBuilder.svelte:206",
             "components_mobile/home/access_gates/AccessGates.svelte:173",
         ],
-        desktop: { untested: "not yet (1 day to 6 months, from a list)" },
-        mobile: { untested: "not yet (weekly, monthly or quarterly)" },
+        desktop: SETTINGS,
+        mobile: SETTINGS,
     },
     {
         id: "gate-invited-note",
@@ -151,7 +173,7 @@ export const rows = [
                 "the note shows when creating, and in editing only before a requirement is set",
             decided: "Julian 2026-12-22",
         },
-        mobile: NOT_YET,
+        mobile: MADE_LOCKED,
     },
 
     // ── seeing gates ──
@@ -164,7 +186,8 @@ export const rows = [
             "components_mobile/home/PreviewFooter.svelte:87",
             "components_mobile/home/communities/explore/CommunityCard.svelte:141",
         ],
-        ...both({ untested: "not yet (how many requirements, not which)" }),
+        desktop: MADE_LOCKED,
+        mobile: MADE_LOCKED,
     },
     {
         id: "gate-details",
@@ -173,11 +196,10 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:154",
             "components_mobile/home/groupdetails/GroupDetails.svelte:312",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/details/GroupDetails.svelte (RequirementsCard, read only, for those Manage isn't for)",
+        desktop: {
+            untested: "fault: a token shows as its ledger id to anyone who can't edit the group",
         },
+        mobile: SETTINGS,
     },
 
     // ── meeting gates ──
@@ -208,10 +230,7 @@ export const rows = [
             "components/home/access/DiamondGateEvaluator.svelte:83",
             "components_mobile/home/access/DiamondGateEvaluator.svelte:13",
         ],
-        desktop: {
-            untested:
-                "not yet (Get Diamond hands off to Diamond; its back arrow returns to the join)",
-        },
+        desktop: BUY,
         mobile: { missing: "#10994" },
     },
     {
@@ -254,13 +273,13 @@ export const rows = [
             "components/home/PreviewFooter.svelte:86",
             "components_mobile/home/PreviewFooter.svelte:72",
         ],
-        ...both(NOT_YET),
+        ...both(CHIT),
     },
     {
         id: "gate-join-neuron",
         capability: "Join a neuron-gated chat, confirming you hold a qualifying neuron",
         legacy: ["components_mobile/home/access/NeuronGateEvaluator.svelte:145"],
-        ...both(NOT_YET),
+        ...both({ covered: "app/src/logic/join/joinGate.spec.ts" }),
     },
     {
         id: "gate-join-credential",
@@ -299,7 +318,7 @@ export const rows = [
             "components/home/Home.svelte:901",
             "components_mobile/home/PreviewFooter.svelte:95",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(BALANCE),
     },
     {
         id: "gate-locked-join",
@@ -324,7 +343,19 @@ export const rows = [
         capability:
             "Join a community gated on referral through a member's referral link (the gate can't be set from any tree)",
         legacy: ["../../openchat-client/src/openchat.ts:14502"],
-        ...both(NOT_YET),
+        desktop: {
+            byHand: "no tree can set this gate, so a test can't make a community that has one",
+        },
+        mobile: {
+            byHand: "no tree can set this gate, so a test can't make a community that has one",
+        },
+    },
+    {
+        id: "gate-referral-link",
+        capability: "Join a community by a member's link, and be that member's referral",
+        legacy: ["../../openchat-client/src/openchat.ts:14502"],
+        desktop: REFERRAL,
+        mobile: REFERRAL,
     },
 
     // ── re-checks and lapsing ──
@@ -356,7 +387,7 @@ export const rows = [
             "components/home/groupdetails/Members.svelte:245",
             "components_mobile/home/membership/MemberManagement.svelte:171",
         ],
-        ...both(NOT_YET),
+        ...both(LAPSE),
     },
 
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
@@ -395,17 +426,14 @@ export const rows = [
             "components/home/access/AccessGateIcon.svelte:186",
             "components/home/access/AccessGateEvaluator.svelte:148",
         ],
-        desktop: { untested: "built: web/features/join/joinGate.adapter.ts" },
-        mobile: { untested: "built: native/features/join/joinSheet.adapter.ts" },
+        desktop: { covered: "app/src/logic/join/joinGate.spec.ts" },
+        mobile: { covered: "app/src/logic/join/joinGate.spec.ts" },
     },
     {
         id: "gate-join-refresh-balance",
         capability: "Refresh your balance from a join's token requirement",
         legacy: ["components_mobile/home/access/AccessGateSummary.svelte:142"],
-        desktop: {
-            untested:
-                "built: openchat-ui's JoinGateDialog, its Check again (web/features/join/JoinGateDialogScreen.svelte refreshBalances)",
-        },
+        desktop: SHORT,
         mobile: {
             difference: "a token requirement offers to receive the token, with no refresh button",
             decided: "Julian 2026-12-22",
@@ -432,10 +460,7 @@ export const rows = [
             "components_mobile/home/access/AccessGateSummary.svelte:164",
             "components_mobile/home/access/PaymentGateEvaluator.svelte:85",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui's JoinGateDialog (You have, and the charge's split: web/features/join/JoinGateDialogScreen.svelte ownerShare)",
-        },
+        desktop: PAY,
         mobile: {
             difference:
                 "a payment says it is charged on joining, with the 98% and 2% split, and shows the balance only when it is short",
@@ -446,7 +471,7 @@ export const rows = [
         id: "gate-set-neuron-delay",
         capability: "Set a neuron gate's minimum dissolve delay to any number of days",
         legacy: ["components_mobile/home/access_gates/EditNeuronGate.svelte:41"],
-        desktop: { untested: "built: openchat-ui's AccessGates (the days are typed)" },
+        desktop: { covered: "app/src/web/features/access/gates.adapter.spec.ts" },
         mobile: {
             difference: "the minimum delay is one of four fixed choices",
             decided: "Julian 2026-12-22",
@@ -520,10 +545,7 @@ export const rows = [
         capability:
             "Pick which payment meets an any-of gate when joining a community and its channel together",
         legacy: ["components_mobile/home/SlidingModals.svelte:911"],
-        desktop: {
-            untested:
-                "not yet (the join dialog offers the pick at each level: web/features/join/JoinGateDialogScreen.svelte)",
-        },
+        desktop: { missing: "#11454" },
         mobile: {
             difference: "joining both together gives no choice of payment",
             decided: "Julian 2026-12-22",
