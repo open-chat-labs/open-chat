@@ -6,7 +6,7 @@
     import { diamondStatusStore } from "@client";
     import DiamondContent from "@openchat/ui/src/features/components/DiamondContent.svelte";
     import { disableDiamondPaymentFeature } from "@src/utils/features";
-    import { diamondMembershipProps } from "./diamond.adapter";
+    import { diamondMembershipProps, planEnd } from "./diamond.adapter";
 
     let { onStartUpgrade }: { onStartUpgrade: () => void } = $props();
 
@@ -19,6 +19,7 @@
         tokens={[]}
         balance={0}
         prices={{}}
+        {planEnd}
         {...membership}
         onStartUpgrade={disableDiamondPaymentFeature ? undefined : onStartUpgrade} />
 </div>

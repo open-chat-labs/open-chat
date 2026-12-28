@@ -36,7 +36,7 @@ describe('DiamondDialog pay', () => {
   function open(onUpgrade: () => Promise<unknown>) {
     const onClose = vi.fn();
     const upgrade = vi.fn(onUpgrade);
-    app = mount(DiamondDialog, { target, props: { tokens, balance: 1000, prices: { '1m': 2, '3m': 5 }, plan: '1m', onUpgrade: upgrade, onClose } });
+    app = mount(DiamondDialog, { target, props: { tokens, balance: 1000, prices: { '1m': 2, '3m': 5 }, planEnd: (_, now) => now + 30 * 864e5, plan: '1m', onUpgrade: upgrade, onClose } });
     flushSync();
     press(target.querySelector('.plan'));
     flushSync();
