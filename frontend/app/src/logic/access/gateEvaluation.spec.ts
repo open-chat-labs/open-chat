@@ -206,6 +206,34 @@ describe("what each level is met with", () => {
         });
     });
 
+    test("#11454 invariant 1: two payments in one token at a level are approved together", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator: "and",
+                gates: [payment(100n), payment(50n)],
+            }),
+            enhanced(payment(30n), "channel"),
+        ]);
+        const pay = (...amounts: bigint[]) => {
+            for (const amount of amounts) {
+                const due = evaluation.leaves.find(
+                    (l) => l.kind === "payment_gate" && l.amount === amount,
+                );
+                if (due === undefined) throw new Error(`no payment of ${amount}`);
+                evaluation.approvePayment(due, { ledger, amount, approvalFee: 10n });
+            }
+            evaluation.next();
+        };
+
+        pay(100n, 50n);
+        pay(30n);
+
+        const { community, channel } = evaluation.checksByLevel;
+        expect(community?.paymentApprovals.get(ledger)?.amount).toBe(150n);
+        expect(channel?.paymentApprovals.get(ledger)?.amount).toBe(30n);
+    });
+
     test("#11454 invariant 2: an 'any' gate met already names the way in, so no payment is taken for it", () => {
         const diamond = { doesUserMeetAccessGate: (g: AccessGate) => g.kind !== "payment_gate" };
         const evaluation = new GateEvaluation(diamond, [

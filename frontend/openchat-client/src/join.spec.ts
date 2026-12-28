@@ -942,6 +942,8 @@ describe("joining a channel and its community", () => {
                     return Promise.resolve(communityJoin());
                 case "joinGroup":
                     return Promise.resolve(channelJoin());
+                case "leaveCommunity":
+                    return Promise.resolve({ kind: "success" });
                 default:
                     return new Promise(() => {});
             }
@@ -1022,6 +1024,47 @@ describe("joining a channel and its community", () => {
         });
         // the channel's approval still stands from the first try
         expect(money()).toEqual(["joinGroup 0"]);
+    });
+
+    const checks = { community: paying(200_000n, 1), channel: paying(300_000n, 0) };
+
+    test("a chats update landing between the two joins doesn't part the channel from its community", async () => {
+        channelJoin = () => {
+            const synced = { ...community(ROLE_MEMBER, paymentGate), channels: [] };
+            serverCommunitiesStore.set(CommunityMap.fromList([synced]));
+            return { kind: "success", group: channel(ROLE_MEMBER) };
+        };
+
+        await client.joinCommunityThenChannel(channel(ROLE_NONE), checks);
+
+        expect(chatSummariesStore.value.get(channelId)?.membership.role).toBe(ROLE_MEMBER);
+        expect(client.getCommunityForChannel(channelId)?.channels.map((c) => c.id)).toEqual([
+            channelId,
+        ]);
+    });
+
+    test.each<[string, () => Promise<unknown>]>([
+        ["and its channel", () => client.joinCommunityThenChannel(channel(ROLE_NONE), checks)],
+        [
+            "alone, its open channel with it,",
+            () => {
+                communityJoin = () => ({
+                    kind: "success",
+                    community: { ...community(ROLE_MEMBER), channels: [channel(ROLE_MEMBER)] },
+                });
+                return client.joinCommunity(community(ROLE_NONE));
+            },
+        ],
+    ])("a community joined %s then left at once can be joined again", async (_, join) => {
+        await join();
+        expect(chatSummariesStore.value.has(channelId)).toBe(true);
+        expect(await client.leaveCommunity(communityId)).toBe(true);
+        expect(chatSummariesStore.value.has(channelId)).toBe(false);
+
+        money();
+        // not skipped, as a member's is
+        expect((await client.joinGroup(channel(ROLE_NONE), checks.channel)).kind).toBe("success");
+        expect(money()).toContain("joinGroup 0");
     });
 });
 

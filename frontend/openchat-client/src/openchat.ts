@@ -3549,7 +3549,7 @@ export class OpenChat {
                                 map.set(serverChat.id, serverChat),
                             );
                         } else {
-                            this.#addToUnsyncedCommunity(serverChat);
+                            this.#addToHeldCommunity(serverChat);
                             serverCommunitiesStore.update((map) => {
                                 const community = map.get({
                                     kind: "community",
@@ -3628,15 +3628,15 @@ export class OpenChat {
             .catch(CommonResponses.failure);
     }
 
-    // A channel joined before the chats updates have brought its community, itself joined (or
-    // rejoined after lapsing) a moment ago: it's added to the community held here, or it would show
-    // as not joined until they do
-    #addToUnsyncedCommunity(channel: ChannelSummary): void {
+    // A community joined (or rejoined after lapsing) a moment ago is held here, over the synced one
+    // once the chats updates have brought it: a channel then joined is added to the one held, or it
+    // would show without its community, or as not joined, for up to a minute
+    #addToHeldCommunity(channel: ChannelSummary): void {
         const id = { kind: "community", communityId: channel.id.communityId } as const;
-        const synced = serverCommunitiesStore.value.get(id);
-        if (synced !== undefined && !isPreviewingCommunity(synced)) return;
         const community = communitiesStore.value.get(id);
         if (community === undefined || isPreviewingCommunity(community)) return;
+        // none held: the synced one, which has the channel added to it, is what shows
+        if (community.channels === serverCommunitiesStore.value.get(id)?.channels) return;
         const others = community.channels.filter((c) => !chatIdentifiersEqual(c.id, channel.id));
         localUpdates.addCommunity({ ...community, channels: [...others, channel] });
     }
@@ -12189,13 +12189,8 @@ export class OpenChat {
                     map.delete(id);
                     return map;
                 });
-                localUpdates.undoAddCommunity(id);
+                this.#dropHeldCommunity(id);
                 localUpdates.removeCommunityPreview(id);
-                for (const chatId of [...localUpdates.groupChatPreviews.value.keys()]) {
-                    if (chatId.kind === "channel" && chatId.communityId === id.communityId) {
-                        localUpdates.removeGroupPreview(chatId);
-                    }
-                }
                 rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
             } else {
                 serverGroupChatsStore.update((map) => {
@@ -15803,6 +15798,17 @@ export class OpenChat {
         }
     }
 
+    // The user is no longer in a community: if they joined it a moment ago, it and its channels are
+    // still held here, the open one as a preview perhaps (#keepOpenChannel)
+    #dropHeldCommunity(id: CommunityIdentifier): void {
+        localUpdates.undoAddCommunity(id);
+        for (const chatId of [...localUpdates.groupChatPreviews.value.keys()]) {
+            if (chatId.kind === "channel" && chatId.communityId === id.communityId) {
+                localUpdates.removeGroupPreview(chatId);
+            }
+        }
+    }
+
     deleteCommunity(id: CommunityIdentifier): Promise<boolean> {
         const community = communitiesStore.value.get(id);
         if (community === undefined) return Promise.resolve(false);
@@ -15814,6 +15820,8 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind !== "success") {
                     undo?.();
+                } else {
+                    this.#dropHeldCommunity(id);
                 }
                 return resp.kind === "success";
             })
@@ -15835,6 +15843,7 @@ export class OpenChat {
                 if (resp.kind !== "success") {
                     undo?.();
                 } else {
+                    this.#dropHeldCommunity(id);
                     void this.#updateRulesAgreed({
                         kind: "forget_community",
                         communityId: id.communityId,
