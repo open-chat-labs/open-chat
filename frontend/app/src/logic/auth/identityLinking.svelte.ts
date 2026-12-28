@@ -5,14 +5,12 @@
 
 import {
     AuthProvider,
-    InMemoryAuthClientStorage,
     linkIdentitiesResult,
     type LinkedAuthenticationPrincipal,
     type OpenChat,
     type ResourceKey,
     type WebAuthnKey,
 } from "@client";
-import { AuthClient } from "@icp-sdk/auth/client";
 import { DelegationChain, DelegationIdentity, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import { i18nKey } from "@src/i18n/i18n";
 
@@ -235,44 +233,15 @@ export async function newPasskeyForLinking(
 
 /**
  * Signs in with Internet Identity or NFID in their window, for linking: the sign-in, without the
- * app taking it. Undefined if it didn't go through.
+ * app taking it. Undefined if it didn't go through. The window opens on this call, so it must come
+ * in the same task as the click that asked for it.
  */
 export async function signInWithAuthClient(
-    client: Pick<OpenChat, "getAuthClientOptions">,
+    client: Pick<OpenChat, "signInWithProviderWindow">,
     provider: AuthProvider.II | AuthProvider.NFID,
 ): Promise<LinkingIdentity | undefined> {
-    try {
-        const key = await ECDSAKeyIdentity.generate();
-        const storage = new InMemoryAuthClientStorage();
-        const authClient = await AuthClient.create({ storage, identity: key });
-        return await new Promise((resolve) => {
-            authClient.login({
-                ...client.getAuthClientOptions(provider),
-                onSuccess: async () => {
-                    try {
-                        const delegation = await storage.get("delegation");
-                        resolve(
-                            delegation
-                                ? {
-                                      key,
-                                      delegation: DelegationChain.fromJSON(delegation),
-                                      provider,
-                                  }
-                                : undefined,
-                        );
-                    } catch (err) {
-                        console.warn(`Unable to read the ${provider} sign-in`, err);
-                        resolve(undefined);
-                    }
-                },
-                onError: (err) => {
-                    console.log(`Failed to sign in with ${provider}: `, err);
-                    resolve(undefined);
-                },
-            });
-        });
-    } catch (err) {
-        console.warn(`Unable to sign in with ${provider}`, err);
-        return undefined;
-    }
+    const identity = await client.signInWithProviderWindow(provider);
+    return identity === undefined
+        ? undefined
+        : { key: identity.key, delegation: identity.delegation, provider };
 }

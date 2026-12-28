@@ -1,4 +1,4 @@
-import type { AuthClientStorage } from "@icp-sdk/auth/client";
+import type { KeyValueStore } from "./keyValueStore";
 import { ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 
 const KEY_STORAGE_EMAIL_LINK = "email_link";
@@ -15,7 +15,7 @@ export type EmailSignInContext = {
 };
 
 export async function storeEmailSignInSession(
-    storage: AuthClientStorage,
+    storage: KeyValueStore,
     session: EmailSignInSession,
 ): Promise<void> {
     await storage.set(KEY_STORAGE_EMAIL_LINK, session.key.getKeyPair());
@@ -31,7 +31,7 @@ export async function storeEmailSignInSession(
 }
 
 export async function getEmailSignInSession(
-    storage: AuthClientStorage,
+    storage: KeyValueStore,
 ): Promise<EmailSignInSession | undefined> {
     const keyPair = (await storage.get(KEY_STORAGE_EMAIL_LINK)) as CryptoKeyPair | null;
     if (keyPair == null) return undefined;
@@ -49,7 +49,7 @@ export async function getEmailSignInSession(
     };
 }
 
-export async function removeEmailSignInSession(storage: AuthClientStorage): Promise<void> {
+export async function removeEmailSignInSession(storage: KeyValueStore): Promise<void> {
     storage.remove(KEY_STORAGE_EMAIL_LINK);
     storage.remove(KEY_STORAGE_EMAIL_LINK_CONTEXT);
 }

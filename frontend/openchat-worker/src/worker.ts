@@ -7,7 +7,11 @@ import {
     getBotDefinition,
     IdentityAgent,
     monitorConnection,
+    buildAuthIdentity,
+    mintAccountDelegation,
     OpenChatAgent,
+    revokeSession,
+    sessionGone,
     setAppHidden,
     setCachedWebAuthnKey,
     setCommunityReferral,
@@ -33,6 +37,7 @@ import {
     type GetOpenChatIdentityResponse,
     type GetOpenChatIdentitySuccess,
     type JsonnableIdentityKeyAndChain,
+    type JsonnableIdentitySession,
     type LinkIdentitiesResponse,
     type Logger,
     type SetAuthIdentityResponse,
@@ -59,12 +64,14 @@ const anonymousIdentity = new AnonymousIdentity();
 let agentConfig: AgentConfig | undefined = undefined;
 let identityAgent: IdentityAgent | undefined = undefined;
 let authPrincipalString: string | undefined = undefined;
+// The Internet Identity session the signed-in identity gets its delegations from, if it has one
+let authSession: JsonnableIdentitySession | undefined = undefined;
 let logger: Logger = console;
 let agent: OpenChatAgent | undefined = undefined;
 
 // Signing in and logging out each await the network or IndexedDB before they change who the worker
 // acts as, so one can finish after a later one has. Only the latest to start may change `agent`,
-// `identityAgent`, `authPrincipalString` or the stored identity.
+// `identityAgent`, `authPrincipalString`, `authSession` or the stored identity.
 let latestIdentityChange = 0;
 
 // Returns a check to make after each await: whether this is still the latest change. Signing in and
@@ -80,6 +87,10 @@ function replaceAgent(identity: Identity, config: AgentConfig): void {
     agent?.dispose();
     agent = new OpenChatAgent(identity, authPrincipalString ?? "", config);
     agent.addEventListener("openchat_event", handleAgentEvent);
+}
+
+function internetIdentity(config: AgentConfig): { canisterId: string; icUrl: string } {
+    return { canisterId: config.internetIdentityCanister, icUrl: config.icUrl };
 }
 
 function createIdentityAgent(
@@ -99,15 +110,17 @@ async function initializeAuthIdentity(
     if (authIdentity === undefined) {
         authPrincipalString = undefined;
         identityAgent = undefined;
+        authSession = undefined;
         return { kind: "auth_identity_not_found" };
     }
 
-    const identity = await buildIdentityFromJson(authIdentity);
+    const identity = await buildAuthIdentity(authIdentity, internetIdentity(config));
     const authPrincipal = identity.getPrincipal().toString();
     const newIdentityAgent = createIdentityAgent(identity, config, isIIPrincipal);
     if (isLatest()) {
         authPrincipalString = authPrincipal;
         identityAgent = newIdentityAgent;
+        authSession = authIdentity.session;
     }
 
     const ocIdentity = await ocIdentityStorage.get(authPrincipal);
@@ -115,22 +128,29 @@ async function initializeAuthIdentity(
         return { kind: "success", identity: ocIdentity };
     }
 
-    const ocIdentityExists = await newIdentityAgent.checkOpenChatIdentityExists();
-    if (ocIdentityExists) {
-        const sessionKey = await ECDSAKeyIdentity.generate();
+    try {
+        const ocIdentityExists = await newIdentityAgent.checkOpenChatIdentityExists();
+        if (ocIdentityExists) {
+            const sessionKey = await ECDSAKeyIdentity.generate();
 
-        const getIdentityResult = await newIdentityAgent.getOpenChatIdentity(sessionKey);
+            const getIdentityResult = await newIdentityAgent.getOpenChatIdentity(sessionKey);
 
-        if (getIdentityResult !== undefined && typeof getIdentityResult.identity !== "string") {
-            if (isLatest()) {
-                await ocIdentityStorage.set(
-                    sessionKey,
-                    getIdentityResult.identity.getDelegation(),
-                    authPrincipal,
-                );
+            if (getIdentityResult !== undefined && typeof getIdentityResult.identity !== "string") {
+                if (isLatest()) {
+                    await ocIdentityStorage.set(
+                        sessionKey,
+                        getIdentityResult.identity.getDelegation(),
+                        authPrincipal,
+                    );
+                }
+                return { kind: "success", identity: getIdentityResult.identity };
             }
-            return { kind: "success", identity: getIdentityResult.identity };
         }
+    } catch (err) {
+        // An Internet Identity session that's over can sign nothing more: this is no longer a
+        // sign-in, and the load signs out. Any other failure is the load's to report.
+        if (sessionGone(identity)) return { kind: "auth_identity_not_found" };
+        throw err;
     }
 
     return { kind: "oc_identity_not_found" };
@@ -190,14 +210,22 @@ function openChatIdentitySuccess(identity: SignIdentity): GetOpenChatIdentitySuc
     };
 }
 
-async function logout(): Promise<void> {
+async function logout(_: RequestOf<"logout">, config: AgentConfig): Promise<void> {
     const isLatest = trackIdentityChange("new");
+    // Ended at Internet Identity too, without waiting: the page is about to go, and the session's
+    // key is deleted either way
+    if (authSession !== undefined) {
+        void revokeSession(authSession, internetIdentity(config)).catch((err) =>
+            console.debug("WORKER: couldn't end the Internet Identity session", err),
+        );
+    }
     await ocIdentityStorage.remove();
     if (!isLatest()) return;
     agent?.dispose();
     agent = undefined;
     identityAgent = undefined;
     authPrincipalString = undefined;
+    authSession = undefined;
 }
 
 function handleAgentEvent(ev: Event): void {
@@ -397,6 +425,8 @@ const agentlessHandlers = {
     setMinLogLevel: async (payload) => setMinLogLevel(payload.minLogLevel),
     setAuthIdentity,
     createOpenChatIdentity,
+    mintAccountDelegation: (payload, config) =>
+        mintAccountDelegation(payload.session, internetIdentity(config)),
     logout,
     currentUserWebAuthnKey: async () => {
         const res = await identityAgent?.checkAuthPrincipal();

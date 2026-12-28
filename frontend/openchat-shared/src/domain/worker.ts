@@ -200,6 +200,7 @@ import type {
     GetDelegationResponse,
     GetOpenChatIdentityError,
     JsonnableIdentityKeyAndChain,
+    JsonnableIdentitySession,
     LinkIdentitiesResponse,
     PrepareDelegationResponse,
     RemoveIdentityLinkResponse,
@@ -294,6 +295,7 @@ type Cloneable<T extends NoFunctionFields<T>> = T;
 
 export type WorkerRequest = Cloneable<
     | SetAuthIdentity
+    | MintAccountDelegation
     | Logout
     | SetMinLogLevel
     | DismissRecommendations
@@ -765,6 +767,12 @@ export type SetAuthIdentity = {
     kind: "setAuthIdentity";
     identity: JsonnableIdentityKeyAndChain | undefined;
     isIIPrincipal: boolean;
+};
+
+// Asks Internet Identity for the first delegation for the account a session has signed in as
+export type MintAccountDelegation = {
+    kind: "mintAccountDelegation";
+    session: JsonnableIdentitySession;
 };
 
 export type Logout = {
@@ -2254,6 +2262,7 @@ export type WorkerResponseInner =
     | Uint8Array
     | [number, number]
     | SetAuthIdentityResponse
+    | JsonnableIdentityKeyAndChain
     | CreateOpenChatIdentityResponse
     | CreateGroupResponse
     | DisableInviteCodeResponse
@@ -2729,6 +2738,7 @@ type ResultsByKind<
 export type WorkerResults = ResultsByKind<{
     init: void;
     setAuthIdentity: SetAuthIdentityResponse;
+    mintAccountDelegation: JsonnableIdentityKeyAndChain;
     logout: void;
     setMinLogLevel: void;
     createOpenChatIdentity: CreateOpenChatIdentityResponse;

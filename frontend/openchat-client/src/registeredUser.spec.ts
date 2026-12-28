@@ -16,12 +16,6 @@ vi.hoisted(() => {
         }) as unknown as MediaQueryList) as typeof window.matchMedia;
 });
 
-// The auth client keeps its keys in IndexedDB, which jsdom doesn't have
-vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    AuthClient: { create: async () => ({}) },
-}));
-
 import { IdentityStorage, LEDGER_CANISTER_CHAT, type JoinGroup, type MultiUserChat } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";

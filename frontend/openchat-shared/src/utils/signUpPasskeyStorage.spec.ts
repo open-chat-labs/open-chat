@@ -1,4 +1,4 @@
-import type { AuthClientStorage } from "@icp-sdk/auth/client";
+import type { KeyValueStore } from "./keyValueStore";
 import { describe, expect, test } from "vitest";
 import {
     getSignUpPasskey,
@@ -8,7 +8,7 @@ import {
     takeSignUpInterrupted,
 } from "./signUpPasskeyStorage";
 
-function memoryStorage(): AuthClientStorage & { values: Map<string, unknown> } {
+function memoryStorage(): KeyValueStore & { values: Map<string, unknown> } {
     const values = new Map<string, unknown>();
     return {
         values,

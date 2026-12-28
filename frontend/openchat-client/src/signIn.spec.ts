@@ -16,18 +16,15 @@ vi.hoisted(() => {
         }) as unknown as MediaQueryList) as typeof window.matchMedia;
 });
 
-// The auth client's window: each test says how it ends
-const authWindow = vi.hoisted(() => ({
-    end: (_callbacks: { onSuccess: () => void; onError: (err: string) => void }) => {},
+// The providers' sign-in windows: each test says how they end
+const providerWindow = vi.hoisted(() => ({
+    internetIdentity: (): Promise<unknown> => new Promise(() => {}),
+    nfid: (): Promise<unknown> => new Promise(() => {}),
 }));
-vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
+vi.mock("./utils/providerWindow", async (importOriginal) => ({
     ...(await importOriginal<object>()),
-    AuthClient: {
-        create: async () => ({
-            login: (callbacks: { onSuccess: () => void; onError: (err: string) => void }) =>
-                authWindow.end(callbacks),
-        }),
-    },
+    signInForInternetIdentitySession: () => providerWindow.internetIdentity(),
+    signInWithAuthorizeWindow: () => providerWindow.nfid(),
 }));
 
 // The browser's passkey prompt, when a test makes one (a linking code's new passkey)
@@ -69,6 +66,8 @@ function config(): OpenChatConfig {
         logger: { error: vi.fn(), debug: vi.fn(), warn: vi.fn(), log: vi.fn() },
         proposalBotCanister: "aaaaa-aa",
         webAuthnOrigin: "oc.app",
+        internetIdentityUrl: "https://id.ai",
+        nfidUrl: "https://nfid.one/authenticate/?applicationName=OpenChat",
     } as unknown as OpenChatConfig;
 }
 
@@ -173,9 +172,9 @@ describe("signing in", () => {
         expect(web).toHaveBeenCalledOnce();
     });
 
-    /** Invariant 1: the auth client's window closed is cancelled, back to anonymous. */
+    /** Invariant 1: the provider's window closed is cancelled, back to anonymous. */
     test("a closed Internet Identity window is cancelled", async () => {
-        authWindow.end = ({ onError }) => onError("UserInterrupt");
+        providerWindow.internetIdentity = () => Promise.reject(new Error("closed"));
         vi.spyOn(console, "warn").mockImplementation(() => {});
         expect(await client.signIn({ kind: "auth_client", provider: "ii" })).toEqual({
             kind: "cancelled",
@@ -184,17 +183,182 @@ describe("signing in", () => {
         expect(selectedAuthProviderStore.value).toBe(AuthProvider.II);
     });
 
-    /** #10719 invariant 1: a throw from the auth client's login (an invalid URL, say) fails the
-     * sign-in with a message, back to anonymous, rather than leaving it waiting for ever. */
-    test("a throw from the auth client's window fails, with a message", async () => {
+    test("a closed NFID window is cancelled", async () => {
+        providerWindow.nfid = () => Promise.reject(new Error("closed"));
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        expect(await client.signIn({ kind: "auth_client", provider: "nfid" })).toEqual({
+            kind: "cancelled",
+        });
+        expect(identityStateStore.value.kind).toBe("anon");
+        expect(selectedAuthProviderStore.value).toBe(AuthProvider.NFID);
+    });
+
+    /** #10719 invariant 1: a throw on the way to the provider's window (an invalid URL, say)
+     * fails the sign-in with a message, back to anonymous, rather than leaving it waiting for
+     * ever. */
+    test("a throw from the provider's window fails, with a message", async () => {
         const logError = vi.spyOn(client, "logError").mockImplementation(() => {});
-        authWindow.end = () => {
+        providerWindow.nfid = () => {
             throw new TypeError("Invalid URL");
         };
         const outcome = await client.signIn({ kind: "auth_client", provider: "nfid" });
         expect(outcome.kind === "failed" && outcome.reason.key).toBe("loginDialog.unexpectedError");
         expect(identityStateStore.value.kind).toBe("anon");
         expect(logError).toHaveBeenCalledOnce();
+    });
+
+    // Internet Identity signs a session in, and the account's delegations are asked of it with
+    // that: the first by the worker as part of the sign-in, the rest as they're needed
+    describe("through a provider's window", () => {
+        type Sent = { kind: string; session?: unknown; identity?: Record<string, unknown> };
+        let sent: Sent[];
+        let stored: unknown[] | undefined;
+        let mint: Mock<(req: Sent) => Promise<unknown>>;
+
+        async function keyAndChain(expiresInMs: number) {
+            const root = await ECDSAKeyIdentity.generate();
+            const key = await ECDSAKeyIdentity.generate();
+            const delegation = await DelegationChain.create(
+                root,
+                key.getPublicKey(),
+                new Date(Date.now() + expiresInMs),
+            );
+            return { key, delegation };
+        }
+
+        beforeEach(() => {
+            sent = [];
+            stored = undefined;
+            vi.spyOn(IdentityStorage.prototype, "set").mockImplementation(async (...args) => {
+                stored = args;
+            });
+            mint = vi.fn<(req: Sent) => Promise<unknown>>();
+            vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: Sent) => {
+                sent.push(req);
+                switch (req.kind) {
+                    case "mintAccountDelegation":
+                        return mint(req);
+                    case "setAuthIdentity":
+                        return Promise.resolve({
+                            kind: "success",
+                            ocIdentityPrincipal: "oc-principal",
+                            ocIdentityExpiry: Date.now() + 86_400_000,
+                        });
+                    default:
+                        return new Promise(() => {});
+                }
+            }) as never);
+            vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(((req: {
+                kind: string;
+            }) =>
+                req.kind === "getCurrentUser"
+                    ? Stream.fromAsync(async (resolve) =>
+                          resolve({ kind: "unknown_user" } as never, true),
+                      )
+                    : new Stream(() => {})) as never);
+        });
+
+        test("Internet Identity's session gets the account's delegation, and is kept with it", async () => {
+            const session = await keyAndChain(30 * 86_400_000);
+            const account = await keyAndChain(5 * 60_000);
+            providerWindow.internetIdentity = async () => session;
+            mint.mockImplementation(async (req) => ({
+                key: account.key.getKeyPair(),
+                delegation: account.delegation.toJSON(),
+                session: req.session,
+            }));
+
+            const outcome = await client.signIn({ kind: "auth_client", provider: "ii" });
+
+            // signed in, with no account yet for this made-up principal
+            expect(outcome).toEqual({ kind: "needs_account" });
+            // the worker was asked for the delegation, with the session
+            expect(mint).toHaveBeenCalledOnce();
+            expect(mint.mock.calls[0][0].session).toEqual({
+                key: session.key.getKeyPair(),
+                delegation: session.delegation.toJSON(),
+            });
+            // both are stored, and both go to the worker as the identity signed in
+            const [key, delegation, authPrincipal, storedSession] = stored as [
+                ECDSAKeyIdentity,
+                DelegationChain,
+                string | undefined,
+                { key: ECDSAKeyIdentity; delegation: DelegationChain },
+            ];
+            expect(key.getPublicKey().toDer()).toEqual(account.key.getPublicKey().toDer());
+            expect(delegation.toJSON()).toEqual(account.delegation.toJSON());
+            expect(authPrincipal).toBeUndefined();
+            expect(storedSession.key.getPublicKey().toDer()).toEqual(
+                session.key.getPublicKey().toDer(),
+            );
+            expect(storedSession.delegation.toJSON()).toEqual(session.delegation.toJSON());
+            const set = sent.find((req) => req.kind === "setAuthIdentity");
+            expect(set?.identity?.delegation).toEqual(account.delegation.toJSON());
+            expect(set?.identity?.session).toEqual({
+                key: session.key.getKeyPair(),
+                delegation: session.delegation.toJSON(),
+            });
+            expect(client.AuthPrincipal).toBe(
+                DelegationIdentity.fromDelegation(account.key, account.delegation)
+                    .getPrincipal()
+                    .toString(),
+            );
+        });
+
+        test("a delegation Internet Identity won't give fails the sign-in, with a message", async () => {
+            const logError = vi.spyOn(client, "logError").mockImplementation(() => {});
+            providerWindow.internetIdentity = async () => keyAndChain(30 * 86_400_000);
+            mint.mockRejectedValue(new Error("Internet Identity is down"));
+
+            const outcome = await client.signIn({ kind: "auth_client", provider: "ii" });
+
+            expect(outcome.kind === "failed" && outcome.reason.key).toBe(
+                "loginDialog.unexpectedError",
+            );
+            expect(identityStateStore.value.kind).toBe("anon");
+            expect(logError).toHaveBeenCalledOnce();
+            expect(stored).toBeUndefined();
+            expect(sent.some((req) => req.kind === "setAuthIdentity")).toBe(false);
+        });
+
+        test("NFID's delegation is the sign-in itself: no session, nothing asked of the worker", async () => {
+            const identity = await keyAndChain(30 * 86_400_000);
+            providerWindow.nfid = async () => identity;
+
+            const outcome = await client.signIn({ kind: "auth_client", provider: "nfid" });
+
+            expect(outcome).toEqual({ kind: "needs_account" });
+            expect(mint).not.toHaveBeenCalled();
+            expect(stored?.[3]).toBeUndefined();
+            const set = sent.find((req) => req.kind === "setAuthIdentity");
+            expect(set?.identity?.delegation).toEqual(identity.delegation.toJSON());
+            expect(set?.identity?.session).toBeUndefined();
+        });
+
+        test("signing in for linking gives the identity without taking it", async () => {
+            const session = await keyAndChain(30 * 86_400_000);
+            const account = await keyAndChain(5 * 60_000);
+            providerWindow.internetIdentity = async () => session;
+            mint.mockImplementation(async (req) => ({
+                key: account.key.getKeyPair(),
+                delegation: account.delegation.toJSON(),
+                session: req.session,
+            }));
+
+            const identity = await client.signInWithProviderWindow(AuthProvider.II);
+
+            expect(identity?.delegation.toJSON()).toEqual(account.delegation.toJSON());
+            expect(stored).toBeUndefined();
+            expect(sent.some((req) => req.kind === "setAuthIdentity")).toBe(false);
+            expect(identityStateStore.value.kind).toBe("anon");
+        });
+
+        test("a sign-in for linking that doesn't go through gives nothing", async () => {
+            vi.spyOn(console, "warn").mockImplementation(() => {});
+            providerWindow.nfid = () => Promise.reject(new Error("closed"));
+
+            expect(await client.signInWithProviderWindow(AuthProvider.NFID)).toBeUndefined();
+        });
     });
 
     /** Invariant 4: a sign-in given up settles cancelled, even if its identity goes on to load. */

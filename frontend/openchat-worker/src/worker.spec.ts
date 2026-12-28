@@ -9,9 +9,19 @@ const mocks = vi.hoisted(() => ({
     checkExists: vi.fn<(authPrincipal: string) => Promise<boolean>>(),
     storageSet: vi.fn(),
     storageRemove: vi.fn<() => Promise<void>>(),
+    // Internet Identity: the delegations it mints, the sessions ended at it, and the principals
+    // whose session is over
+    mint: vi.fn(),
+    revoke: vi.fn<(session: unknown, ii: unknown) => Promise<void>>(),
+    sessionsGone: new Set<string>(),
 }));
 
 const identity = (principal: string) => ({ getPrincipal: () => ({ toString: () => principal }) });
+
+// A sign-in as the tests give it: a principal, or one with an Internet Identity session
+type SignedIn = string | { principal: string; session: string };
+const principalOf = (signedIn: SignedIn) =>
+    typeof signedIn === "string" ? signedIn : signedIn.principal;
 
 vi.mock("@agent", () => ({
     OpenChatAgent: class extends EventTarget {
@@ -51,6 +61,11 @@ vi.mock("@agent", () => ({
             };
         },
     },
+    buildAuthIdentity: (json: SignedIn) => Promise.resolve(identity(principalOf(json))),
+    mintAccountDelegation: mocks.mint,
+    revokeSession: mocks.revoke,
+    sessionGone: (id: ReturnType<typeof identity>) =>
+        mocks.sessionsGone.has(id.getPrincipal().toString()),
     abortInFlightQueries: () => 0,
     connectionMayHaveChanged: () => {},
     monitorConnection: () => {},
@@ -63,7 +78,6 @@ vi.mock("@agent", () => ({
 vi.mock("@shared", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@shared")>()),
     inititaliseLogger: () => mocks.rollbarLogger,
-    buildIdentityFromJson: (json: string) => Promise.resolve(identity(json)),
     getSessionExpiryMs: () => 0,
     IdentityStorage: {
         createForOcIdentity: () => ({
@@ -93,8 +107,8 @@ function send(request: WorkerRequest): Promise<unknown> {
     });
 }
 
-const signIn = (authPrincipal: string | undefined) =>
-    send({ kind: "setAuthIdentity", identity: authPrincipal, isIIPrincipal: false } as never);
+const signIn = (signedIn: SignedIn | undefined) =>
+    send({ kind: "setAuthIdentity", identity: signedIn, isIIPrincipal: false } as never);
 const currentUser = () => send({ kind: "getCurrentUser" });
 const webAuthnKey = () => send({ kind: "currentUserWebAuthnKey" });
 
@@ -110,6 +124,9 @@ describe("worker", () => {
         mocks.checkExists.mockReset().mockResolvedValue(true);
         mocks.storageSet.mockReset().mockResolvedValue(undefined);
         mocks.storageRemove.mockReset().mockResolvedValue(undefined);
+        mocks.mint.mockReset();
+        mocks.revoke.mockReset().mockResolvedValue(undefined);
+        mocks.sessionsGone.clear();
         mocks.agents.length = 0;
         await import("./worker");
         await send({ kind: "init" } as never);
@@ -206,5 +223,82 @@ describe("worker", () => {
 
         expect(await currentUser()).toBe("oc-bob");
         expect(await webAuthnKey()).toBe("key-bob");
+    });
+
+    // Internet Identity signs a session in: the account's delegations are asked of it with that
+    describe("an Internet Identity session", () => {
+        const II = { canisterId: "rdmx6-jaaaa-aaaaa-aaadq-cai", icUrl: "https://icp-api.io" };
+
+        beforeEach(() =>
+            send({
+                kind: "init",
+                internetIdentityCanister: II.canisterId,
+                icUrl: II.icUrl,
+            } as never),
+        );
+
+        test("the first delegation of a sign-in is asked of Internet Identity", async () => {
+            mocks.mint.mockResolvedValue("minted");
+
+            const minted = await send({ kind: "mintAccountDelegation", session: "s" } as never);
+
+            expect(minted).toBe("minted");
+            expect(mocks.mint).toHaveBeenCalledWith("s", II);
+        });
+
+        test("a sign-in whose session is over is no sign-in", async () => {
+            mocks.checkExists.mockImplementation(async () => {
+                mocks.sessionsGone.add("alice");
+                throw new Error("The session behind this identity no longer exists");
+            });
+
+            expect(await signIn({ principal: "alice", session: "s" })).toEqual({
+                kind: "auth_identity_not_found",
+            });
+        });
+
+        test("any other failure to look up the OpenChat identity is the load's to report", async () => {
+            mocks.checkExists.mockRejectedValue(new Error("offline"));
+
+            await expect(signIn({ principal: "alice", session: "s" })).rejects.toMatchObject({
+                message: "offline",
+            });
+        });
+
+        test("logging out ends the session at Internet Identity", async () => {
+            await signIn({ principal: "alice", session: "s" });
+
+            await send({ kind: "logout" });
+
+            expect(mocks.revoke).toHaveBeenCalledExactlyOnceWith("s", II);
+
+            // and only the once
+            await send({ kind: "logout" });
+            expect(mocks.revoke).toHaveBeenCalledOnce();
+        });
+
+        test("a logout doesn't wait for it, or fail with it", async () => {
+            mocks.revoke.mockRejectedValue(new Error("offline"));
+            await signIn({ principal: "alice", session: "s" });
+
+            await expect(send({ kind: "logout" })).resolves.toBeUndefined();
+        });
+
+        test("a sign-in without a session has none to end", async () => {
+            await signIn("alice");
+
+            await send({ kind: "logout" });
+
+            expect(mocks.revoke).not.toHaveBeenCalled();
+        });
+
+        test("the session ended is the one signed in now", async () => {
+            await signIn({ principal: "alice", session: "alice's" });
+            await signIn({ principal: "bob", session: "bob's" });
+
+            await send({ kind: "logout" });
+
+            expect(mocks.revoke).toHaveBeenCalledExactlyOnceWith("bob's", II);
+        });
     });
 });

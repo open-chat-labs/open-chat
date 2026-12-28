@@ -16,16 +16,10 @@ vi.hoisted(() => {
         }) as unknown as MediaQueryList) as typeof window.matchMedia;
 });
 
-// The auth client keeps its keys in IndexedDB, which jsdom doesn't have
-vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    AuthClient: { create: async () => ({ logout: async () => {} }) },
-}));
-
-import { IdbStorage } from "@icp-sdk/auth/client";
 import { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import {
     getSignUpPasskey,
+    IdbKeyValueStore,
     IdentityStorage,
     storeSignUpInterrupted,
     storeSignUpPasskey,
@@ -108,9 +102,9 @@ function config(resumeSignUpAfterReload = true): OpenChatConfig {
     } as unknown as OpenChatConfig;
 }
 
-// The auth client's storage (auth-client-db), in memory
+// The sign-in's storage (auth-client-db), in memory
 const stored = new Map<string, unknown>();
-const storage = new IdbStorage();
+const storage = new IdbKeyValueStore("auth-client-db");
 
 // A session a passkey sign-up stored: a delegation from the passkey (an ECDSA key stands in for
 // it here) to the session key. Its principal is the passkey's.
@@ -137,13 +131,13 @@ describe("a reload partway through passkey sign-up (#10596)", () => {
         vi.stubGlobal("indexedDB", {});
         posted.length = 0;
         stored.clear();
-        vi.spyOn(IdbStorage.prototype, "get").mockImplementation(
+        vi.spyOn(IdbKeyValueStore.prototype, "get").mockImplementation(
             async (key: string) => (stored.get(key) ?? null) as never,
         );
-        vi.spyOn(IdbStorage.prototype, "set").mockImplementation(async (key, value) => {
+        vi.spyOn(IdbKeyValueStore.prototype, "set").mockImplementation(async (key, value) => {
             stored.set(key, value);
         });
-        vi.spyOn(IdbStorage.prototype, "remove").mockImplementation(async (key) => {
+        vi.spyOn(IdbKeyValueStore.prototype, "remove").mockImplementation(async (key) => {
             stored.delete(key);
         });
         logout = vi.fn<() => Promise<void>>(async () => {});

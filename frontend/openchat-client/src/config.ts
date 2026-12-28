@@ -25,6 +25,7 @@ export type OpenChatConfig = {
     translationsCanister: string;
     registryCanister: string;
     internetIdentityUrl: string;
+    internetIdentityCanister: string;
     nfidUrl: string;
     userGeekApiKey: string;
     videoBridgeUrl: string;

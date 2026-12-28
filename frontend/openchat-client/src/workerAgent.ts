@@ -113,6 +113,7 @@ export class WorkerAgent {
             translationsCanister: config.translationsCanister,
             registryCanister: config.registryCanister,
             internetIdentityUrl: config.internetIdentityUrl,
+            internetIdentityCanister: config.internetIdentityCanister,
             nfidUrl: config.nfidUrl,
             userGeekApiKey: config.userGeekApiKey,
             enableMultiCrypto: config.enableMultiCrypto,

@@ -11,3 +11,9 @@ export {
     setAppHidden,
 } from "./utils/connectionHealth";
 export { abortInFlightQueries } from "./utils/httpAgent";
+export {
+    buildAuthIdentity,
+    mintAccountDelegation,
+    revokeSession,
+    sessionGone,
+} from "./utils/internetIdentitySession";
