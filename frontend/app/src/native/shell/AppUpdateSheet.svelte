@@ -27,7 +27,8 @@
 
     type Props = {
         overlays: Overlays;
-        /** What the app's bundle check found (BundleUpdate.state). */
+        /** What the app's bundle check found, a try after a failed download still failed
+            (BundleUpdate.noticeState). */
         versionState: VersionState;
     };
 

@@ -1169,7 +1169,7 @@
 />
 
 <!-- the apps' updates that need the user (an update required, a newer build), signed in or out (#11198) -->
-<AppUpdateSheet {overlays} versionState={bundleUpdate.state} />
+<AppUpdateSheet {overlays} versionState={bundleUpdate.noticeState} />
 
 <NativeAlert
     open={restricted}

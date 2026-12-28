@@ -85,6 +85,40 @@ describe("VersionChecker", () => {
         expect(asked(RESTART)).toBe(1);
     });
 
+    it("#11442: an update is downloaded once the shell has it on disk, not when its progress is 100", async () => {
+        let progress: (percent: number) => void = () => {};
+        tauri.listen.mockImplementation((_event, handler) => {
+            progress = (percent) => handler({ payload: { progress: percent } });
+            return Promise.resolve(() => {});
+        });
+        let unpacked: (ok: boolean) => void = () => {};
+        tauri.invoke.mockImplementation((command: string) =>
+            command === SERVER
+                ? Promise.resolve("2.0.101")
+                : new Promise<boolean>((resolve, reject) => {
+                      unpacked = (ok) => (ok ? resolve(true) : reject("disk full"));
+                  }),
+        );
+        const c = await checked("patch");
+
+        for (let i = 0; i < 2; i++) {
+            progress(100);
+            expect(c.versionState).toMatchObject({ kind: "out_of_date", downloadProgress: 100 });
+            expect(c.downloaded).toBe(false);
+            unpacked(false);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(c.versionState.kind).toBe("failed_update");
+            expect(c.downloaded).toBe(false);
+            await vi.advanceTimersByTimeAsync(60_000);
+        }
+
+        progress(100);
+        unpacked(true);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(c.versionState).toMatchObject({ kind: "out_of_date", downloadProgress: 100 });
+        expect(c.downloaded).toBe(true);
+    });
+
     it("#11198 invariant 2: a major bump is incompatible and is never downloaded", async () => {
         shell("3.0.0");
         const c = await checked("minor");
