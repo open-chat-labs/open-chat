@@ -224,34 +224,51 @@ test("an unread mention marks its chat with an @ in the list, and the chat's @ b
     const name = unique("over here");
     const groupId = await groupOfTwo(a, b, idB, name);
     await b.page.goto("/notifications");
-    const tail = unique("are you there");
     await openGroup(a, groupId);
-    // more than a screen before the mention and after it, so opening the chat doesn't show it
-    await sendTallText(a);
-    await composer(a).fill(`@${nameB.slice(0, 8)}`);
-    await a.page
-        .getByRole("listbox", { name: "People to mention" })
-        .getByRole("option", { name: new RegExp(nameB) })
-        .click();
-    await composer(a).pressSequentially(tail);
-    await submit(a);
-    await expectConfirmed(a, tail);
-    await sendTallText(a);
+    const mention = async (tail: string) => {
+        await composer(a).fill(`@${nameB.slice(0, 8)}`);
+        await a.page
+            .getByRole("listbox", { name: "People to mention" })
+            .getByRole("option", { name: new RegExp(nameB) })
+            .click();
+        await composer(a).pressSequentially(tail);
+        await submit(a);
+        await expectConfirmed(a, tail);
+    };
+    const top = unique("the top");
+    await sendText(a, top);
+    await expectConfirmed(a, top); // or the next can overtake it
+    await sendTallText(a); // more than a screen
+    const first = unique("are you there");
+    await mention(first);
 
     await b.page.goto("/");
     const row = b.page.getByRole("button", { name: new RegExp(name) }).first();
     const at = row.getByRole("img", { name: "1 unread mention" });
     await expect(at).toBeVisible();
-    // the last one has to be there too, or the chat opens on the mention
-    await expect(row).toContainText("tall");
     await row.click();
-    await expect(messageRow(b, tail)).not.toBeInViewport();
-    await b.page.getByRole("button", { name: "Go to the first unread mention" }).click();
-    await expect(messageRow(b, tail)).toBeInViewport();
+    // a phone opens at the first unread message, the top
+    await messageRow(b, first).scrollIntoViewIfNeeded();
+    await expect(messageRow(b, first)).toBeInViewport();
+
+    // The next comes while they're reading further up. Opening a chat at its latest message reads
+    // all of it half a second later, and the button goes before it can be counted on
+    const button = b.page.getByRole("button", { name: "Go to the first unread mention" });
+    await expect(button).toHaveCount(0);
+    await messageRow(b, first).hover();
+    await expect(async () => {
+        await b.page.mouse.wheel(0, -5_000);
+        await expect(messageRow(b, top)).toBeInViewport({ timeout: 2_000 });
+    }).toPass();
+    await expect(messageRow(b, first)).not.toBeInViewport();
+    const second = unique("still there");
+    await mention(second);
+    await expect(button).toBeVisible();
+    await expect(messageRow(b, second)).not.toBeInViewport();
+    await button.click();
+    await expect(messageRow(b, second)).toBeInViewport();
     // read once it's been on screen a moment: the button goes
-    await expect(
-        b.page.getByRole("button", { name: "Go to the first unread mention" }),
-    ).toHaveCount(0);
+    await expect(button).toHaveCount(0);
 
     // desktop's list is beside the chat
     if (b.tree === "mobile") await b.page.getByRole("button", { name: "Back" }).last().click();
