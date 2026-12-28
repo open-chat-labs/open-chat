@@ -236,6 +236,10 @@ async function runCommand(user: User, box: Locator, typed: string) {
     await user.page.getByRole("button", { name: "Send message" }).last().click();
 }
 
+/** A search's text box: a plain one on desktop, a search field on a phone. */
+const searchField = (user: User, name: string) =>
+    user.page.getByRole(user.tree === "mobile" ? "searchbox" : "textbox", { name });
+
 const threadComposer = (user: User) => user.page.getByRole("textbox", { name: /^Reply to/ });
 
 /**
@@ -278,7 +282,7 @@ test("/gif opens the GIF picker where it's typed on its words, and sends only th
     await sendText(a, root);
     await expectConfirmed(a, root);
 
-    const field = a.page.getByRole("textbox", { name: "Search GIFs" });
+    const field = searchField(a, "Search GIFs");
     await runCommand(a, composer(a), "/gif happy cats");
     await expect(field).toHaveValue("happy cats");
     await expect(a.page.getByRole("button", { name: "GIF of happy cats" })).toBeVisible();
@@ -338,7 +342,7 @@ test("/search opens the chat's search on its words, from the chat or a thread of
     await openGroup(b, groupId);
     await expectMessage(b, `second ${word}`);
 
-    const field = a.page.getByRole("textbox", { name: "Search in this chat" });
+    const field = searchField(a, "Search in this chat");
     await runCommand(a, composer(a), `/search ${word}`);
     await expect(field).toHaveValue(word);
     await expect(field).toBeFocused();
