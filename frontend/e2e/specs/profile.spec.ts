@@ -372,7 +372,7 @@ test("how calls start and ring is kept, with speaker view offered only where cal
 
     // how calls start and ring is kept the same way
     const camera = page.getByRole("switch", { name: /camera on$/ });
-    const microphone = page.getByRole("switch", { name: /microphone on$/ });
+    const microphone = page.getByRole("switch", { name: /mic(rophone)? on$/ });
     await openCallSettings();
     const cameraWas = await camera.getAttribute("aria-checked");
     const microphoneWas = await microphone.getAttribute("aria-checked");
@@ -1158,7 +1158,7 @@ test("clearing the cache empties it and starts the app again, with the chats loa
     expect(await cached()).not.toHaveLength(0);
     const restarted = page.waitForEvent("load", { timeout: 60_000 });
     await page
-        .getByRole("button", { name: tree === "desktop" ? "Clear cache" : /^Clear (data )?cache/i })
+        .getByRole("button", { name: tree === "desktop" ? "Clear cache" : "Clear cached data" })
         .click();
     await restarted;
     await openDirectChat(device, idA);

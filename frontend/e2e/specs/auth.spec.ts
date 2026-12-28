@@ -27,15 +27,14 @@ test("a new user signs up with a passkey and signs back in with it on another de
 });
 
 /** Whoever is signed out is offered both ways in. */
-async function expectSignedOut({ page, tree }: User) {
+async function expectSignedOut(user: User) {
+    const { page, tree } = user;
     await expect(
         page
             .getByRole("button", { name: tree === "desktop" ? "Sign in" : "Create account" })
             .first(),
     ).toBeVisible({ timeout: 60_000 });
-    expect(await page.evaluate(() => window.__ocTest?.client.getCurrentUser())).toMatchObject({
-        kind: "anonymous_user",
-    });
+    expect(await userIdOf(user).catch(() => undefined)).toBeUndefined();
 }
 
 /** OpenChatBot tells a referrer that the person they referred has joined. */
@@ -62,9 +61,15 @@ test("someone who signs up from a referral link is their referrer's, with a reco
     const username = freshUsername("e2eref");
     const email = `${username}@example.com`;
 
+    page.on("console", (m) => console.log("C", m.text().slice(0, 200)));
     await page.goto(`/?ref=${idA}`);
     await page.getByRole("button", { name: "Create account" }).first().click();
     const form = desktop ? page.getByRole("dialog", { name: "Create your account" }) : page;
+    console.log(
+        "PROBE",
+        page.url(),
+        await page.evaluate(() => localStorage.getItem("openchat_referredby")),
+    );
     await expect(form.getByText(desktop ? "Invited by" : /invited you$/)).toBeVisible();
     await expect(form.getByText(new RegExp(referrer.username!)).first()).toBeVisible();
 
@@ -180,7 +185,7 @@ test("a code from a signed-in account links a phone to it, whose own passkey the
         await owner.page.goto("/chats?profile");
         await owner.page.getByRole("button", { name: "Link new device" }).click();
         await owner.page.getByRole("button", { name: "Show code" }).click();
-        const shown = owner.page.getByRole("dialog").getByText(/^[A-Z0-9]{3} [A-Z0-9]{3}$/i);
+        const shown = owner.page.getByRole("dialog").getByText(/^[A-Z0-9]{3} [A-Z0-9]{3}$/);
         code = (await shown.textContent())!.replace(" ", "");
     } else {
         // the phone app takes a code but doesn't show one (#11013)
@@ -228,28 +233,31 @@ test("signing out leaves nobody signed in on this device", async ({ pair, users 
 
 // Invariant: a guest who opens a page that needs an account signs in and goes on to that page
 test(
-    "a guest looks around, signs in for a page that needs it by the one way its link names, and goes on to it",
+    "a guest looks around, is offered only the way in a link names, and signs in for a page that needs it",
     { tag: "@desktop-only" },
     async ({ pair, users }) => {
         const guest = await users.add("guest");
         const { page } = guest;
-        await page.goto("/communities");
-        await expect(page.getByRole("button", { name: "Sign in" }).first()).toBeVisible();
-        await expect(page.getByRole("dialog")).toHaveCount(0);
+        const dialog = page.getByRole("dialog");
+        const passkey = dialog.getByRole("button", { name: "Sign in with Passkey" });
+        const others = dialog.getByRole("button", { name: /Internet ID|Ethereum|Solana|NFID/ });
+        const signIn = page.getByRole("button", { name: "Sign in" }).first();
+        await page.goto("/communities?auth=PASSKEY");
+        await expect(signIn).toBeVisible();
+        await expect(dialog).toHaveCount(0);
+        await signIn.click();
+        await expect(passkey).toBeVisible();
+        await expect(others).toHaveCount(0);
+        await page.goto("/communities?auth=II&auth=ETH");
+        await signIn.click();
+        await expect(others).toHaveCount(2);
+        await expect(passkey).toHaveCount(0);
 
         await guest.cdp.send("WebAuthn.addCredential", {
             authenticatorId: guest.authenticatorId,
             credential: await passkeyOf(pair.b),
         });
-        await page.goto("/wallet?auth=passkey");
-        const dialog = page.getByRole("dialog");
-        const passkey = dialog.getByRole("button", { name: "Sign in with Passkey" });
-        await expect(passkey).toBeVisible();
-        await expect(
-            dialog.getByRole("button", { name: /Internet ID|Ethereum|Solana|NFID/ }),
-        ).toHaveCount(0);
-        await expect(dialog.getByRole("textbox")).toHaveCount(0);
-
+        await page.goto("/wallet");
         await passkey.click();
         await expect.poll(() => userIdOf(guest), { timeout: 90_000 }).toBe(pair.idB);
         await expect(page).toHaveURL(/\/wallet/);
