@@ -52,6 +52,7 @@
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
         "refusedRequirement": "לא התקיים כשניסית להצטרף",
+        "joinedCommunityNotChannel": "הצטרפת אל {community}, אבל לא אל {channel}. ניסיון נוסף יצרף אותך לערוץ בלבד.",
         "channelTakesLifetimeDiamond": "הערוץ מקבל גם חברות Diamond לכל החיים.",
         "confirmNeuron": {
             "any": "יש לי נוירון ב-{name}.",

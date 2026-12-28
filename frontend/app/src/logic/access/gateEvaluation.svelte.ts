@@ -1,12 +1,14 @@
 import {
     cryptoBalanceStore,
     currentUserStore,
+    isBalanceGate,
     isCompositeGate,
     isUniquePersonGate,
     type EnhancedAccessGate,
     type EnhancedLeafGate,
     type GateCheckFailedReason,
     type GateCheckSucceeded,
+    type GateChecksByLevel,
     type LeafGate,
     type OpenChat,
 } from "@client";
@@ -91,6 +93,9 @@ export class GateEvaluation {
     #credentials: string[] = [];
     #paymentApprovals = new SvelteMap<string, { amount: bigint; approvalFee: bigint }>();
     #compositeGateIndex: number | undefined;
+    // what each level done so far was met with, and what has been collected for the current one
+    #levels: GateChecksByLevel = {};
+    #level = collected();
     // why the backend refused the join last time, until the user checks again (clearRefusal)
     #refusal = $state<GateCheckFailedReason | undefined>();
     // Re-evaluates the leaves when a balance or the user changes, e.g. a top-up or a Diamond
@@ -220,12 +225,18 @@ export class GateEvaluation {
             amount: (existing?.amount ?? 0n) + amount,
             approvalFee: existing?.approvalFee ?? approvalFee,
         });
+        const atLevel = this.#level.paymentApprovals.get(ledger);
+        this.#level.paymentApprovals.set(ledger, {
+            amount: (atLevel?.amount ?? 0n) + amount,
+            approvalFee: atLevel?.approvalFee ?? approvalFee,
+        });
         this.#done.add(leaf.originalIndex);
     }
 
     addCredential(leaf: EvaluatedLeafGate, credential: string) {
         if (!this.needs(leaf)) return;
         this.#credentials.push(credential);
+        this.#level.credentials.push(credential);
         this.#done.add(leaf.originalIndex);
     }
 
@@ -246,7 +257,11 @@ export class GateEvaluation {
         const done = [...this.#done];
         const credentials = [...this.#credentials];
         const approvals = [...this.#paymentApprovals];
+        const levels = this.#levels;
+        const level = collected(this.#level);
         return () => {
+            this.#levels = levels;
+            this.#level = collected(level);
             this.#index = index;
             this.#compositeGateIndex = compositeGateIndex;
             this.#done.clear();
@@ -264,9 +279,13 @@ export class GateEvaluation {
     next(): GateCheckSucceeded | undefined {
         const gate = this.gate;
         if (gate === undefined || !this.complete) return undefined;
+        let compositeGateIndex: number | undefined;
         if (isCompositeGate(gate) && gate.operator === "or") {
-            this.#compositeGateIndex = this.#leaves.find((g) => this.#satisfied(g))?.originalIndex;
+            compositeGateIndex = this.#leaves.find((g) => this.#satisfied(g))?.originalIndex;
+            this.#compositeGateIndex = compositeGateIndex;
         }
+        this.#levels = { ...this.#levels, [gate.level]: { ...this.#level, compositeGateIndex } };
+        this.#level = collected();
         this.#done.clear();
         this.#index = this.#nextUnmet(this.#index + 1);
         if (this.gate !== undefined) return undefined;
@@ -275,6 +294,32 @@ export class GateEvaluation {
             paymentApprovals: new Map(this.#paymentApprovals),
             compositeGateIndex: this.#compositeGateIndex,
         };
+    }
+
+    /**
+     * What each level is met with, to join them one at a time (`joinCommunityThenChannel`), where
+     * `next` has it all together. An "any" gate passed over because the user meets it already
+     * names the way in they meet, so its join can't take a payment instead.
+     */
+    get checksByLevel(): GateChecksByLevel {
+        const checks = { ...this.#levels };
+        for (const gate of this.#gates) {
+            if (checks[gate.level] !== undefined) continue;
+            const met =
+                isCompositeGate(gate) && gate.operator === "or"
+                    ? gateLeaves(gate)
+                          .filter((leaf) => this.#client.doesUserMeetAccessGate(leaf))
+                          // an earlier level's payment can leave a balance short
+                          .toSorted(
+                              (a, b) => Number(isBalanceGate(a)) - Number(isBalanceGate(b)),
+                          )[0]
+                    : undefined;
+            checks[gate.level] = {
+                ...collected(),
+                compositeGateIndex: met?.originalIndex,
+            };
+        }
+        return checks;
     }
 
     #nextUnmet(from: number): number {
@@ -305,6 +350,19 @@ export class GateEvaluation {
         }
         return this.#client.doesUserMeetAccessGate(leaf);
     }
+}
+
+// what a level is met with: nothing yet, or a copy of `from`
+function collected(
+    from: Pick<GateCheckSucceeded, "credentials" | "paymentApprovals"> = {
+        credentials: [],
+        paymentApprovals: new Map(),
+    },
+): Pick<GateCheckSucceeded, "credentials" | "paymentApprovals"> {
+    return {
+        credentials: [...from.credentials],
+        paymentApprovals: new Map(from.paymentApprovals),
+    };
 }
 
 /**

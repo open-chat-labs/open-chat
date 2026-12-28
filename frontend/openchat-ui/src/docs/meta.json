@@ -16842,6 +16842,17 @@
         "doc": "The join's payments recur: the host's text saying so and how often (a resource key or literal text), shown with the charges."
       },
       {
+        "name": "notice",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "What to know before trying again: the host's text (a resource key or literal text), shown above the requirements, e.g. that the community was joined but not the channel."
+      },
+      {
         "name": "ownerShare",
         "type": "number",
         "default": 0.98,
