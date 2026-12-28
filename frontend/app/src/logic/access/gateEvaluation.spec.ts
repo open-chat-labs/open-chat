@@ -169,6 +169,71 @@ describe("evaluating access gates", () => {
     });
 });
 
+// #11454: a community and its channel are joined one after the other, each with its own check
+describe("what each level is met with", () => {
+    const anyOf = (level: "community" | "channel", ...gates: LeafGate[]) =>
+        enhanced({ kind: "composite_gate", operator: "or", gates }, level);
+
+    test("#11454 invariant 1: each level has the payment picked for it, on one ledger too", () => {
+        const evaluation = new GateEvaluation(client, [
+            anyOf("community", payment(20n), payment(200n)),
+            anyOf("channel", payment(300n), payment(30n)),
+        ]);
+        const pick = (amount: bigint) => {
+            const picked = evaluation.leaves.find(
+                (l) => l.kind === "payment_gate" && l.amount === amount,
+            );
+            if (picked === undefined) throw new Error(`no payment of ${amount}`);
+            evaluation.approvePayment(picked, { ledger, amount, approvalFee: 10n });
+            return evaluation.next();
+        };
+        const check = (amount: bigint, compositeGateIndex: number) => ({
+            credentials: [],
+            paymentApprovals: new Map([[ledger, { amount, approvalFee: 10n }]]),
+            compositeGateIndex,
+        });
+
+        pick(200n);
+        // a join that doesn't go through puts the channel's level back, to pick again
+        const putBack = evaluation.checkpoint();
+        pick(30n);
+        putBack();
+        pick(300n);
+
+        expect(evaluation.checksByLevel).toEqual({
+            community: check(200n, 1),
+            channel: check(300n, 0),
+        });
+    });
+
+    test("#11454 invariant 2: an 'any' gate met already names the way in, so no payment is taken for it", () => {
+        const diamond = { doesUserMeetAccessGate: (g: AccessGate) => g.kind !== "payment_gate" };
+        const evaluation = new GateEvaluation(diamond, [
+            enhanced(payment(100n)),
+            anyOf(
+                "channel",
+                payment(50n),
+                { kind: "token_balance_gate", ledgerCanister: ledger, minBalance: 1n },
+                { kind: "diamond_gate" },
+            ),
+        ]);
+        // the channel's gate is passed over
+        evaluation.approvePayment(leaf(evaluation, "payment_gate"), {
+            ledger,
+            amount: 100n,
+            approvalFee: 10n,
+        });
+        expect(evaluation.next()).toBeDefined();
+
+        // Diamond rather than the balance, which the community's payment may leave short
+        expect(evaluation.checksByLevel.channel).toEqual({
+            credentials: [],
+            paymentApprovals: new Map(),
+            compositeGateIndex: 2,
+        });
+    });
+});
+
 describe("Diamond bought for a join", () => {
     const diamond: LeafGate = { kind: "diamond_gate" };
     const lifetime: LeafGate = { kind: "lifetime_diamond_gate" };

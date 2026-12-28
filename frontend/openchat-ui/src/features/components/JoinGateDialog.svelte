@@ -10,7 +10,8 @@
      was refused for (`refused`, the text saying so) shows not met whatever its other figures say, a payment or balance
      with "Check again" under it. `recurring`, the host's text saying the payments recur and how often, shows with the
      charges, so it is read before paying whatever the rule. `recheckNotice`, the host's text saying how often the gates are
-     checked again, ends the lead: the host picks the unit and the plural form, so the library holds neither. -->
+     checked again, ends the lead: the host picks the unit and the plural form, so the library holds neither.
+     `notice`, the host's text, shows above the requirements: how far a join that needs another try has got. -->
 <script lang="ts" module>
   export interface Gate {
     kind: 'pay' | 'balance' | 'neuron' | 'diamond' | 'other';
@@ -72,6 +73,8 @@
     recheckNotice?: string;
     /** The join's payments recur: the host's text saying so and how often (a resource key or literal text), shown with the charges. */
     recurring?: string;
+    /** What to know before trying again: the host's text (a resource key or literal text), shown above the requirements, e.g. that the community was joined but not the channel. */
+    notice?: string;
     /** Share of payments that goes to the community owner (the rest to the treasury), e.g. 0.98. */
     ownerShare: number;
     z?: number;
@@ -96,6 +99,7 @@
     isLifetime = false,
     recheckNotice,
     recurring,
+    notice,
     ownerShare,
     z = 70,
     onGetDiamond,
@@ -272,6 +276,7 @@
         </div>
         <span class="rule" class:any>{t(any ? 'ui.joinGateDialog.ruleAny' : 'ui.joinGateDialog.ruleAll', { count: rows.length })}</span>
       </div>
+      {#if notice}<span class="notice" role="status">{t(notice)}</span>{/if}
       <span class="lead">{any ? (recheckNotice ? t('ui.joinGateDialog.leadAnyRecheck', { recheck: t(recheckNotice) }) : t('ui.joinGateDialog.leadAny')) : recheckNotice ? t('ui.joinGateDialog.leadAllRecheck', { recheck: t(recheckNotice) }) : t('ui.joinGateDialog.leadAll')}</span>
       {#if !any}
         <div class="progress">
@@ -458,6 +463,14 @@
     font: var(--weight-regular) var(--text-sm) / 1.5 var(--font-sans);
     color: var(--ink-3);
     text-wrap: pretty;
+  }
+
+  .notice {
+    padding: var(--space-10) var(--space-12);
+    border-radius: var(--radius-md);
+    background: var(--accent-soft);
+    font: var(--weight-medium) var(--text-sm) / 1.45 var(--font-sans);
+    color: var(--ink);
   }
 
   .progress {

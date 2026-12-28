@@ -52,6 +52,7 @@
         "gate": "प्रवेश द्वार",
         "gateCheckFailed": "प्रवेश द्वार नहीं मिला",
         "refusedRequirement": "शामिल होने की कोशिश के समय पूरा नहीं हुआ",
+        "joinedCommunityNotChannel": "आप {community} में शामिल हो गए हैं, लेकिन {channel} में नहीं। फिर से कोशिश करने पर केवल चैनल में शामिल होंगे।",
         "channelTakesLifetimeDiamond": "यह चैनल आजीवन डायमंड सदस्यता भी स्वीकार करता है।",
         "confirmNeuron": {
             "any": "मेरे पास {name} में एक न्यूरॉन है।",

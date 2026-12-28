@@ -4,9 +4,11 @@ import {
     type EnhancedAccessGate,
     type GateCheckFailedReason,
     type GateCheckSucceeded,
+    type GateChecksByLevel,
     type JoinCommunity,
     type JoinGroup,
     type JoinOutcome,
+    type JoinedCommunityOnly,
     type MultiUserChat,
     i18nKey,
     type OpenChat,
@@ -181,6 +183,36 @@ export class JoinFlow<T> {
         return step;
     }
 
+    /**
+     * As `submitGates`, for a join sent another way (`request`), which may get the user into only
+     * the community of the channel they're joining: the join is kept then too, to try the channel
+     * again. One at a time: pressed again while it's on its way, nothing more is sent.
+     */
+    async submitWith(
+        request: (
+            target: T,
+            agreedRules?: RulesToAccept,
+        ) => Promise<JoinOutcome | JoinedCommunityOnly>,
+    ): Promise<JoinStep | JoinedCommunityOnly> {
+        const target = this.#evaluating;
+        if (target === undefined) return { kind: "not_sent" };
+        if (this.#joining === target) return { kind: "cancelled" };
+        this.#joining = target;
+        let outcome: JoinOutcome | JoinedCommunityOnly;
+        try {
+            outcome = await request(target, this.#agreedRules);
+        } catch {
+            // the client rejects only when the PIN prompt for a payment is dismissed
+            return { kind: "cancelled" };
+        } finally {
+            if (this.#joining === target) this.#joining = undefined;
+        }
+        if (outcome.kind === "joined_community_only") return outcome;
+        const step = joinStep(outcome);
+        if (step.kind === "joined" || step.kind === "not_sent") this.reset();
+        return step;
+    }
+
     /** The gates' evaluation, or the gate check failure, was closed. */
     reset(): void {
         this.#evaluating = undefined;
@@ -279,6 +311,24 @@ export function submitGates(
     return target.kind === "group"
         ? groupJoin.submitGates(client, gateCheck)
         : communityJoin.submitGates(client, gateCheck);
+}
+
+/**
+ * As `submitGates`, joining a channel's community first, if the user isn't in it, then the channel,
+ * each with what its own level was met with (#11454).
+ */
+export function submitGatesByLevel(
+    client: JoinClient & Pick<OpenChat, "joinCommunityThenChannel">,
+    target: JoinTarget,
+    gateCheck: GateCheckSucceeded,
+    checks: GateChecksByLevel,
+): Promise<JoinStep | JoinedCommunityOnly> {
+    if (target.kind === "community") return submitGates(client, target, gateCheck);
+    return groupJoin.submitWith((chat, agreedRules) =>
+        chat.kind === "channel"
+            ? client.joinCommunityThenChannel(chat, checks, agreedRules)
+            : client.joinGroup(chat, gateCheck, agreedRules),
+    );
 }
 
 /** Drops a join whose gates were being evaluated (the evaluator was closed). */

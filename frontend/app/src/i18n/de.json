@@ -52,6 +52,7 @@
         "gate": "Zugangstor",
         "gateCheckFailed": "Zugangstor nicht erreicht",
         "refusedRequirement": "Beim Beitrittsversuch nicht erfüllt",
+        "joinedCommunityNotChannel": "Du bist {community} beigetreten, aber nicht {channel}. Ein erneuter Versuch betrifft nur den Kanal.",
         "channelTakesLifetimeDiamond": "Der Kanal akzeptiert auch eine lebenslange Diamond-Mitgliedschaft.",
         "confirmNeuron": {
             "any": "Ich halte ein Neuron in {name}.",

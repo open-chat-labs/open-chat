@@ -52,6 +52,7 @@
         "gate": "アクセスゲート",
         "gateCheckFailed": "アクセスゲートが満たされていません",
         "refusedRequirement": "参加しようとしたときに満たされていませんでした",
+        "joinedCommunityNotChannel": "{community} には参加しましたが、{channel} には参加できていません。再試行ではチャンネルにのみ参加します。",
         "channelTakesLifetimeDiamond": "このチャネルは生涯ダイヤモンド メンバーシップでも参加できます。",
         "confirmNeuron": {
             "any": "{name} のニューロンを保有しています。",
