@@ -69,7 +69,7 @@ export class RecoveryPhraseIdentity extends SignIdentity {
     #privateKey: Uint8Array;
     #publicKeyDer: Uint8Array;
     readonly #origin: string;
-    readonly rawId: Uint8Array;
+    readonly rawId: Uint8Array<ArrayBuffer>;
 
     private constructor(entropy: Uint8Array, origin: string) {
         super();
@@ -79,7 +79,7 @@ export class RecoveryPhraseIdentity extends SignIdentity {
             p256.CURVE.n,
         );
         // random to anyone without the words, so it can't be looked up or claimed first
-        this.rawId = hkdf(sha256, entropy, SALT, "credential-id", 32);
+        this.rawId = Uint8Array.from(hkdf(sha256, entropy, SALT, "credential-id", 32));
 
         const point = p256.getPublicKey(this.#privateKey, false);
         // CBOR: {1: 2 (EC2), 3: -7 (ES256), -1: 1 (P-256), -2: x, -3: y}

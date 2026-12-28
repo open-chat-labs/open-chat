@@ -481,7 +481,7 @@ describe("ResyncingHttpAgent", () => {
     // synced, but with an offset which makes every expiry it sets too early to be accepted
     async function syncWithReplicaWhichIsBehind() {
         replica.staleByMs = 6 * MINUTE_MS;
-        await agent.syncTime(CANISTER_ID);
+        await agent.syncTime({ canisterId: CANISTER_ID });
         replica.staleByMs = 0;
         replica.timeReads = 0;
         expect(agent.getTimeDiffMsecs()).toBe(-6 * MINUTE_MS);
@@ -538,7 +538,7 @@ describe("ResyncingHttpAgent", () => {
 
     test("does not submit an update call again when it expires with its response lost", async () => {
         // sync the clock, so that the agent hands a rejected expiry back rather than syncing
-        await agent.syncTime(CANISTER_ID);
+        await agent.syncTime({ canisterId: CANISTER_ID });
 
         // The call is accepted, but the machine sleeps before the response arrives and wakes to a
         // dead connection. The agent sends the call again, by which time it has expired.
@@ -628,7 +628,7 @@ describe("ResyncingHttpAgent", () => {
 
     test("rebuilds a query aborted after it expired without resyncing the clock", async () => {
         // sync the clock, so that the agent hands a rejected expiry back rather than syncing
-        await agent.syncTime(CANISTER_ID);
+        await agent.syncTime({ canisterId: CANISTER_ID });
         replica.timeReads = 0;
 
         const { arrived } = replica.holdNextQuery();

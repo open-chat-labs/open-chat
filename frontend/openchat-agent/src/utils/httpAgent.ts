@@ -309,7 +309,7 @@ export class ResyncingHttpAgent extends HttpAgent {
             }
             const previousOffset = this.getTimeDiffMsecs();
             // `syncTime` also resolves, leaving the offset as it was, if no replica gave the time
-            this.#resync = this.syncTime(Principal.from(canisterId))
+            this.#resync = this.syncTime({ canisterId: Principal.from(canisterId) })
                 .then(
                     () =>
                         console.warn(
