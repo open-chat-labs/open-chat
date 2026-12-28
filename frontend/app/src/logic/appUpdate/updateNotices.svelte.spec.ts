@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const plugin = vi.hoisted(() => ({ getShellVersion: vi.fn() }));
 vi.mock("tauri-plugin-oc-api", async (importOriginal) => ({
@@ -12,7 +12,36 @@ vi.mock("@shared", async (importOriginal) => ({
     ...shared,
 }));
 
-import { LegacyInstall } from "./updateNotices.svelte";
+import { LegacyInstall, UpdateNotice } from "./updateNotices.svelte";
+
+describe("UpdateNotice", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    // the app, launched with `version` the latest release, whose native code is its own
+    async function launched(version: string): Promise<string | undefined> {
+        vi.stubGlobal("fetch", async () =>
+            Response.json({
+                tag_name: `v${version}-android`,
+                body: `<!-- native-version: ${version} -->`,
+            }),
+        );
+        notice = new UpdateNotice(false);
+        await notice.load();
+        return notice.version({ kind: "up_to_date" });
+    }
+    let notice: UpdateNotice;
+
+    it("dismissed, stays away on later launches, until there's a newer app than that one", async () => {
+        localStorage.clear();
+        shared.isAndroidTauriApp.mockReturnValue(true);
+        plugin.getShellVersion.mockResolvedValue("2.0.100");
+        expect(await launched("2.0.200")).toBe("2.0.200");
+        notice.dismiss("2.0.200");
+        expect(notice.version({ kind: "up_to_date" })).toBeUndefined();
+        expect(await launched("2.0.200")).toBeUndefined();
+        expect(await launched("2.0.300")).toBe("2.0.300");
+    });
+});
 
 describe("LegacyInstall", () => {
     beforeEach(() => {

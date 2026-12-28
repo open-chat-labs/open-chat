@@ -23,20 +23,14 @@ export const rows = [
         ],
         desktop:
             "Mark all as read clears what's unread in Chats, then in Favourites, and is offered only while something is",
-        mobile: {
-            untested: "built: native/features/chats/ChatsScreen.svelte (Mark all as read)",
-        },
+        mobile: "Mark all as read clears what's unread in the Chats tab, then in Favourites @mobile-only",
     },
     {
         id: "navigation-chats-tab-mention",
         capability: "The Chats tab lights for a mention in a muted chat",
         legacy: ["components_mobile/home/bottom_bar/BottomBar.svelte:62"],
-        desktop: {
-            untested: "built: web/features/rail/rail.adapter.ts (logic/chats/unreadMark.ts)",
-        },
-        mobile: {
-            untested: "built: native/shell/tabBar.adapter.ts (logic/chats/unreadMark.ts)",
-        },
+        desktop: { covered: "app/src/web/features/rail/rail.adapter.spec.ts" },
+        mobile: { covered: "app/src/native/shell/tabBar.adapter.spec.ts" },
     },
     {
         id: "navigation-favourite-community",
@@ -59,7 +53,7 @@ export const rows = [
             difference: "the list has no heart, and favourites have their own section",
             decided: "Julian 2026-12-22",
         },
-        mobile: { untested: "built: native/features/chats/chats.adapter.ts (fav)" },
+        mobile: { covered: "app/src/native/features/chats/chats.adapter.spec.ts" },
     },
     {
         id: "navigation-blocked-list",
@@ -189,9 +183,7 @@ export const rows = [
             difference: "the search text stays after a pick, and a change of scope empties it",
             decided: "Julian 2026-12-22",
         },
-        mobile: {
-            untested: "built: native/features/chats/ChatsScreen.svelte (closeSearch on a pick)",
-        },
+        mobile: "the chat list's search finds a group by its name, and leaves out the chats it doesn't match",
     },
     {
         id: "navigation-chat-search-arrows",

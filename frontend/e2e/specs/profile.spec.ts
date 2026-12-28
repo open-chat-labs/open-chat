@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import jsQR from "jsqr-es6";
+import { claimChit } from "../fixtures/chit";
 import { createChannel, createCommunity } from "../fixtures/communities";
 import { createPrivateGroup, createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import {
@@ -68,22 +69,6 @@ test("a new display name reaches the people you chat with", async ({ users }) =>
     // minute after the page loads
     await expect(b.page.getByText(name).first()).toBeVisible({ timeout: 90_000 });
 });
-
-/** Claims today's CHIT from the app's root, leaving CHIT open (a dialog, or a pushed screen). */
-async function claimChit({ page, tree }: User) {
-    await page.goto("/");
-    if (tree === "desktop") {
-        await page.getByRole("button", { name: /^Claim today's CHIT/ }).click();
-        await page.getByRole("button", { name: /^Claim \d+ CHIT$/ }).click();
-        await expect(
-            page.getByRole("button", { name: /^Claimed today · 1 day streak/ }),
-        ).toBeVisible();
-    } else {
-        await page.getByRole("button", { name: "CHIT: today's claim is ready" }).click();
-        await page.getByRole("button", { name: /^Claim \d+ CHIT$/ }).click();
-        await expect(page.getByText(/1 day streak|1-day streak|Streak\s*1/i).first()).toBeVisible();
-    }
-}
 
 test("claiming today's CHIT starts a streak", async ({ users }) => {
     // their own person: a claim can't be made twice in a day

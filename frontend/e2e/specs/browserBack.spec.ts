@@ -159,6 +159,7 @@ test(
         await page.goto("/chats");
         await page.getByRole("tab", { name: "You" }).click();
         const url = page.url();
+        const back = page.getByRole("button", { name: "Back" });
         const diamond = page.getByRole("button", { name: /^Diamond membership/ });
         for (const [row, at] of [
             [diamond, /\?diamond$/],
@@ -168,12 +169,14 @@ test(
             await expect(page).toHaveURL(at);
             await page.goBack();
             await expect(page).toHaveURL(url);
+            // the screen slides off after the URL has changed (motion.ts's POP_MS), with its arrow
+            await expect(back).toHaveCount(0);
         }
 
         // closed by its own arrow, it leaves nothing for back to stop at
         await diamond.click();
         await expect(page).toHaveURL(/\?diamond$/);
-        await page.getByRole("button", { name: "Back" }).click();
+        await back.click();
         await expect(page).toHaveURL(url);
         await page.goBack();
         await expect(page).toHaveURL(/\/chats$/);
