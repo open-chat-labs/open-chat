@@ -40,6 +40,7 @@
     import { hasPendingNavigation, navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
+    import type { Attachment } from "svelte/attachments";
     import { SvelteSet } from "svelte/reactivity";
     import { exploreTextUrl, type NativeScreen } from "../../router/locations";
     import { useOverlay } from "../../shell/overlays.svelte";
@@ -121,6 +122,22 @@
         loadingMore = true;
         await next;
         loadingMore = false;
+    }
+
+    // A shelf that all fits has nothing to swipe across, so sideways on it is the swipe between tabs.
+    // It's still a scroller, which the touch-action round it doesn't reach into (Shell), so it needs
+    // its own; one that does scroll keeps the browser's. `items`: how many it shows, to measure again
+    function sidewaysShelf(_items: number): Attachment<HTMLElement> {
+        return (el) => {
+            const measure = () => {
+                const fits = el.scrollWidth <= el.clientWidth;
+                el.style.touchAction = fits ? "pan-y pinch-zoom" : "";
+            };
+            const observer = new ResizeObserver(measure);
+            observer.observe(el);
+            measure();
+            return () => observer.disconnect();
+        };
     }
 
     function onScroll(e: Event & { currentTarget: HTMLElement }) {
@@ -253,7 +270,7 @@
             {#if browse.featured.length > 0}
                 <section class="section">
                     <div class="label"><ListSectionLabel label={$_("native.explore.featured")} /></div>
-                    <div class="featured">
+                    <div class="featured" {@attach sidewaysShelf(browse.featured.length)}>
                         {#each browse.featured as row (row.id)}
                             <button type="button" class="card" onclick={() => open(row)}>
                                 <span
@@ -301,7 +318,7 @@
                             {$_("native.explore.viewAll")}
                         </button>
                     </div>
-                    <div class="columns">
+                    <div class="columns" {@attach sidewaysShelf(shelf.columns.length)}>
                         {#each shelf.columns as column, i (i)}
                             <div class="column">
                                 {#each column as row (row.id)}
