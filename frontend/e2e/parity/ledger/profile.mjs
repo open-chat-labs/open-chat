@@ -19,7 +19,7 @@ const UNLINK =
     "unlinking a sign-in method warns and asks you to sign in again, and closing that leaves it linked";
 const LINKED_PASSKEY = "a passkey linked in Account can be unlinked again, signing in again first";
 const THEME =
-    "the theme and restricted content picked are kept, and Explore shows the content picked";
+    "the theme and restricted content picked are kept, and the searches show the content picked";
 const BACKGROUND =
     "a profile background is paid for once in CHIT, and is what others see on your card or DM";
 const LOW_BANDWIDTH =

@@ -205,9 +205,19 @@ export const rows = [
     },
     {
         id: "bot-ephemeral",
-        capability: "A bot's private reply shows above the composer for a minute",
+        capability:
+            "A bot's private reply shows above the composer, and isn't one of the chat's messages",
         legacy: ["components/home/Footer.svelte:187", "components_mobile/home/Footer.svelte:143"],
         ...both(DEVELOPER),
+    },
+    {
+        id: "bot-ephemeral-minute",
+        capability: "A bot's private reply goes after a minute",
+        legacy: [
+            "components/bots/EphemeralMessage.svelte:28",
+            "components_mobile/bots/EphemeralMessage.svelte:28",
+        ],
+        ...both({ covered: "app/src/logic/conversation/ephemeralReply.svelte.spec.ts" }),
     },
     {
         id: "bot-command-failure",
