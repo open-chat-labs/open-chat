@@ -8,7 +8,7 @@ OpenChat is a fully featured chat application running end-to-end on the Internet
 
 #### ICP CLI
 
-To install, run `npm install -g @icp-sdk/icp-cli` or `brew install icp-cli`. It runs the local network and the local scripts use it. It needs an identity for them to deploy as, called `default` unless you name another: `icp identity new default --storage plaintext` if `icp identity list` has none.
+To install, run `npm install -g @icp-sdk/icp-cli` or `brew install icp-cli`. It runs the local network and the local scripts use it. It needs an identity for them to deploy as, called `default` unless you name another: `icp identity new default --storage plaintext` if `icp identity list` has none. The scripts also use `jq`.
 
 #### DFX 0.31.0-beta.1
 

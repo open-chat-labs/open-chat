@@ -14,7 +14,7 @@ for TOOL in icp jq
 do
   if ! command -v $TOOL > /dev/null
   then
-    echo "deploy-local.sh needs $TOOL (see the README)"
+    echo "deploy-local.sh needs $TOOL installed"
     exit 1
   fi
 done
@@ -29,9 +29,9 @@ then
 fi
 export OC_REPLICA_PORT=$REPLICA_PORT
 
-if ! PRINCIPAL=$(icp identity principal --identity $IDENTITY 2> /dev/null)
+if ! PRINCIPAL=$(icp identity principal --identity $IDENTITY)
 then
-  echo "ICP CLI has no identity called $IDENTITY. Create it with:"
+  echo "ICP CLI couldn't use an identity called $IDENTITY. If it has none (icp identity list), create it with:"
   echo "  icp identity new $IDENTITY --storage plaintext"
   exit 1
 fi
@@ -58,7 +58,11 @@ ICP_NETWORK=(--network http://127.0.0.1:$REPLICA_PORT --root-key fetch)
 ICP_BALANCE=$(icp token balance --quiet --identity $IDENTITY "${ICP_NETWORK[@]}" 2> /dev/null | cut -d' ' -f1 | cut -d. -f1)
 if [ -z "$ICP_BALANCE" ] || [ "$ICP_BALANCE" -lt 1000 ]
 then
-  icp token transfer 1000000 $PRINCIPAL --identity anonymous "${ICP_NETWORK[@]}" 2> /dev/null || exit 1
+  if ! icp token transfer 1000000 $PRINCIPAL --identity anonymous "${ICP_NETWORK[@]}" 2> >(grep -v "fetching the root key" >&2)
+  then
+    echo "Couldn't give $IDENTITY test ICP from the anonymous identity"
+    exit 1
+  fi
 fi
 
 echo "Building local_canister_creator"

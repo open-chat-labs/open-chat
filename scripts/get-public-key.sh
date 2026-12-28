@@ -1,6 +1,7 @@
 NETWORK=${1:-local}
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The website's build runs this with sh
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 if [ "$NETWORK" = "local" ]
 then

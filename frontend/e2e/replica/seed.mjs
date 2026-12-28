@@ -45,6 +45,7 @@ import {
     snapshotsDir,
     start,
     stop,
+    stopDfxReplica,
     usersCreated,
     writeMeta,
 } from "./replica.mjs";
@@ -66,6 +67,8 @@ const wasmCommit =
 console.log(`Seeding the e2e replica with the wasms of ${wasmCommit}`);
 
 const scriptsCommit = process.env.OC_E2E_SCRIPTS ?? wasmCommit;
+// while the checkout still has the dfx.json its replica was started with
+stopDfxReplica();
 checkOutReplica(scriptsCommit);
 if (!existsSync(path.join(replicaDir, "scripts", "local-call.sh"))) {
     console.error(

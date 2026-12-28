@@ -77,6 +77,14 @@ async fn create_canister(
     cycles: u128,
     effective_canister_id: CanisterId,
 ) -> Result<(String, CanisterId), String> {
+    // A canister with a fixed id is still there when the network is deployed to a second time. Its
+    // controller can read its status, so that says it exists and is ours to install again
+    if let Some(id) = canister.specified_id
+        && management_canister.canister_status(&id).call().await.is_ok()
+    {
+        return Ok((canister.name, id));
+    }
+
     let builder = management_canister
         .create_canister()
         .as_provisional_create_with_amount(Some(cycles));

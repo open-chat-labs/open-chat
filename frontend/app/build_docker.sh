@@ -21,10 +21,17 @@ export OC_DFX_NETWORK=local
 # 8080 again.
 export OC_IC_URL=http://localhost:8081
 # Internet Identity, as ICP CLI's local network has it (icp.yaml): the canister at its mainnet id, and its
-# pages, a canister of their own, at id.ai.localhost
+# pages, a canister of their own, at id.ai.localhost. Another canister (OC_INTERNET_IDENTITY_CANISTER_ID) is
+# taken to serve its own pages unless OC_INTERNET_IDENTITY_URL says where they are.
 LOCAL_II=$("$(dirname "$0")/../../scripts/local-internet-identity.sh" "$OC_REPLICA_PORT")
-export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-${LOCAL_II%% *}}
-export OC_INTERNET_IDENTITY_URL=${OC_INTERNET_IDENTITY_URL:-${LOCAL_II#* }}
+LOCAL_II_CANISTER_ID=${LOCAL_II%% *}
+LOCAL_II_URL=${LOCAL_II#* }
+if [ -n "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_INTERNET_IDENTITY_CANISTER_ID" != "$LOCAL_II_CANISTER_ID" ]
+then
+    LOCAL_II_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
+fi
+export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-$LOCAL_II_CANISTER_ID}
+export OC_INTERNET_IDENTITY_URL=${OC_INTERNET_IDENTITY_URL:-$LOCAL_II_URL}
 export OC_NFID_URL=$OC_INTERNET_IDENTITY_URL
 export OC_NODE_ENV=$NODE_ENV
 export OC_PREVIEW_PROXY_URL=https://dy7sqxe9if6te.cloudfront.net

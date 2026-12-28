@@ -9,7 +9,8 @@ PRINCIPAL=$(icp identity principal --identity $IDENTITY) || exit 1
 LEDGER=$(./scripts/canister-id.sh local test_chat_ledger) || exit 1
 
 ./scripts/download-nns-canister-wasm.sh icrc_ledger ic-icrc1-ledger
-icp canister install $LEDGER --wasm ./wasms/icrc_ledger.wasm.gz --yes --identity $IDENTITY \
+# Reinstalled, so that deploying to the network a second time starts the ledger afresh
+icp canister install $LEDGER --wasm ./wasms/icrc_ledger.wasm.gz --mode reinstall --yes --identity $IDENTITY \
     --network http://127.0.0.1:${OC_REPLICA_PORT:-8080} --root-key fetch --args "(variant { Init = record {
     minting_account = record { owner = principal \"2jvtu-yqaaa-aaaaq-aaama-cai\" };
     transfer_fee = 100000:nat;

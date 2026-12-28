@@ -143,10 +143,7 @@ function cloneDir(from, to) {
 const INTERNET_IDENTITY_PAGES = "uqzsh-gqaaa-aaaaq-qaada-cai";
 const INTERNET_IDENTITY_HOST = "id.ai.localhost";
 
-/**
- * Where the app's build finds Internet Identity. The build would ask the network, but it's built
- * before the network is up.
- */
+/** Where the app's build finds Internet Identity on the suite's network. */
 export const internetIdentityEnv = {
     OC_INTERNET_IDENTITY_CANISTER_ID: "rdmx6-jaaaa-aaaaa-aaadq-cai",
     OC_INTERNET_IDENTITY_URL: `http://${INTERNET_IDENTITY_HOST}:${replicaPort}`,
@@ -400,9 +397,11 @@ export async function start() {
 
 /**
  * Stops the dfx replica an earlier version of the suite ran in the replica checkout, and left
- * running between runs, while the files dfx finds it by are still there.
+ * running between runs, while the files dfx finds it by are still there. That takes the checkout's
+ * own dfx.json, from when it had a local network, so the seed does this before it checks out a
+ * later commit.
  */
-function stopDfxReplica() {
+export function stopDfxReplica() {
     const dir = path.join(replicaDir, ".dfx", "network", "local");
     if (!existsSync(path.join(dir, "pid"))) return;
     const server = recordedPid(path.join(dir, "pocket-ic-pid"), isPocketIc);
