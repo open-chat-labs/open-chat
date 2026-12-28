@@ -1308,7 +1308,7 @@ test("clearing the cache empties it and starts the app again, with the chats loa
 });
 
 // The settings a browser keeps, and the restricted content choice, which the account does
-test("the theme and restricted content picked are kept, and Explore shows the content picked", async ({
+test("the theme and restricted content picked are kept, and the searches show the content picked", async ({
     users,
     pair,
     moderator,
@@ -1339,16 +1339,29 @@ test("the theme and restricted content picked are kept, and Explore shows the co
     await page.reload();
     await expect(html).toHaveAttribute("data-mode", "light");
 
-    // two communities to look for, one of them for adults
+    // two communities to look for, one of them for adults, and two groups, one of them under review
     const term = unique("x").split(" ").pop()!;
     await createCommunity(pair.a, `Fine ${term}`);
     const adult = await createCommunity(pair.a, `Adult ${term}`);
-    const ADULT = 2;
+    const underReview = await createPublicGroup(pair.a, `doubtful g${term}`);
+    await createPublicGroup(pair.a, `fine g${term}`);
+    const [ADULT, UNDER_REVIEW] = [2, 4];
     const flagged = await moderator.page.evaluate(
-        ({ id, flags }) => window.__ocTest!.client.setCommunityModerationFlags(id, flags),
-        { id: adult, flags: ADULT },
+        async ({ community, communityFlags, group, groupFlags }) => {
+            const client = window.__ocTest!.client;
+            return [
+                await client.setCommunityModerationFlags(community, communityFlags),
+                await client.setGroupModerationFlags(group, groupFlags),
+            ];
+        },
+        {
+            community: adult,
+            communityFlags: ADULT,
+            group: underReview,
+            groupFlags: UNDER_REVIEW,
+        },
     );
-    expect(flagged).toBe(true);
+    expect(flagged).toEqual([true, true]);
     /** Looks for them in Explore, and gives the adult one's name there. */
     const explore = async ({ page }: User) => {
         await page.goto("/communities");
@@ -1360,7 +1373,22 @@ test("the theme and restricted content picked are kept, and Explore shows the co
         await expect(page.getByText(`Fine ${term}`, { exact: true }).first()).toBeVisible();
         return page.getByText(`Adult ${term}`, { exact: true });
     };
+    /** Looks for the groups in the chat list's search, and gives the flagged one there. */
+    const searchGroups = async ({ page }: User) => {
+        await page.goto("/");
+        if (tree === "desktop") {
+            await page.getByPlaceholder("Search conversations").fill(term);
+        } else {
+            await page.getByRole("button", { name: "Search chats, people and groups" }).click();
+            await page.getByPlaceholder("Search chats, people and groups").fill(term);
+        }
+        await expect(
+            page.getByRole("button", { name: new RegExp(`fine g${term}`) }).first(),
+        ).toBeVisible();
+        return page.getByRole("button", { name: new RegExp(`doubtful g${term}`) });
+    };
     await expect(await explore(a)).toHaveCount(0);
+    await expect(await searchGroups(a)).toHaveCount(0);
 
     const chats = { desktop: "Chats & calls", mobile: "Chats$" };
     // The app starts from what it cached, then the server's copy of the user replaces it, along with
@@ -1394,6 +1422,7 @@ test("the theme and restricted content picked are kept, and Explore shows the co
     }).toPass({ timeout: 60_000 });
     await expect(flag(device, "Offensive")).toHaveAttribute("aria-checked", "false");
     await expect((await explore(device)).first()).toBeVisible();
+    await expect((await searchGroups(device)).first()).toBeVisible();
 });
 
 test("low bandwidth loads a photo only when it's opened, and hiding blocked users hides them in channels", async ({

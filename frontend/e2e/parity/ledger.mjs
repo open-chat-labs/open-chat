@@ -6,7 +6,8 @@
 //
 // where an entry is
 //   - a test's title: the test must run on that tree's project (playwright test --list)
-//   - { covered: "<path from frontend/>.spec.ts" }: a unit test pins it, and only wiring is left
+//   - { covered: "<path from frontend/>.spec.ts" }: a unit test pins it, and only wiring is left. A
+//     Playwright spec (e2e/specs) isn't one: name its test instead
 //   - { byHand: "<why>" }: it can't run in a browser against a local replica (live calls, the native
 //     shell), so a person checks it. Listed, but not a problem
 //   - { difference, decided }: the tree deliberately doesn't do it, and who decided
@@ -14,6 +15,7 @@
 //     the open issue that tracks it (to build it, design it or decide it) and says nothing else, so
 //     the issue is the one place that describes it
 //   - { untested }: the tree does it, but no test shows it yet
+// and names only one of these.
 //
 // It's the switchover gate, so it exits non-zero while any row is missing, untested, or names a
 // test that doesn't run on its tree or a unit test file that doesn't exist.
@@ -62,8 +64,16 @@ export function ledgerReport(rows, testsByProject, projects = PROJECTS) {
                         problem: `no test "${entry}" in ${project}`,
                     });
                 }
+            } else if (KINDS.filter((kind) => entry?.[kind] !== undefined).length > 1) {
+                problems.push({ id: row.id, tree, problem: "more than one kind of entry" });
             } else if (entry?.covered !== undefined) {
-                if (
+                if (path.normalize(entry.covered).startsWith(path.join("e2e", "specs"))) {
+                    problems.push({
+                        id: row.id,
+                        tree,
+                        problem: `${entry.covered} is a Playwright spec: name its test instead`,
+                    });
+                } else if (
                     !entry.covered.endsWith(".spec.ts") ||
                     !existsSync(path.join(frontend, entry.covered))
                 ) {
@@ -92,6 +102,9 @@ export function ledgerReport(rows, testsByProject, projects = PROJECTS) {
 }
 
 const ISSUE = /^#\d+$/;
+
+/** What an entry can be, when it isn't a test's title: exactly one of these. */
+const KINDS = ["covered", "byHand", "difference", "missing", "untested"];
 
 /** The issues a PR's body closes, as "#N": GitHub's closing keywords before "#N" or an issue URL. */
 export function issuesClosedBy(body) {
