@@ -11,6 +11,7 @@ const SET = "a payment set in the group's settings is the one a joiner is charge
 const ANY = "a gate set to take any one of two payments charges only the one picked";
 const LOCKED = "a locked group lets in who its owner invites, and no one else";
 const TWO = "a channel with a payment of its own in a community with one asks for both";
+const TWO_ANY = "joining a community and its channel together charges the payment picked at each";
 const LAPSE = "a member whose paid membership runs out is kept out, and pays again to come back";
 const BALANCE =
     "a token balance gate refuses someone short of it, and admits them once they hold it";
@@ -532,7 +533,7 @@ export const rows = [
         capability:
             "Pick which payment meets an any-of gate when joining a community and its channel together",
         legacy: ["components_mobile/home/SlidingModals.svelte:911"],
-        desktop: { missing: "#11454" },
+        desktop: TWO_ANY,
         mobile: {
             difference: "joining both together gives no choice of payment",
             decided: "Julian 2026-12-22",

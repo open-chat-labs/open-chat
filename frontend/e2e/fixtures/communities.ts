@@ -133,6 +133,27 @@ export async function createChannel(
     return outcome.chatId!.channelId;
 }
 
+/** Changes who the channel lets in, through the client of `owner`, its owner. */
+export async function setChannelGate(
+    owner: User,
+    id: { kind: "channel"; communityId: string; channelId: number },
+    gateConfig: Record<string, unknown>,
+): Promise<void> {
+    const outcome = await owner.page.evaluate(
+        ({ id, gateConfig }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent, and these always do
+            const original = { ...client.createCandidateGroup("group", false), id };
+            return client.updateGroup(
+                { ...original, gateConfig: { gate: { kind: "no_gate" }, expiry: undefined } },
+                { ...original, gateConfig },
+            );
+        },
+        { id, gateConfig },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
 /** As `createChannel`, one that shows `externalUrl` in place of messages. */
 export function createExternalChannel(
     owner: User,
