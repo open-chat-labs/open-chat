@@ -33,6 +33,7 @@ export type VersionState =
 export class VersionChecker {
     #clientVersion = Version.parse(import.meta.env.OC_WEBSITE_VERSION);
     #versionState = $state<VersionState>({ kind: "unknown" });
+    #downloaded = $state(false);
     #strategy: OTAUpdateStrategy = otaStrategy(import.meta.env.OC_OTA_UPDATES);
     // stop() can land while download_update is still awaiting, and the finally
     // below would then start a fresh poller that nothing is left to stop.
@@ -41,6 +42,14 @@ export class VersionChecker {
 
     get versionState() {
         return this.#versionState;
+    }
+
+    /**
+     * Whether the update is on disk, for a restart to apply. A downloadProgress of 100 isn't that:
+     * the shell sends it with the last of the zip, then unpacks it, which can still fail.
+     */
+    get downloaded(): boolean {
+        return this.#downloaded;
     }
 
     #startPoller(immediate: boolean) {
@@ -90,6 +99,7 @@ export class VersionChecker {
                         console.log("Native update failed or was not needed");
                     } else {
                         downloaded = true;
+                        this.#downloaded = true;
                         if (this.#versionState.kind === "out_of_date") {
                             this.#versionState.downloadProgress = 100;
                         }

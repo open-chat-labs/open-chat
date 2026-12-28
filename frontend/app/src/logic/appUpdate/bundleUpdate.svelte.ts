@@ -22,7 +22,7 @@ export function useBundleUpdate(): BundleUpdate {
 }
 
 export class BundleUpdate {
-    #checker: Pick<VersionChecker, "versionState" | "reload" | "stop">;
+    #checker: Pick<VersionChecker, "versionState" | "downloaded" | "reload" | "stop">;
     #showAfterMs: number;
     // the download on its way has taken long enough to show
     #slow = $state(false);
@@ -34,13 +34,13 @@ export class BundleUpdate {
     // derived, so a quiet try's progress changes nothing for what reads it
     #noticeState: VersionState = $derived.by(() => {
         const state = this.state;
-        const trying = state.kind === "out_of_date" && state.downloadProgress < 100;
+        const trying = state.kind === "out_of_date" && !this.#checker.downloaded;
         return trying && this.#failed !== undefined ? this.#failed : state;
     });
     #timer: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
-        checker: Pick<VersionChecker, "versionState" | "reload" | "stop">,
+        checker: Pick<VersionChecker, "versionState" | "downloaded" | "reload" | "stop">,
         showAfterMs = SHOW_DOWNLOAD_AFTER_MS,
     ) {
         this.#checker = checker;
@@ -64,10 +64,11 @@ export class BundleUpdate {
     get row(): UpdateRowState | undefined {
         const state = this.state;
         if (state.kind !== "out_of_date") return undefined;
-        if (state.downloadProgress >= 100) return { kind: "ready" };
+        if (this.#checker.downloaded) return { kind: "ready" };
         if (!this.#slow || this.#failed !== undefined) return undefined;
-        // rounded down, so it never says 100% before it's all here
-        return { kind: "downloading", percent: Math.max(0, Math.floor(state.downloadProgress)) };
+        // never 100%: the shell still has to unpack it then
+        const percent = Math.min(99, Math.max(0, Math.floor(state.downloadProgress)));
+        return { kind: "downloading", percent };
     }
 
     /** The check went into another state (`state.kind`). */
