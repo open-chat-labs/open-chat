@@ -98,7 +98,7 @@ export const rows = [
     },
     {
         id: "app-send-failed",
-        capability: "A poll or swap offer that fails to send says so, rather than vanishing",
+        capability: "A poll that fails to send says so, rather than vanishing",
         legacy: [
             "logic/appEvents/appEvents.ts:88",
             "components/home/Home.svelte:221",
@@ -106,6 +106,17 @@ export const rows = [
         ],
         desktop: "a poll that can't be sent says so",
         mobile: "a poll that can't be sent says so",
+    },
+    {
+        id: "app-swap-offer-failed",
+        capability: "A swap offer that fails to send says so, rather than vanishing",
+        legacy: [
+            "logic/appEvents/appEvents.ts:88",
+            "components/home/Home.svelte:221",
+            "components_mobile/home/Home.svelte:151",
+        ],
+        desktop: { untested: "built: the builder says why, logic/builders/swap.ts" },
+        mobile: { untested: "built: the builder says why, logic/builders/swap.ts" },
     },
     {
         id: "app-unarchive-failed",
@@ -125,13 +136,45 @@ export const rows = [
     {
         id: "app-mention-profile",
         capability:
-            "An @mention opens that person's profile wherever a message shows: pinned messages, message info, details, rules",
+            "An @mention opens that person's profile, in a message and in a group's description",
         legacy: [
             "components/home/Home.svelte:279",
             "components_mobile/home/Home.svelte:178",
             "components_mobile/home/Home.svelte:348",
         ],
         desktop: "a mention in a message or a group's description opens that person's profile",
+        mobile: {
+            difference: "an @mention opens a profile in a conversation only",
+            decided: "Julian 2026-12-22",
+        },
+    },
+    {
+        id: "app-mention-profile-pinned",
+        capability: "An @mention opens that person's profile in a pinned message's text",
+        legacy: [
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:348",
+        ],
+        desktop: {
+            difference:
+                "links in the pinned list are off, as they were in the old list: Go to message takes you to the message, where they work",
+            decided: "Julian 2026-12-18 (#11187)",
+        },
+        mobile: {
+            difference: "an @mention opens a profile in a conversation only",
+            decided: "Julian 2026-12-22",
+        },
+    },
+    {
+        id: "app-mention-profile-rules",
+        capability: "An @mention written into a group's rules opens that person's profile",
+        legacy: [
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:348",
+        ],
+        desktop: { untested: "built: web/features/group/ManageSettings.svelte (formatted)" },
         mobile: {
             difference: "an @mention opens a profile in a conversation only",
             decided: "Julian 2026-12-22",
@@ -158,7 +201,7 @@ export const rows = [
             "utils/version.svelte.ts:65",
         ],
         desktop: APPS,
-        mobile: { covered: "app/src/utils/version.svelte.spec.ts" },
+        mobile: { covered: "app/src/native/shell/appUpdate.adapter.spec.ts" },
     },
     {
         id: "app-ota-incompatible",
@@ -178,8 +221,7 @@ export const rows = [
     },
     {
         id: "app-shell-update",
-        capability:
-            "The app says when a newer app is published, only when its native side changed, and can be dismissed",
+        capability: "The app says when a newer app is published, only when its native side changed",
         legacy: [
             "components_mobile/NativeUpgradeBanner.svelte:58",
             "logic/appUpdate/updateNotices.svelte.ts:72",
@@ -187,6 +229,17 @@ export const rows = [
         ],
         desktop: APPS,
         mobile: { covered: "app/src/utils/shellUpdate.spec.ts" },
+    },
+    {
+        id: "app-shell-update-dismissed",
+        capability: "The notice of a newer app can be dismissed, and stays away until the next one",
+        legacy: [
+            "components_mobile/NativeUpgradeBanner.svelte:58",
+            "logic/appUpdate/updateNotices.svelte.ts:72",
+            "utils/shellUpdate.ts:1",
+        ],
+        desktop: APPS,
+        mobile: { covered: "app/src/logic/appUpdate/updateNotices.svelte.spec.ts" },
     },
     {
         id: "app-legacy-install",
@@ -250,8 +303,8 @@ export const rows = [
             "components/home/Home.svelte:278",
             "components_mobile/home/Home.svelte:177",
         ],
-        desktop: { covered: "app/src/logic/appEvents/appEvents.spec.ts" },
-        mobile: { covered: "app/src/logic/appEvents/appEvents.spec.ts" },
+        desktop: { untested: "built: OpenChat.notificationReceived refreshes the chat" },
+        mobile: { untested: "built: OpenChat.notificationReceived refreshes the chat" },
     },
     {
         id: "app-service-worker-cache",

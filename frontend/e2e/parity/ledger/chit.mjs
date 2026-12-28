@@ -53,7 +53,7 @@ export const rows = [
     },
     {
         id: "chit-achievements",
-        capability: "See the achievements still to do, those done, and the partners' ones",
+        capability: "See the achievements still to do, and those done",
         legacy: [
             "components/home/DailyChitModal.svelte:179",
             "components/home/profile/LearnToEarn.svelte:84",
@@ -65,8 +65,19 @@ export const rows = [
         ),
     },
     {
+        id: "chit-achievements-partners",
+        capability: "See the partners' achievements with the others, each with a link to its page",
+        legacy: [
+            "components/home/DailyChitModal.svelte:179",
+            "components/home/profile/LearnToEarn.svelte:84",
+            "components_mobile/home/user_profile/ChitSummary.svelte:189",
+            "components_mobile/home/profile/LearnToEarn.svelte:92",
+        ],
+        ...both({ covered: "app/src/logic/chit/achievements.spec.ts" }),
+    },
+    {
         id: "chit-earned-popup",
-        capability: "An achievement just earned pops up with the CHIT it paid, unless turned off",
+        capability: "An achievement just earned pops up with the CHIT it paid",
         legacy: [
             "components/home/ChitEarned.svelte:110",
             "components/home/profile/ChitEvents.svelte:131",
@@ -76,6 +87,17 @@ export const rows = [
         desktop:
             "an achievement pops up with the CHIT it paid, moves to those done, and adds to the balance and the total",
         mobile: "an achievement pops up with the CHIT it paid, moves to those done, and adds to the balance and the total",
+    },
+    {
+        id: "chit-earned-popup-off",
+        capability: "Turn off the popup for an achievement just earned",
+        legacy: [
+            "components/home/ChitEarned.svelte:110",
+            "components/home/profile/ChitEvents.svelte:131",
+            "components_mobile/home/ChitEarned.svelte:111",
+            "components_mobile/home/user_profile/ChitRewards.svelte:130",
+        ],
+        ...both("with achievement alerts off, an achievement counts without a popup"),
     },
     {
         id: "chit-history",

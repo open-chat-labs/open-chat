@@ -23,7 +23,7 @@ export const rows = [
         ],
         desktop:
             "Mark all as read clears what's unread in Chats, then in Favourites, and is offered only while something is",
-        mobile: "Mark all as read clears what's unread in the Chats tab @mobile-only",
+        mobile: "Mark all as read clears what's unread in the Chats tab, then in Favourites @mobile-only",
     },
     {
         id: "navigation-chats-tab-mention",

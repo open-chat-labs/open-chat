@@ -158,6 +158,11 @@ test("CHIT turned off is hidden everywhere, and back on has the balance it had",
     await expect(page.getByText(/^CHIT is off\./)).toContainText(
         `Your ${balance.toLocaleString("en")} CHIT`,
     );
+    if (tree === "desktop") {
+        // at once, in the app that had it
+        await page.keyboard.press("Escape");
+        await expect(claimButton(user)).toHaveCount(0);
+    }
     await page.goto("/");
     await expect(page.getByRole("button", { name: /^OpenChatBot \S/ })).toBeVisible();
     await expect(claimButton(user)).toHaveCount(0);
