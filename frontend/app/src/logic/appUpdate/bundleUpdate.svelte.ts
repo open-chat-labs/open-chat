@@ -28,8 +28,15 @@ export class BundleUpdate {
     #slow = $state(false);
     // A download failed, and none has been all here since. The check tries again by itself every
     // minute, and one that fails every time (a missing zip, a full disk) would otherwise open and
-    // close the row each minute: the tries after a failure stay quiet, until one is all here
-    #failed = $state(false);
+    // close the row each minute: the tries after a failure stay quiet, until one is all here.
+    // The state it left, for noticeState
+    #failed = $state.raw<VersionState | undefined>();
+    // derived, so a quiet try's progress changes nothing for what reads it
+    #noticeState: VersionState = $derived.by(() => {
+        const state = this.state;
+        const trying = state.kind === "out_of_date" && state.downloadProgress < 100;
+        return trying && this.#failed !== undefined ? this.#failed : state;
+    });
     #timer: ReturnType<typeof setTimeout> | undefined;
 
     constructor(
@@ -44,12 +51,21 @@ export class BundleUpdate {
         return this.#checker.versionState;
     }
 
+    /**
+     * The state for the update sheets. A try after a failed download is quiet here too: it still
+     * reads as failed until it's all here. Otherwise the notice of a newer build, which waits for a
+     * download but not after one has failed, would close and open again with every try (#11442).
+     */
+    get noticeState(): VersionState {
+        return this.#noticeState;
+    }
+
     /** What the row shows; undefined, no row. */
     get row(): UpdateRowState | undefined {
         const state = this.state;
         if (state.kind !== "out_of_date") return undefined;
         if (state.downloadProgress >= 100) return { kind: "ready" };
-        if (!this.#slow || this.#failed) return undefined;
+        if (!this.#slow || this.#failed !== undefined) return undefined;
         // rounded down, so it never says 100% before it's all here
         return { kind: "downloading", percent: Math.max(0, Math.floor(state.downloadProgress)) };
     }
@@ -58,7 +74,7 @@ export class BundleUpdate {
     stateChanged(kind: VersionState["kind"]): void {
         clearTimeout(this.#timer);
         this.#slow = false;
-        if (kind === "failed_update") this.#failed = true;
+        if (kind === "failed_update") this.#failed = this.state;
         if (kind === "out_of_date") {
             this.#timer = setTimeout(() => (this.#slow = true), this.#showAfterMs);
         }
