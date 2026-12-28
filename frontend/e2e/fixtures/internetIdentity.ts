@@ -1,53 +1,38 @@
-import { expect, type Page } from "@playwright/test";
-import type { Credential, User } from "./users";
+import { expect } from "@playwright/test";
+import type { User } from "./users";
 
-// Signing in with Internet Identity. The e2e seed installs II's test build with its CAPTCHA off
-// (replica/replica.mjs installInternetIdentity); it asks for a passkey, which a virtual
-// authenticator on its popup gives. Its pages need `bypassCSP` on the person's browser context:
-// over plain http its Content Security Policy blocks its own scripts.
+// Signing in with Internet Identity, as the suite's network has it (replica/replica.mjs): a dev
+// build, which in place of a passkey asks for a "seed index" in a browser prompt. Each number is
+// one identity, so a test's identity is the number it answers with.
 
-/** What `users.add` needs for a person who'll use Internet Identity. */
-export const internetIdentityContext = { bypassCSP: true };
-
-/** A virtual authenticator on II's popup, holding `passkey` if there is one. */
-async function authenticatorOn(user: User, popup: Page, passkey?: Credential) {
-    const cdp = await user.context.newCDPSession(popup);
-    await cdp.send("WebAuthn.enable");
-    const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
-        options: {
-            protocol: "ctap2",
-            transport: "internal",
-            hasResidentKey: true,
-            hasUserVerification: true,
-            isUserVerified: true,
-            automaticPresenceSimulation: true,
-        },
-    });
-    if (passkey) await cdp.send("WebAuthn.addCredential", { authenticatorId, credential: passkey });
-    return { cdp, authenticatorId };
+/** A seed index nobody else in the run is likely to pick: each run starts from the snapshot. */
+export function freshIdentitySeed(): number {
+    return 1 + Math.floor(Math.random() * 1_000_000);
 }
 
 /**
- * Opens OpenChat's sign-in, picks Internet Identity and goes through its popup: creating a new
- * identity, or with `passkey`, using the one it unlocks. Returns the identity's passkey, so another
- * browser can sign in with it. The person is then signed in to OpenChat, or asked to create an
- * account if the identity has none.
+ * Opens OpenChat's sign-in, picks Internet Identity and goes through its popup as the identity
+ * with seed index `seed`: creating it, or with `existing`, using it from a browser that has never
+ * seen it. The person is then signed in to OpenChat, or asked to create an account if the
+ * identity has none.
  */
 export async function signInWithInternetIdentity(
     user: User,
-    passkey?: Credential,
-): Promise<Credential> {
+    seed: number,
+    existing = false,
+): Promise<void> {
     const page = user.page;
     await page.goto("/home");
     await page.getByRole("button", { name: "Sign in" }).first().click();
     const popupOpened = page.waitForEvent("popup");
     await page.getByRole("button", { name: "Internet ID" }).click();
     const popup = await popupOpened;
-    const { cdp, authenticatorId } = await authenticatorOn(user, popup, passkey);
+    // the prompt stops its window until it's answered
+    popup.on("dialog", (dialog) => void dialog.accept(String(seed)));
 
     await popup.getByRole("button", { name: "Continue with passkey" }).click();
     const choice = popup.getByRole("dialog");
-    if (passkey) {
+    if (existing) {
         await choice.getByRole("button", { name: "Use existing identity" }).click();
     } else {
         await choice.getByRole("button", { name: "Create new identity" }).click();
@@ -56,9 +41,7 @@ export async function signInWithInternetIdentity(
     }
     const done = popup.getByRole("button", { name: "Continue", exact: true });
     await expect(done).toBeVisible();
-    const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
     const closed = popup.waitForEvent("close");
     await done.click();
     await closed;
-    return credentials[0] as Credential;
 }

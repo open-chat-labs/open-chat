@@ -1,7 +1,7 @@
-// `npm run seed`: the seed snapshot the suite restores before each run. It restores the base
-// snapshot, deploys OpenChat's latest wasms on it, signs up a pool of users through the app and
-// saves their passkeys with the replica's state. Run it again when the canisters change; the suite
-// warns when backend/ has moved on since the snapshot's wasms.
+// `npm run seed`: the seed snapshot the suite restores before each run. It starts a fresh network,
+// deploys OpenChat's latest wasms on it, signs up a pool of users through the app and saves their
+// passkeys with the network's state. Run it again when the canisters change; the suite warns when
+// backend/ has moved on since the snapshot's wasms.
 //
 //   OC_E2E_POOL_SIZE      users to sign up (300)
 //   OC_E2E_DIAMOND_COUNT  of them, how many to make lifetime Diamond members (110): each test
@@ -10,6 +10,8 @@
 //   OC_E2E_MODERATOR_COUNT  of the rest, how many to make platform moderators (10): reports,
 //                         suspensions and freezes need one
 //   OC_E2E_WASMS       the commit whose wasms to deploy (the latest master build's)
+//   OC_E2E_SCRIPTS     the commit whose deploy scripts to run, if not the wasms': for trying a
+//                      change to them before master has built wasms at it
 
 import { execFileSync, spawn } from "node:child_process";
 import {
@@ -27,12 +29,13 @@ import { fileURLToPath } from "node:url";
 import { installBots, publishBot, registeredBotIds } from "./bots.mjs";
 import {
     addPlatformModerator,
-    installInternetIdentity,
-    baseSnapshot,
     checkOutReplica,
+    internetIdentityEnv,
+    networkLauncher,
+    pocketIcPort,
     replicaDir,
     replicaPort,
-    restore,
+    reset,
     save,
     seedSnapshot,
     snapshotsDir,
@@ -50,31 +53,40 @@ const moderatorCount = Number(process.env.OC_E2E_MODERATOR_COUNT ?? 10);
 // the app the pool signs up through, beside the suite's own (5090)
 const appPort = 5091;
 
-if (!existsSync(baseSnapshot)) {
-    console.error(`No base snapshot in ${baseSnapshot}: run \`npm run seed:base\` first.`);
-    process.exit(1);
-}
+// before anything is downloaded or stopped: throws, saying how to get one, if there's no launcher
+networkLauncher();
 
 const wasmCommit =
     process.env.OC_E2E_WASMS ??
     (await (await fetch("https://openchat-canister-wasms.s3.amazonaws.com/latest")).text()).trim();
 console.log(`Seeding the e2e replica with the wasms of ${wasmCommit}`);
 
-checkOutReplica(wasmCommit);
-restore(baseSnapshot);
-start();
+checkOutReplica(process.env.OC_E2E_SCRIPTS ?? wasmCommit);
+const portScript = path.join(replicaDir, "scripts", "local-pocket-ic-port.sh");
+if (!existsSync(portScript) || !readFileSync(portScript, "utf8").includes("OC_POCKET_IC_PORT")) {
+    console.error(
+        `The deploy scripts of ${wasmCommit} can't deploy to the suite's network: they're from ` +
+            "before it moved to ICP CLI's. Seed with the wasms of a later commit (OC_E2E_WASMS).",
+    );
+    process.exit(1);
+}
+reset();
+// the NNS, the SNS canisters and Internet Identity come with it
+const launcher = await start();
 
 let app;
 try {
-    // deploy-local.sh skips the NNS install: the base snapshot has the canisters
     execFileSync("./scripts/deploy-local.sh", ["default", wasmCommit], {
         cwd: replicaDir,
-        env: { ...process.env, OC_REPLICA_PORT: String(replicaPort) },
+        env: {
+            ...process.env,
+            OC_REPLICA_PORT: String(replicaPort),
+            OC_POCKET_IC_PORT: String(pocketIcPort()),
+        },
         stdio: "inherit",
     });
 
     const bots = await installBots();
-    const internetIdentity = installInternetIdentity();
 
     const log = path.join(snapshotsDir, "seed-app.log");
     console.log(`Building the app to sign the pool up through (log: ${log})`);
@@ -88,6 +100,7 @@ try {
             OC_REPLICA_PORT: String(replicaPort),
             OC_CANISTER_IDS_PATH: path.join(replicaDir, ".dfx", "local", "canister_ids.json"),
             OC_VITE_CACHE_DIR: "node_modules/.vite-e2e",
+            ...internetIdentityEnv,
         },
         // its own process group, so it can be stopped with everything it starts
         detached: true,
@@ -143,10 +156,10 @@ try {
     save(next);
     writeMeta(next, {
         wasmCommit,
+        launcher,
         poolSize,
         diamondCount,
         moderatorCount,
-        internetIdentity,
         bots: botIds,
         usersCreated: created,
         createdAt: new Date().toISOString(),

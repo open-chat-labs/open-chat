@@ -1,25 +1,38 @@
-// The e2e suite's own replica (#10550). It runs in a checkout of its own (dfx keeps a project's
-// replica in that project's .dfx, and `dfx start` can't pick another network), on its own port, so
-// a developer's replica on 8080 is never touched. Each run restores it from a snapshot:
+// The e2e suite's own local network (#10550): the one ICP CLI runs (PocketIC, with the NNS, the SNS
+// canisters and a current Internet Identity already in it), started here by ICP CLI's network
+// launcher on the suite's own port and state directory, so a developer's network on 8080 is never
+// touched. `icp network start` itself can't be used: it starts every network empty, and the suite
+// starts each run from a snapshot.
 //
-//   base   the NNS canisters only. Made once by `npm run seed:base`, which needs port 8080
-//   seed   base plus OpenChat and a pool of signed-up users. Made by `npm run seed`, again
-//          whenever the canisters change
+//   seed   OpenChat and a pool of signed-up users. Made by `npm run seed`, again whenever the
+//          canisters change
 //
-// A snapshot is the replica's state directory (network/) and its canister ids (local/), copied
-// after a graceful `dfx stop`: a hard kill leaves PocketIC's topology.json behind its subnets'
-// checkpoints, and it then refuses to load them.
+// A snapshot is the network's state directory (network/) and OpenChat's canister ids (local/),
+// copied after the launcher has stopped gracefully: state a killed PocketIC leaves may not load.
+//
+// The scripts that deploy OpenChat still talk to the network with dfx, from a checkout of their
+// own at the commit of the wasms (the "replica checkout"). dfx is told the network's port by the
+// file `dfx start` would have written in that checkout.
 
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import {
+    existsSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const e2eDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const repoRoot = path.resolve(e2eDir, "../..");
 
-/** The checkout the replica runs in: by default a worktree beside this one. */
+/** The checkout OpenChat is deployed from: by default a worktree beside this one. */
 export const replicaDir =
     process.env.OC_E2E_REPLICA_DIR ?? path.resolve(repoRoot, "..", "oc-e2e-replica");
 export const snapshotsDir =
@@ -33,7 +46,6 @@ export const replicaPort = Number(process.env.OC_E2E_REPLICA_PORT ?? 8090);
  */
 export const ownReplica = !process.env.OC_E2E_URL && process.env.OC_E2E_REPLICA !== "dev";
 
-export const baseSnapshot = path.join(snapshotsDir, "base");
 export const seedSnapshot = path.join(snapshotsDir, "seed");
 /** The seed snapshot's users, one JSON file each: { username, userId, passkey }. */
 export const poolDir = path.join(seedSnapshot, "pool");
@@ -42,8 +54,9 @@ export const leasesDir = path.join(snapshotsDir, "run", "leases");
 export const canisterIdsPath = path.join(seedSnapshot, "local", "canister_ids.json");
 
 /**
- * `{ wasmCommit, poolSize, diamondCount, moderatorCount, internetIdentity, bots, usersCreated,
- * createdAt }`, or undefined if there's no seed snapshot.
+ * `{ wasmCommit, launcher, poolSize, diamondCount, moderatorCount, bots, usersCreated, createdAt }`,
+ * or undefined if there's no seed snapshot. `launcher` is the network launcher's version: a
+ * snapshot made on dfx's replica, before the suite moved to ICP CLI's network, has none.
  */
 export function seedMeta() {
     const file = path.join(seedSnapshot, "meta.json");
@@ -64,89 +77,248 @@ function cloneDir(from, to) {
     execFileSync("cp", [...flags, from, to]);
 }
 
-/** The pid of the replica's PocketIC server, if that process is still one. */
-function pocketIcServer() {
-    const file = path.join(replicaDir, ".dfx", "network", "local", "pocket-ic-pid");
-    if (!existsSync(file)) return undefined;
-    const pid = Number(readFileSync(file, "utf8").trim());
-    if (!Number.isInteger(pid) || pid <= 0) return undefined;
+// Internet Identity comes with the network: a dev build, with no CAPTCHA, which asks for a "seed
+// index" in a prompt in place of a passkey, each number being one identity. Its pages are a
+// canister of their own, at its mainnet id, served at the address ICP CLI's own networks use.
+const INTERNET_IDENTITY_PAGES = "uqzsh-gqaaa-aaaaq-qaada-cai";
+const INTERNET_IDENTITY_HOST = "id.ai.localhost";
+
+/**
+ * Where the app's build finds Internet Identity. The build would ask the network, but it's built
+ * before the network is up.
+ */
+export const internetIdentityEnv = {
+    OC_INTERNET_IDENTITY_CANISTER_ID: "rdmx6-jaaaa-aaaaa-aaadq-cai",
+    OC_INTERNET_IDENTITY_URL: `http://${INTERNET_IDENTITY_HOST}:${replicaPort}`,
+};
+
+// The running network's files, beside the snapshots so that a snapshot is a cheap clone
+const networkDir = path.join(snapshotsDir, "run", "network");
+const stateDir = path.join(networkDir, "state");
+const statusDir = path.join(networkDir, "status");
+const pidFile = path.join(networkDir, "launcher.pid");
+/** What the launcher and its PocketIC server print, for when the network won't start. */
+export const networkLog = path.join(networkDir, "launcher.log");
+// where `dfx start` records the port of a project's replica, which dfx then follows
+const dfxPortFile = path.join(replicaDir, ".dfx", "network", "local", "webserver-port");
+
+const LAUNCHER = "icp-cli-network-launcher";
+
+/** Where ICP CLI keeps the network launchers it has downloaded, newest last. */
+function launcherVersions() {
+    const home = os.homedir();
+    const dataDirs = [
+        process.env.ICP_HOME,
+        path.join(home, "Library", "Application Support", "org.dfinity.icp-cli"),
+        path.join(process.env.XDG_DATA_HOME ?? path.join(home, ".local", "share"), "icp-cli"),
+    ].filter((dir) => dir !== undefined);
+    for (const dataDir of dataDirs) {
+        const dir = path.join(dataDir, "pkg", "network-launcher");
+        if (!existsSync(dir)) continue;
+        const versions = readdirSync(dir)
+            .filter((version) => existsSync(path.join(dir, version, LAUNCHER)))
+            .sort();
+        if (versions.length > 0) return { dir, versions };
+    }
+    return undefined;
+}
+
+/**
+ * The network launcher to run, and its version: ICP_CLI_NETWORK_LAUNCHER_PATH (which ICP CLI reads
+ * too) if it's set, or the newest one ICP CLI has downloaded.
+ */
+export function networkLauncher() {
+    const given = process.env.ICP_CLI_NETWORK_LAUNCHER_PATH;
+    if (given) {
+        const version = execFileSync(given, ["--version"], { encoding: "utf8" }).trim();
+        return { file: given, version };
+    }
+    const found = launcherVersions();
+    if (found === undefined) {
+        throw new Error(
+            "ICP CLI's network launcher isn't installed. `icp network start -d` in this checkout " +
+                "downloads it (then `icp network stop`), or point ICP_CLI_NETWORK_LAUNCHER_PATH at one.",
+        );
+    }
+    const version = found.versions[found.versions.length - 1];
+    return { file: path.join(found.dir, version, LAUNCHER), version };
+}
+
+function commandOf(pid) {
     try {
-        const command = execFileSync("ps", ["-o", "command=", "-p", String(pid)], {
-            encoding: "utf8",
-        });
-        return command.includes("pocket-ic") ? pid : undefined;
+        return execFileSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" });
     } catch {
         // no such process
+        return "";
+    }
+}
+
+/** The pid of the suite's network launcher, if that process is still one. */
+function launcherPid() {
+    if (!existsSync(pidFile)) return undefined;
+    const pid = Number(readFileSync(pidFile, "utf8").trim());
+    if (!Number.isInteger(pid) || pid <= 0) return undefined;
+    return commandOf(pid).includes(LAUNCHER) ? pid : undefined;
+}
+
+/** The launcher's PocketIC server, which outlives a launcher that was killed. */
+function pocketIcServerOf(launcher) {
+    try {
+        return execFileSync("pgrep", ["-P", String(launcher)], { encoding: "utf8" })
+            .split("\n")
+            .map(Number)
+            .find((pid) => pid > 0 && commandOf(pid).includes("pocket-ic"));
+    } catch {
+        // pgrep found none
         return undefined;
     }
 }
 
+/**
+ * Whether the process is still running. One that has ended but whose parent hasn't collected it
+ * yet (a zombie) still takes signals, and the launcher is this process's child when the seed
+ * stops the network it started, so that is told apart by its state.
+ */
 function alive(pid) {
     try {
-        process.kill(pid, 0);
-        return true;
+        const state = execFileSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" });
+        return !state.trim().startsWith("Z");
     } catch {
+        // no such process
         return false;
     }
 }
 
+function sleep(ms) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Waits up to `seconds` for the processes to end, and says whether they all have. */
+function ended(pids, seconds) {
+    for (let i = 0; i < seconds * 5 && pids.some(alive); i++) sleep(200);
+    return !pids.some(alive);
+}
+
 /**
- * Stops the replica gracefully, if it's running. If dfx itself was killed (a run that timed out, a
- * closed terminal), `dfx stop` finds nothing to stop and leaves its PocketIC server running for the
- * 30 days dfx gives it: that server is ended here.
+ * Stops the network, if it's running: the launcher is interrupted, as Ctrl-C would, and it has its
+ * PocketIC server write its state and end. Either that is still running after 30 seconds is killed.
  */
 export function stop() {
-    if (!existsSync(path.join(replicaDir, ".dfx"))) return;
-    const server = pocketIcServer();
-    dfx(["stop"], { stdio: "ignore" });
-    if (server === undefined || !alive(server)) return;
-    process.kill(server, "SIGTERM");
-    for (let i = 0; i < 50 && alive(server); i++) {
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    rmSync(dfxPortFile, { force: true });
+    const launcher = launcherPid();
+    if (launcher === undefined) return;
+    const processes = [launcher, pocketIcServerOf(launcher)].filter((pid) => pid !== undefined);
+    process.kill(launcher, "SIGINT");
+    if (!ended(processes, 30)) {
+        for (const pid of processes.filter(alive)) process.kill(pid, "SIGKILL");
+        ended(processes, 5);
     }
-    if (alive(server)) process.kill(server, "SIGKILL");
+    rmSync(pidFile, { force: true });
 }
 
-export function start(host = `127.0.0.1:${replicaPort}`) {
-    // stderr goes to the terminal, so a failure says why. Not piped: the replica it leaves running
-    // holds the pipe open, and this would wait for it forever
-    dfx(["start", "--background", "--host", host], { stdio: ["ignore", "ignore", "inherit"] });
+/** What the launcher says of the network it has started, or undefined until it has. */
+function networkStatus() {
+    const file = path.join(statusDir, "status.json");
+    if (!existsSync(file)) return undefined;
+    try {
+        return JSON.parse(readFileSync(file, "utf8"));
+    } catch {
+        // still being written
+        return undefined;
+    }
 }
 
-/** Stops the replica and replaces its state and canister ids with `snapshot`'s. */
-export function restore(snapshot) {
-    stop();
-    const dotDfx = path.join(replicaDir, ".dfx");
-    for (const dir of ["network/local", "local"])
-        rmSync(path.join(dotDfx, dir), { recursive: true, force: true });
-    mkdirSync(path.join(dotDfx, "network"), { recursive: true });
-    const network = path.join(dotDfx, "network", "local");
-    cloneDir(path.join(snapshot, "network"), network);
-    if (existsSync(path.join(snapshot, "local")))
-        cloneDir(path.join(snapshot, "local"), path.join(dotDfx, "local"));
+/** The port of the PocketIC server behind the running network, which deploy-local.sh asks for. */
+export function pocketIcPort() {
+    const status = networkStatus();
+    if (status === undefined) throw new Error("The e2e network isn't running");
+    return status.config_port;
+}
 
-    // The config holds the state's absolute paths, and dfx won't start on state saved from another
-    // directory ("The network state can't be reused with this configuration")
-    const config = path.join(network, "replica-effective-config.json");
-    const here = `"${network}/`;
+/**
+ * Starts the network on the state it was last stopped with, or `restore` put there, or afresh (the
+ * NNS, the SNS canisters and Internet Identity only) if there is none. Returns the launcher's
+ * version.
+ */
+export async function start() {
+    if (launcherPid() !== undefined) throw new Error("The e2e network is already running");
+    if (await portInUse(replicaPort)) {
+        throw new Error(
+            `Port ${replicaPort} is in use, and not by the e2e network. Free it, or set ` +
+                "OC_E2E_REPLICA_PORT. An earlier version of the suite ran a dfx replica there: " +
+                `\`dfx stop\` in ${replicaDir} stops one that is still running.`,
+        );
+    }
+    const launcher = networkLauncher();
+    mkdirSync(stateDir, { recursive: true });
+    rmSync(statusDir, { recursive: true, force: true });
+    mkdirSync(statusDir);
+    // Internet Identity's pages are a canister of their own, served at this address
     writeFileSync(
-        config,
-        readFileSync(config, "utf8").replace(/"\/[^"]*\/\.dfx\/network\/local\//g, here),
+        path.join(statusDir, "custom-domains.txt"),
+        `${INTERNET_IDENTITY_HOST}:${INTERNET_IDENTITY_PAGES}\n`,
     );
+    const log = openSync(networkLog, "w");
+    const child = spawn(
+        launcher.file,
+        [
+            "--gateway-port",
+            String(replicaPort),
+            "--state-dir",
+            stateDir,
+            "--status-dir",
+            statusDir,
+            // the NNS, the SNS canisters and Internet Identity
+            "--nns",
+            "--ii",
+            "--stdout-file",
+            path.join(networkDir, "pocket-ic.log"),
+            "--stderr-file",
+            path.join(networkDir, "pocket-ic.err.log"),
+        ],
+        // it outlives this process, as `dfx start --background` did
+        { detached: true, stdio: ["ignore", log, log] },
+    );
+    child.unref();
+    writeFileSync(pidFile, String(child.pid));
+
+    // a fresh network takes about 15s to install its canisters, a restored one about 2s
+    const deadline = Date.now() + 180_000;
+    while (networkStatus() === undefined) {
+        if (!alive(child.pid) || Date.now() > deadline) {
+            stop();
+            throw new Error(`The e2e network didn't start: see ${networkLog}`);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    mkdirSync(path.dirname(dfxPortFile), { recursive: true });
+    writeFileSync(dfxPortFile, String(replicaPort));
+    return launcher.version;
 }
 
-/** Stops the replica and copies its state and canister ids to `snapshot`, which mustn't exist. */
+/** Stops the network and removes its state and canister ids, so the next start is a fresh one. */
+export function reset() {
+    stop();
+    rmSync(stateDir, { recursive: true, force: true });
+    // whatever a dfx replica left here, before the suite moved to ICP CLI's network
+    rmSync(path.join(replicaDir, ".dfx", "network", "local"), { recursive: true, force: true });
+    rmSync(path.join(replicaDir, ".dfx", "local"), { recursive: true, force: true });
+    mkdirSync(networkDir, { recursive: true });
+}
+
+/** Stops the network and replaces its state and canister ids with `snapshot`'s. */
+export function restore(snapshot) {
+    reset();
+    cloneDir(path.join(snapshot, "network"), stateDir);
+    cloneDir(path.join(snapshot, "local"), path.join(replicaDir, ".dfx", "local"));
+}
+
+/** Stops the network and copies its state and canister ids to `snapshot`, which mustn't exist. */
 export function save(snapshot) {
     stop();
     mkdirSync(snapshot, { recursive: true });
-    const dotDfx = path.join(replicaDir, ".dfx");
-    cloneDir(path.join(dotDfx, "network", "local"), path.join(snapshot, "network"));
-    // which process and ports this run had
-    for (const file of ["pid", "pocket-ic-pid", "pocket-ic-port", "webserver-port"]) {
-        rmSync(path.join(snapshot, "network", file), { force: true });
-    }
-    if (existsSync(path.join(dotDfx, "local")))
-        cloneDir(path.join(dotDfx, "local"), path.join(snapshot, "local"));
+    cloneDir(stateDir, path.join(snapshot, "network"));
+    cloneDir(path.join(replicaDir, ".dfx", "local"), path.join(snapshot, "local"));
 }
 
 /** Makes the replica's checkout, at `commit`, or moves it there. */
@@ -249,53 +421,6 @@ export function addPlatformModerator(userId) {
     if (!/variant \{ (Success|2_241_809_827) \}/.test(answer)) {
         throw new Error(`Making ${userId} a platform moderator: ${answer}`);
     }
-}
-
-/** Internet Identity's canister, at the id the NNS install gives it. */
-export const INTERNET_IDENTITY = "qhbym-qaaaa-aaaaa-aaafq-cai";
-
-/**
- * The Internet Identity build the seed installs, CAPTCHA off: the "test" flavour II's own e2e suite
- * runs, with real passkeys and the local replica's root key. dfx's bundled build asks for a CAPTCHA
- * it can't be told not to, and signs every identity with one fixed key (II_DUMMY_AUTH), so two
- * identities can't be told apart. Later releases don't fit: from March 2026 the pages are a
- * separate frontend canister, and from July they call a system API (`msg_caller_info_signer_size`)
- * the e2e replica's PocketIC doesn't have. Download internet_identity_test.wasm.gz, checking it
- * against the hash in the release notes, from
- * https://github.com/dfinity/internet-identity/releases/tag/release-2026-02-28
- */
-export const internetIdentityWasm =
-    process.env.OC_E2E_II_WASM ??
-    path.join(snapshotsDir, "ii-release-2026-02-28", "internet_identity_test.wasm.gz");
-
-/**
- * Reinstalls Internet Identity from `internetIdentityWasm`, with no CAPTCHA, so a spec can create an
- * identity. Its controller is the anonymous principal, as the NNS install leaves it. Returns false,
- * changing nothing, when the wasm isn't there.
- */
-export function installInternetIdentity() {
-    if (!existsSync(internetIdentityWasm)) {
-        console.warn(`Internet Identity keeps its CAPTCHA: no ${internetIdentityWasm}`);
-        return false;
-    }
-    dfx([
-        "canister",
-        "--network",
-        `http://127.0.0.1:${replicaPort}`,
-        "--identity",
-        "anonymous",
-        "install",
-        INTERNET_IDENTITY,
-        "--mode",
-        "reinstall",
-        "--yes",
-        "--wasm",
-        internetIdentityWasm,
-        "--argument",
-        "(opt record { captcha_config = opt record { max_unsolved_captchas = 50 : nat64; " +
-            "captcha_trigger = variant { Static = variant { CaptchaDisabled } } } })",
-    ]);
-    return true;
 }
 
 export function portInUse(port) {
