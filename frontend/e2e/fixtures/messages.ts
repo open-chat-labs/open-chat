@@ -193,10 +193,11 @@ export async function expectMessage(user: User, text: string): Promise<void> {
 
 /**
  * The composer's text box: the rich-text editor (#10576), or the plain text box it stands in for
- * until its code has loaded. Both are named by the placeholder.
+ * until its code has loaded. Both are named by the placeholder, which in a bot's chat is about its
+ * commands.
  */
 export function composer(user: User): Locator {
-    return user.page.getByRole("textbox", { name: /message/i });
+    return user.page.getByRole("textbox", { name: /message|select a command/i });
 }
 
 /** The text in the composer's text box, whichever it is. */

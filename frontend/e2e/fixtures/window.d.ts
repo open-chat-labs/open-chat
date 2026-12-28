@@ -78,7 +78,7 @@ declare global {
                     searchTerm: string | undefined,
                     pageIndex: number,
                     pageSize: number,
-                    location: GroupId,
+                    location: GroupId | DirectChatId | undefined,
                     excludeInstalled: boolean,
                 ): Promise<{ kind: string; matches?: { id: string; name: string }[] }>;
                 installBot(
@@ -92,6 +92,7 @@ declare global {
                 uninstallBot(id: GroupId, botId: string): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
+                removeBot(botId: string): Promise<boolean>;
                 setPinNumber(
                     verification: { kind: "no_verification" },
                     newPin: string,
