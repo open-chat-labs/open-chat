@@ -135,16 +135,117 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     await buyer.page.getByRole("button", { name: new RegExp(`@${buyer.username}$`) }).click();
     await buyer.page.getByRole("button", { name: /^Diamond/ }).click();
 
+    // what it gives beside the free plan, and only where they differ if asked
+    const comparison = buyer.page.getByRole("dialog").last();
+    await expect(comparison.getByText("Text messages")).toBeVisible();
+    await comparison.getByRole("button", { name: "What’s different" }).click();
+    await expect(comparison.getByText("Text messages")).toHaveCount(0);
+    await expect(comparison.getByText("Create communities")).toBeVisible();
+
     await buyer.page.getByRole("button", { name: "Upgrade to Diamond" }).click();
     // once the wallet's ICP is in: until then the plan says how much more it needs, and does nothing
     await buyer.page.getByRole("button", { name: /^One month Until/ }).click();
     await buyer.page.getByRole("button", { name: /^Confirm 1 month membership/ }).click();
 
     await expect(buyer.page.getByText(/^Diamond until/).first()).toBeVisible();
-    const status = await buyer.page.evaluate(
-        async () => (await window.__ocTest!.client.getCurrentUser()).diamondStatus?.kind,
-    );
-    expect(status).toBe("active");
+    // it renews itself unless that's turned off
+    expect(await diamondStatus(buyer)).toMatchObject({ kind: "active", subscription: "one_month" });
+});
+
+test("Diamond paid in CHAT waits for the balance and the PIN, charges its price once, and works at once without renewing @desktop-only", async ({
+    users,
+}) => {
+    // their own person: they have a PIN, and Diamond, from here on
+    const buyer = await users.signedIn("chatbuyer");
+    const { page } = buyer;
+    await setPin(buyer, "123456");
+    await openGroup(buyer, await createPrivateGroup(buyer, unique("at once"), []));
+    await expect(composer(buyer)).toBeVisible();
+
+    await page.getByRole("button", { name: new RegExp(`@${buyer.username}$`) }).click();
+    await page.getByRole("button", { name: /^Diamond/ }).click();
+    await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+    await page.getByRole("button", { name: /^ICP .*available/ }).click();
+    await page.getByRole("button", { name: /^CHAT OpenChat/ }).click();
+
+    // with nothing in the wallet no plan can be picked: it says how much more it needs
+    const month = page.getByRole("button", { name: /^One month/ });
+    await expect(month).toContainText(/Need 2\.\d+ CHAT more/);
+    await month.click();
+    await expect(page.getByText("Confirm payment")).toHaveCount(0);
+    await fundChat(buyer, 10);
+    await page.getByRole("button", { name: "Refresh CHAT balance" }).click();
+    await expect(month).toContainText("Until");
+    const before = 1_000_000_000n;
+
+    await month.click();
+    await page.getByRole("switch", { name: "Auto-renew" }).click();
+    const confirm = page.getByRole("button", { name: "Confirm 1 month membership" });
+    // the PIN given up buys nothing
+    await confirm.click();
+    const prompt = page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+    expect(await chatBalance(buyer)).toBe(before);
+    expect(await diamondStatus(buyer)).toMatchObject({ kind: "inactive" });
+
+    await confirm.click();
+    await enterPin(buyer, "123456");
+    await expect(page.getByText(/^Diamond until/).first()).toBeVisible();
+    // the backend's price in CHAT, 2, and the fee for approving it
+    await expect.poll(() => chatBalance(buyer)).toBe(before - 200_000_000n - 100_000n);
+    expect(await diamondStatus(buyer)).toMatchObject({ kind: "active", subscription: "disabled" });
+
+    // a swap offer needs Diamond: the same page, not reloaded, now has its builder
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(async () => {
+        if ((await page.getByRole("dialog").count()) > 0) await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 1_000 });
+    }).toPass();
+    await page.getByRole("button", { name: "Add to message" }).click();
+    await page.getByRole("menuitem", { name: "Swap crypto" }).click();
+    await expect(page.getByRole("dialog", { name: "Create swap offer" })).toBeVisible();
+});
+
+test("the /diamond page compares Diamond with the free plan, and its Upgrade opens the plans' dialog @desktop-only", async ({
+    pair,
+}) => {
+    const { page } = pair.b; // not a Diamond member
+    await page.goto("/diamond");
+    await expect(page.getByText("Create communities")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Upgrade to Diamond" }).click();
+    await expect(page.getByRole("dialog").getByText("MEMBERSHIP DURATION")).toBeVisible();
+});
+
+test("the You tab's Diamond screen says whether you're a member, and until when @mobile-only", async ({
+    users,
+    pair,
+}) => {
+    const openDiamond = async ({ page }: User, status: string) => {
+        await page.goto("/profile_summary");
+        await page.getByRole("button", { name: `Diamond membership ${status}` }).click();
+        await expect(page.getByText("What you get")).toBeVisible();
+    };
+    await openDiamond(pair.a, "Lifetime");
+    await expect(pair.a.page.getByText("Never expires")).toBeVisible();
+
+    // their own person: a purchase can't be undone
+    const member = await users.signedIn("monthly");
+    const { page } = member;
+    await openDiamond(member, "Not a member");
+    await expect(page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+    await fundIcp(member, 1);
+    await buyMonth(member);
+    await page.goto("/");
+    await expect.poll(() => diamondEnds(member)).toBeDefined();
+    const ends = (await diamondEnds(member))!;
+    await openDiamond(member, "Active");
+    const year = new Date(ends).getFullYear();
+    await expect(page.getByText(new RegExp(`^Until .*${year}`))).toBeVisible();
+    await expect(page.getByRole("button", { name: "Extend Diamond" })).toBeVisible();
 });
 
 // N9 (#10376): A is a Diamond member (fixtures/pair), so can make one. Invariant 4: attaching takes
@@ -1000,7 +1101,30 @@ function diamondEnds({ page }: User): Promise<number | undefined> {
     });
 }
 
-test("extending a month of Diamond charges for one month, and moves its end by one month @desktop-only", async ({
+/** The user's Diamond membership, as their client has it. */
+function diamondStatus({ page }: User) {
+    return page.evaluate(
+        async () => (await window.__ocTest!.client.getCurrentUser()).diamondStatus,
+    );
+}
+
+/** Buys `user` a month of Diamond with their ICP, through their client. Returns its price in e8s. */
+async function buyMonth({ page }: User): Promise<bigint> {
+    return page.evaluate(async (ledger) => {
+        const client = window.__ocTest!.client;
+        const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
+        const bought = await client.payForDiamondMembership(
+            ledger,
+            "one_month",
+            false,
+            fees.oneMonth,
+        );
+        if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
+        return fees.oneMonth;
+    }, ICP_LEDGER);
+}
+
+test("extending a month of Diamond charges for one month and moves its end by one, and lifetime can still be bought @desktop-only", async ({
     users,
 }) => {
     // their own person: a purchase can't be undone
@@ -1009,20 +1133,7 @@ test("extending a month of Diamond charges for one month, and moves its end by o
     await fundIcp(member, 100);
     await expect.poll(() => icpBalance(member)).toBe(10_000_000_000n);
     // the first month, through their client: buying it in the dialog is its own test
-    const price = BigInt(
-        await page.evaluate(async (ledger) => {
-            const client = window.__ocTest!.client;
-            const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
-            const bought = await client.payForDiamondMembership(
-                ledger,
-                "one_month",
-                false,
-                fees.oneMonth,
-            );
-            if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
-            return fees.oneMonth.toString();
-        }, ICP_LEDGER),
-    );
+    const price = await buyMonth(member);
     await page.goto("/");
     await expect.poll(() => diamondEnds(member)).toBeDefined();
     const [ended, before] = [(await diamondEnds(member))!, await icpBalance(member)];
@@ -1041,4 +1152,19 @@ test("extending a month of Diamond charges for one month, and moves its end by o
     const days = ((await diamondEnds(member))! - ended) / 86_400_000;
     expect(days).toBeGreaterThan(28);
     expect(days).toBeLessThan(32);
+
+    // then for good, at lifetime's price
+    const lifetime = await page.evaluate(
+        async () =>
+            (await window.__ocTest!.client.diamondMembershipFees()).find((f) => f.token === "ICP")!
+                .lifetime,
+    );
+    const left = await icpBalance(member);
+    await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
+    await page.getByRole("button", { name: /^Diamond/ }).click();
+    await page.getByRole("button", { name: /^Lifetime Upgrade to lifetime membership/ }).click();
+    await page.getByRole("button", { name: "Confirm lifetime membership" }).click();
+    await expect(page.getByText("Lifetime Diamond member").first()).toBeVisible();
+    await expect.poll(() => icpBalance(member)).toBe(left - lifetime - 10_000n);
+    expect(await diamondStatus(member)).toMatchObject({ kind: "lifetime" });
 });
