@@ -54,10 +54,7 @@ export const rows = [
             "components/home/Home.svelte:689",
             "components_mobile/onboard/OnboardModal.svelte:60",
         ],
-        desktop: {
-            untested:
-                "fault: at / signing in with a passkey that has no account signs out and reloads, without offering to create one",
-        },
+        desktop: { missing: "#11452" },
         mobile: WALK_AWAY,
     },
 
@@ -90,10 +87,7 @@ export const rows = [
             "components/onboard/SignUp.svelte:99",
             "components_mobile/onboard/SignUp.svelte:101",
         ],
-        ...both({
-            untested:
-                "fault: a referral link's code is never stored, so sign-up doesn't name the referrer",
-        }),
+        ...both({ missing: "#11451" }),
     },
     {
         id: "auth-signup-referral-refused",

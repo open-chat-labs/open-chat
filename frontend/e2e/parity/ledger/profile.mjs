@@ -18,7 +18,10 @@ const CARD =
 const UNLINK =
     "unlinking a sign-in method warns and asks you to sign in again, and closing that leaves it linked";
 const LINKED_PASSKEY = "a passkey linked in Account can be unlinked again, signing in again first";
-const THEME = "the theme and restricted content picked are kept, the latter on every device";
+const THEME =
+    "the theme and restricted content picked are kept, and Explore shows the content picked";
+const BACKGROUND =
+    "a profile background is paid for once in CHIT, and is what others see on your card or DM";
 const LOW_BANDWIDTH =
     "low bandwidth loads a photo only when it's opened, and hiding blocked users hides them in channels";
 const STORAGE =
@@ -49,7 +52,8 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:312",
             "components_mobile/home/user_profile/UserInformation.svelte:71",
         ],
-        ...both(CARD),
+        desktop: { untested: "waiting on a decision: checked on Save, not as you type" },
+        mobile: CARD,
     },
     {
         id: "profile-bio",
@@ -76,16 +80,25 @@ export const rows = [
             "components/home/profile/UserProfileCard.svelte:175",
             "components_mobile/home/user_profile/UserProfileImageEditor.svelte:82",
         ],
-        ...both({ covered: "app/src/logic/premium/premiumItemPayment.svelte.spec.ts" }),
+        ...both(BACKGROUND),
     },
     {
         id: "profile-view",
-        capability: "See someone's profile card: photo, background, bio, when they joined, CHIT",
+        capability: "See someone's profile card: photo, bio, when they joined, CHIT",
         legacy: [
             "components/home/profile/ViewUserProfileModal.svelte:139",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:105",
         ],
-        desktop: CARD,
+        ...both(CARD),
+    },
+    {
+        id: "profile-view-cover",
+        capability: "See someone's profile background on their card",
+        legacy: [
+            "components/home/profile/ViewUserProfileModal.svelte:139",
+            "components_mobile/home/profile/ViewUserProfileModal.svelte:105",
+        ],
+        desktop: BACKGROUND,
         mobile: {
             difference:
                 "the profile sheet shows everything but the cover image, which a direct chat's details show",
@@ -114,7 +127,7 @@ export const rows = [
     },
     {
         id: "profile-badges",
-        capability: "See someone's Diamond, streak and CHIT badges, and when they were last online",
+        capability: "See someone's Diamond badge, and when they were last online",
         legacy: [
             "components/home/profile/UserProfileCard.svelte:151",
             "components/home/profile/UserProfileCard.svelte:78",
@@ -122,6 +135,15 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:70",
         ],
         ...both("others see a Diamond member's badge by their name in messages, members and chats"),
+    },
+    {
+        id: "profile-chit-badges",
+        capability: "See someone's streak and CHIT badges",
+        legacy: [
+            "components/home/profile/UserProfileCard.svelte:151",
+            "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:195",
+        ],
+        ...both({ covered: "app/src/logic/profile/userBadges.spec.ts" }),
     },
     {
         id: "profile-message",
