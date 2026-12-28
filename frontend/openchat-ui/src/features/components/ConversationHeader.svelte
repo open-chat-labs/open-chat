@@ -314,8 +314,8 @@
         {:else}
           <span class="title">{channel ? '#' : ''}{title}</span>
         {/if}
-        {#if verified && user}
-          <span class="badge"><Badge variant="verified" /></span>
+        {#if verified}
+          <span class="badge"><Badge variant="verified" label="ui.exploreCommunities.verified" /></span>
         {/if}
         {#if userBadges && user && !titleLoading}
           <span class="badge"><UserBadges {...userBadges} variant="chips" mine={userBadgesMine} /></span>
