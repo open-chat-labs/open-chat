@@ -554,15 +554,17 @@ test("the gates set in a group's settings are the ones the backend holds, and jo
     await addSimpleGate(a, "Diamond membership");
     await addSimpleGate(a, mobile ? "Lifetime Diamond membership" : "Lifetime diamond membership");
     await addTokenGate(a, "balance", "ICP", "1.5");
+    // more than anyone in the pool has: what b meets already isn't counted below
+    const chit = 900_000;
     if (mobile) {
         await page.getByRole("button", { name: /^Minimum CHIT Earned/ }).click();
-        await page.getByRole("textbox", { name: "Minimum CHIT earned" }).fill("500");
+        await page.getByRole("textbox", { name: "Minimum CHIT earned" }).fill(String(chit));
         await page.getByRole("button", { name: "Save", exact: true }).click();
         await page.getByRole("button", { name: /^Re-check members/ }).click();
         await page.getByRole("menuitemradio", { name: "Weekly" }).click();
     } else {
         await addRequirement(page, "Minimum CHIT earned");
-        await page.getByPlaceholder("Minimum CHIT earned").fill("500");
+        await page.getByPlaceholder("Minimum CHIT earned").fill(String(chit));
         await page.getByRole("button", { name: "Done", exact: true }).click();
         await page.getByRole("button", { name: /^Re-check members periodically/ }).click();
         await page.getByRole("radio", { name: "1 week" }).click();
@@ -573,7 +575,7 @@ test("the gates set in a group's settings are the ones the backend holds, and jo
     expect(config?.expiry).toBe(7n * 86_400_000n);
     expect(config?.gate).toMatchObject({ kind: "composite_gate", operator: "and" });
     expect(config?.gate.gates).toHaveLength(4);
-    for (const gate of [diamondGate, lifetimeDiamondGate, balanceGate(1.5), chitGate(500)]) {
+    for (const gate of [diamondGate, lifetimeDiamondGate, balanceGate(1.5), chitGate(chit)]) {
         expect(config?.gate.gates).toContainEqual(gate);
     }
 
@@ -600,7 +602,9 @@ test("the gates set in a group's settings are the ones the backend holds, and jo
     }
     // by its name, not its ledger's id (#11490)
     await expect(b.page.getByText(/1\.50? ICP/).first()).toBeVisible();
-    await expect(b.page.getByText(mobile ? /^\s*500\s*$/ : /500 CHIT/).first()).toBeVisible();
+    await expect(
+        b.page.getByText(mobile ? /^\s*900,?000\s*$/ : /900,?000 CHIT/).first(),
+    ).toBeVisible();
 });
 
 test("a group, a channel and a community made locked, and a community locked later, can't be joined", async ({
