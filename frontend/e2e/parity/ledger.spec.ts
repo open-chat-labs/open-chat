@@ -144,7 +144,7 @@ Closes open-chat-labs/open-chat#11024`;
             ["#1", "OPEN"],
             ["#2", "CLOSED"],
         ]);
-        expect(issuesNotOpen(rows, (issue) => states.get(issue))).toEqual([
+        expect(issuesNotOpen(rows, (issue: string) => states.get(issue))).toEqual([
             { id: "a", tree: "mobile", issue: "#2", state: "CLOSED" },
             { id: "b", tree: "desktop", issue: "#3", state: "not found" },
         ]);
