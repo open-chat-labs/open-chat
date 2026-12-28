@@ -1,6 +1,7 @@
 // What the suite uses of the app's OC_E2E hook (app/src/utils/openchatClient.ts): the user's own
 // OpenChat client. Only the members the suite calls are declared, in the shapes it relies on.
 type GroupId = { kind: "group_chat"; groupId: string };
+type DirectChatId = { kind: "direct_chat"; userId: string };
 type ChannelId = { kind: "channel"; communityId: string; channelId: number };
 
 declare global {
@@ -77,6 +78,8 @@ declare global {
                 setCommunityModerationFlags(communityId: string, flags: number): Promise<boolean>;
                 /** Which restricted content to show (ModerationFlags): gives what's then shown */
                 setModerationFlags(flags: number): Promise<number>;
+                /** A platform operator's: what a premium item (PremiumItem) costs in CHIT */
+                setPremiumItemCost(item: number, chitCost: number): Promise<unknown>;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,
@@ -134,11 +137,11 @@ declare global {
                 ): Promise<boolean>;
                 removeMember(chatId: GroupId, userId: string): Promise<{ kind: string }>;
                 sendContent(
-                    context: { chatId: GroupId },
+                    context: { chatId: GroupId | DirectChatId },
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 forwardMessageToChats(
-                    chatIds: GroupId[],
+                    chatIds: (GroupId | DirectChatId)[],
                     msg: {
                         content: Record<string, unknown>;
                         blockLevelMarkdown: boolean;

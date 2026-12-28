@@ -13,6 +13,26 @@ const HIDE_BLOCKED =
 const SUSPEND =
     "someone a moderator suspends can't send, is told why, and can ask for a human review";
 
+const CARD =
+    "a new username, bio and photo are on the card others open from messages, mentions and a DM";
+const UNLINK =
+    "unlinking a sign-in method warns and asks you to sign in again, and closing that leaves it linked";
+const LINKED_PASSKEY = "a passkey linked in Account can be unlinked again, signing in again first";
+const THEME =
+    "the theme and restricted content picked are kept, and the searches show the content picked";
+const BACKGROUND =
+    "a profile background is paid for once in CHIT, and is what others see on your card or DM";
+const LOW_BANDWIDTH =
+    "low bandwidth loads a photo only when it's opened, and hiding blocked users hides them in channels";
+const STORAGE =
+    "storage says what's used of a Diamond member's allowance, and Bots copies the connection details";
+const MODERATOR =
+    "a moderator suspends someone from their profile and lifts it again, and meanwhile they can still link a passkey @mobile-only";
+const INVITE =
+    "inviting friends copies, shares and draws your own link, and says what CHIT each referral earns";
+const ABOUT =
+    "the profile's About has the version, OpenChat's pages and its metrics, and leads to Privacy";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -32,7 +52,8 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:312",
             "components_mobile/home/user_profile/UserInformation.svelte:71",
         ],
-        ...both({ untested: "not yet" }),
+        desktop: { missing: "#11475" },
+        mobile: CARD,
     },
     {
         id: "profile-bio",
@@ -41,7 +62,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:333",
             "components_mobile/home/user_profile/UserInformation.svelte:87",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(CARD),
     },
     {
         id: "profile-avatar",
@@ -50,7 +71,7 @@ export const rows = [
             "components/home/profile/UserProfileCard.svelte:195",
             "components_mobile/home/user_profile/UserProfileImageEditor.svelte:100",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(CARD),
     },
     {
         id: "profile-cover",
@@ -59,16 +80,25 @@ export const rows = [
             "components/home/profile/UserProfileCard.svelte:175",
             "components_mobile/home/user_profile/UserProfileImageEditor.svelte:82",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(BACKGROUND),
     },
     {
         id: "profile-view",
-        capability: "See someone's profile card: photo, background, bio, when they joined, CHIT",
+        capability: "See someone's profile card: photo, bio, when they joined, CHIT",
         legacy: [
             "components/home/profile/ViewUserProfileModal.svelte:139",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:105",
         ],
-        desktop: { untested: "not yet" },
+        ...both(CARD),
+    },
+    {
+        id: "profile-view-cover",
+        capability: "See someone's profile background on their card",
+        legacy: [
+            "components/home/profile/ViewUserProfileModal.svelte:139",
+            "components_mobile/home/profile/ViewUserProfileModal.svelte:105",
+        ],
+        desktop: BACKGROUND,
         mobile: {
             difference:
                 "the profile sheet shows everything but the cover image, which a direct chat's details show",
@@ -84,11 +114,7 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:646",
             "components_mobile/home/Home.svelte:176",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (profile-clicked opens details/ProfileSheet)",
-        },
+        ...both(CARD),
     },
     {
         id: "profile-open-from-dm",
@@ -97,25 +123,27 @@ export const rows = [
             "components/home/CurrentChatHeader.svelte:168",
             "components_mobile/home/CurrentChatHeader.svelte:173",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(CARD),
     },
     {
         id: "profile-badges",
-        capability: "See someone's Diamond, streak and CHIT badges, and when they were last online",
+        capability: "See someone's Diamond badge, and when they were last online",
         legacy: [
             "components/home/profile/UserProfileCard.svelte:151",
             "components/home/profile/UserProfileCard.svelte:78",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:195",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:70",
         ],
-        desktop: {
-            untested:
-                "built: web/features/user/UserDialogScreen.svelte (badgeData, as UserBadges chips)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/details/ProfileSheet.svelte (badgeData, as UserBadges chips; last online under the handle)",
-        },
+        ...both("others see a Diamond member's badge by their name in messages, members and chats"),
+    },
+    {
+        id: "profile-chit-badges",
+        capability: "See someone's streak and CHIT badges",
+        legacy: [
+            "components/home/profile/UserProfileCard.svelte:151",
+            "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:195",
+        ],
+        ...both({ covered: "app/src/logic/profile/userBadges.spec.ts" }),
     },
     {
         id: "profile-message",
@@ -124,7 +152,7 @@ export const rows = [
             "components/home/profile/ViewUserProfileModal.svelte:146",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:108",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(CARD),
     },
     {
         id: "profile-block",
@@ -133,7 +161,7 @@ export const rows = [
             "components/home/profile/ViewUserProfileModal.svelte:154",
             "components_mobile/home/profile/ViewUserProfileModal.svelte:124",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("a group's owner blocks someone from their card, and unblocks them again"),
     },
     {
         id: "profile-block-dm",
@@ -152,10 +180,7 @@ export const rows = [
             "components_mobile/home/profile/ViewUserProfileModal.svelte:136",
         ],
         desktop: SUSPEND,
-        mobile: {
-            untested:
-                "built: native/features/details/Members.svelte and conversation/ConversationScreen.svelte (ProfileSheet's Suspend user)",
-        },
+        mobile: MODERATOR,
     },
     {
         id: "profile-own-card",
@@ -173,7 +198,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:563",
             "components_mobile/home/user_profile/UserProfileSummary.svelte:90",
         ],
-        desktop: { untested: "not yet" },
+        desktop: STORAGE,
         mobile: "your stats, the app's version and its About pages are on the You tab",
     },
     {
@@ -183,7 +208,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:588",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:274",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("a user id is copied only after the warning that it isn't a wallet address"),
     },
     {
         id: "profile-voting-hotkey",
@@ -200,7 +225,7 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummary.svelte:55",
             "components_mobile/home/user_profile/Share.svelte:75",
         ],
-        desktop: { untested: "not yet" },
+        desktop: INVITE,
         mobile: "your invite link's QR code on the You tab says the link Share sends",
     },
     {
@@ -217,7 +242,7 @@ export const rows = [
             "components/home/profile/ThemeSelector.svelte:56",
             "components_mobile/home/user_profile/Appearance.svelte:56",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(THEME),
     },
     {
         id: "profile-named-theme",
@@ -251,7 +276,8 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:452",
             "components/home/profile/UserProfile.svelte:458",
         ],
-        desktop: { untested: "not yet" },
+        desktop:
+            "Enter sends or starts a line, and a double-click replies or doesn't, as the settings say",
         mobile: { missing: "#11013" },
     },
     {
@@ -261,8 +287,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:465",
             "components_mobile/home/NotificationsBar.svelte:16",
         ],
-        desktop: { untested: "built: logic/profile/notifications.ts" },
-        mobile: { untested: "built: logic/profile/notifications.ts" },
+        ...both("this device's notifications are turned off and on again, and stay as they're set"),
     },
     {
         id: "profile-low-bandwidth",
@@ -271,7 +296,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:475",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:66",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(LOW_BANDWIDTH),
     },
     {
         id: "profile-hide-blocked",
@@ -289,7 +314,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:481",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(LOW_BANDWIDTH),
     },
     {
         id: "profile-call-settings",
@@ -298,7 +323,9 @@ export const rows = [
             "components/home/profile/VideoCallSettings.svelte:33",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:82",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "how calls start and ring is kept, with speaker view offered only where calls have it",
+        ),
     },
     {
         id: "profile-restricted",
@@ -307,29 +334,28 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:505",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:124",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(THEME),
     },
     {
         id: "profile-signin-methods",
         capability: "See the ways you can sign in to your account",
         legacy: ["components/home/profile/UserProfile.svelte:391"],
-        ...both({ untested: "not yet" }),
+        desktop: UNLINK,
+        mobile: LINKED_PASSKEY,
     },
     {
         id: "profile-signin-link",
         capability: "Link another way to sign in, or unlink one",
         legacy: ["components/home/profile/LinkedAuthAccounts.svelte:42"],
-        desktop: {
-            untested:
-                "built: web/features/profile/ProfileDialogScreen.svelte (a passkey, Internet Identity or an email; wallets and NFID are profile-signin-wallets)",
-        },
-        mobile: "a passkey linked in Account can be unlinked again, signing in again first",
+        desktop: UNLINK,
+        mobile: LINKED_PASSKEY,
     },
     {
         id: "profile-link-device",
         capability: "Get a code to sign in to this account on another device",
         legacy: ["components/home/profile/UserProfile.svelte:648"],
-        desktop: { untested: "not yet" },
+        desktop:
+            "a code from a signed-in account links a phone to it, whose own passkey then signs in",
         mobile: { missing: "#11013" },
     },
     {
@@ -340,14 +366,15 @@ export const rows = [
             "components_mobile/home/user_profile/LinkedAccounts.svelte:119",
         ],
         desktop: { missing: "#10987" },
-        // the e2e build has no bridge link URLs, so the row isn't offered there
-        mobile: { untested: "built: native/features/you/settings/LinkedAccountsPage.svelte" },
+        mobile: {
+            byHand: "needs the Discord and Telegram bridges, whose link URLs a local build doesn't have",
+        },
     },
     {
         id: "profile-storage",
         capability: "See the storage your files use against your allowance",
         legacy: ["components/home/profile/UserProfile.svelte:531"],
-        ...both({ untested: "not yet" }),
+        ...both(STORAGE),
     },
     {
         id: "profile-clear-cache",
@@ -356,7 +383,9 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:626",
             "components_mobile/home/user_profile/ClearCache.svelte:47",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "clearing the cache empties it and starts the app again, with the chats loaded afresh",
+        ),
     },
     {
         id: "profile-bot-config",
@@ -365,7 +394,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:635",
             "components_mobile/home/user_profile/BotConfig.svelte:25",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(STORAGE),
     },
     {
         id: "profile-about",
@@ -374,7 +403,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:610",
             "components_mobile/home/user_profile/About.svelte:106",
         ],
-        desktop: { untested: "not yet" },
+        desktop: ABOUT,
         mobile: "your stats, the app's version and its About pages are on the You tab",
     },
     {
@@ -384,7 +413,9 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:660",
             "components_mobile/home/user_profile/DeleteAccount.svelte:68",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "words alone recover the account on a device with no passkey, and are kept nowhere",
+        ),
     },
     {
         id: "profile-sign-out",
@@ -393,7 +424,7 @@ export const rows = [
             "components/home/nav/MainMenu.svelte:159",
             "components_mobile/home/user_profile/UserProfileSummary.svelte:76",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("signing out leaves nobody signed in on this device"),
     },
 
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
@@ -436,12 +467,8 @@ export const rows = [
             "components/home/profile/UnlinkAccounts.svelte:59",
             "components/home/profile/LinkedAuthAccounts.svelte:62",
         ],
-        desktop:
-            "unlinking a sign-in method warns and asks you to sign in again, and closing that leaves it linked",
-        mobile: {
-            untested:
-                "built: native/features/you/settings/AccountPage.svelte (unlinkAdvice on SignInAgainSheet, signing in again first)",
-        },
+        desktop: UNLINK,
+        mobile: LINKED_PASSKEY,
     },
     {
         id: "profile-reauth-wallet",
@@ -451,9 +478,8 @@ export const rows = [
             "components/home/profile/ReAuthenticate.svelte:75",
             "components_mobile/home/profile/ReAuthenticate.svelte:76",
         ],
-        desktop: {
-            untested: "built: web/features/auth/SignInAgainDialog.svelte (AUTH_WALLETS)",
-        },
+        desktop:
+            "someone new signs up with an Ethereum wallet, signs back in with it on another device, and deletes the account with it @desktop-only",
         mobile: {
             difference: "wallet sign-in is not offered for signing in again",
             decided: "Julian 2026-12-22",
@@ -468,7 +494,7 @@ export const rows = [
             "components/home/Home.svelte:922",
             "components_mobile/home/profile/AddRecoveryEmail.svelte:88",
         ],
-        desktop: { untested: "built: web/features/auth/RecoveryEmailDialog.svelte (signInAgain)" },
+        desktop: { covered: "app/src/logic/auth/recoveryEmail.svelte.spec.ts" },
         mobile: {
             difference: "a recovery email is offered only to sessions signed in with a passkey",
             decided: "Julian 2026-12-22",
@@ -482,14 +508,8 @@ export const rows = [
             "components/home/profile/LinkedAuthAccounts.svelte:117",
             "components_mobile/home/user_profile/UserProfileSummary.svelte:114",
         ],
-        desktop: {
-            untested:
-                "built: web/features/profile/ProfileDialogScreen.svelte (oneSigninMethod, in sign-in methods)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/you/settings/AccountPage.svelte (hasOneSignInMethod), in Account settings",
-        },
+        desktop: UNLINK,
+        mobile: LINKED_PASSKEY,
     },
     {
         id: "profile-suspended-account",
@@ -501,10 +521,7 @@ export const rows = [
         ],
         desktop:
             "a suspended user can still link a passkey and delete their account from the profile",
-        mobile: {
-            untested:
-                "built: native/features/you/DeleteAccountScreen.svelte and settings/AccountPage.svelte (no suspension check)",
-        },
+        mobile: MODERATOR,
     },
     {
         id: "profile-guest-settings",
@@ -567,10 +584,7 @@ export const rows = [
             "components/home/nav/MainMenu.svelte:130",
             "components_mobile/home/user_profile/About.svelte:130",
         ],
-        desktop: {
-            untested:
-                "built: the profile's About opens Features (logic/profile/aboutPages.ts), which is the home page, and its footer links Privacy (openchat-ui/src/pages/Landing.svelte)",
-        },
+        desktop: ABOUT,
         mobile: {
             difference: "About lists the website's pages, whose footers link the Terms and Privacy",
             decided: "Julian 2026-12-22",
@@ -583,7 +597,7 @@ export const rows = [
             "components/home/nav/MainMenu.svelte:138",
             "components_mobile/home/user_profile/About.svelte:126",
         ],
-        desktop: "the profile's About links to OpenChat's metrics, in a new tab",
+        desktop: ABOUT,
         mobile: { difference: "About has no metrics page", decided: "Julian 2026-12-22" },
     },
 
@@ -596,14 +610,7 @@ export const rows = [
             "components/home/UserReferralCardContent.svelte:20",
             "components_mobile/home/UserReferralCardContent.svelte:22",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (user_referral_card, with InviteQrCode)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (user_referral_card, with QRCode)",
-        },
+        ...both("a referral card copies and draws its reader's own link"),
     },
     {
         id: "profile-referral-rewards",
@@ -613,7 +620,7 @@ export const rows = [
             "components/home/profile/ReferUsers.svelte:38",
             "components_mobile/home/user_profile/Share.svelte:40",
         ],
-        desktop: "inviting friends says what CHIT each referral earns",
+        desktop: INVITE,
         mobile: {
             difference: "the screen says friends who go Diamond earn you CHIT, with no amounts",
             decided: "Julian 2026-12-22",
@@ -676,13 +683,7 @@ export const rows = [
             "components/home/upgrade/Features.svelte:103",
             "components_mobile/home/upgrade/Features.svelte:122",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui/src/features/components/DiamondContent.svelte (groupsFor's rows)",
-        },
-        mobile: {
-            untested: "built: native/features/you/you.adapter.ts (diamondPerks)",
-        },
+        ...both("someone without Diamond who picks a swap offer is offered Diamond instead"),
     },
     {
         id: "profile-edit-diamond-upsell",

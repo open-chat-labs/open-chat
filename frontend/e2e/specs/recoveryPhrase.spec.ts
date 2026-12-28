@@ -289,6 +289,11 @@ test("words alone recover the account on a device with no passkey, and are kept 
         .poll(() => userIdOf(phone).catch(() => undefined), { timeout: 60_000 })
         .toBeUndefined();
     expect(await phone.page.evaluate(() => window.__passkeyCalls)).toBe(0);
+    // gone, not only signed out
+    await recover(phone, words, "/communities");
+    await expect(phone.page.getByText("No account uses that recovery phrase.")).toBeVisible({
+        timeout: 60_000,
+    });
     await phone.context.close();
 });
 

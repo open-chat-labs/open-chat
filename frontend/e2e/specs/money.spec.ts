@@ -1101,6 +1101,14 @@ test("someone without Diamond who picks a swap offer is offered Diamond instead"
         await expect(b.page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
         await expect(b.page.getByRole("dialog", { name: "Create swap offer" })).toHaveCount(0);
     }
+    // what it's offered for, swaps among them
+    for (const perk of [
+        /^Groups you can create$/,
+        b.tree === "mobile" ? /^Translate messages$/ : /^Translations$/,
+        /^P2P swaps$/,
+    ]) {
+        await expect(b.page.getByText(perk).first()).toBeVisible();
+    }
 });
 
 /** When `user`'s Diamond ends, in ms: undefined until the app has started, or with no end. */
