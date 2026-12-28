@@ -126,13 +126,9 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
             await route.continue();
         }
     });
-    await page.goto(desktop ? "/communities" : "/");
-    if (desktop) {
-        await page.getByRole("button", { name: "Sign in" }).first().click();
-        await page.getByRole("button", { name: "Create an account" }).click();
-    } else {
-        await page.getByRole("button", { name: "Create account" }).click();
-    }
+    // on desktop, in the marketing page's own dialog
+    await page.goto(desktop ? "/home" : "/");
+    await page.getByRole("button", { name: "Create account" }).first().click();
     await register(freshUsername("e2efirst"));
     await expect(form.getByRole("alert")).toBeVisible({ timeout: 90_000 });
     expect(asked).toBeGreaterThan(0);
@@ -149,8 +145,8 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
     await expect(nameBox).toHaveCount(0);
     await context.unroute(/\/api\/v\d\/.*\/call$/);
 
-    // signing in with that passkey asks for the account it hasn't got
-    if (desktop) await page.goto("/communities");
+    // signing in with that passkey asks for the account it hasn't got, from the front page too (#11452)
+    if (desktop) await page.goto("/");
     await page
         .getByRole("button", { name: desktop ? "Sign in" : /have an account/ })
         .first()
@@ -173,6 +169,92 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
     expect((await passkeyOf(newcomer)).credentialId).toBe(passkey.credentialId);
     await expectToldOfReferral(referrer, username);
 });
+
+// #11451 invariants 1 to 3
+test("someone who signs up from a referral link sees who invited them, and counts as theirs", async ({
+    pair,
+    users,
+}) => {
+    const { a: referrer, idA } = pair;
+    const invited = await users.add("invited");
+    const { page, tree } = invited;
+    const desktop = tree === "desktop";
+    const username = freshUsername("e2eref");
+    await page.goto(`/?ref=${idA}`);
+    // kept, and taken out of the URL: they can come back later without it
+    await expect(page).not.toHaveURL(/ref=/);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Create account" }).first().click();
+    if (desktop) {
+        const form = page.getByRole("dialog", { name: "Create your account" });
+        await expect(form.getByText("Invited by")).toBeVisible();
+        await expect(form.getByText(`@${referrer.username}`)).toBeVisible();
+        await createAccount(invited, username);
+    } else {
+        await expect(page.getByText(`${referrer.username} invited you`)).toBeVisible();
+        await page.getByRole("textbox", { name: "Username" }).fill(username);
+        await expect(page.getByText(`@${username} is available`)).toBeVisible();
+        await page.getByRole("button", { name: "Continue", exact: true }).click();
+    }
+    await expect.poll(() => userIdOf(invited), { timeout: 90_000 }).not.toBeUndefined();
+    await expectToldOfReferral(referrer, username);
+});
+
+// #11461 invariants 1 to 3
+test(
+    "Upgrade on /diamond, pressed before the session has loaded, waits for it",
+    { tag: "@desktop-only" },
+    async ({ pair, users }) => {
+        const early = await users.add("early");
+        const { page, context } = early;
+        const dialog = page.getByRole("dialog");
+        const passkey = dialog.getByRole("button", { name: "Sign in with Passkey" });
+        // on /diamond the client's messages to its worker, which loads the session, wait until the
+        // test lets them go (holding the network back isn't enough: the user is cached)
+        await context.addInitScript(() => {
+            if (location.pathname !== "/diamond") return;
+            const post = Worker.prototype.postMessage;
+            const held: (() => void)[] = [];
+            Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+                held.push(() => Reflect.apply(post, this, args));
+            };
+            window.addEventListener("e2e-let-go", () => {
+                Worker.prototype.postMessage = post;
+                held.forEach((send) => send());
+            });
+        });
+        const letGo = () => page.evaluate(() => window.dispatchEvent(new Event("e2e-let-go")));
+        const pressEarly = async () => {
+            await page.goto("/diamond");
+            await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+        };
+
+        // signed out, which the page knows without its worker
+        await pressEarly();
+        await expect(passkey).toBeVisible();
+
+        // signed in
+        await signIn(early, await passkeyOf(pair.b)); // not a Diamond member
+        await pressEarly();
+        // the press has been taken in by the time the page next paints
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        await expect(dialog).toHaveCount(0);
+        await letGo();
+        await expect(page).toHaveURL(/\?diamond/, { timeout: 60_000 });
+        await expect(dialog.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+        await expect(passkey).toHaveCount(0);
+
+        // gone to another page by then: nothing opens over it
+        await pressEarly();
+        await page.getByRole("link", { name: "FAQs" }).click();
+        await expect(page).toHaveURL(/\/faq$/);
+        await letGo();
+        await expect(page.getByRole("link", { name: "Open OpenChat" })).toBeVisible();
+        await expect.poll(() => userIdOf(early), { timeout: 60_000 }).toBe(pair.idB);
+        await expect(page).toHaveURL(/\/faq$/);
+        await expect(dialog).toHaveCount(0);
+    },
+);
 
 // Invariant: a linking code signs a device in to the account that asked for it, with a passkey of
 // the device's own that signs in anywhere

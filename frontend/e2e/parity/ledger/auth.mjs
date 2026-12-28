@@ -15,6 +15,8 @@ const LANGUAGE =
     "a language picked in the sign-in dialog keeps what was typed, and is the app's once signed up";
 const WALK_AWAY =
     "a sign-up left part way signs nobody in, and its passkey goes on to make the account later";
+const REFERRED =
+    "someone who signs up from a referral link sees who invited them, and counts as theirs";
 const GUEST =
     "a guest looks around, is offered only the way in a link names, and signs in for a page that needs it";
 const ETH =
@@ -54,8 +56,7 @@ export const rows = [
             "components/home/Home.svelte:689",
             "components_mobile/onboard/OnboardModal.svelte:60",
         ],
-        desktop: { missing: "#11452" },
-        mobile: WALK_AWAY,
+        ...both(WALK_AWAY),
     },
 
     // ── the sign-up form ──
@@ -87,7 +88,7 @@ export const rows = [
             "components/onboard/SignUp.svelte:99",
             "components_mobile/onboard/SignUp.svelte:101",
         ],
-        ...both({ missing: "#11451" }),
+        ...both(REFERRED),
     },
     {
         id: "auth-signup-referral-refused",
