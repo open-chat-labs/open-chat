@@ -1,9 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
-import { createChannel, createCommunity } from "../fixtures/communities";
+import { createChannel, createCommunity, setChannelGate } from "../fixtures/communities";
 import {
     allOf,
     anyOf,
     balanceGate,
+    chatPaymentGate,
     chitGate,
     diamondGate,
     lifetimeDiamondGate,
@@ -867,6 +868,118 @@ test("a channel with a payment of its own in a community with one asks for both"
         .poll(() => icpBalance(joiner))
         .toBe(joiner.tree === "desktop" ? 50_000_000n : 50_010_000n);
 });
+
+/**
+ * Opens a new community that takes any one of 0.2 ICP or 2 CHAT, at its channel, which takes any one
+ * of 3 CHAT or 0.3 ICP, as `joiner`, who's in neither. Each level's second is the one to pick, as the
+ * first may be picked to begin with; `pay` picks a level's token and presses "Pay and join".
+ */
+async function openTwoAnyOfLevels(owner: User, joiner: User) {
+    const { page } = joiner;
+    const community = unique("either twice");
+    const channel = `inner-${Date.now().toString(36)}`;
+    const communityId = await createCommunity(owner, community, {
+        gate: anyOf(paymentGate(0.2), chatPaymentGate(2)),
+    });
+    const gateConfig = {
+        gate: anyOf(chatPaymentGate(3), paymentGate(0.3)),
+        expiry: undefined,
+    };
+    const channelId = await createChannel(owner, communityId, channel, { gateConfig });
+    const id = { kind: "channel" as const, communityId, channelId };
+    const url = `/community/${communityId}/channel/${channelId}`;
+    const preview = page.getByRole("region", { name: new RegExp(`^Previewing ${community}`) });
+    const asked = (level: "community" | "channel") =>
+        page.getByRole("dialog", { name: `Join ${level}` });
+    const pay = async (level: "community" | "channel", symbol: string) => {
+        await asked(level)
+            .getByRole("radio", { name: new RegExp(symbol) })
+            .click();
+        await asked(level).getByRole("button", { name: "Pay and join" }).click();
+    };
+
+    // the community's preview first, then the channel's, as someone reaches it
+    await page.goto(`/community/${communityId}`);
+    await expect(preview).toBeVisible();
+    await page.goto(url);
+    await preview.getByRole("button", { name: "Review and join", exact: true }).click();
+    return { id, url, community, channel, gateConfig, preview, asked, pay };
+}
+
+/** What `user` has spent of each token since `before`, in e8s. */
+async function spentSince(user: User, before: { icp: bigint; chat: bigint }) {
+    const now = await balances(user);
+    return { icp: before.icp - now.icp, chat: before.chat - now.chat };
+}
+
+async function balances(user: User) {
+    return { icp: await icpBalance(user), chat: await chatBalance(user) };
+}
+
+// #11454 invariants 1 and 2
+test(
+    "joining a community and its channel together charges the payment picked at each",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b } = pair;
+        await fundIcp(b, 1);
+        await fundChat(b, 10);
+        const before = await balances(b);
+
+        const { url, preview, pay } = await openTwoAnyOfLevels(owner, b);
+        await pay("community", "CHAT");
+        await pay("channel", "ICP");
+        await expect(composer(b)).toBeVisible();
+
+        // exactly what was picked, the ledgers' fees within it
+        await expect
+            .poll(() => spentSince(b, before))
+            .toEqual({ icp: 30_000_000n, chat: 200_000_000n });
+        // in both, from the backend's say too
+        await b.page.goto(url);
+        await expect(composer(b)).toBeVisible();
+        await expect(preview).toHaveCount(0);
+        expect(await spentSince(b, before)).toEqual({ icp: 30_000_000n, chat: 200_000_000n });
+    },
+);
+
+// #11454 invariants 3 and 4
+test(
+    "a channel that refuses someone who has just paid for its community leaves them in it, and trying again pays only for the channel",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b } = pair;
+        await fundIcp(b, 1);
+        await fundChat(b, 10);
+        const before = await balances(b);
+
+        const { id, url, community, channel, gateConfig, preview, asked, pay } =
+            await openTwoAnyOfLevels(owner, b);
+        await pay("community", "CHAT");
+        await expect(asked("channel")).toBeVisible();
+        await setChannelGate(owner, id, { gate: lockedGate, expiry: undefined });
+        await pay("channel", "ICP");
+        await expect(
+            asked("channel").getByText(`You've joined ${community}, but not ${channel}.`),
+        ).toBeVisible();
+        // the community's price, and the fee for approving the channel's
+        await expect
+            .poll(() => spentSince(b, before))
+            .toEqual({ icp: 10_000n, chat: 200_000_000n });
+
+        await setChannelGate(owner, id, gateConfig);
+        await pay("channel", "ICP");
+        await expect(composer(b)).toBeVisible();
+        await expect
+            .poll(() => spentSince(b, before))
+            .toEqual({ icp: 30_000_000n, chat: 200_000_000n });
+        await b.page.goto(url);
+        await expect(composer(b)).toBeVisible();
+        await expect(preview).toHaveCount(0);
+    },
+);
 
 test("a member whose paid membership runs out is kept out, and pays again to come back", async ({
     users,
