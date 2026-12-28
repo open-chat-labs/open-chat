@@ -207,42 +207,49 @@ test(
     async ({ pair, users }) => {
         const early = await users.add("early");
         const { page, context } = early;
-        const api = /\/api\/v\d\//;
         const dialog = page.getByRole("dialog");
         const passkey = dialog.getByRole("button", { name: "Sign in with Passkey" });
-        // presses it with the replica's answers held back, until the test lets them go
-        const pressEarly = async () => {
-            let letGo = () => {};
-            const held = new Promise<void>((resolve) => (letGo = resolve));
-            await context.unroute(api);
-            await context.route(api, async (route) => {
-                await held;
-                await route.continue();
+        // on /diamond the client's messages to its worker, which loads the session, wait until the
+        // test lets them go (holding the network back isn't enough: the user is cached)
+        await context.addInitScript(() => {
+            if (location.pathname !== "/diamond") return;
+            const post = Worker.prototype.postMessage;
+            const held: (() => void)[] = [];
+            Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+                held.push(() => Reflect.apply(post, this, args));
+            };
+            window.addEventListener("e2e-let-go", () => {
+                Worker.prototype.postMessage = post;
+                held.forEach((send) => send());
             });
+        });
+        const letGo = () => page.evaluate(() => window.dispatchEvent(new Event("e2e-let-go")));
+        const pressEarly = async () => {
             await page.goto("/diamond");
             await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
-            return letGo;
+            // the press has been taken in by the time the page next paints
+            await page.evaluate(() => new Promise(requestAnimationFrame));
+            await expect(dialog).toHaveCount(0);
         };
 
         // signed out
-        (await pressEarly())();
+        await pressEarly();
+        await letGo();
         await expect(passkey).toBeVisible();
-        await context.unroute(api);
 
         // signed in
         await signIn(early, await passkeyOf(pair.b)); // not a Diamond member
-        const letGo = await pressEarly();
-        await expect(passkey).toHaveCount(0);
-        letGo();
+        await pressEarly();
+        await letGo();
         await expect(page).toHaveURL(/\?diamond/, { timeout: 60_000 });
         await expect(dialog.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
         await expect(passkey).toHaveCount(0);
 
         // gone to another page by then: nothing opens over it
-        const letGoAfterLeaving = await pressEarly();
-        await page.getByRole("link", { name: "FAQ" }).first().click();
+        await pressEarly();
+        await page.getByRole("link", { name: "FAQs" }).click();
         await expect(page).toHaveURL(/\/faq$/);
-        letGoAfterLeaving();
+        await letGo();
         await expect(page.getByRole("link", { name: "Open OpenChat" })).toBeVisible();
         await expect.poll(() => userIdOf(early), { timeout: 60_000 }).toBe(pair.idB);
         await expect(page).toHaveURL(/\/faq$/);
