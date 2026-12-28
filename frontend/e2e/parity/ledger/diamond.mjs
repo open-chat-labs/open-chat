@@ -106,8 +106,7 @@ export const rows = [
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
         desktop: {
-            untested:
-                "fault: the dialog adds calendar months, and the backend twelfths of a year, so the end shown can be a day or two out",
+            missing: "#11484",
         },
         mobile: { missing: "#10994" },
     },
