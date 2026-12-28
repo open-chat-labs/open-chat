@@ -68,6 +68,10 @@ declare global {
                           latestMessage?: { event: { messageIndex: number } };
                       }
                     | undefined;
+                /** A platform moderator's: whether the flags (ModerationFlags) were set */
+                setCommunityModerationFlags(communityId: string, flags: number): Promise<boolean>;
+                /** A platform operator's: what a premium item (PremiumItem) costs in CHIT */
+                setPremiumItemCost(item: number, chitCost: number): Promise<unknown>;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,
