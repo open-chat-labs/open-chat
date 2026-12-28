@@ -1,4 +1,4 @@
-import { locale } from "svelte-i18n";
+import { init } from "svelte-i18n";
 
 /**
  * Falls back to English when the initial locale fails to load. svelte-i18n leaves no locale set
@@ -17,7 +17,9 @@ export async function withEnglishFallback(
     }
     registerLoaders();
     try {
-        await locale.set("en");
+        // English as its own fallback: the locale that failed may be the fallback (i18n.ts), and
+        // svelte-i18n loads a locale's fallback with it
+        await init({ fallbackLocale: "en", initialLocale: "en" });
         return true;
     } catch (err) {
         console.error("English failed to load", err);

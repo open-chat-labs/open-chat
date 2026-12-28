@@ -1036,13 +1036,13 @@
       "inProgress": "בתהליך",
       "nextIn": "החידה הבאה בעוד {countdown}",
       "options": "אפשרויות החידה",
+      "play": "שחק",
       "remind": "תזכורת יומית",
       "reminderOn": "התזכורת היומית פעילה",
       "solved": "נפתרה",
       "teaser": "חידת היגיון של 5 דקות",
       "title": "החידה של היום · Bridges",
       "titleToday": "החידה של היום",
-      "tryIt": "לנסות",
       "unavailable": "אין חידה היום. בדקו שוב מחר.",
       "view": "הצגה"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "מחיקה"
+      },
+      "updateRow": {
+        "updating": "OpenChat מתעדכן",
+        "ready": "העדכון מוכן",
+        "reload": "טעינה מחדש"
       }
     },
     "navRail": {

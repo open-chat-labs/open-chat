@@ -40,7 +40,7 @@ export class WorkerAgent {
     readonly #inflightRequests: Map<number, PromiseResolver<any>> = new Map();
     readonly #logger: Logger;
     #sessionExpired = false;
-    nextCorrelationId: number = 0;
+    #nextCorrelationId = 0;
 
     // `onSyncHead` is passed in rather than published on the global pubsub because the only
     // listener is the OpenChat instance that owns this agent: routing it globally would keep a
@@ -147,38 +147,36 @@ export class WorkerAgent {
     }
 
     send<Req extends WorkerRequest>(request: Req): Promise<WorkerResult<Req>> {
-        return new Promise<WorkerResult<Req>>(this.#sendRequestInternal(request));
+        return new Promise<WorkerResult<Req>>((resolve, reject) =>
+            this.#sendRequest(request, resolve, reject),
+        );
     }
 
     stream<Req extends WorkerRequest>(request: Req): Stream<WorkerResult<Req>> {
-        return new Stream<WorkerResult<Req>>(this.#sendRequestInternal(request));
+        return new Stream<WorkerResult<Req>>((resolve, reject) =>
+            this.#sendRequest(request, resolve, reject),
+        );
     }
 
-    responseHandler<T>(
-        correlationId: number,
-    ): (resolve: (val: T, final: boolean) => void, reject: (reason?: unknown) => void) => void {
-        return (resolve, reject) => {
-            this.#inflightRequests.set(correlationId, {
-                resolve,
-                reject,
-            });
-        };
-    }
-
-    #sendRequestInternal<Req extends WorkerRequest, T>(
+    #sendRequest<Req extends WorkerRequest>(
         req: Req,
-    ): (resolve: (val: T, final: boolean) => void, reject: (reason?: unknown) => void) => void {
-        const correlationId = this.nextCorrelationId++;
+        resolve: (val: WorkerResult<Req>, final: boolean) => void,
+        reject: (reason?: unknown) => void,
+    ): void {
+        const correlationId = this.#nextCorrelationId++;
         try {
             this.#worker.postMessage({
                 ...snapshot(req),
                 correlationId,
             });
         } catch (err) {
+            // It couldn't be cloned, say. Rejected once the caller has the promise or stream: a
+            // stream drops an error given before it is subscribed to.
             console.error("Error sending postMessage to worker", err);
-            throw err;
+            queueMicrotask(() => reject(err));
+            return;
         }
-        return this.responseHandler(correlationId);
+        this.#inflightRequests.set(correlationId, { resolve, reject });
     }
 
     // Reported once per crossing of the limit: a wedged worker sits above it for as long as the

@@ -2230,6 +2230,13 @@
 - `MessageGroup`: the name is centred on its badges. It sat at the top of their line, 3.75px too high.
 - Not in the design export: to take back to it.
 
+## 2026-12-23 — UpdateRow: the app's own update above the tab bar, by hand (#10566)
+- `UpdateRow` (new, native): a 48px row at the top of the bottom chrome while the app updates over the air (the design's OTA Update Options 3a). `update` is `{ kind: 'downloading', percent }` ("Updating OpenChat", the percent, a 2px accent line along the top edge) or `{ kind: 'ready' }` ("Update ready" with a Reload pill, `onReload`), or undefined for none. `UpdateRowState`, `UPDATE_ROW_HEIGHT` (`native/updateRow.ts`). `meta.json`.
+- `tokens.css`: `--tab-bar-h` counts in `--update-row`, the row's height, which the host sets on the native root (0 while closed). The screens, the FAB, toasts and the call pill already sit above `--tab-bar-h`, so they move up with it. Registered as a length by the component, it opens and closes over 0.32s (none with reduced motion).
+- Strings: `ui.native.updateRow.updating`, `.ready`, `.reload`, in every locale.
+- Used by the app: v3 mobile's shell.
+- Not in the design export: to take back to it.
+
 ## 2026-12-26 — AuthDialog and ProfileDialog: a recovery phrase (#11407), by hand
 - `AuthDialog`: `onRecoveryPhrase` (optional). "Use a recovery phrase" under the methods opens a field for the 12 words. With `methods` empty it's the only way offered.
 - `ProfileDialog`: `onLinkPhrase` and `newPhrase` (optional). Sign-in providers lists a recovery phrase (`SigninMethod` type `phrase`), and generates one: the words are shown once, with Copy.
@@ -2274,6 +2281,12 @@
 - `WalletSettingsDialog`: its title is its accessible name.
 - Used by the app: the web's wallet. Not in the design export: to take back to it.
 
+## 2026-12-26 — DailyPuzzleCard: Play, and How to play beside it, by hand
+- `DailyPuzzleCard`: a new puzzle's button is Play, in the accent (was Try it, in grey). How to play is an info button beside Play or Continue, no longer an item of the "⋯" menu, which keeps Remind me daily and Hide. `how` (default true) leaves the button out. The design's Puzzle Entry Options 1a.
+- `ChitDialog`: `puzzleHow` passes it on. `meta.json`.
+- Strings: `ui.dailyPuzzleCard.play` in place of `.tryIt`, in every locale.
+- Used by the app: the web's CHIT dialog, which has no "⋯" menu now (it offered How to play alone).
+
 ## 2026-12-27 — ProfileDialog: a recovery phrase is linked before its words are shown (#11407), by hand
 - `ProfileDialog`: "Generate recovery phrase" calls `onLinkPhrase` straight away, and the words show once it resolves. "I've saved my phrase" only closes them. Their title says it's linked, with no toast, which covered that button. No prop changes. `meta.json`.
 - `ui.recoveryPhrase.next` reworded in every locale: it's said before Generate now.
@@ -2289,3 +2302,8 @@
 - `AuthDialog`: `confirming` (optional) titles it "Confirm it's you" and drops the grid's minimum height, which left one button above an empty card. `meta.json`.
 - New strings: `ui.authDialog.confirmTitle` and `ui.recoveryPhrase.confirm`, in every locale.
 - Used by the app: every time the web asks the user to sign in again. v3 mobile's new phrase uses the strings. Not in the design export: to take back to it.
+
+## 2026-12-28 — MediaViewer: a click hides the chrome, by hand
+- `MediaViewer`, with a mouse: a click on an image or GIF, zoomed or not, hides all the chrome: the header, arrows and dots too, which stay when it fades by itself after 3s. It hides at once, over 0.15s (the fade after 3s keeps its 0.3s). Moving the mouse more than 12px from the click, clicking again, a wheel zoom, or a key other than ←/→ brings it back. A double click zooms and counts as one click for the chrome; a press that moves more than 4px is a drag, not a click (`lib/mediaPress.ts`). A press on the media no longer brings a faded bar back by itself.
+- A video's clicks stay its own: its play button, then its controls. `touch` is unchanged. No prop changes. `meta.json`.
+- Used by the app: the web conversation's viewer (`core/MediaViewer`). Not in the design export: to take back to it.
