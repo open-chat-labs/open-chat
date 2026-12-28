@@ -920,9 +920,9 @@ test("a new username, bio and photo are on the card others open from messages, m
         const dialog = page.getByRole("dialog");
         const save = dialog.getByRole("button", { name: "Save", exact: true });
         await dialog.getByRole("button", { name: /^Username/ }).click();
+        // said as it's typed, before Save is pressed
         await dialog.getByRole("textbox").fill(nameB);
-        await save.click();
-        await expect(dialog.getByText("That username is taken")).toBeVisible();
+        await expect(dialog.getByText("That username is already taken")).toBeVisible();
         await dialog.getByRole("textbox").fill(username);
         await save.click();
         await expect(dialog.getByRole("button", { name: `Username @${username}` })).toBeVisible();
