@@ -6,23 +6,22 @@
 // (profile-sign-out); signing in again for a forgotten PIN is wallet-pin-forgot, and a credential
 // gate's Internet Identity is gate-join-credential. Legacy refs are under frontend/app/src.
 
-const NOT_YET = { untested: "not yet" };
-// the user's decision: the local sign_in_with_email canister sends no email, so it stays by hand
-const EMAIL_BY_HAND = {
-    untested: "manual: the local sign_in_with_email canister has no email sender",
-};
-
 const SIGN_UP_AND_IN =
     "a new user signs up with a passkey and signs back in with it on another device";
 const II =
     "someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only";
 
-const ETH =
-    "someone new signs up with an Ethereum wallet, and signs back in with it on another device @desktop-only";
-const SOL =
-    "someone new signs up with a Solana wallet, and signs back in with it on another device @desktop-only";
 const LANGUAGE =
     "a language picked in the sign-in dialog keeps what was typed, and is the app's once signed up";
+const WALK_AWAY =
+    "a sign-up left part way signs nobody in, and its passkey goes on to make the account later";
+const GUEST =
+    "a guest looks around, is offered only the way in a link names, and signs in for a page that needs it";
+const ETH =
+    "someone new signs up with an Ethereum wallet, signs back in with it on another device, and deletes the account with it @desktop-only";
+const SOL =
+    "someone new signs up with a Solana wallet, signs back in with it on another device, and deletes the account with it @desktop-only";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -55,7 +54,11 @@ export const rows = [
             "components/home/Home.svelte:689",
             "components_mobile/onboard/OnboardModal.svelte:60",
         ],
-        ...both(NOT_YET),
+        desktop: {
+            untested:
+                "fault: at / signing in with a passkey that has no account signs out and reloads, without offering to create one",
+        },
+        mobile: WALK_AWAY,
     },
 
     // ── the sign-up form ──
@@ -66,7 +69,9 @@ export const rows = [
             "components/onboard/SignUp.svelte:160",
             "components_mobile/onboard/SignUp.svelte:147",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "someone who gives a recovery email when signing up is asked to confirm it afterwards",
+        ),
     },
     {
         id: "auth-signup-referrer",
@@ -75,7 +80,7 @@ export const rows = [
             "components/onboard/SignUp.svelte:175",
             "components_mobile/onboard/SignUp.svelte:160",
         ],
-        ...both(NOT_YET),
+        ...both(WALK_AWAY),
     },
     {
         id: "auth-signup-referral-link",
@@ -85,11 +90,10 @@ export const rows = [
             "components/onboard/SignUp.svelte:99",
             "components_mobile/onboard/SignUp.svelte:101",
         ],
-        desktop: NOT_YET,
-        mobile: {
+        ...both({
             untested:
-                "not yet (in a phone's browser from the URL; the apps don't get the link's ref before sign-in: #10832)",
-        },
+                "fault: a referral link's code is never stored, so sign-up doesn't name the referrer",
+        }),
     },
     {
         id: "auth-signup-referral-refused",
@@ -133,7 +137,7 @@ export const rows = [
             "components/onboard/OnboardModal.svelte:30",
             "components/onboard/OnboardModal.svelte:98",
         ],
-        ...both(NOT_YET),
+        ...both(WALK_AWAY),
     },
 
     // ── other ways to sign in ──
@@ -155,8 +159,7 @@ export const rows = [
             "components/onboard/SignIn.svelte:107",
         ],
         desktop: {
-            untested:
-                "not yet (the local OC_NFID_URL has no query, so the window's URL is invalid: build_dev.sh)",
+            byHand: "NFID is an outside service, and a local build has no working URL for it",
         },
         mobile: { missing: "#11015" },
     },
@@ -184,7 +187,7 @@ export const rows = [
             "components/landingpages/HomePage.svelte:16",
             "components/SignInWithMagicLink.svelte:43",
         ],
-        desktop: EMAIL_BY_HAND,
+        desktop: { byHand: "the local sign_in_with_email canister has no email sender" },
         mobile: { missing: "#11015" },
     },
     {
@@ -202,8 +205,9 @@ export const rows = [
             "components/home/profile/LinkedAuthAccounts.svelte:108",
             "components/home/profile/LinkAccounts.svelte:181",
         ],
-        desktop: NOT_YET,
-        mobile: { untested: "not yet (a passkey linked on the website)" },
+        desktop:
+            "unlinking a sign-in method warns and asks you to sign in again, and closing that leaves it linked",
+        mobile: "a passkey linked in Account can be unlinked again, signing in again first",
     },
     {
         id: "auth-linking-code",
@@ -211,7 +215,7 @@ export const rows = [
             "Sign in on a phone with the code from the website's profile (Link a device), making a passkey there",
         legacy: ["components_mobile/onboard/OnboardModal.svelte:73"],
         desktop: { missing: "#11013" },
-        mobile: NOT_YET,
+        mobile: "a code from a signed-in account links a phone to it, whose own passkey then signs in",
     },
 
     // ── around the sign-in ──
@@ -219,7 +223,7 @@ export const rows = [
         id: "auth-restrict-methods",
         capability: "A link with ?auth= offers only the sign-in methods it names",
         legacy: ["components/onboard/SignIn.svelte:38"],
-        desktop: NOT_YET,
+        desktop: GUEST,
         mobile: { missing: "#11015" },
     },
     {
@@ -229,7 +233,7 @@ export const rows = [
             "components/home/profile/ChooseSignInOption.svelte:49",
             "components/home/profile/ChooseSignInOption.svelte:105",
         ],
-        desktop: NOT_YET,
+        desktop: ETH,
         mobile: { missing: "#11015" },
     },
     {
@@ -237,7 +241,7 @@ export const rows = [
         capability: "Pick the app's language before signing in",
         legacy: ["components/onboard/OnboardModal.svelte:90"],
         desktop: LANGUAGE,
-        mobile: { untested: "not yet (Welcome's language sheet)" },
+        mobile: "a language that fails to load says so, and can be picked again",
     },
     {
         id: "auth-guest",
@@ -247,7 +251,7 @@ export const rows = [
             "components/home/Home.svelte:345",
             "components_mobile/onboard/OnboardModal.svelte:91",
         ],
-        desktop: NOT_YET,
+        desktop: GUEST,
         mobile: { missing: "#11015" },
     },
 
