@@ -3,7 +3,9 @@
      "2 / 5". Under the media: the caption, the quick reactions (the reader's most used, topped up to six) with the
      full EmojiPicker above the viewer, and the zoom pill (− % +). Zoom 1×–4× (wheel, double click, pinch toward the fingers (lib/imageGesture), + − 0 keys);
      pan only on an axis that overflows, with a rubber-band edge and a fling. The bar fades after 3s idle and comes
-     back on pointer movement. Esc closes the picker, then the viewer. Fits its container (container query units).
+     back on pointer movement. A click on an image or GIF hides all the chrome, header and arrows too, until the mouse
+     moves (past a click's jitter, lib/mediaPress), a click, a zoom or a key other than ←/→ (by hand). Esc closes the
+     picker, then the viewer. Fits its container (container query units).
      `touch` (native): no arrows or zoom pill; drag between items (past ~22% or a flick slides the next in), a tap
      shows or hides all the chrome, header too. `topInset`: room for a status bar.
      By hand, beyond the export: `index` is bindable, so a host can page through a gallery of several messages, each
@@ -16,6 +18,7 @@
   import { flushSync, onMount, type Snippet } from 'svelte';
   import { useT } from '../i18n';
   import { modal } from '../behaviours/modal';
+  import { MediaPress } from '../mediaPress';
   import { ImageFingers, panSpan, ZOOMED_ABOVE, type Point, type View } from '../imageGesture';
   import type { AVATAR_GRADIENTS } from '../avatarGradients';
   import type { MediaViewerItem } from '../types';
@@ -97,6 +100,8 @@
   let started = $state(false);
   let picker = $state(false);
   let idle = $state(false);
+  // mouse: a click on the media hid all the chrome, what stays when idle too
+  let cleared = $state(false);
   let zs = $state(1);
   let x = $state(0);
   let y = $state(0);
@@ -281,8 +286,49 @@
 
   function wake() {
     if (touch) return;
-    if (idle) idle = false;
+    clearTimeout(tapT);
+    press.clear();
+    idle = false;
+    cleared = false;
     arm();
+  }
+
+  // mouse: a press on an image or GIF may be the click that hides the chrome, so it doesn't bring it back first
+  const press = new MediaPress();
+  const at = (e: MouseEvent): Point => ({ x: e.clientX, y: e.clientY });
+
+  function onRootDown(e: PointerEvent) {
+    if (!touch && !video && e.button === 0 && e.target instanceof Node && mediaEl?.contains(e.target)) {
+      press.down(at(e));
+      arm();
+    } else {
+      wake();
+    }
+  }
+
+  function onRootMove(e: PointerEvent) {
+    if (!touch && !press.resting(at(e))) wake();
+  }
+
+  // focus put on a button (a screen reader moves it with no key press) shows it; the viewer itself has it after a click
+  function onRootFocus(e: FocusEvent) {
+    if (cleared && e.target !== rootEl) wake();
+  }
+
+  // mouse: a click on the media hides all the chrome, or shows it again. Hiding waits, so a double click (zoom) wins;
+  // showing needn't, as a double click shows it too
+  function clickToggle(e: MouseEvent) {
+    if (video || e.detail > 1 || !press.click(at(e))) return;
+    if (cleared) {
+      wake();
+      return;
+    }
+    clearTimeout(tapT);
+    tapT = setTimeout(() => {
+      clearTimeout(idleT);
+      idle = true;
+      cleared = true;
+    }, 300);
   }
 
   function holdOn() {
@@ -334,6 +380,7 @@
   function onMediaClick(e: MouseEvent) {
     e.stopPropagation();
     if (touch) tapToggle();
+    else clickToggle(e);
   }
 
   // where the pointer is, from the image's resting centre
@@ -352,6 +399,7 @@
 
   function onDbl(e: MouseEvent) {
     clearTimeout(tapT);
+    wake();
     if (video) return;
     e.stopPropagation();
     if (zoomed) {
@@ -569,6 +617,7 @@
   bind:this={rootEl}
   class="media-viewer"
   class:idle
+  class:cleared
   class:touch
   role="dialog"
   aria-modal="true"
@@ -577,8 +626,9 @@
   style:z-index={z}
   style:--top-inset={topInset}
   onkeydown={onKey}
-  onmousemove={wake}
-  onpointerdown={wake}
+  onpointermove={onRootMove}
+  onpointerdown={onRootDown}
+  onfocusin={onRootFocus}
   use:modal={() => (picker ? (picker = false) : close())}
 >
   <div class="header">
@@ -745,8 +795,9 @@
     background: linear-gradient(rgba(4, 4, 8, 0.82), rgba(4, 4, 8, 0.5) var(--top-inset), rgba(4, 4, 8, 0));
     transition: $chrome;
 
-    // touch: the header hides with the rest of the chrome
-    .touch.idle & {
+    // touch, or a click with a mouse: the header hides with the rest of the chrome
+    .touch.idle &,
+    .cleared & {
       opacity: 0;
       transform: translateY(-8px);
       pointer-events: none;
@@ -946,6 +997,11 @@
     &.off {
       opacity: 0.3;
     }
+
+    .cleared & {
+      opacity: 0;
+      pointer-events: none;
+    }
   }
 
   .chevron {
@@ -1030,13 +1086,17 @@
     display: flex;
     align-items: center;
     gap: var(--space-10);
+    transition: opacity 0.3s ease;
 
     &.fades {
-      transition: opacity 0.3s ease;
-
       .idle & {
         opacity: 0;
       }
+    }
+
+    .cleared & {
+      opacity: 0;
+      pointer-events: none;
     }
   }
 

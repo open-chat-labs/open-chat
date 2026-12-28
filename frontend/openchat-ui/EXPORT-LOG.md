@@ -2289,3 +2289,8 @@
 - `AuthDialog`: `confirming` (optional) titles it "Confirm it's you" and drops the grid's minimum height, which left one button above an empty card. `meta.json`.
 - New strings: `ui.authDialog.confirmTitle` and `ui.recoveryPhrase.confirm`, in every locale.
 - Used by the app: every time the web asks the user to sign in again. v3 mobile's new phrase uses the strings. Not in the design export: to take back to it.
+
+## 2026-12-28 — MediaViewer: a click hides the chrome, by hand
+- `MediaViewer`, with a mouse: a click on an image or GIF, zoomed or not, hides all the chrome: the header, arrows and dots too, which stay when it fades by itself after 3s. Moving the mouse more than 4px from the click, clicking again, zooming, or a key other than ←/→ brings it back. The hide waits 300ms so that a double click only zooms; a drag isn't a click (`lib/mediaPress.ts`). A press on the media no longer brings a faded bar back by itself.
+- A video's clicks stay its own: its play button, then its controls. `touch` is unchanged. No prop changes. `meta.json`.
+- Used by the app: the web conversation's viewer (`core/MediaViewer`). Not in the design export: to take back to it.
