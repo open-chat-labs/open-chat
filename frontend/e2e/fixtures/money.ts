@@ -6,8 +6,8 @@ import type { User } from "./users";
 export const ICP_LEDGER = "ryjl3-tyaaa-aaaaa-aaaba-cai";
 
 /**
- * Gives `user` `icp` of the suite's network's test ICP, sent to their wallet from the dfx identity
- * `default`. Only on the suite's network: a developer's own network's ICP is left alone.
+ * Gives `user` `icp` of the suite's network's test ICP, sent to their wallet from the suite's
+ * identity. Only on the suite's network: a developer's own network's ICP is left alone.
  */
 export async function fundIcp(user: User, icp: number): Promise<void> {
     if (!ownReplica) throw new Error("Funding a user needs the suite's own replica (npm run seed)");

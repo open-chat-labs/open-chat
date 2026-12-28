@@ -1,7 +1,7 @@
 #!/bin/bash
-# Prints the port of the PocketIC server behind this checkout's local network on port $1 (8080 if not given):
-# the one ICP CLI started (`icp network start`), or else the one dfx did (`dfx start`). A network started
-# some other way, as the e2e suite's is, names it in OC_POCKET_IC_PORT.
+# Prints the port of the PocketIC server behind this checkout's local network on port $1 (8080 if not given),
+# which ICP CLI started (`icp network start`). A network started some other way, as the e2e suite's is, names
+# it in OC_POCKET_IC_PORT.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DESCRIPTOR=$SCRIPT_DIR/../.icp/cache/networks/local/descriptor.json
@@ -26,4 +26,5 @@ then
   fi
 fi
 
-dfx info pocketic-config-port
+echo "This checkout's ICP CLI network isn't running on port $PORT (icp network start -d)" >&2
+exit 1

@@ -23,31 +23,39 @@ then
     ./scripts/download-canister-wasm.sh $CANISTER_NAME $WASM_SRC || exit 1
 fi
 
-OPENCHAT_INSTALLER_CANISTER_ID=$(dfx canister --network $NETWORK id openchat_installer)
-USER_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id user_index)
-GROUP_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id group_index)
-NOTIFICATIONS_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id notifications_index)
-IDENTITY_CANISTER_ID=$(dfx canister --network $NETWORK id identity)
-ONLINE_USERS_CANISTER_ID=$(dfx canister --network $NETWORK id online_users)
-PROPOSALS_BOT_CANISTER_ID=$(dfx canister --network $NETWORK id proposals_bot)
-STORAGE_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id storage_index)
-CYCLES_DISPENSER_CANISTER_ID=$(dfx canister --network $NETWORK id cycles_dispenser)
+# Locally the identity is one of ICP CLI's, as the network is ICP CLI's. The release scripts still pass dfx's
+IDENTITY_STORE=dfx
+if [ "$NETWORK" = "local" ]
+then
+  IDENTITY_STORE=icp-cli
+fi
+
+OPENCHAT_INSTALLER_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK openchat_installer)
+USER_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK user_index)
+GROUP_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK group_index)
+NOTIFICATIONS_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK notifications_index)
+IDENTITY_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK identity)
+ONLINE_USERS_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK online_users)
+PROPOSALS_BOT_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK proposals_bot)
+STORAGE_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK storage_index)
+CYCLES_DISPENSER_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK cycles_dispenser)
 # Not yet created on every network, and only needed when upgrading daily_puzzle itself
 DAILY_PUZZLE_ARG=()
-DAILY_PUZZLE_CANISTER_ID=$(dfx canister --network $NETWORK id daily_puzzle 2>/dev/null)
+DAILY_PUZZLE_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK daily_puzzle 2>/dev/null)
 [ -n "$DAILY_PUZZLE_CANISTER_ID" ] && DAILY_PUZZLE_ARG=(--daily-puzzle "$DAILY_PUZZLE_CANISTER_ID")
-REGISTRY_CANISTER_ID=$(dfx canister --network $NETWORK id registry)
-NEURON_CONTROLLER_CANISTER_ID=$(dfx canister --network $NETWORK id neuron_controller)
-ESCROW_CANISTER_ID=$(dfx canister --network $NETWORK id escrow)
-TRANSLATIONS_CANISTER_ID=$(dfx canister --network $NETWORK id translations)
-EVENT_RELAY_CANISTER_ID=$(dfx canister --network $NETWORK id event_relay)
-EVENT_STORE_CANISTER_ID=$(dfx canister --network $NETWORK id event_store)
-SIGN_IN_WITH_EMAIL_CANISTER_ID=$(dfx canister --network $NETWORK id sign_in_with_email)
+REGISTRY_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK registry)
+NEURON_CONTROLLER_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK neuron_controller)
+ESCROW_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK escrow)
+TRANSLATIONS_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK translations)
+EVENT_RELAY_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK event_relay)
+EVENT_STORE_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK event_store)
+SIGN_IN_WITH_EMAIL_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK sign_in_with_email)
 
 cargo run \
   --manifest-path backend/tools/canister_upgrader/Cargo.toml -- \
   --url $IC_URL \
   --controller $IDENTITY \
+  --identity-store $IDENTITY_STORE \
   --openchat-installer $OPENCHAT_INSTALLER_CANISTER_ID \
   --user-index $USER_INDEX_CANISTER_ID \
   --group-index $GROUP_INDEX_CANISTER_ID \

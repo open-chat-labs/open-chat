@@ -4,11 +4,14 @@ SCRIPT=$(readlink -f "$0")
 SCRIPT_DIR=$(dirname "$SCRIPT")
 cd $SCRIPT_DIR/..
 
-PRINCIPAL=$(dfx --identity $IDENTITY identity get-principal)
+PRINCIPAL=$(icp identity principal --identity $IDENTITY) || exit 1
+# deploy-local.sh creates it, with the CHAT ledger's id on mainnet
+LEDGER=$(./scripts/canister-id.sh local test_chat_ledger) || exit 1
 
 ./scripts/download-nns-canister-wasm.sh icrc_ledger ic-icrc1-ledger
-dfx --identity $IDENTITY canister create --with-cycles 100000000000000 test_chat_ledger
-dfx --identity $IDENTITY canister install test_chat_ledger --wasm ./wasms/icrc_ledger.wasm.gz --argument "(variant { Init = record {
+# Reinstalled, so that deploying to the network a second time starts the ledger afresh
+icp canister install $LEDGER --wasm ./wasms/icrc_ledger.wasm.gz --mode reinstall --yes --identity $IDENTITY \
+    --network http://127.0.0.1:${OC_REPLICA_PORT:-8080} --root-key fetch --args "(variant { Init = record {
     minting_account = record { owner = principal \"2jvtu-yqaaa-aaaaq-aaama-cai\" };
     transfer_fee = 100000:nat;
     decimals = 8:nat8;
@@ -33,9 +36,9 @@ dfx --identity $IDENTITY canister install test_chat_ledger --wasm ./wasms/icrc_l
         trigger_threshold = 1000:nat64;
         controller_id = principal \"$PRINCIPAL\";
     };
-}})"
+}})" || exit 1
 
-dfx --identity $IDENTITY canister call registry add_token "(record {
+./scripts/local-call.sh $IDENTITY registry add_token "(record {
     ledger_canister_id = principal \"2ouva-viaaa-aaaaq-aaamq-cai\";
     payer = null;
     info_url = \"https://dashboard.internetcomputer.org/sns/3e3x2-xyaaa-aaaaq-aaalq-cai\";

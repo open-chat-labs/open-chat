@@ -20,15 +20,18 @@ export OC_DFX_NETWORK=local
 # when querying the local deployment. Once that's fixed we'll revert to port
 # 8080 again.
 export OC_IC_URL=http://localhost:8081
-# Internet Identity: where `dfx nns install` puts it, or on a port other than 8080, wherever the replica has it
-# (rdmx6-jaaaa-aaaaa-aaadq-cai if it was started with --system-canisters; see the README's "Running on another port")
-if [ -z "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_REPLICA_PORT" != "8080" ]; then
-    OC_INTERNET_IDENTITY_CANISTER_ID=$("$(dirname "$0")/../../scripts/local-ii-canister-id.sh" "$OC_REPLICA_PORT")
+# Internet Identity, as ICP CLI's local network has it (icp.yaml): the canister at its mainnet id, and its
+# pages, a canister of their own, at id.ai.localhost. Another canister (OC_INTERNET_IDENTITY_CANISTER_ID) is
+# taken to serve its own pages unless OC_INTERNET_IDENTITY_URL says where they are.
+LOCAL_II=$("$(dirname "$0")/../../scripts/local-internet-identity.sh" "$OC_REPLICA_PORT")
+LOCAL_II_CANISTER_ID=${LOCAL_II%% *}
+LOCAL_II_URL=${LOCAL_II#* }
+if [ -n "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_INTERNET_IDENTITY_CANISTER_ID" != "$LOCAL_II_CANISTER_ID" ]
+then
+    LOCAL_II_URL=http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT
 fi
-export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-qhbym-qaaaa-aaaaa-aaafq-cai}
-# Its pages are the canister's own, unless OC_INTERNET_IDENTITY_URL says otherwise: on ICP CLI's network
-# (icp.yaml) they are at http://id.ai.localhost:<port>
-export OC_INTERNET_IDENTITY_URL=${OC_INTERNET_IDENTITY_URL:-http://$OC_INTERNET_IDENTITY_CANISTER_ID.localhost:$OC_REPLICA_PORT}
+export OC_INTERNET_IDENTITY_CANISTER_ID=${OC_INTERNET_IDENTITY_CANISTER_ID:-$LOCAL_II_CANISTER_ID}
+export OC_INTERNET_IDENTITY_URL=${OC_INTERNET_IDENTITY_URL:-$LOCAL_II_URL}
 export OC_NFID_URL=$OC_INTERNET_IDENTITY_URL
 export OC_NODE_ENV=$NODE_ENV
 export OC_PREVIEW_PROXY_URL=https://dy7sqxe9if6te.cloudfront.net

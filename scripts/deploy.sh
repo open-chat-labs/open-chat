@@ -36,27 +36,34 @@ do
   fi
 done
 
-OPENCHAT_INSTALLER_CANISTER_ID=$(dfx canister --network $NETWORK id openchat_installer)
-USER_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id user_index)
-GROUP_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id group_index)
-NOTIFICATIONS_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id notifications_index)
-LOCAL_USER_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id local_user_index)
-IDENTITY_CANISTER_ID=$(dfx canister --network $NETWORK id identity)
-ONLINE_USERS_CANISTER_ID=$(dfx canister --network $NETWORK id online_users)
-PROPOSALS_BOT_CANISTER_ID=$(dfx canister --network $NETWORK id proposals_bot)
-STORAGE_INDEX_CANISTER_ID=$(dfx canister --network $NETWORK id storage_index)
-CYCLES_DISPENSER_CANISTER_ID=$(dfx canister --network $NETWORK id cycles_dispenser)
-DAILY_PUZZLE_CANISTER_ID=$(dfx canister --network $NETWORK id daily_puzzle)
-REGISTRY_CANISTER_ID=$(dfx canister --network $NETWORK id registry)
-NEURON_CONTROLLER_CANISTER_ID=$(dfx canister --network $NETWORK id neuron_controller)
-ESCROW_CANISTER_ID=$(dfx canister --network $NETWORK id escrow)
-TRANSLATIONS_CANISTER_ID=$(dfx canister --network $NETWORK id translations)
-EVENT_RELAY_CANISTER_ID=$(dfx canister --network $NETWORK id event_relay)
-EVENT_STORE_CANISTER_ID=$(dfx canister --network $NETWORK id event_store)
-SIGN_IN_WITH_EMAIL_CANISTER_ID=$(dfx canister --network $NETWORK id sign_in_with_email)
-SIGN_IN_WITH_ETHEREUM_CANISTER_ID=$(dfx canister --network $NETWORK id sign_in_with_ethereum)
-SIGN_IN_WITH_SOLANA_CANISTER_ID=$(dfx canister --network $NETWORK id sign_in_with_solana)
-WEBSITE_CANISTER_ID=$(dfx canister --network $NETWORK id website)
+# Locally the identity is one of ICP CLI's, as the network is ICP CLI's. The release scripts still pass dfx's
+IDENTITY_STORE=dfx
+if [ "$NETWORK" = "local" ]
+then
+  IDENTITY_STORE=icp-cli
+fi
+
+OPENCHAT_INSTALLER_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK openchat_installer)
+USER_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK user_index)
+GROUP_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK group_index)
+NOTIFICATIONS_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK notifications_index)
+LOCAL_USER_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK local_user_index)
+IDENTITY_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK identity)
+ONLINE_USERS_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK online_users)
+PROPOSALS_BOT_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK proposals_bot)
+STORAGE_INDEX_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK storage_index)
+CYCLES_DISPENSER_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK cycles_dispenser)
+DAILY_PUZZLE_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK daily_puzzle)
+REGISTRY_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK registry)
+NEURON_CONTROLLER_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK neuron_controller)
+ESCROW_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK escrow)
+TRANSLATIONS_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK translations)
+EVENT_RELAY_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK event_relay)
+EVENT_STORE_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK event_store)
+SIGN_IN_WITH_EMAIL_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK sign_in_with_email)
+SIGN_IN_WITH_ETHEREUM_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK sign_in_with_ethereum)
+SIGN_IN_WITH_SOLANA_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK sign_in_with_solana)
+WEBSITE_CANISTER_ID=$(./scripts/canister-id.sh $NETWORK website)
 
 echo "Building canister_installer"
 cargo build --package canister_installer
@@ -68,6 +75,7 @@ cargo run \
   --url $IC_URL \
   --test-mode $TEST_MODE \
   --controller $IDENTITY \
+  --identity-store $IDENTITY_STORE \
   --openchat-installer $OPENCHAT_INSTALLER_CANISTER_ID \
   --user-index $USER_INDEX_CANISTER_ID \
   --group-index $GROUP_INDEX_CANISTER_ID \

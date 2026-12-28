@@ -6,7 +6,7 @@ SCRIPT=$(readlink -f "$0")
 SCRIPT_DIR=$(dirname "$SCRIPT")
 cd $SCRIPT_DIR/..
 
-dfx --identity $IDENTITY canister call ryjl3-tyaaa-aaaaa-aaaba-cai icrc1_transfer "(record {
+./scripts/local-call.sh $IDENTITY ryjl3-tyaaa-aaaaa-aaaba-cai icrc1_transfer "(record {
     to = record { owner = principal \"$RECIPIENT\" };
     amount = $AMOUNT:nat;
 })"

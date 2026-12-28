@@ -11,7 +11,7 @@ The same spec runs on both. Where the trees differ (a route, Enter versus the se
 
 ## Running it
 
-The suite has a local network of its own on port 8090, so yours on 8080 and its data are left alone. It is the network [ICP CLI](https://cli.internetcomputer.org) runs, which comes with the NNS, the SNS canisters and a current Internet Identity. The suite starts it itself, with ICP CLI's network launcher, on its own port and state directory. `icp network start` downloads that launcher the first time it is run, so run it once in this checkout (then `icp network stop`) if you never have. OpenChat is deployed onto the network from a checkout of its own, `../oc-e2e-replica` beside this one, at the commit of the wasms. Before each run the suite restores the network from a snapshot in `../oc-e2e-snapshots`: OpenChat deployed, with a pool of 300 users already signed up, the first 110 of them lifetime Diamond members (one run of both trees leases about 65 of them and about 125 of the others; a test that asks for a Diamond member when none is left fails). A test signs in as pool users nobody else in the run has (`users.signedIn`), which takes about 3s against about 10s for a sign-up, and creates no user canister. The restore takes about 10s, plus about 20s for the first sign-in while the canisters load.
+The suite has a local network of its own on port 8090, so yours on 8080 and its data are left alone. It is the network [ICP CLI](https://cli.internetcomputer.org) runs, which comes with the NNS, the SNS canisters and a current Internet Identity. The suite starts it itself, with ICP CLI's network launcher, on its own port and state directory. `icp network start` downloads that launcher the first time it is run, so run it once in this checkout (then `icp network stop`) if you never have. OpenChat is deployed onto the network from a checkout of its own, `../oc-e2e-replica` beside this one, at the commit of the wasms, as an ICP CLI identity of the suite's own, kept apart from yours in the snapshots directory. Before each run the suite restores the network from a snapshot in `../oc-e2e-snapshots`: OpenChat deployed, with a pool of 300 users already signed up, the first 110 of them lifetime Diamond members (one run of both trees leases about 65 of them and about 125 of the others; a test that asks for a Diamond member when none is left fails). A test signs in as pool users nobody else in the run has (`users.signedIn`), which takes about 3s against about 10s for a sign-up, and creates no user canister. The restore takes about 10s, plus about 20s for the first sign-in while the canisters load.
 
 The snapshot is made from `frontend/e2e`:
 
@@ -21,11 +21,11 @@ npx playwright install chromium
 npm run seed        # OpenChat and the user pool, about 20 minutes. Again when the canisters change
 ```
 
-`seed` starts a fresh network and deploys the latest master wasms on it. Set `OC_E2E_WASMS=<commit>` for others, `OC_E2E_POOL_SIZE` for a different pool, and `OC_E2E_DIAMOND_COUNT` for a different number of Diamond members. A Diamond member is funded with test ICP from the dfx identity `default`, which `deploy-local.sh` gives test ICP, and pays for lifetime Diamond in the app. When `backend/` has changed since the snapshot's wasms, the suite warns you to run `seed` again.
+`seed` starts a fresh network and deploys the latest master wasms on it. Set `OC_E2E_WASMS=<commit>` for others, `OC_E2E_POOL_SIZE` for a different pool, and `OC_E2E_DIAMOND_COUNT` for a different number of Diamond members. A Diamond member is funded with test ICP from the suite's identity, which `deploy-local.sh` gives test ICP, and pays for lifetime Diamond in the app. When `backend/` has changed since the snapshot's wasms, the suite warns you to run `seed` again.
 
-The deploy scripts run are those of the wasms' commit, so that they fit the wasms. To try a change to the scripts themselves before master has built wasms at it, name its commit in `OC_E2E_SCRIPTS`. Wasms from before the suite moved to ICP CLI's network can't be seeded, as their scripts can't deploy to it, and neither can a snapshot from then be restored: run `seed` again. The `base` snapshot and `ii-release-2026-02-28` in the snapshots directory are no longer used.
+The deploy scripts run are those of the wasms' commit, so that they fit the wasms. To try a change to the scripts themselves before master has built wasms at it, name its commit in `OC_E2E_SCRIPTS`. Wasms from before the deploy scripts moved to ICP CLI can't be seeded, as their scripts can't deploy to the suite's network, and neither can a snapshot from then be restored: run `seed` again. The `base` snapshot and `ii-release-2026-02-28` in the snapshots directory are no longer used.
 
-`seed` also makes `OC_E2E_MODERATOR_COUNT` (10) pool users platform moderators, and installs the sample bots from `../open-chat-bots` when that checkout is there. They build with the dfx version that repo's `rs/dfx.json` pins, so install it too (`dfxvm install <version>`).
+`seed` also makes `OC_E2E_MODERATOR_COUNT` (10) pool users platform moderators, and installs the sample bots from `../open-chat-bots` when that checkout is there. That repo is a dfx project, so they build with `dfx`, at the version its `rs/dfx.json` pins (`dfxvm install <version>`). Nothing else in the suite uses `dfx`.
 
 The network's Internet Identity is a dev build. In place of a passkey it asks for a "seed index" in a browser prompt, each number being one identity, which the sign-in test answers (`fixtures/internetIdentity.ts`).
 
@@ -49,7 +49,7 @@ The suite runs 3 workers, and `OC_E2E_WORKERS` sets the number. With more on a b
 
 ### On Windows
 
-dfx and the suite's scripts need Linux, so run them in WSL2, in a clone made inside it: a Windows checkout's CRLF line endings break the shell scripts. Give WSL about 12GB of memory (`memory=12GB` under `[wsl2]` in `%UserProfile%\.wslconfig`).
+ICP CLI's network and the suite's scripts need Linux, so run them in WSL2, in a clone made inside it: a Windows checkout's CRLF line endings break the shell scripts. Give WSL about 12GB of memory (`memory=12GB` under `[wsl2]` in `%UserProfile%\.wslconfig`).
 
 If tests time out now and then while a page loads, check WSL's network. The pages load fonts and prices from the internet, and WSL's default NAT can drop new connections, each of which then hangs for about two minutes. `networkingMode=mirrored` in the same file avoids it.
 

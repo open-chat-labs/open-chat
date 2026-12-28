@@ -1,9 +1,10 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { expect, test as setup } from "@playwright/test";
 import { contextOptions, newUser, signIn, userIdOf } from "../fixtures/users";
 import { lease } from "./pool.mjs";
 import {
     backendCommitsSince,
+    canisterIdsPath,
     leasesDir,
     networkLauncher,
     poolDir,
@@ -23,10 +24,10 @@ setup("restore the e2e replica from its seed snapshot", async ({ browser }, info
                 "sign users up on your own local network instead.",
         );
     }
-    if (meta.launcher === undefined) {
+    if (meta.launcher === undefined || !existsSync(canisterIdsPath)) {
         throw new Error(
-            "The e2e snapshot is from dfx's replica, which the suite no longer runs. Run " +
-                "`npm run seed` to make one on ICP CLI's network. See README.md.",
+            "The e2e snapshot is from before the suite ran on ICP CLI's network and deployed " +
+                "with ICP CLI. Run `npm run seed` to make a new one. See README.md.",
         );
     }
     const launcher = networkLauncher().version;

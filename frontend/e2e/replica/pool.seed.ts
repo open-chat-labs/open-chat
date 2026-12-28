@@ -42,8 +42,8 @@ async function registerBots(owner: User) {
 }
 
 /**
- * Makes `user` a lifetime Diamond member: sends their wallet the price in test ICP from the dfx
- * identity `default` (deploy-local.sh gave it test ICP), then pays from it in the app.
+ * Makes `user` a lifetime Diamond member: sends their wallet the price in test ICP from the suite's
+ * identity (deploy-local.sh gave it test ICP), then pays from it in the app.
  * Lifetime, so a snapshot's members don't lapse.
  */
 async function makeDiamond(user: User) {

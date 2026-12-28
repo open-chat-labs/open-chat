@@ -22,9 +22,9 @@ export OC_BLOB_URL_PATTERN=http://{canisterId}.raw.localhost:$OC_REPLICA_PORT/{b
 export OC_BUILD_ENV=$NODE_ENV
 export OC_WEBAUTHN_ORIGIN=localhost
 export OC_DFX_NETWORK=local
-# Internet Identity, as the local network has it: ICP CLI's (icp.yaml), or else a dfx replica's. The local
-# "NFID" is Internet Identity too. Set OC_INTERNET_IDENTITY_CANISTER_ID to use another canister, which is taken
-# to serve its own pages unless OC_INTERNET_IDENTITY_URL says where they are.
+# Internet Identity, as ICP CLI's local network has it (icp.yaml). The local "NFID" is Internet Identity too.
+# Set OC_INTERNET_IDENTITY_CANISTER_ID to use another canister, which is taken to serve its own pages unless
+# OC_INTERNET_IDENTITY_URL says where they are.
 read -r LOCAL_II_CANISTER_ID LOCAL_II_URL <<< "$("$SCRIPT_DIR/../../scripts/local-internet-identity.sh" "$OC_REPLICA_PORT")"
 if [ -n "$OC_INTERNET_IDENTITY_CANISTER_ID" ] && [ "$OC_INTERNET_IDENTITY_CANISTER_ID" != "$LOCAL_II_CANISTER_ID" ]
 then

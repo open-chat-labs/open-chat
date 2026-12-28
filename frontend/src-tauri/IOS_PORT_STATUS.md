@@ -3,7 +3,7 @@
 ## How to run (dev)
 
 ```sh
-# local dfx + the :8081 reverse proxy must be running (same setup as Android dev)
+# the local network + the :8081 reverse proxy must be running (same setup as Android dev)
 cd frontend
 npx tauri ios dev "iPhone 16 Pro" --no-watch   # simulator
 npx tauri ios dev --no-watch                   # pick a device/simulator interactively
@@ -13,7 +13,8 @@ Notes:
 - The iOS dev flow uses port **5002** (via `dev:mobile:ios` / `tauri.ios.conf.json`)
   so it can run alongside the web/Android dev server on 5001.
 - The worktree needs `frontend/.env` (gitignored — copy from the main checkout)
-  and a `.dfx` symlink to the main checkout's `.dfx` for local canister ids.
+  and the main checkout's local canister ids: set `OC_CANISTER_IDS_PATH` to its
+  `.icp/cache/mappings/local.ids.json`.
 - If the tauri CLI prompts to update brew deps (cocoapods/xcodegen), answer "n"
   (this machine's brew has unrelated tap-trust errors).
 - After editing `gen/apple/project.yml`, run `xcodegen generate` in `gen/apple`.
@@ -125,7 +126,7 @@ group's automatic distribution. Plan: #10398, milestone #10399.
 
 ## Implemented on iOS (v1)
 
-- Boot + WKWebView loading the vite dev server (local dfx backend)
+- Boot + WKWebView loading the vite dev server (local backend)
 - Native passkey sign-up/sign-in (`ASAuthorizationPlatformPublicKeyCredential*`,
   RP id `oc.app`, simulator-testable via developer-mode associated domains)
 - `openUrl` (SFSafariViewController for http(s), system open for other schemes)

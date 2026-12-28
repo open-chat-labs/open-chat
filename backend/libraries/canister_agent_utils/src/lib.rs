@@ -1,5 +1,5 @@
 use candid::Principal;
-use ic_agent::identity::{BasicIdentity, Secp256k1Identity};
+use ic_agent::identity::{BasicIdentity, Prime256v1Identity, Secp256k1Identity};
 use ic_agent::{Agent, Identity};
 use ic_utils::interfaces::ManagementCanister;
 use itertools::Itertools;
@@ -7,6 +7,7 @@ use std::fmt::{Display, Formatter};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::str::FromStr;
 use types::{BuildVersion, CanisterId, CanisterWasm};
 
@@ -135,6 +136,56 @@ pub struct CanisterIds {
     pub nns_sns_wasm: CanisterId,
     pub nns_index: CanisterId,
     pub website: CanisterId,
+}
+
+/// Whose identity a tool signs as: one of dfx's, as the release scripts still pass, or one of ICP CLI's,
+/// as the local scripts do.
+#[derive(Clone, Copy, Debug)]
+pub enum IdentityStore {
+    Dfx,
+    IcpCli,
+}
+
+impl FromStr for IdentityStore {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "dfx" => Ok(IdentityStore::Dfx),
+            "icp-cli" => Ok(IdentityStore::IcpCli),
+            _ => Err(format!("Unrecognised identity store: {s} (dfx or icp-cli)")),
+        }
+    }
+}
+
+pub fn get_identity(store: IdentityStore, name: &str) -> Box<dyn Identity> {
+    match store {
+        IdentityStore::Dfx => get_dfx_identity(name),
+        IdentityStore::IcpCli => get_icp_cli_identity(name),
+    }
+}
+
+/// The identity ICP CLI holds under `name` (`icp identity list`). ICP CLI hands over its key, as it can
+/// be in the system's keyring or behind a password, which ICP CLI then asks for.
+pub fn get_icp_cli_identity(name: &str) -> Box<dyn Identity> {
+    let output = Command::new("icp")
+        .args(["identity", "export", name])
+        .stderr(std::process::Stdio::inherit())
+        .output()
+        .expect("Failed to run `icp identity export`: is ICP CLI installed?");
+    if !output.status.success() {
+        panic!("ICP CLI has no identity it can export called '{name}' (see `icp identity list`)");
+    }
+    let pem = output.stdout.as_slice();
+    if let Ok(identity) = Secp256k1Identity::from_pem(pem) {
+        Box::new(identity)
+    } else if let Ok(identity) = BasicIdentity::from_pem(pem) {
+        Box::new(identity)
+    } else if let Ok(identity) = Prime256v1Identity::from_pem(pem) {
+        Box::new(identity)
+    } else {
+        panic!("Failed to create an identity from the key ICP CLI exported for '{name}'");
+    }
 }
 
 pub fn get_dfx_identity(name: &str) -> Box<dyn Identity> {

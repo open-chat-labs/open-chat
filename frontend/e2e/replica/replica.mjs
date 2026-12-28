@@ -7,15 +7,18 @@
 //   seed   OpenChat and a pool of signed-up users. Made by `npm run seed`, again whenever the
 //          canisters change
 //
-// A snapshot is the network's state directory (network/) and OpenChat's canister ids (local/),
-// copied after the launcher has stopped gracefully: state a killed PocketIC leaves may not load.
+// A snapshot is the network's state directory (network/), OpenChat's canister ids
+// (canister_ids.json) and the identity that deployed it (identity/), copied after the launcher has
+// stopped gracefully: state a killed PocketIC leaves may not load.
 //
-// The scripts that deploy OpenChat still talk to the network with dfx, from a checkout of their
-// own at the commit of the wasms (the "replica checkout"). dfx is told the network's port by the
-// file `dfx start` would have written in that checkout.
+// OpenChat is deployed by its own scripts, from a checkout of their own at the commit of the wasms
+// (the "replica checkout"). They and the suite talk to the network with ICP CLI, as an identity of
+// the suite's own, kept apart from the developer's (ICP_HOME), so no keyring or password is asked
+// for and nothing of theirs is used.
 
 import { execFileSync, spawn } from "node:child_process";
 import {
+    copyFileSync,
     existsSync,
     mkdirSync,
     openSync,
@@ -51,7 +54,8 @@ export const seedSnapshot = path.join(snapshotsDir, "seed");
 export const poolDir = path.join(seedSnapshot, "pool");
 /** Where a run's tests claim pool users, emptied when the run restores the replica. */
 export const leasesDir = path.join(snapshotsDir, "run", "leases");
-export const canisterIdsPath = path.join(seedSnapshot, "local", "canister_ids.json");
+/** The seed snapshot's canister ids, as `{ name: id }`, which the app is built with. */
+export const canisterIdsPath = path.join(seedSnapshot, "canister_ids.json");
 
 /**
  * `{ wasmCommit, launcher, poolSize, diamondCount, moderatorCount, bots, usersCreated, createdAt }`,
@@ -67,14 +71,64 @@ export function writeMeta(snapshot, meta) {
     writeFileSync(path.join(snapshot, "meta.json"), JSON.stringify(meta, null, 2));
 }
 
-// dfx, as the identity the seed deploys OpenChat as (`default`): its governance principal, which
-// has its test ICP and CHAT
-function dfx(args, options = {}) {
-    return execFileSync("dfx", ["--identity", "default", ...args], {
-        cwd: replicaDir,
-        encoding: "utf8",
-        ...options,
+// ICP CLI's own files for the suite: its identities
+const icpHome = path.join(snapshotsDir, "run", "icp");
+/**
+ * The identity the seed deploys OpenChat as, which makes it OpenChat's governance principal and
+ * gives it test ICP and CHAT.
+ */
+export const IDENTITY = "e2e";
+/** The environment ICP CLI runs in for the suite, by itself or under OpenChat's scripts. */
+export const icpEnv = { ...process.env, ICP_HOME: icpHome, DO_NOT_TRACK: "1" };
+
+/**
+ * Runs an ICP CLI command against the suite's network as `identity`, and returns what it prints.
+ * It warns on each call that it takes a local network's key on trust, which is left unshown.
+ */
+export function icp(args, identity = IDENTITY) {
+    return execFileSync(
+        "icp",
+        [
+            ...args,
+            "--identity",
+            identity,
+            "--network",
+            `http://127.0.0.1:${replicaPort}`,
+            "--root-key",
+            "fetch",
+        ],
+        { cwd: snapshotsDir, env: icpEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    );
+}
+
+/** Replaces the suite's identity with a new one, for a network that is being seeded afresh. */
+export function newIdentity() {
+    rmSync(icpHome, { recursive: true, force: true });
+    mkdirSync(icpHome, { recursive: true });
+    // it prints the new identity's seed phrase, which nothing needs
+    execFileSync("icp", ["identity", "new", IDENTITY, "--storage", "plaintext"], {
+        env: icpEnv,
+        stdio: "ignore",
     });
+}
+
+// The running network's canister ids, as `{ name: id }`
+const runningCanisterIds = path.join(snapshotsDir, "run", "canister_ids.json");
+
+/** Takes the canister ids deploy-local.sh recorded in the replica checkout, as ICP CLI keeps them. */
+export function recordCanisterIds() {
+    copyFileSync(
+        path.join(replicaDir, ".icp", "cache", "mappings", "local.ids.json"),
+        runningCanisterIds,
+    );
+    return runningCanisterIds;
+}
+
+/** The id of one of OpenChat's canisters on the running network. */
+export function canisterId(name) {
+    const id = JSON.parse(readFileSync(runningCanisterIds, "utf8"))[name];
+    if (id === undefined) throw new Error(`The e2e network has no canister called ${name}`);
+    return id;
 }
 
 /** A copy that shares blocks with the original where the filesystem can: snapshots are ~1GB. */
@@ -89,10 +143,7 @@ function cloneDir(from, to) {
 const INTERNET_IDENTITY_PAGES = "uqzsh-gqaaa-aaaaq-qaada-cai";
 const INTERNET_IDENTITY_HOST = "id.ai.localhost";
 
-/**
- * Where the app's build finds Internet Identity. The build would ask the network, but it's built
- * before the network is up.
- */
+/** Where the app's build finds Internet Identity on the suite's network. */
 export const internetIdentityEnv = {
     OC_INTERNET_IDENTITY_CANISTER_ID: "rdmx6-jaaaa-aaaaa-aaadq-cai",
     OC_INTERNET_IDENTITY_URL: `http://${INTERNET_IDENTITY_HOST}:${replicaPort}`,
@@ -106,8 +157,6 @@ const pidFile = path.join(networkDir, "launcher.pid");
 const serverPidFile = path.join(networkDir, "pocket-ic.pid");
 /** What the launcher and its PocketIC server print, for when the network won't start. */
 export const networkLog = path.join(networkDir, "launcher.log");
-// where `dfx start` records the port of a project's replica, which dfx then follows
-const dfxPortFile = path.join(replicaDir, ".dfx", "network", "local", "webserver-port");
 
 const LAUNCHER = "icp-cli-network-launcher";
 
@@ -239,7 +288,6 @@ function ended(pids, seconds) {
  *   "not_running"
  */
 export function stop() {
-    rmSync(dfxPortFile, { force: true });
     const launcher = launcherPid();
     const server =
         (launcher === undefined ? undefined : pocketIcServerOf(launcher)) ?? recordedServer();
@@ -318,7 +366,7 @@ export async function start() {
             "--stderr-file",
             path.join(networkDir, "pocket-ic.err.log"),
         ],
-        // it outlives this process, as `dfx start --background` did
+        // it outlives this process: a run leaves the network up for a look at what it did
         { detached: true, stdio: ["ignore", log, log] },
     );
     child.unref();
@@ -344,18 +392,17 @@ export async function start() {
         await new Promise((resolve) => setTimeout(resolve, 500));
     }
     recordServer();
-    mkdirSync(path.dirname(dfxPortFile), { recursive: true });
-    writeFileSync(dfxPortFile, String(replicaPort));
     return launcher.version;
 }
 
 /**
  * Stops the dfx replica an earlier version of the suite ran in the replica checkout, and left
- * running between runs, while the files dfx finds it by are still there.
+ * running between runs, while the files dfx finds it by are still there. That takes the checkout's
+ * own dfx.json, from when it had a local network, so the seed does this before it checks out a
+ * later commit.
  */
-function stopDfxReplica() {
+export function stopDfxReplica() {
     const dir = path.join(replicaDir, ".dfx", "network", "local");
-    // dfx's own file: the suite's network writes only the port there
     if (!existsSync(path.join(dir, "pid"))) return;
     const server = recordedPid(path.join(dir, "pocket-ic-pid"), isPocketIc);
     try {
@@ -372,20 +419,27 @@ export function reset() {
     stop();
     stopDfxReplica();
     rmSync(stateDir, { recursive: true, force: true });
-    rmSync(path.join(replicaDir, ".dfx", "network", "local"), { recursive: true, force: true });
-    rmSync(path.join(replicaDir, ".dfx", "local"), { recursive: true, force: true });
+    rmSync(runningCanisterIds, { force: true });
+    // what a dfx replica left in the replica checkout, and the last deploy's canister ids
+    rmSync(path.join(replicaDir, ".dfx"), { recursive: true, force: true });
+    rmSync(path.join(replicaDir, ".icp", "cache", "mappings"), { recursive: true, force: true });
     mkdirSync(networkDir, { recursive: true });
 }
 
-/** Stops the network and replaces its state and canister ids with `snapshot`'s. */
+/** Stops the network and replaces its state, canister ids and identity with `snapshot`'s. */
 export function restore(snapshot) {
     reset();
-    mkdirSync(path.join(replicaDir, ".dfx"), { recursive: true });
     cloneDir(path.join(snapshot, "network"), stateDir);
-    cloneDir(path.join(snapshot, "local"), path.join(replicaDir, ".dfx", "local"));
+    copyFileSync(path.join(snapshot, "canister_ids.json"), runningCanisterIds);
+    rmSync(icpHome, { recursive: true, force: true });
+    mkdirSync(icpHome, { recursive: true });
+    cloneDir(path.join(snapshot, "identity"), path.join(icpHome, "identity"));
 }
 
-/** Stops the network and copies its state and canister ids to `snapshot`, which mustn't exist. */
+/**
+ * Stops the network and copies its state, canister ids and identity to `snapshot`, which mustn't
+ * exist.
+ */
 export function save(snapshot) {
     if (stop() !== "stopped") {
         throw new Error(
@@ -394,7 +448,8 @@ export function save(snapshot) {
     }
     mkdirSync(snapshot, { recursive: true });
     cloneDir(stateDir, path.join(snapshot, "network"));
-    cloneDir(path.join(replicaDir, ".dfx", "local"), path.join(snapshot, "local"));
+    copyFileSync(runningCanisterIds, path.join(snapshot, "canister_ids.json"));
+    cloneDir(path.join(icpHome, "identity"), path.join(snapshot, "identity"));
 }
 
 /** Makes the replica's checkout, at `commit`, or moves it there. */
@@ -426,47 +481,29 @@ export function backendCommitsSince(commit) {
 
 /** The number of users user_index has created, from its metrics. */
 export async function usersCreated() {
-    const ids = JSON.parse(
-        readFileSync(path.join(replicaDir, ".dfx", "local", "canister_ids.json"), "utf8"),
-    );
-    const url = `http://${ids.user_index.local}.raw.localhost:${replicaPort}/metrics`;
+    const url = `http://${canisterId("user_index")}.raw.localhost:${replicaPort}/metrics`;
     const metrics = await (await fetch(url)).json();
     return metrics.users_created;
 }
 
-/** The CHAT ledger, at its mainnet id (dfx.json's test_chat_ledger). */
+/** The CHAT ledger, at its mainnet id (deploy-local.sh's test_chat_ledger). */
 export const CHAT_LEDGER = "2ouva-viaaa-aaaaq-aaamq-cai";
 
 /**
  * Sends `icp` (a decimal string or number) of the local ledger's test ICP to the account id
- * `account`, from the dfx identity `default`, which deploy-local.sh gave test ICP.
+ * `account`, from the suite's identity, which deploy-local.sh gave test ICP.
  */
-export function sendIcp(account, icp) {
-    dfx(
-        [
-            "ledger",
-            "--network",
-            `http://127.0.0.1:${replicaPort}`,
-            "transfer",
-            account,
-            "--amount",
-            Number(icp).toFixed(8),
-            "--memo",
-            "0",
-        ],
-        { stdio: ["ignore", "ignore", "inherit"] },
-    );
+export function sendIcp(account, amount) {
+    icp(["token", "transfer", Number(amount).toFixed(8), account]);
 }
 
 /**
- * Sends `e8s` of the suite's test CHAT to the wallet of `principal`, from the dfx identity `default`,
+ * Sends `e8s` of the suite's test CHAT to the wallet of `principal`, from the suite's identity,
  * which deploy-test-chat-ledger.sh gave the ledger's CHAT. Throws unless the ledger took it.
  */
 export function sendChat(principal, e8s) {
-    const answer = dfx([
+    const answer = icp([
         "canister",
-        "--network",
-        `http://127.0.0.1:${replicaPort}`,
         "call",
         CHAT_LEDGER,
         "icrc1_transfer",
@@ -478,23 +515,18 @@ export function sendChat(principal, e8s) {
 }
 
 /**
- * Makes the user a platform moderator, as OpenChat's governance principal (the dfx identity
- * `default`, locally). Throws unless user_index says it did.
+ * Makes the user a platform moderator, as OpenChat's governance principal (the suite's identity,
+ * locally). Throws unless user_index says it did.
  */
 export function addPlatformModerator(userId) {
-    const ids = JSON.parse(
-        readFileSync(path.join(replicaDir, ".dfx", "local", "canister_ids.json"), "utf8"),
-    );
-    const answer = dfx([
+    const answer = icp([
         "canister",
-        "--network",
-        `http://127.0.0.1:${replicaPort}`,
         "call",
-        ids.user_index.local,
+        canisterId("user_index"),
         "add_platform_moderator",
         `(record { user_id = principal "${userId}" })`,
     ]);
-    // Success's Candid hash: dfx can't name the variant without the interface
+    // Success's Candid hash: the variant can't be named without the interface
     if (!/variant \{ (Success|2_241_809_827) \}/.test(answer)) {
         throw new Error(`Making ${userId} a platform moderator: ${answer}`);
     }
