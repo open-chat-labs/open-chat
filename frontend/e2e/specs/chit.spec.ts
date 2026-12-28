@@ -61,7 +61,7 @@ test("an achievement pops up with the CHIT it paid, moves to those done, and add
     // how the photo's own row says it's done: "Earned" for what it pays, or a tick
     const avatarRow = page
         .locator("div")
-        .filter({ hasText: /^Upload your profile avatar/ })
+        .filter({ hasText: /^\s*Upload your profile avatar/ })
         .filter({ visible: true })
         .last();
     const avatarDone =
