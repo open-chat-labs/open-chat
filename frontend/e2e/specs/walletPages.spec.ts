@@ -330,7 +330,7 @@ test(
     },
 );
 
-test("a token's history says what each transaction was, and opens it on the explorer (history stubbed)", async ({
+test("a token's history says what each transaction was, a page at a time, and opens it on the explorer (history stubbed)", async ({
     users,
 }) => {
     const user = await users.signedIn("historian");
@@ -357,6 +357,13 @@ test("a token's history says what each transaction was, and opens it on the expl
     ] as const) {
         await expect(row(sum)).toContainText(purpose);
     }
+    await expect(row("0.02")).toHaveCount(0);
+
+    // the next page starts with the very next transaction (#11502)
+    await page.getByRole("button", { name: "Load older" }).click();
+    await expect(row("0.01")).toBeVisible();
+    await expect(row("0.02")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Load older" })).toHaveCount(0);
     // from ICP's own index canister
     expect(new Set(await askedIndexes(page))).toEqual(new Set([ICP_INDEX]));
 
