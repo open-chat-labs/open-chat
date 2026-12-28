@@ -45,6 +45,7 @@ import {
     disappearingMessagesUpdate,
     eventsTTLUpdate,
     getMembersString,
+    getUsersToMakeRtcConnectionsWith,
     groupChatFromCandidate,
     isPreviewingOrLapsed,
     isUninitialisedDirectChat,
@@ -912,6 +913,109 @@ describe("who typing is sent to", () => {
             ["a", "b"],
             ["a", "b"],
         ]);
+    });
+});
+
+describe("who a group's devices connect to (#11497)", () => {
+    const MINUTE = 60_000;
+    const LATEST = 100;
+    const group: GroupChatSummary = {
+        ...defaultGroupChat,
+        latestEventIndex: LATEST,
+        latestMessage: message("them", LATEST, 0),
+    };
+
+    function message(sender: string, index: number, minsAgo: number): EventWrapper<Message> {
+        return {
+            index,
+            timestamp: BigInt(Date.now() - minsAgo * MINUTE),
+            event: {
+                kind: "message",
+                messageId: BigInt(index),
+                messageIndex: index,
+                sender,
+                content: { kind: "text_content", text: "hi" },
+                reactions: [],
+                tips: {},
+                edited: false,
+                forwarded: false,
+                deleted: false,
+                blockLevelMarkdown: false,
+                ogPreviews: [],
+                messagePreviews: [],
+            },
+        };
+    }
+
+    // [sender, minutes ago], oldest first, ending at event `last`
+    function page(sent: [string, number][], last = LATEST): EventWrapper<Message>[] {
+        return sent.map(([sender, minsAgo], i) =>
+            message(sender, last - sent.length + 1 + i, minsAgo),
+        );
+    }
+
+    // the same page loaded oldest first and newest first
+    function connectsTo(events: EventWrapper<Message>[], blocked: string[] = []): string[][] {
+        return [events, [...events].reverse()].map((e) =>
+            getUsersToMakeRtcConnectionsWith("me", group, e, new Set(blocked)),
+        );
+    }
+
+    test("invariant 1: the same people, most recent first, whichever order the events are in", () => {
+        const events = page([
+            ["old", 60],
+            ["b", 5],
+            ["me", 4],
+            ["a", 3],
+        ]);
+        expect(connectsTo(events)).toEqual([
+            ["a", "b"],
+            ["a", "b"],
+        ]);
+    });
+
+    test("invariant 2: nobody from a page of events that isn't up to date", () => {
+        const events = page(
+            [
+                ["a", 2],
+                ["me", 1],
+            ],
+            LATEST - 1,
+        );
+        expect(connectsTo(events)).toEqual([[], []]);
+    });
+
+    test("invariant 2: nobody active 11 minutes ago, and nobody at all when I was", () => {
+        const them = page([
+            ["late", 11],
+            ["a", 9],
+            ["me", 1],
+        ]);
+        expect(connectsTo(them)).toEqual([["a"], ["a"]]);
+        const me = page([
+            ["me", 11],
+            ["a", 1],
+        ]);
+        expect(connectsTo(me)).toEqual([[], []]);
+    });
+
+    test("invariant 2: nobody I've blocked", () => {
+        const events = page([
+            ["blocked", 3],
+            ["a", 2],
+            ["me", 1],
+        ]);
+        expect(connectsTo(events, ["blocked"])).toEqual([["a"], ["a"]]);
+    });
+
+    test("invariant 2: only the most recently active when there are more than the limit", () => {
+        const events = page([
+            ...Array.from({ length: 15 }, (_, i): [string, number] => [`u${i}`, 5]),
+            ["me", 1],
+        ]);
+        // the limit of 10 counts me
+        const latest = ["u14", "u13", "u12", "u11", "u10", "u9", "u8", "u7", "u6"];
+        expect(connectsTo(events)).toEqual([latest, latest]);
     });
 });
 

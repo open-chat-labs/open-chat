@@ -1036,13 +1036,13 @@
       "inProgress": "जारी है",
       "nextIn": "अगली पहेली {countdown} में",
       "options": "पहेली के विकल्प",
+      "play": "खेलें",
       "remind": "मुझे रोज़ याद दिलाएँ",
       "reminderOn": "दैनिक रिमाइंडर चालू",
       "solved": "हल हो गई",
       "teaser": "5 मिनट की तर्क पहेली",
       "title": "आज की पहेली · Bridges",
       "titleToday": "आज की पहेली",
-      "tryIt": "आज़माएँ",
       "unavailable": "आज कोई पहेली नहीं। कल फिर देखें।",
       "view": "देखें"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "हटाएँ"
+      },
+      "updateRow": {
+        "updating": "OpenChat अपडेट हो रहा है",
+        "ready": "अपडेट तैयार है",
+        "reload": "रीलोड करें"
       }
     },
     "navRail": {

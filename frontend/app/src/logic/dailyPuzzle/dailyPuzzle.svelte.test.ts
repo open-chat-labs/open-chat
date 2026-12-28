@@ -1339,6 +1339,62 @@ describe("the tutorial reopened mid-game (#9822)", () => {
         expect(g.offersHowToPlay).toBe(false);
     });
 
+    describe("a host that remembers how to play", () => {
+        function open(state?: DailyPuzzleUserState, remembersHowToPlay = true): DailyPuzzleGame {
+            dailyPuzzleStore.set({ puzzles: [puzzle], states: state === undefined ? [] : [state] });
+            return new DailyPuzzleGame(fakeClient(), puzzle, USER, lightUpDef, true, {
+                ...host,
+                remembersHowToPlay,
+            });
+        }
+
+        test("opens on the demo the first time, and on the board once it was skipped or gone through", () => {
+            const first = open();
+            expect(first.showsDemo).toBe(true);
+            // closed half way: not known yet
+            expect(open().showsDemo).toBe(true);
+            first.skipDemo();
+            const next = open();
+            expect(next.showsDemo).toBe(false);
+            // how to play is offered from the board, and shows the demo again
+            expect(next.offersHowToPlay).toBe(true);
+            next.showHowToPlay();
+            expect(next.showsDemo).toBe(true);
+        });
+
+        test("knows a game started before, here or on another device", () => {
+            open(userState());
+            expect(open().showsDemo).toBe(false);
+        });
+
+        test("opened on how to play before Start, it's the demo for a game they know too", () => {
+            open().skipDemo();
+            const g = open();
+            g.openTutorial();
+            expect(g.showsDemo).toBe(true);
+            g.skipDemo();
+            expect(g.showsDemo).toBe(false);
+        });
+
+        test("the next day's puzzle is on the board too, unless how to play is being read", () => {
+            const next = { ...puzzle, number: NUMBER + 1 };
+            const g = open(userState());
+            dailyPuzzleStore.set({ puzzles: [next], states: [] });
+            expect(g.showsDemo).toBe(false);
+
+            const reading = open();
+            reading.showHowToPlay();
+            dailyPuzzleStore.set({ puzzles: [next], states: [] });
+            expect(reading.showsDemo).toBe(true);
+        });
+
+        test("the old UIs, which don't, show the demo before every Start", () => {
+            open().skipDemo();
+            open(userState());
+            expect(open(undefined, false).showsDemo).toBe(true);
+        });
+    });
+
     test("a game without a demo offers neither", () => {
         const g = build(undefined, fakeClient(), false);
         expect(g.canSkipDemo).toBe(false);

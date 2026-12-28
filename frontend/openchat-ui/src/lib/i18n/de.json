@@ -1036,13 +1036,13 @@
       "inProgress": "Läuft",
       "nextIn": "Nächstes Rätsel in {countdown}",
       "options": "Rätseloptionen",
+      "play": "Spielen",
       "remind": "Täglich erinnern",
       "reminderOn": "Tägliche Erinnerung an",
       "solved": "Gelöst",
       "teaser": "Ein 5-Minuten-Logikrätsel",
       "title": "Heutiges Rätsel · Brücken",
       "titleToday": "Heutiges Rätsel",
-      "tryIt": "Ausprobieren",
       "unavailable": "Heute kein Rätsel. Schau morgen wieder vorbei.",
       "view": "Ansehen"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Löschen"
+      },
+      "updateRow": {
+        "updating": "OpenChat wird aktualisiert",
+        "ready": "Update bereit",
+        "reload": "Neu laden"
       }
     },
     "navRail": {

@@ -2,8 +2,16 @@ import type { WebRtcMessage } from "@shared";
 import type { DataConnection, default as Peer } from "peerjs";
 import { reconnectDelay, whenOnline } from "./online";
 
+// How long a connection has to open before it's given up on, and can be tried again
+const CONNECT_TIMEOUT_MS = 30_000;
+
 export class RtcConnectionsManager {
     private connections: Map<string, DataConnection> = new Map<string, DataConnection>();
+
+    // The devices being connected to. Every page of a chat's events asks for its connections, and
+    // most people have only one of the two devices tried, so the other's never opens: without this,
+    // each page left another unopened RTCPeerConnection behind.
+    private connecting: Set<string> = new Set<string>();
 
     private _peer: Peer | undefined;
 
@@ -205,7 +213,7 @@ export class RtcConnectionsManager {
         this.init(me, meteredApiKey)
             .then((peer) => {
                 [`m_${them}`, `d_${them}`]
-                    .filter((c) => !this.exists(c))
+                    .filter((c) => !this.exists(c) && !this.connecting.has(c))
                     .forEach((c) => {
                         // peerjs returns nothing from connect() while the peer is disconnected
                         // from the signalling server (Rollbar #32194); the reconnect is already
@@ -213,7 +221,14 @@ export class RtcConnectionsManager {
                         const conn: DataConnection | undefined = peer.connect(c, {
                             serialization: "json",
                         });
-                        if (conn) this.cacheConnection(peer.id, c, conn);
+                        if (conn) {
+                            this.cacheConnection(peer.id, c, conn);
+                            this.connecting.add(c);
+                            setTimeout(() => {
+                                this.connecting.delete(c);
+                                if (!conn.open) conn.close();
+                            }, CONNECT_TIMEOUT_MS);
+                        }
                     });
             })
             .catch((err) => console.debug("RTC: no peer to connect to the user from: ", err));
@@ -242,6 +257,7 @@ export class RtcConnectionsManager {
         this.cancelReconnect = undefined;
         this.reconnectAttempts = 0;
         this.connections.clear();
+        this.connecting.clear();
         this._peer = undefined;
     }
 }

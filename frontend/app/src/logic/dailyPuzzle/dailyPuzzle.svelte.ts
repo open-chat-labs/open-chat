@@ -20,6 +20,7 @@ import {
 } from "@client";
 import { i18nKey } from "@src/i18n/i18n";
 import { canShareResult, resultCard } from "./dailyResultCard";
+import { knowsGame, rememberGame } from "./knownGames";
 import type { PuzzleBoard } from "./puzzleBoard.svelte";
 
 /** A game as the puzzle flow needs it: its strings, and boards on a puzzle's description. */
@@ -53,6 +54,12 @@ export type PuzzleHost = {
      * native ones); the old UIs show what the store holds, as they always have.
      */
     holdsOwnSolve?: boolean;
+    /**
+     * Opens on the board, not the demo, when the user knows the game (knownGames), and remembers
+     * that they do. For the trees that say how to play from the board before Start too (the web
+     * and native ones); the old UIs show the demo before every Start, as they always have.
+     */
+    remembersHowToPlay?: boolean;
 };
 
 const NO_HOST: PuzzleHost = {
@@ -256,7 +263,7 @@ export class DailyPuzzleGame {
     // tutorial again, so the view still teaches. Closing it by hand ends that.
     #tutorialPinned = false;
     // Skip on the demo before Start (the native and web tutorials'): the inert board and Start instead,
-    // until how to play is asked for again
+    // until how to play is asked for again. From the start for a game the user knows (`#opensOnBoard`)
     #demoSkipped = $state(false);
     // The marks before each of the player's latest moves (a tap, a reset), for undo, and the
     // mistake known then. Of this session only: nothing saved holds them
@@ -301,12 +308,14 @@ export class DailyPuzzleGame {
         this.#fingerprint = puzzleFingerprint(puzzle);
         this.board = $state.raw(this.#resume());
         this.lastHint = this.#lastHintServed();
+        this.#demoSkipped = this.#opensOnBoard();
         document.addEventListener("visibilitychange", this.#onVisibility);
         this.#unsubscribe = dailyPuzzleStore.subscribe((v) => {
+            const inDemo = this.showsDemo;
             this.#store = v;
             const next = todaysPuzzle(v, this.puzzle.gameId);
             if (next !== undefined && puzzleReplaced(this.puzzle, next)) {
-                this.#load(next);
+                this.#load(next, inDemo);
                 this.replaced = true;
             } else {
                 // the client writes an accepted check to the store before it answers `submit`
@@ -324,7 +333,7 @@ export class DailyPuzzleGame {
 
     // Starts the session on `puzzle` from its saved marks. A replacement starts clean: the old
     // puzzle's highlights, mistake, pending reset and unsaved marks all belonged to another board.
-    #load(puzzle: PublicDailyPuzzle): void {
+    #load(puzzle: PublicDailyPuzzle, inDemo: boolean): void {
         window.clearTimeout(this.#saveTimer);
         this.#saveTimer = undefined;
         this.#dirty = false;
@@ -343,6 +352,21 @@ export class DailyPuzzleGame {
         this.board = this.#resume();
         this.lastHint = this.#lastHintServed();
         this.#tutorialRequested = this.#tutorialPinned && this.canToggleTutorial;
+        // before Start it opens as a new session would, but how to play stays while it's being read
+        const onBoard = this.#opensOnBoard();
+        this.#demoSkipped = !inDemo && (this.#demoSkipped || onBoard);
+    }
+
+    // A game the user knows opens on its board. One under way is one they know: it may have been
+    // started on another device.
+    #opensOnBoard(): boolean {
+        if (!this.hasDemo || !this.host.remembersHowToPlay) return false;
+        if (this.started) this.#rememberGame();
+        return knowsGame(this.userId, this.puzzle.gameId);
+    }
+
+    #rememberGame(): void {
+        if (this.host.remembersHowToPlay) rememberGame(this.userId, this.puzzle.gameId);
     }
 
     // Once solved, the server holds the grid that was submitted. A board still showing an earlier
@@ -526,7 +550,9 @@ export class DailyPuzzleGame {
     }
 
     skipDemo(): void {
-        if (this.canSkipDemo) this.#demoSkipped = true;
+        if (!this.canSkipDemo) return;
+        this.#demoSkipped = true;
+        this.#rememberGame();
     }
 
     /** "How to play" is offered: the tutorial over a game under way, or the demo again once it
@@ -556,11 +582,12 @@ export class DailyPuzzleGame {
 
     /**
      * Opens the session on how to play: the tutorial over a game under way, kept for a puzzle the
-     * poll swaps in under way. Before Start the demo already stands in for the board, and that
+     * poll swaps in under way. Before Start it's the demo, for a game the user knows too, and that
      * view ends with Start, so nothing is kept; a solved puzzle shows its result, never the
      * tutorial.
      */
     openTutorial(): void {
+        if (!this.started) this.#demoSkipped = false;
         if (!this.canToggleTutorial) return;
         this.#tutorialPinned = true;
         this.#tutorialRequested = true;

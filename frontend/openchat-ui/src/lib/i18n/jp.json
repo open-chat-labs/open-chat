@@ -1036,13 +1036,13 @@
       "inProgress": "プレイ中",
       "nextIn": "次のパズルまで {countdown}",
       "options": "パズルのオプション",
+      "play": "プレイ",
       "remind": "毎日リマインドする",
       "reminderOn": "毎日のリマインダーはオン",
       "solved": "クリア済み",
       "teaser": "5 分で解けるロジックパズル",
       "title": "今日のパズル · Bridges",
       "titleToday": "今日のパズル",
-      "tryIt": "やってみる",
       "unavailable": "今日のパズルはありません。明日また確認してください。",
       "view": "表示"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "削除"
+      },
+      "updateRow": {
+        "updating": "OpenChatを更新中",
+        "ready": "更新の準備ができました",
+        "reload": "再読み込み"
       }
     },
     "navRail": {
