@@ -30,14 +30,13 @@ export async function signInWithInternetIdentity(
     // the prompt stops its window until it's answered
     popup.on("dialog", (dialog) => void dialog.accept(String(seed)));
 
-    await popup.getByRole("button", { name: "Continue with passkey" }).click();
-    const choice = popup.getByRole("dialog");
     if (existing) {
-        await choice.getByRole("button", { name: "Use existing identity" }).click();
+        await popup.getByRole("button", { name: "Sign in with passkey" }).click();
     } else {
-        await choice.getByRole("button", { name: "Create new identity" }).click();
-        await choice.getByRole("textbox", { name: "Identity name" }).fill("e2e");
-        await choice.getByRole("button", { name: "Create identity" }).click();
+        await popup.getByRole("button", { name: "Create", exact: true }).click();
+        await popup.getByRole("button", { name: "Create with passkey" }).click();
+        await popup.getByRole("textbox", { name: "Identity name" }).fill("e2e");
+        await popup.getByRole("button", { name: "Create identity" }).click();
     }
     const done = popup.getByRole("button", { name: "Continue", exact: true });
     await expect(done).toBeVisible();
