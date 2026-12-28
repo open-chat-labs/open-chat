@@ -1318,22 +1318,20 @@ test(
     },
 );
 
-test(
-    "a verified group shows its badge in the chat's header",
-    { tag: "@mobile-only" },
-    async ({ pair }) => {
-        const { a } = pair;
-        const name = unique("verified");
-        const groupId = await createPublicGroup(a, name);
-        const badge = a.page.getByRole("img", { name: "Verified" });
-        await openGroup(a, groupId);
-        await expect(composer(a)).toBeVisible();
-        await expect(badge).toHaveCount(0);
+test("a verified group shows its badge in the chat's header", async ({ pair }) => {
+    const { a } = pair;
+    const name = unique("verified");
+    const groupId = await createPublicGroup(a, name);
+    // desktop's panel beside the chat has one too
+    const chat = a.tree === "desktop" ? a.page.getByRole("main") : a.page;
+    const badge = chat.getByRole("img", { name: "Verified" });
+    await openGroup(a, groupId);
+    await expect(composer(a)).toBeVisible();
+    await expect(badge).toHaveCount(0);
 
-        setVerified("group", groupId, name);
-        await expect(async () => {
-            await openGroup(a, groupId);
-            await expect(badge).toBeVisible({ timeout: 5_000 });
-        }).toPass({ timeout: 90_000 });
-    },
-);
+    setVerified("group", groupId, name);
+    await expect(async () => {
+        await openGroup(a, groupId);
+        await expect(badge).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 90_000 });
+});

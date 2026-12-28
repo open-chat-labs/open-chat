@@ -75,7 +75,9 @@ export const rows = [
             "components/home/CurrentChat.svelte:365",
             "components_mobile/home/CurrentChat.svelte:311",
         ],
-        ...both({ untested: "the roles and permissions area" }),
+        ...both(
+            "tips, calls, pinning, @everyone and polls kept for admins aren't offered to a member, and are once they're one",
+        ),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {

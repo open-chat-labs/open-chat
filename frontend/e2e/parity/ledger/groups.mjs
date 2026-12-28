@@ -326,14 +326,7 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:645",
             "components_mobile/home/groupdetails/GroupDetails.svelte:353",
         ],
-        desktop: {
-            untested:
-                "fault: an imported group's messages don't load until something new happens in it (backend/canisters/community/impl/src/model/channels.rs:351)",
-        },
-        mobile: {
-            untested:
-                "fault: an imported group's messages don't load until something new happens in it (backend/canisters/community/impl/src/model/channels.rs:351)",
-        },
+        ...both({ missing: "#11462" }),
     },
     {
         id: "group-import",
@@ -342,10 +335,7 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:655",
             "components_mobile/home/groupdetails/GroupDetails.svelte:379",
         ],
-        ...both({
-            untested:
-                "fault: the imported group can be missing from its members' channels, however long they wait",
-        }),
+        ...both({ missing: "#11510" }),
     },
     {
         id: "group-favourite",
@@ -422,11 +412,7 @@ export const rows = [
             "components/home/CurrentChatHeader.svelte:180",
             "components_mobile/home/CurrentChatHeader.svelte:179",
         ],
-        desktop: {
-            untested:
-                "fault: the header never shows a verified group's badge (web/features/conversation/ConversationHeader.svelte:317)",
-        },
-        mobile: "a verified group shows its badge in the chat's header",
+        ...both("a verified group shows its badge in the chat's header"),
     },
     {
         id: "group-verified-list",

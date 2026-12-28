@@ -10,8 +10,10 @@ import {
     confirmDelete,
     expectMessage,
     messageAction,
+    messageRow,
     openMessage,
     sendText,
+    submit,
 } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { openPermissions, permission, setPermission } from "../fixtures/permissions";
@@ -540,6 +542,19 @@ test("tips, calls, pinning, @everyone and polls kept for admins aren't offered t
 
     await changeRole(a, groupId, idB, ADMIN, MEMBER);
     await expect(() => expectOffered(1)).toPass({ timeout: 60_000 });
+
+    // and @everyone reaches the others by that name
+    await openGroup(b, groupId);
+    await composer(b).pressSequentially("@every");
+    await page
+        .getByRole("listbox", { name: "People to mention" })
+        .getByRole("option", { name: "everyone" })
+        .click();
+    const called = unique("all of you");
+    await composer(b).pressSequentially(called);
+    await submit(b);
+    await expectMessage(a, called);
+    await expect(messageRow(a, called)).toContainText("@everyone");
 });
 
 // a phone offers new channels in Manage, which is its owner's and admins'
