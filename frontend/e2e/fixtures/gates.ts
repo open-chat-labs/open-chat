@@ -20,6 +20,9 @@ export const paymentGate = (icp: number) => ({
     fee: ICP_FEE,
 });
 
+/** Have earned at least `minEarned` CHIT. */
+export const chitGate = (minEarned: number) => ({ kind: "chit_earned_gate", minEarned });
+
 /** Meet every one of `gates`. */
 export const allOf = (...gates: Record<string, unknown>[]) => ({
     kind: "composite_gate",
