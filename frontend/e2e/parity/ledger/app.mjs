@@ -131,7 +131,7 @@ export const rows = [
             "components_mobile/home/Home.svelte:178",
             "components_mobile/home/Home.svelte:348",
         ],
-        desktop: "a mention in a pinned message opens that person's profile",
+        desktop: "a mention in a message or a group's description opens that person's profile",
         mobile: {
             difference: "an @mention opens a profile in a conversation only",
             decided: "Julian 2026-12-22",
@@ -342,8 +342,8 @@ export const rows = [
             decided: "Julian 2026-12-22",
         },
         mobile: {
-            untested:
-                "built: native/App.svelte (Try again and Reload, without the error's text; utils/native/nativeApp.spec.ts)",
+            difference: "the crash screen shows a fixed message, not the error's text",
+            decided: "Julian 2026-12-28",
         },
     },
     {
@@ -431,8 +431,10 @@ export const rows = [
             "components/landingpages/HomePage.svelte:22",
             "components/landingpages/Intro.svelte:9",
         ],
-        desktop:
-            "a signed-out phone's browser gets the home page, with the apps and the way to the other pages",
+        desktop: {
+            difference: "a phone never gets the desktop tree at / (utils/layout.ts selectLayout)",
+            decided: "#10366 (N3): phones get the native tree",
+        },
         mobile: { missing: "#11247" },
     },
     {

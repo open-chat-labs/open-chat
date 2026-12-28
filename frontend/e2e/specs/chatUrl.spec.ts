@@ -61,8 +61,11 @@ test("text shared to the installed web app goes to the chat picked, once", async
     await page.goto(shareUrl("Look at this", link));
     const picker = page.getByRole("dialog", { name: "Share to chat" });
     await expect(picker).toBeVisible();
-    await expect(page).toHaveURL(/\/(chats|favourite)$/);
+    // desktop's picker has what's shared in its URL while it's open
+    if (user.tree === "mobile") await expect(page).toHaveURL(/\/(chats|favourite)$/);
     await picker.getByRole("option", { name }).click();
+    // desktop offers to add a message first
+    if (user.tree === "desktop") await picker.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(new RegExp(groupId));
     await expect.poll(() => composerText(user)).toContain("Look at this");
     expect(await composerText(user)).toContain(link);

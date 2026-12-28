@@ -33,6 +33,10 @@ export async function openChitSettings({ page, tree }: User): Promise<void> {
     } else {
         await page.goto("/");
         await page.getByRole("tab", { name: "You" }).click();
-        await page.getByRole("button", { name: /^CHIT/ }).click();
+        // not the Chats tab's CHIT button, hidden under this one
+        await page
+            .getByRole("button", { name: /^CHIT( Off)?$/ })
+            .filter({ visible: true })
+            .click();
     }
 }

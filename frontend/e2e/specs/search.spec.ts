@@ -41,6 +41,7 @@ test("the chat list's search finds a group by its name, and leaves out the chats
         await expect(b.page.getByText(/^Chats\s*·\s*1$/i)).toBeVisible();
         // a phone's search closes, empty, once a result is picked
         await b.page
+            .getByRole("dialog", { name: "Search chats, people and groups" })
             .getByRole("button", { name: new RegExp(name) })
             .first()
             .click();

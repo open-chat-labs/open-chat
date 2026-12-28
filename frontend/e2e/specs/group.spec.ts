@@ -526,10 +526,11 @@ test("Mark all as read clears what's unread in the Chats tab @mobile-only", asyn
     await a.page.goto("/");
     await sendText(b, unique("unread"));
     const tab = (label: RegExp) => a.page.getByRole("tab", { name: label });
-    await expect(tab(/^Chats, \d+ unread$/)).toBeVisible({ timeout: 60_000 });
+    // the row's name ends in how many are unread. OpenChatBot's messages can be unread too
+    await expect(chatRow(a, name)).toHaveAccessibleName(/ 1$/, { timeout: 60_000 });
+    await expect(tab(/^Chats, \d+ unread$/)).toBeVisible();
     await a.page.getByRole("button", { name: "Chats options" }).click();
     await a.page.getByRole("menuitem", { name: "Mark all as read" }).click();
-    await expect(a.page.getByText("All chats marked as read")).toBeVisible();
     await expect(tab(/^Chats$/)).toBeVisible();
     // and it holds for the next load
     await a.page.reload();

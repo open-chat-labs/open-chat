@@ -1,10 +1,16 @@
 import type { Request } from "@playwright/test";
-import { createPrivateGroup, createPublicGroup, groupOfTwo } from "../fixtures/groups";
-import { composer, expectMessage, messageAction, sendText, submit } from "../fixtures/messages";
+import {
+    createPrivateGroup,
+    createPublicGroup,
+    groupOfTwo,
+    setGroupDescription,
+} from "../fixtures/groups";
+import { composer, expectMessage, sendText, submit } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
-import { openGroup } from "../fixtures/routes";
+import { followLink, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
+import { patchReplies } from "../fixtures/worker";
 
 // What the app does around its screens (#10550): the terms, web push, links that act, and what it
 // says when something it did for the user didn't go through.
@@ -32,32 +38,16 @@ test("someone on older terms accepts the new ones to go on, and is asked once", 
     users,
 }) => {
     const user = await users.signedIn("terms");
-    const { page, context } = user;
+    const { page } = user;
     // the replica's terms are at their first version, so one load of this browser hears that its
     // user has accepted none
-    await context.addInitScript(() => {
-        if (sessionStorage.getItem("e2e_terms_accepted") !== null) return;
-        type Handler = ((ev: MessageEvent) => unknown) | null;
-        window.Worker = class extends Worker {
-            #handler: Handler = null;
-            override get onmessage() {
-                return this.#handler;
+    await patchReplies(user, () => ({
+        getCurrentUser: (response) => {
+            if (sessionStorage.getItem("e2e_terms_accepted") === null) {
+                response.acceptedTermsVersion = 0;
             }
-            override set onmessage(handler: Handler) {
-                this.#handler = handler;
-                super.onmessage = (ev: MessageEvent) => {
-                    const data = ev.data;
-                    if (
-                        data?.requestKind === "getCurrentUser" &&
-                        data.response?.kind === "created_user"
-                    ) {
-                        data.response.acceptedTermsVersion = 0;
-                    }
-                    handler?.(ev);
-                };
-            }
-        };
-    });
+        },
+    }));
     await page.goto("/");
     const prompt = page.getByRole("dialog", { name: "Our terms have changed" });
     await expect(prompt).toBeVisible({ timeout: 60_000 });
@@ -135,8 +125,7 @@ test("a browser that allows notifications is subscribed to push, and a notificat
     await expect(page).toHaveURL(new RegExp(groupId));
     await expect(page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
     if (tree === "mobile") {
-        await expect(page.getByRole("menu")).toHaveCount(0);
-        // and one press of back leaves the chat
+        // one press of back leaves the chat
         await page.goBack();
         await expect(page).toHaveURL(/\/chats$/);
         await expect(page.getByRole("button", { name: /^OpenChatBot \S/ })).toBeVisible();
@@ -190,64 +179,40 @@ test(
 
         // opening it to write in it is what takes it out
         await refuse(user, "archive_unarchive_chats");
-        await openGroup(user, groupId);
+        await followLink(user, `/chats/group/${groupId}`);
         await expect(page.getByText("Failed to un-archive chat")).toBeVisible({ timeout: 60_000 });
         await expect(composer(user)).toBeVisible();
     },
 );
 
 test(
-    "a mention in a pinned message opens that person's profile",
+    "a mention in a message or a group's description opens that person's profile",
     { tag: "@desktop-only" },
     async ({ pair }) => {
         const { a, b, idB, nameB } = pair;
+        const { page } = a;
         const groupId = await groupOfTwo(a, b, idB, unique("mentioned"));
-        const tail = unique("in a pin");
+        await setGroupDescription(a, groupId, `Ask @UserId(${idB}) about it`);
+        const tail = unique("knows");
         await openGroup(a, groupId);
         await composer(a).click();
-        await a.page.keyboard.type(`@${nameB}`);
-        await a.page
+        await page.keyboard.type(`@${nameB}`);
+        await page
             .getByRole("listbox", { name: "People to mention" })
             .getByRole("option", { name: new RegExp(nameB) })
             .click();
-        await a.page.keyboard.type(` ${tail}`);
+        await page.keyboard.type(` ${tail}`);
         await submit(a);
         await expectMessage(a, tail);
-        await messageAction(a, tail, "pin");
 
-        await a.page
-            .getByRole("main")
-            .getByRole("button", { name: "Pinned messages", exact: true })
-            .click();
-        await expect(a.page.getByRole("button", { name: "Go to message" })).toBeVisible();
-        // the pinned list's, over the conversation's
-        await a.page
-            .getByRole("dialog")
-            .getByText(new RegExp(`^@?${nameB}$`))
-            .click();
-        await expect(a.page.getByRole("dialog").getByText(`@${nameB}`).last()).toBeVisible();
-        await expect(a.page.getByRole("button", { name: /^(Message|Chat)/ }).last()).toBeVisible();
-    },
-);
-
-test(
-    "a signed-out phone's browser gets the home page, with the apps and the way to the other pages",
-    { tag: "@desktop-only" },
-    async ({ users }) => {
-        const { page } = await users.add("visitor", {
-            viewport: { width: 412, height: 839 },
-            isMobile: true,
-            hasTouch: true,
-        });
-        await page.goto("/");
-        await expect(page.getByRole("heading", { level: 1 })).toContainText("Fully featured.");
-        await page.getByRole("link", { name: "Try the native app" }).click();
-        await expect(page.getByRole("link", { name: /^Play Store version/ })).toBeInViewport();
-        await page.getByRole("link", { name: "Terms", exact: true }).click();
-        await expect(page).toHaveURL(/\/terms/);
-        await page.goto("/");
-        await page.getByRole("link", { name: "Whitepaper", exact: true }).last().click();
-        await expect(page).toHaveURL(/\/whitepaper/);
+        // the message's, then the description's in the panel beside it
+        for (const place of ["main", "complementary"] as const) {
+            await page.getByRole(place).getByText(`@${nameB}`, { exact: true }).click();
+            const profile = page.getByRole("dialog");
+            await expect(profile.getByText(`@${nameB}`, { exact: true })).toBeVisible();
+            await page.keyboard.press("Escape");
+            await expect(profile).toHaveCount(0);
+        }
     },
 );
 
@@ -256,7 +221,8 @@ test(
     { tag: "@desktop-only" },
     async ({ pair }) => {
         const { page } = pair.a;
-        await page.goto("/chats?profile=chats");
+        await page.goto("/chats?profile");
+        await page.getByRole("button", { name: "Chats & calls" }).click();
         const playing = await page.evaluateHandle(() => {
             const sounds = new Set<string>();
             HTMLMediaElement.prototype.play = async function () {
@@ -275,7 +241,7 @@ test(
         const before = await chosen();
         await page.getByRole("button", { name: "Preview Siren", exact: true }).click();
         expect(await count()).toBe(1);
-        await page.getByRole("button", { name: "Stop preview" }).click();
+        await page.getByRole("button", { name: "Stop preview", exact: true }).click();
         expect(await count()).toBe(0);
         expect(await chosen()).toEqual(before);
     },

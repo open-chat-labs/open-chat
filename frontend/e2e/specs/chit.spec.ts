@@ -2,6 +2,7 @@ import { claimButton, claimChit, openChit, openChitSettings } from "../fixtures/
 import { PHOTO } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import type { User } from "../fixtures/users";
+import { patchReplies } from "../fixtures/worker";
 
 // CHIT (#10550): what's earned, where it shows, and turning it off. Claiming is profile.spec's.
 // Everyone here is a person of the test's own: what they earn and claim lasts the run.
@@ -104,8 +105,8 @@ test("with achievement alerts off, an achievement counts without a popup", async
     await expect
         .poll(async () => (await chitShown(user)).earned, { timeout: 60_000 })
         .toBeGreaterThan(earned);
+    // desktop's dialog would hold the popup back
     if (tree === "desktop") await page.keyboard.press("Escape");
-    else await page.getByRole("button", { name: "Back" }).first().click();
     await expect(page.getByRole("status", { name: /^Achievement unlocked/ })).toHaveCount(0);
 });
 
@@ -119,12 +120,19 @@ test("the claim calendar shows when a day was claimed, in local time or in UTC",
     await claimChit(user);
     if (tree === "desktop") await page.goto("/chats?chit=calendar");
 
+    // desktop says when in what the pointer opens on the day, a phone on the picked day
     const time = async (zone: "local time" | "UTC") => {
-        // desktop's is on today's square, which the pointer opens
-        if (tree === "desktop") await page.getByRole("button", { name: /Claimed at/ }).hover();
-        const shown = page.getByText(new RegExp(`\\d\\d:\\d\\d ${zone}`)).first();
-        await expect(shown).toBeVisible();
-        const [, h, m] = /(\d\d):(\d\d)/.exec(await shown.innerText())!;
+        if (tree === "desktop")
+            await page
+                .getByRole("button", { name: /^Mon|^Tue|^Wed|^Thu|^Fri|^Sat|^Sun/ })
+                .last()
+                .hover();
+        const shown =
+            tree === "desktop"
+                ? page.getByText(new RegExp(`^Claimed at \\d\\d:\\d\\d ${zone}$`))
+                : page.getByText(/· \d\d:\d\d( UTC)? · \+/);
+        await expect(shown.first()).toBeVisible();
+        const [, h, m] = /(\d\d):(\d\d)/.exec(await shown.first().innerText())!;
         return Number(h) * 60 + Number(m);
     };
     const local = await time("local time");
@@ -198,19 +206,38 @@ test("the CHIT button goes once today's is claimed, for someone who hides it the
     ).toHaveCount(0);
 });
 
-test("today's puzzle opens from CHIT", async ({ pair }) => {
-    const { a } = pair;
-    const { page, tree } = a;
-    if (tree === "desktop") {
-        await page.goto("/chats?chit");
-        await page.getByRole("button", { name: "Try it" }).click();
-        await expect(page.getByRole("dialog").getByText(/^The Daily #\d+/)).toBeVisible();
-    } else {
-        await page.goto("/");
-        await page.getByRole("button", { name: /^CHIT/ }).click();
-        await page.getByRole("button", { name: /^Daily puzzle/ }).click();
-        await expect(page.getByText(/^The Daily #\d+/)).toBeVisible();
-    }
+test("today's puzzle opens from CHIT", async ({ users }) => {
+    const user = await users.signedIn("puzzler");
+    const { page, tree } = user;
+    // the suite's replica has no puzzle, so its answer is given one
+    await patchReplies(user, () => ({
+        dailyPuzzleFetch: (response) => {
+            response.puzzles = [
+                {
+                    gameId: "bridges",
+                    number: 7,
+                    tier: 0,
+                    // four islands, one in each corner
+                    description: new Uint8Array([1, 3, 3, 2, 0, 2, 0, 0, 0, 2, 0, 2]),
+                    startsAt: 0n,
+                    expiresAt: BigInt(Date.now() + 3_600_000),
+                    enabled: true,
+                    entryFee: 0,
+                    firstPlayFree: false,
+                    hintPrices: [],
+                    maxHints: 0,
+                    maxFreeChecks: 0,
+                    minCardedSolveMs: 0n,
+                },
+            ];
+            response.states = [];
+        },
+    }));
+    await openChit(user);
+    await page
+        .getByRole("button", { name: tree === "desktop" ? "Try it" : /^Daily puzzle/ })
+        .click();
+    await expect(page.getByText(/The Daily #7/).first()).toBeVisible();
 });
 
 test(
@@ -236,8 +263,10 @@ test(
         await expect(board).toContainText(/1\s*\S+\s*[\d,]+/);
 
         await board.getByRole("button", { name: "Play Invaders" }).click();
-        await board.getByRole("button", { name: "Start" }).click();
-        await expect(board.getByRole("button", { name: "Start" })).toHaveCount(0);
+        // it starts by itself, and is played till it's lost
+        await expect(board.locator("canvas")).toBeVisible();
+        await board.getByRole("button", { name: "Try again" }).click({ timeout: 90_000 });
+        await expect(board.getByRole("button", { name: "Try again" })).toHaveCount(0);
         await board.getByRole("button", { name: "Back to the high scores" }).click();
         await expect(board.getByRole("button", { name: "All time" })).toBeVisible();
     },
