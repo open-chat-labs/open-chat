@@ -86,6 +86,8 @@ export default defineConfig({
               env: {
                   OC_DEV_PORT: String(port),
                   OC_E2E: "true",
+                  // offers GIFs without a .env: a spec that looks for some answers for KLIPY
+                  OC_APP_KLIPY_APIKEY: "e2e",
                   OC_E2E_BUNDLE: String(!devServer),
                   OC_APP_STORE: String(storeBuild),
                   OC_VITE_CACHE_DIR: storeBuild

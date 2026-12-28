@@ -26,6 +26,10 @@ const WEBHOOK =
     "a webhook is registered, renamed, given a new URL and deleted, and only its URL of the moment posts";
 const BUILT_IN =
     "the built-in commands open the poll and crypto builders, and answer /diamond and /faq";
+const GIF_COMMAND =
+    "/gif opens the GIF picker where it's typed on its words, and sends only the GIF picked";
+const SEARCH_COMMAND =
+    "/search opens the chat's search on its words, from the chat or a thread of it";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -227,14 +231,16 @@ export const rows = [
         ...both(BUILT_IN),
     },
     {
-        id: "bot-builtin-gif-search",
-        capability: "The OpenChat bot's /gif and /search commands",
+        id: "bot-builtin-gif",
+        capability: "The OpenChat bot's /gif command: the GIF picker, on the words typed",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
-        ...both({
-            difference:
-                "they aren't offered: the composer has its own GIF picker, and the chat's header has search (logic/bots/builtInCommands.ts)",
-            decided: "#10513, 2026-11-19",
-        }),
+        ...both(GIF_COMMAND),
+    },
+    {
+        id: "bot-builtin-search",
+        capability: "The OpenChat bot's /search command: the chat's search, on the words typed",
+        legacy: ["../../openchat-client/src/openchat.ts:15354"],
+        ...both(SEARCH_COMMAND),
     },
     {
         id: "bot-register",

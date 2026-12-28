@@ -5,7 +5,16 @@ import { Principal } from "@icp-sdk/core/principal";
 import { botId, forwardPriceChart, installBot, uninstallBot } from "../fixtures/bots";
 import { createChannel, createCommunity } from "../fixtures/communities";
 import { groupOfTwo, openGroupDetails } from "../fixtures/groups";
-import { composer, expectMessage, messageRow, PHOTO, sendText } from "../fixtures/messages";
+import type { Locator } from "@playwright/test";
+import {
+    composer,
+    expectConfirmed,
+    expectMessage,
+    messageAction,
+    messageRow,
+    PHOTO,
+    sendText,
+} from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { goToDirectChat, openDirectChat, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
@@ -210,6 +219,144 @@ test("the built-in commands open the poll and crypto builders, and answer /diamo
         b.page.getByRole("link", { name: /Tell me about Diamond membership/ }).last(),
     ).toBeVisible();
     await expect(b.page.getByRole("link", { name: /FAQ: / }).last()).toBeVisible();
+});
+
+/** Types a command in `box` and runs it with Send, as one still listed is. */
+async function runCommand(user: User, box: Locator, typed: string) {
+    const name = typed.split(" ")[0];
+    await expect(async () => {
+        await box.fill("");
+        await box.pressSequentially(typed);
+        await expect(
+            user.page
+                .getByRole("listbox", { name: "Bot commands" })
+                .getByRole("option", { name: new RegExp(`${name}\\b`) }),
+        ).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    await user.page.getByRole("button", { name: "Send message" }).last().click();
+}
+
+const threadComposer = (user: User) => user.page.getByRole("textbox", { name: /^Reply to/ });
+
+/**
+ * Answers this user's GIF searches in place of KLIPY, with one GIF named for what was searched for.
+ * Returns the searches, as they come ("" for the trending ones).
+ */
+async function stubGifs(user: User): Promise<string[]> {
+    const searches: string[] = [];
+    await user.page.route("https://api.klipy.com/**", (route) => {
+        const q = new URL(route.request().url()).searchParams.get("q") ?? "";
+        searches.push(q);
+        const media = { url: "https://static.klipy.com/e2e.gif", dims: [16, 16] };
+        return route.fulfill({
+            json: {
+                results: [
+                    {
+                        id: `gif-${q}`,
+                        title: `GIF of ${q === "" ? "trending" : q}`,
+                        media_formats: { tinygif: media, mediumgif: media, mp4: media },
+                    },
+                ],
+            },
+        });
+    });
+    await user.page.route("https://static.klipy.com/**", (route) =>
+        route.fulfill({ contentType: PHOTO.mimeType, body: PHOTO.buffer }),
+    );
+    return searches;
+}
+
+// #11488 invariants 1 and 2
+test("/gif opens the GIF picker where it's typed on its words, and sends only the GIF picked", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const searches = await stubGifs(a);
+    const groupId = await groupOfTwo(a, b, idB, unique("gifs"));
+    const root = unique("a thread for a GIF");
+    await openGroup(a, groupId);
+    await sendText(a, root);
+    await expectConfirmed(a, root);
+
+    const field = a.page.getByRole("textbox", { name: "Search GIFs" });
+    await runCommand(a, composer(a), "/gif happy cats");
+    await expect(field).toHaveValue("happy cats");
+    await expect(a.page.getByRole("button", { name: "GIF of happy cats" })).toBeVisible();
+    // searched for as they are, not the trending ones first
+    expect(searches).toEqual(["happy cats"]);
+
+    // with no words, the trending ones
+    await openGroup(a, groupId);
+    await runCommand(a, composer(a), "/gif");
+    await expect(a.page.getByRole("button", { name: "GIF of trending" })).toBeVisible();
+    await expect(field).toHaveValue("");
+
+    // typed in a thread, the thread's own picker: the GIF picked is a reply
+    await openGroup(a, groupId);
+    await messageAction(a, root, "thread");
+    await runCommand(a, threadComposer(a), "/gif dogs");
+    await expect(field).toHaveCount(1);
+    await expect(field).toHaveValue("dogs");
+    await a.page.getByRole("button", { name: "GIF of dogs" }).click();
+    // desktop attaches it for a caption, a phone sends it at once
+    if (a.tree === "desktop") {
+        await a.page.getByRole("button", { name: "Send message" }).last().click();
+    }
+
+    // B has the reply, and nothing in the chat since the message it's on
+    await openGroup(b, groupId);
+    await expect(
+        messageRow(b, root).getByRole("button", { name: /^Open thread, 1 repl/ }),
+    ).toBeVisible();
+    const after = unique("after the GIF");
+    await openGroup(a, groupId);
+    await sendText(a, after);
+    await expectMessage(b, after);
+    const latest = await b.page.evaluate(
+        (groupId) =>
+            window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })
+                ?.latestMessage?.event.messageIndex,
+        groupId,
+    );
+    expect(latest).toBe(1);
+});
+
+// #11488 invariant 3
+test("/search opens the chat's search on its words, from the chat or a thread of it", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const word = unique("needle").split(" ")[1];
+    const groupId = await groupOfTwo(a, b, idB, unique("search command"));
+    await openGroup(a, groupId);
+    const root = `first ${word}`;
+    await sendText(a, root);
+    await sendText(a, "nothing to see");
+    await sendText(a, `second ${word}`);
+    await expectConfirmed(a, `second ${word}`);
+    // the search is the replica's, which has them once B does
+    await openGroup(b, groupId);
+    await expectMessage(b, `second ${word}`);
+
+    const field = a.page.getByRole("textbox", { name: "Search in this chat" });
+    await runCommand(a, composer(a), `/search ${word}`);
+    await expect(field).toHaveValue(word);
+    await expect(field).toBeFocused();
+    await expect(a.page.getByText("1 of 2", { exact: true })).toBeVisible();
+
+    // with no words, it opens to be typed in
+    await openGroup(a, groupId);
+    await runCommand(a, composer(a), "/search");
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("");
+
+    // from a thread, the chat's own search
+    await openGroup(a, groupId);
+    await messageAction(a, root, "thread");
+    await runCommand(a, threadComposer(a), `/search ${word}`);
+    await expect(field).toHaveValue(word);
+    await expect(field).toBeFocused();
+    await expect(a.page.getByText("1 of 2", { exact: true })).toBeVisible();
 });
 
 // #11047 invariant 4: the sheet is closed, not just out of sight, so it can't take Android's back
