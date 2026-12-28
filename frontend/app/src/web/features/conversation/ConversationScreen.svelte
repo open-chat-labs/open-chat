@@ -236,6 +236,7 @@
 
     let area: MessageArea | undefined = $state();
     let searchFor = $state<string>();
+    let searchAsked = $state(0);
     let query = $state("");
     const chatKey = $derived(chat === undefined ? undefined : chatIdentifierToString(chat.id));
     const searchOpen = $derived(searchFor !== undefined && searchFor === chatKey);
@@ -274,6 +275,7 @@
         search.dispose();
         query = words;
         searchFor = chatKey;
+        searchAsked += 1;
         if (words !== "") void search.search(words);
     }
 
@@ -297,6 +299,7 @@
 
     const headerSearch = $derived({
         open: searchOpen,
+        asked: searchAsked,
         query,
         status: headerSearchStatus({
             searching: search.searching,
