@@ -277,7 +277,7 @@
     import { navigate } from "@src/utils/navigation";
     import { nativeMessageSwipes } from "@src/utils/messageSwipe";
     import { buildDisplayName } from "@src/utils/user";
-    import { getContext, onDestroy, untrack } from "svelte";
+    import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { reactedWith } from "@src/utils/emojis";
     import { DIAMOND_SCREEN, type BuilderStart, type NativeScreen } from "../../router/locations";
