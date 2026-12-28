@@ -50,6 +50,7 @@ declare global {
                     candidate: Record<string, unknown>,
                     invitees: string[],
                 ): Promise<{ kind: string; chatId?: GroupId }>;
+                inviteUsers(id: GroupId, userIds: string[]): Promise<boolean>;
                 updateGroup(
                     original: Record<string, unknown>,
                     candidate: Record<string, unknown>,
@@ -62,6 +63,7 @@ declare global {
                 lookupChatSummary(chatId: GroupId):
                     | {
                           name?: string;
+                          blobReference?: unknown;
                           membership?: { role: number; latestThreads?: { readUpTo?: number }[] };
                           permissions?: { mentionAllMembers: number };
                           latestMessage?: { event: { messageIndex: number } };
@@ -107,10 +109,15 @@ declare global {
                     defaultChannels: string[],
                     invitees: string[],
                 ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
-                getCommunitySummary(id: {
-                    kind: "community";
-                    communityId: string;
-                }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                getCommunitySummary(id: { kind: "community"; communityId: string }): Promise<
+                    | {
+                          channels: { id: ChannelId; name: string; blobReference?: unknown }[];
+                          avatar: { blobReference?: { blobId: bigint } };
+                          banner: { blobReference?: { blobId: bigint } };
+                          primaryLanguage: string;
+                      }
+                    | undefined
+                >;
                 setMemberDisplayName(
                     id: { kind: "community"; communityId: string },
                     displayName: string | undefined,
@@ -143,8 +150,19 @@ declare global {
                 /** A platform moderator's: whether the user was suspended */
                 suspendUser(userId: string, reason: string): Promise<boolean>;
                 markAllReadForCurrentScope(): void;
+                /** A platform operator's, done once `confirmProtectedAction` is another one's */
+                proposeSetInternalModerationChannel(channel: {
+                    communityId: string;
+                    channelId: number;
+                }): Promise<{ actionId: bigint } | undefined>;
+                proposeSetVaultReviewers(
+                    userIds: string[],
+                ): Promise<{ actionId: bigint } | undefined>;
+                confirmProtectedAction(actionId: bigint): Promise<{ kind: string }>;
             };
         };
+        /** A platform moderator's console hooks (app/src/logic/moderation/consoleHooks.ts) */
+        platformModerator?: { deleteFrozenGroup(chatId: string): Promise<void> };
         /** The app's last call to `setSelectedChat`, where a spec records it */
         __ocSelecting?: Promise<void>;
     }

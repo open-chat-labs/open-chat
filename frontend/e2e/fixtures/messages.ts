@@ -125,6 +125,26 @@ export async function replyTo(user: User, text: string, reply: string): Promise<
     await submit(user);
 }
 
+/** What `copy` puts on the open page's clipboard. */
+export async function copied({ context, page }: User, copy: () => Promise<void>): Promise<string> {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate(() => navigator.clipboard.writeText("nothing copied"));
+    await copy();
+    const text = () => page.evaluate(() => navigator.clipboard.readText());
+    await expect.poll(text).not.toBe("nothing copied");
+    return text();
+}
+
+/** Sends the invite link desktop's open Share link page shows to the chat named `chatName`. */
+export async function shareLinkToChat({ page }: User, chatName: string): Promise<void> {
+    await page.getByRole("button", { name: "Share to chat" }).click();
+    const dialog = page.getByRole("dialog", { name: "Share invite link" });
+    await dialog.getByRole("searchbox", { name: "Search chats" }).fill(chatName);
+    await dialog.getByRole("option", { name: chatName }).click();
+    await dialog.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText(`Invite link sent to ${chatName}`)).toBeVisible();
+}
+
 /** Forwards the message whose Forward was just picked to the chat named `chatName`. */
 export async function forwardTo(user: User, chatName: string): Promise<void> {
     const dialog = user.page.getByRole("dialog", { name: "Forward" });
@@ -149,8 +169,35 @@ const PHOTO_PNG = Buffer.from(
 /** A photo for a file picker. */
 export const PHOTO = { name: "photo.png", mimeType: "image/png", buffer: PHOTO_PNG };
 
+/** A photo like no other, for what the backend tells apart by content, such as reported media. */
+export async function uniquePhoto({ page }: User): Promise<typeof PHOTO> {
+    const url = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        const context = canvas.getContext("2d")!;
+        for (let i = 0; i < 64; i++) {
+            context.fillStyle = `hsl(${Math.random() * 360} 80% 50%)`;
+            context.fillRect((i % 8) * 8, Math.floor(i / 8) * 8, 8, 8);
+        }
+        return canvas.toDataURL("image/png");
+    });
+    return { ...PHOTO, buffer: Buffer.from(url.split(",")[1], "base64") };
+}
+
+/** Picks a picture with a phone's `button`, as it's cropped in the sheet that opens. */
+export async function pickCropped(user: User, button: string): Promise<void> {
+    const { page } = user;
+    const picture = await uniquePhoto(user);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: button }).click();
+    await (await chooser).setFiles(picture);
+    const done = page.getByRole("dialog").getByRole("button", { name: "Done", exact: true });
+    await done.click();
+    await expect(done).toHaveCount(0);
+}
+
 /** Sends a photo with `caption` in the open chat, picked through the composer's attach menu. */
-export async function sendPhoto(user: User, caption: string): Promise<void> {
+export async function sendPhoto(user: User, caption: string, photo = PHOTO): Promise<void> {
     const page = user.page;
     await page.getByRole("button", { name: "Add to message" }).click();
     const chooser = page.waitForEvent("filechooser");
@@ -159,7 +206,7 @@ export async function sendPhoto(user: User, caption: string): Promise<void> {
     } else {
         await page.getByRole("button", { name: "Photos & videos" }).click();
     }
-    await (await chooser).setFiles(PHOTO);
+    await (await chooser).setFiles(photo);
     const box = page.getByRole("textbox", { name: /caption/i });
     await box.fill(caption);
     if (user.tree === "desktop") {

@@ -15,7 +15,7 @@ const MEMBER_PROFILE = "a member clicked in a group's members list opens their p
 const DELETE = "a group its owner deletes is gone from its members' chats";
 const PUBLIC = "a public group a Diamond member makes can be found and joined by anyone";
 
-const FREEZE = "a group a moderator freezes is frozen for its members";
+const FREEZE = "a group a moderator freezes is frozen for its members, until it's unfrozen";
 
 const ACCEPT_RULES =
     "rules changed after a member accepted them are asked for before their next message goes";

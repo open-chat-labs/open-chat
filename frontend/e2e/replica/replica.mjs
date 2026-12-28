@@ -229,10 +229,10 @@ export function sendChat(principal, e8s) {
 }
 
 /**
- * Makes the user a platform moderator, as OpenChat's governance principal (the replica's dfx
- * identity, locally). Throws unless user_index says it did.
+ * Has OpenChat's governance principal (the replica's dfx identity, locally) call `method` of one of
+ * its canisters. Throws unless the canister says it succeeded.
  */
-export function addPlatformModerator(userId) {
+function govern(canister, method, args) {
     const ids = JSON.parse(
         readFileSync(path.join(replicaDir, ".dfx", "local", "canister_ids.json"), "utf8"),
     );
@@ -241,15 +241,31 @@ export function addPlatformModerator(userId) {
         "--network",
         `http://127.0.0.1:${replicaPort}`,
         "call",
-        ids.user_index.local,
-        "add_platform_moderator",
-        `(record { user_id = principal "${userId}" })`,
+        ids[canister].local,
+        method,
+        args,
     ]);
     // Success's Candid hash: dfx can't name the variant without the interface
     if (!/variant \{ (Success|2_241_809_827) \}/.test(answer)) {
-        throw new Error(`Making ${userId} a platform moderator: ${answer}`);
+        throw new Error(`${method} ${args}: ${answer}`);
     }
 }
+
+/** Makes the user a platform moderator, as OpenChat's governance principal. */
+export const addPlatformModerator = (userId) =>
+    govern("user_index", "add_platform_moderator", `(record { user_id = principal "${userId}" })`);
+
+/** Makes the user a platform operator, as OpenChat's governance principal. */
+export const addPlatformOperator = (userId) =>
+    govern("user_index", "add_platform_operator", `(record { user_id = principal "${userId}" })`);
+
+/** Verifies a public group or community, which keeps its `name`, as OpenChat's governance principal. */
+export const setVerified = (level, id, name) =>
+    govern(
+        "group_index",
+        `set_${level}_verification`,
+        `(record { ${level}_id = principal "${id}"; name = "${name}" })`,
+    );
 
 /** Internet Identity's canister, at the id the NNS install gives it. */
 export const INTERNET_IDENTITY = "qhbym-qaaaa-aaaaa-aaafq-cai";
