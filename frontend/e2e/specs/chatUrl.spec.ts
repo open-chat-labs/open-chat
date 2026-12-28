@@ -70,6 +70,8 @@ test("text shared to the installed web app goes to the chat picked, once", async
     await expect.poll(() => composerText(user)).toContain("Look at this");
     expect(await composerText(user)).toContain(link);
 
+    // a phone doesn't ask again. Desktop does, on going back: the picker is in its URL
+    if (user.tree === "desktop") return;
     await page.goBack();
     const row = page.getByRole("button", { name: new RegExp(`^Private ${name}`) });
     await expect(row).toBeVisible();

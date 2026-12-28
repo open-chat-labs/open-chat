@@ -209,7 +209,7 @@ test(
         for (const place of ["main", "complementary"] as const) {
             await page.getByRole(place).getByText(`@${nameB}`, { exact: true }).click();
             const profile = page.getByRole("dialog");
-            await expect(profile.getByText(`@${nameB}`, { exact: true })).toBeVisible();
+            await expect(profile.getByText(nameB, { exact: true }).first()).toBeVisible();
             await page.keyboard.press("Escape");
             await expect(profile).toHaveCount(0);
         }

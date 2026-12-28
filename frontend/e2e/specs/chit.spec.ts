@@ -237,6 +237,8 @@ test("today's puzzle opens from CHIT", async ({ users }) => {
     await page
         .getByRole("button", { name: tree === "desktop" ? "Try it" : /^Daily puzzle/ })
         .click();
+    // someone new to the game is shown how it works first
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
     await expect(page.getByText(/The Daily #7/).first()).toBeVisible();
 });
 
