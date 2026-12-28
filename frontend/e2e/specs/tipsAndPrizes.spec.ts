@@ -1,5 +1,6 @@
-import { groupOfTwo } from "../fixtures/groups";
+import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import {
+    composer,
     expectMessage,
     messageAction,
     messageRow,
@@ -17,6 +18,7 @@ import {
     sendCrypto,
     setPin,
 } from "../fixtures/money";
+import { stubMinters, USDC_LEDGER } from "../fixtures/minters";
 import { expect, test } from "../fixtures/pair";
 import { openPrizeBuilder, postShortPrize } from "../fixtures/prizes";
 import { openGroup } from "../fixtures/routes";
@@ -58,7 +60,7 @@ test("tips in a picked token are paid exactly, add up on the message, and say wh
     pair,
 }) => {
     const { a, b, idB, nameA } = pair;
-    await fixPrices(a);
+    const unfixPrices = await fixPrices(a);
     await fundIcp(a, 1);
     await fundChat(a, 10);
     const groupId = await groupOfTwo(a, b, idB, unique("chat tips"));
@@ -75,14 +77,27 @@ test("tips in a picked token are paid exactly, add up on the message, and say wh
     await messageAction(a, text, "tip");
     await pickToken(a, "CHAT");
     await amount.fill("2");
-    // what it is in dollars, its fees and what's held
+    // what it is in dollars, its fees and what's held, which is shown to six figures
     await expect(dialog.getByText(/\$0\.20? · \+ 0\.002 CHAT fee/)).toBeVisible();
-    await expect(dialog.getByText(/Balance/).first()).toBeVisible();
+    await expect
+        .poll(async () => {
+            const held = /Balance ([\d.]+)/.exec((await dialog.textContent()) ?? "")?.[1];
+            return Math.abs(Number(held) - Number(tipper) / 1e8);
+        })
+        .toBeLessThan(0.0001);
     await send.click();
     await expect(dialog).toBeHidden();
     await expect.poll(() => chatBalance(b)).toBe(author + 2n * CHAT);
 
-    // its chip tips again, in its token
+    // another token is the last one sent
+    await messageAction(a, text, "tip");
+    await pickToken(a, "ICP");
+    await amount.fill("0.1");
+    await send.click();
+    await expect(dialog).toBeHidden();
+    await expect(messageRow(a, text)).toContainText(/0\.10?\s*ICP/);
+
+    // CHAT's chip tips again, in its token
     await messageRow(a, text)
         .getByRole("button", { name: /^2(\.0+)? CHAT$/ })
         .click();
@@ -105,11 +120,13 @@ test("tips in a picked token are paid exactly, add up on the message, and say wh
     await expect(menu.getByRole("menuitem", { name: "Tip", exact: true })).toHaveCount(0);
     if (b.tree === "mobile") {
         await menu.getByRole("menuitem", { name: "Info" }).click();
-        await expect(b.page.getByText(nameA).last()).toBeVisible();
-        await expect(b.page.getByText(/^5(\.0+)? CHAT$/).last()).toBeVisible();
+        // its Tips: who gave each, then how much
+        const tips = b.page.locator("section").filter({ hasText: /^\s*Tips/i });
+        await expect(tips).toContainText(new RegExp(`${nameA}\\s*5(\\.0+)? CHAT`));
     } else {
         await b.page.keyboard.press("Escape");
     }
+    await unfixPrices();
 });
 
 test("a reply in a thread can be tipped, in the token last sent or another", async ({ pair }) => {
@@ -182,6 +199,18 @@ test("someone holding nothing is shown where to receive tokens, from a tip and f
             async () => (await window.__ocTest!.client.getCurrentUser()).cryptoAccount!,
         );
         await expect(tip.getByText(account)).toBeVisible();
+        // Send crypto links to the wallet's Receive
+        await openGroup(empty, groupId);
+        await page.getByRole("button", { name: "Add to message" }).last().click();
+        await page.getByRole("menuitem", { name: "Send crypto" }).click();
+        await page
+            .getByRole("dialog")
+            .getByRole("button", { name: /^Receive/ })
+            .click();
+        await expect(page).toHaveURL(/\/wallet\/receive/);
+
+        await openGroup(empty, groupId);
+        await messageAction(empty, text, "tip");
         await fundIcp(empty, 1);
         await expect(async () => {
             await tip.getByRole("button", { name: "Refresh" }).click({ timeout: 2_000 });
@@ -209,6 +238,13 @@ test("someone holding nothing is shown where to receive tokens, from a tip and f
             .first()
             .click();
         await expect(page.getByRole("img", { name: "QR Code" })).toBeVisible();
+    }
+    // a token on several networks has them to pick from. The replica has none, so it's a stand-in
+    await stubMinters(empty);
+    await page.goto(`/wallet/receive?token=${USDC_LEDGER}`);
+    await page.getByRole("button", { name: "Network: Internet Computer. Choose another" }).click();
+    for (const network of ["Internet Computer", "Ethereum", "Arbitrum", "Base"]) {
+        await expect(page.getByRole("menu").getByText(network, { exact: true })).toBeVisible();
     }
 });
 
@@ -268,10 +304,12 @@ test("CHAT sent to a group member from a thread reaches them, with its caption, 
     }
     await expect(messageRow(a, caption)).toContainText(nameB);
 
-    // the next starts on CHAT, the token last sent; v3 desktop's starts on ICP (#11013)
+    // the next starts on CHAT, the token last sent
+    await openSendCrypto(a);
     if (a.tree === "mobile") {
-        await openSendCrypto(a);
         await expect(form.getByRole("button", { name: /^CHAT Balance/ })).toBeVisible();
+    } else {
+        await expect(form.getByRole("button", { name: "Change token" })).toContainText("CHAT");
     }
 });
 
@@ -328,9 +366,9 @@ test("a prize is sent with its token, length and restrictions, needs the PIN, an
             await builder.getByRole("button", { name: gate, exact: true }).click();
             await builder.getByRole("button", { name: least }).click();
         }
-        // any number of days can be typed: 400, as no one here is that old
+        // any number of days can be typed, down to one
         await builder.getByRole("button", { name: "Account age", exact: true }).click();
-        await builder.getByRole("textbox", { name: "Or type a number of days" }).fill("400");
+        await builder.getByRole("textbox", { name: "Or type a number of days" }).fill("1");
         await builder.getByRole("button", { name: "Attach prize" }).click();
     }
     await expect(builder).toBeHidden();
@@ -344,7 +382,7 @@ test("a prize is sent with its token, length and restrictions, needs the PIN, an
     // 10 CHAT, 5% of it, and four fees: a transfer each for two winners, the fund's and its approval
     await expect.poll(() => chatBalance(host)).toBe(20n * CHAT - 1_050_000_000n - 400_000n);
 
-    // b, who meets none of them, sees them all as the backend has them, and can't claim
+    // b sees them all as the backend has them, and can't claim
     const prize = messageRow(b, caption);
     await expect(prize).toContainText("Win CHAT", { timeout: 60_000 });
     await expect(prize).toContainText("2 winners");
@@ -355,10 +393,13 @@ test("a prize is sent with its token, length and restrictions, needs the PIN, an
         /Lifetime diamond membership/,
         /streak of 7 days|7 days or more/i,
         /10,?000 CHIT/,
-        mobile ? /at least 30 days/ : /at least 400 days/,
     ]) {
         await expect(asked.filter({ hasText: requirement })).toHaveAccessibleName(/not met/i);
     }
+    // b may be a day old
+    await expect(
+        asked.filter({ hasText: mobile ? /at least 30 days/ : /at least 1 days/ }),
+    ).toBeVisible();
     await expect(prize).toContainText("Requirements not met");
     await expect(prize.getByRole("button", { name: "Claim prize" })).toHaveCount(0);
 
@@ -380,7 +421,7 @@ test("a prize is sent with its token, length and restrictions, needs the PIN, an
         await expect(next.getByRole("button", { name: /^Winners/ })).toContainText("even split");
         await expect(next.getByRole("button", { name: /^Ends after 7 days/ })).toBeVisible();
         await expect(next.getByRole("button", { name: /^Who can claim/ })).toContainText(
-            /Lifetime Diamond · .*10k.* · 7\+ day streak · Accounts 400\+ days old/,
+            /Lifetime Diamond · .*10k.* · 7\+ day streak · Accounts 1\+ days old/,
         );
     }
 });
@@ -389,28 +430,38 @@ test("a prize that ends takes Claim away, names its winner, and gives back what 
     users,
     pair,
 }) => {
-    test.slow(); // a minute of it is the prize running out
-    const { b, idB, nameB } = pair;
+    test.slow(); // a minute and a half of it is the prize running out
+    const { a, b, idA, idB, nameB } = pair;
     // their own person, so their balance is just what's sent here
     const host = await users.signedIn("host");
     await fundIcp(host, 2);
-    const groupId = await groupOfTwo(host, b, idB, unique("short prize"));
+    const groupId = await createPrivateGroup(host, unique("short prize"), [idA, idB]);
+    for (const member of [a, b]) {
+        await openGroup(member, groupId);
+        await member.page.getByRole("button", { name: /^Join/ }).first().click();
+        await expect(composer(member)).toBeVisible();
+    }
     await openGroup(host, groupId);
     await expect.poll(() => icpBalance(host)).toBe(200_000_000n);
     const before = await icpBalance(b);
 
-    const cost = await postShortPrize(host, groupId, [30_000_000n, 30_000_000n], 60_000);
+    const cost = await postShortPrize(host, groupId, [30_000_000n, 30_000_000n], 90_000);
     await expect.poll(() => icpBalance(host)).toBe(200_000_000n - cost);
-    await b.page.getByRole("button", { name: "Claim prize" }).click({ timeout: 40_000 });
+    await b.page.getByRole("button", { name: "Claim prize" }).click({ timeout: 60_000 });
     await expect(b.page.getByText("You won").first()).toBeVisible();
     await expect.poll(() => icpBalance(b)).toBe(before + 30_000_000n);
 
+    // a could claim too, and leaves it
+    const left = a.page.getByRole("button", { name: "Claim prize" });
+    await expect(left).toBeVisible();
+
     // the half no one claimed comes back to the host, and OpenChat's 5% of it: 0.3 and 0.015
     await expect
-        .poll(() => icpBalance(host), { timeout: 90_000 })
+        .poll(() => icpBalance(host), { timeout: 120_000 })
         .toBe(200_000_000n - cost + 31_500_000n);
     await expect(host.page.getByText("This prize has ended")).toBeVisible();
-    await expect(b.page.getByRole("button", { name: "Claim prize" })).toHaveCount(0);
+    await expect(a.page.getByText("This prize has ended")).toBeVisible();
+    await expect(left).toHaveCount(0);
 
     // the winner is in the prize's thread, with what they won
     await host.page.getByRole("button", { name: /^Open thread, 1 repl/ }).click();

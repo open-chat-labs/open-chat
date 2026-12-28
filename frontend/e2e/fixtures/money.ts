@@ -101,10 +101,12 @@ export async function enterPin(user: User, pin: string) {
 
 /**
  * Prices ICP at $2 and CHAT at $0.10 in `user`'s pages from their next load on, standing in for
- * OpenChat's price service, which is on the internet.
+ * OpenChat's price service, which is on the internet. Returns what takes them off again, for a person
+ * other tests share.
  */
-export async function fixPrices({ context }: User): Promise<void> {
-    await context.route("**/v1/prices", (route) =>
+export async function fixPrices({ context }: User): Promise<() => Promise<void>> {
+    const service = "**/v1/prices";
+    await context.route(service, (route) =>
         route.fulfill({
             headers: { "access-control-allow-origin": "*" },
             json: {
@@ -114,4 +116,5 @@ export async function fixPrices({ context }: User): Promise<void> {
             },
         }),
     );
+    return () => context.unroute(service);
 }

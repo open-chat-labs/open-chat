@@ -148,10 +148,8 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     expect(status).toBe("active");
 });
 
-// N9 (#10376): A is a Diamond member (fixtures/pair), so can make one. Invariant 4: attaching takes
-// nothing; Send locks what's offered and its fees (two deposit fees and the approval's)
 /** A swap offer's `builder` won't take under ten fees, nor a unit more than `held` less its three. */
-async function refusesOver({ page }: User, builder: Locator, held: bigint) {
+async function refusesOver({ page, tree }: User, builder: Locator, held: bigint) {
     const offer = builder.getByRole("textbox", { name: "You offer" });
     const attach = builder.getByRole("button", { name: /^(Attach offer|Not enough|At least)/ });
     const icp = (e8s: bigint) => `${e8s / 10n ** 8n}.${String(e8s % 10n ** 8n).padStart(8, "0")}`;
@@ -162,11 +160,18 @@ async function refusesOver({ page }: User, builder: Locator, held: bigint) {
         await offer.fill(amount);
         await expect(attach).toBeDisabled();
     }
-    // pressed all the same, nothing's asked for
+    // pressed all the same, nothing's asked for: a phone's Confirm, or desktop's dialog in its place
     await attach.click({ force: true });
-    await expect(page.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0);
+    await expect(
+        tree === "mobile"
+            ? page.getByRole("button", { name: "Confirm", exact: true })
+            : page.getByRole("dialog", { name: "Make swap offer" }),
+    ).toHaveCount(0);
+    await expect(builder).toBeVisible();
 }
 
+// N9 (#10376): A is a Diamond member (fixtures/pair), so can make one. Invariant 4: attaching takes
+// nothing; Send locks what's offered and its fees (two deposit fees and the approval's)
 test("a swap offer made in the builder takes what's offered, with its fees, once it's sent", async ({
     pair,
 }) => {

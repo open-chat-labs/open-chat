@@ -66,7 +66,7 @@ export const rows = [
             "components_mobile/home/CryptoTransferBuilder.svelte:64",
             "components/home/CurrentChat.svelte:198",
         ],
-        desktop: { missing: "#11013" },
+        desktop: THREAD,
         mobile: THREAD,
     },
     {
@@ -104,6 +104,17 @@ export const rows = [
                 "only tokens held are offered; holding none at all, it links to the wallet's Receive, which has the deposit address",
             decided: "Julian 2026-12-23",
         },
+        mobile: {
+            difference:
+                "only tokens held are offered; holding none at all, it links to the wallet's Receive, which has the deposit address",
+            decided: "Julian 2026-12-22",
+        },
+    },
+    {
+        id: "transfer-empty",
+        capability: "Holding no tokens at all, Send crypto leads to where to receive them",
+        legacy: ["components/home/CryptoTransferBuilder.svelte:162"],
+        desktop: EMPTY,
         mobile: EMPTY,
     },
     {
