@@ -211,9 +211,14 @@ test("someone holding nothing is shown where to receive tokens, from a tip and f
 
         await openGroup(empty, groupId);
         await messageAction(empty, text, "tip");
+        // refreshed once while there's nothing, so the balance the tip opened with has been read:
+        // read after the money arrives, it would leave no Refresh to press
+        const refresh = tip.getByRole("button", { name: "Refresh" });
+        await refresh.click();
+        await expect(refresh).toBeEnabled();
         await fundIcp(empty, 1);
         await expect(async () => {
-            await tip.getByRole("button", { name: "Refresh" }).click({ timeout: 2_000 });
+            await refresh.click({ timeout: 2_000 });
             await expect(tip.getByRole("button", { name: "Send" })).toBeVisible({ timeout: 3_000 });
         }).toPass();
         return;
@@ -459,9 +464,10 @@ test("a prize that ends takes Claim away, names its winner, and gives back what 
     await expect
         .poll(() => icpBalance(host), { timeout: 120_000 })
         .toBe(200_000_000n - cost + 31_500_000n);
-    await expect(host.page.getByText("This prize has ended")).toBeVisible();
-    await expect(a.page.getByText("This prize has ended")).toBeVisible();
     await expect(left).toHaveCount(0);
+    for (const user of [host, a]) {
+        await expect(user.page.getByText("This prize has ended")).toBeVisible();
+    }
 
     // the winner is in the prize's thread, with what they won
     await host.page.getByRole("button", { name: /^Open thread, 1 repl/ }).click();
