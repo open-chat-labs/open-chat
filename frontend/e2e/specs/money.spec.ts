@@ -15,6 +15,7 @@ import {
     USDC_LEDGER,
 } from "../fixtures/minters";
 import {
+    buyMonth,
     attachTransfer,
     chatBalance,
     enterPin,
@@ -143,6 +144,11 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     await expect(comparison.getByText("Create communities")).toBeVisible();
 
     await buyer.page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+    for (const plan of ["Three months", "One year", "Lifetime"]) {
+        await expect(
+            buyer.page.getByRole("button", { name: new RegExp(`^${plan}`) }),
+        ).toBeVisible();
+    }
     // once the wallet's ICP is in: until then the plan says how much more it needs, and does nothing
     await buyer.page.getByRole("button", { name: /^One month Until/ }).click();
     await buyer.page.getByRole("button", { name: /^Confirm 1 month membership/ }).click();
@@ -175,6 +181,8 @@ test("Diamond paid in CHAT waits for the balance and the PIN, charges its price 
     await expect(month).toContainText(/Need 2\.\d+ CHAT more/);
     await month.click();
     await expect(page.getByText("Confirm payment")).toHaveCount(0);
+    await page.getByRole("button", { name: "Top up", exact: true }).click();
+    await expect(page.getByText(/^Send CHAT to your account address/)).toBeVisible();
     await fundChat(buyer, 10);
     await page.getByRole("button", { name: "Refresh CHAT balance" }).click();
     await expect(month).toContainText("Until");
@@ -1112,22 +1120,6 @@ function diamondStatus({ page }: User) {
     );
 }
 
-/** Buys `user` a month of Diamond with their ICP, through their client. Returns its price in e8s. */
-async function buyMonth({ page }: User): Promise<bigint> {
-    return page.evaluate(async (ledger) => {
-        const client = window.__ocTest!.client;
-        const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
-        const bought = await client.payForDiamondMembership(
-            ledger,
-            "one_month",
-            false,
-            fees.oneMonth,
-        );
-        if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
-        return fees.oneMonth;
-    }, ICP_LEDGER);
-}
-
 test("extending a month of Diamond charges for one month and moves its end by one, and lifetime can still be bought @desktop-only", async ({
     users,
 }) => {
@@ -1145,6 +1137,7 @@ test("extending a month of Diamond charges for one month and moves its end by on
     await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
     await page.getByRole("button", { name: /^Diamond/ }).click();
     await page.getByRole("button", { name: /^1 month extension Extend to/ }).click();
+    await expect(page.getByRole("switch", { name: "Auto-renew" })).toBeVisible();
     await page.getByRole("button", { name: "Confirm 1 month extension" }).click();
     await expect(page.getByText(/^Diamond until/).first()).toBeVisible();
 
@@ -1167,7 +1160,10 @@ test("extending a month of Diamond charges for one month and moves its end by on
     await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
     await page.getByRole("button", { name: /^Diamond/ }).click();
     await page.getByRole("button", { name: /^Lifetime Upgrade to lifetime membership/ }).click();
-    await page.getByRole("button", { name: "Confirm lifetime membership" }).click();
+    const forGood = page.getByRole("button", { name: "Confirm lifetime membership" });
+    await expect(forGood).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Auto-renew" })).toHaveCount(0);
+    await forGood.click();
     await expect(page.getByText("Lifetime Diamond member").first()).toBeVisible();
     await expect.poll(() => icpBalance(member)).toBe(left - lifetime - 10_000n);
     expect(await diamondStatus(member)).toMatchObject({ kind: "lifetime" });

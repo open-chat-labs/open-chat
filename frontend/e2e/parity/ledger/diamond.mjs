@@ -42,6 +42,7 @@ export const rows = [
         mobile: { missing: "#11218" },
     },
     {
+        // lifetime, on desktop, is in EXTEND
         id: "diamond-status",
         capability: "See your own membership: none, until when, or lifetime",
         legacy: [
@@ -53,6 +54,7 @@ export const rows = [
         mobile: MOBILE_STATUS,
     },
     {
+        // each length is offered in BUY, which buys a month; lifetime is bought in EXTEND
         id: "diamond-buy",
         capability: "Buy one month, three months, a year or lifetime of Diamond",
         legacy: [
@@ -75,6 +77,7 @@ export const rows = [
         mobile: { missing: "#10994" },
     },
     {
+        // on in BUY, off in CHAT, and not there for lifetime in EXTEND
         id: "diamond-auto-renew",
         capability: "Have a timed membership renew itself, or not; lifetime never renews",
         legacy: [
@@ -86,13 +89,26 @@ export const rows = [
     },
     {
         id: "diamond-extend",
-        capability: "Extend a running membership from its end date, the new end shown first",
+        capability: "Extend a running membership from its end date",
         legacy: [
             "components/home/profile/UserProfile.svelte:549",
             "components/home/upgrade/Payment.svelte:202",
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
         desktop: EXTEND,
+        mobile: { missing: "#10994" },
+    },
+    {
+        id: "diamond-extend-end",
+        capability: "See when an extended membership will end before paying for it",
+        legacy: [
+            "components/home/upgrade/Payment.svelte:202",
+            "components_mobile/home/upgrade/Upgrade.svelte:110",
+        ],
+        desktop: {
+            untested:
+                "fault: the dialog adds calendar months, and the backend twelfths of a year, so the end shown can be a day or two out",
+        },
         mobile: { missing: "#10994" },
     },
     {

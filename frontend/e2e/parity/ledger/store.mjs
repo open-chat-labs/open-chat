@@ -21,10 +21,11 @@ const COMPOSER = "a store build's composer offers no prize, crypto transfer or s
 const WALLET = "a store build has no wallet";
 const DIAMOND =
     "a store build sells no Diamond and no streak insurance, and says neither can be got";
-const GATE = "a store build can't pay a payment gate";
+const GATE = "a store build can't pay a payment gate, and doesn't offer Diamond for a Diamond gate";
 const MONEY =
     "a store build shows tips, prizes and swap offers, with no way to tip, claim or accept";
-const RESTRICTED = "a store build never shows an adult group or community, nor a switch for them";
+const RESTRICTED =
+    "a store build never shows an offensive group or adult community, nor a switch for them";
 
 export const rows = [
     {

@@ -75,6 +75,8 @@ declare global {
                 /** A platform moderator's: whether the flags (ModerationFlags) were set */
                 setGroupModerationFlags(groupId: string, flags: number): Promise<boolean>;
                 setCommunityModerationFlags(communityId: string, flags: number): Promise<boolean>;
+                /** Which restricted content to show (ModerationFlags): gives what's then shown */
+                setModerationFlags(flags: number): Promise<number>;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,

@@ -1,8 +1,8 @@
 import { createCommunity } from "../fixtures/communities";
-import { paymentGate } from "../fixtures/gates";
+import { diamondGate, paymentGate } from "../fixtures/gates";
 import { createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageRow, openMessage, sendText } from "../fixtures/messages";
-import { fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
+import { buyMonth, fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
 import { postPrize } from "../fixtures/prizes";
 import { openDirectChat, openGroup } from "../fixtures/routes";
@@ -117,11 +117,16 @@ test("a store build sells no Diamond and no streak insurance, and says neither c
     users,
 }) => {
     const user = await users.signedIn("basic");
-    await user.page.goto("/profile_summary?diamond");
-    await expect(user.page.getByText("Diamond").first()).toBeVisible();
-    await expect(
-        user.page.getByRole("button", { name: /^(Upgrade to|Extend) Diamond$/ }),
-    ).toHaveCount(0);
+    // the screen explains it, to someone without it and to someone whose month could be extended
+    const explained = async (status: string) => {
+        await user.page.goto("/profile_summary");
+        await user.page.getByRole("button", { name: `Diamond membership ${status}` }).click();
+        await expect(user.page.getByText("What you get")).toBeVisible();
+        await expect(
+            user.page.getByRole("button", { name: /^(Upgrade to|Extend) Diamond$/ }),
+        ).toHaveCount(0);
+    };
+    await explained("Not a member");
 
     // what needs Diamond leads there without saying it can be got
     await user.page.goto("/");
@@ -137,32 +142,45 @@ test("a store build sells no Diamond and no streak insurance, and says neither c
     await user.page.getByRole("button", { name: /^CHIT/ }).click();
     await expect(user.page.getByRole("button", { name: /^Claim \d+ CHIT$/ })).toBeVisible();
     await expect(user.page.getByRole("button", { name: /insurance|^Insured/i })).toHaveCount(0);
+
+    // a month bought on the website, through the client here
+    await fundIcp(user, 1);
+    await buyMonth(user);
+    await expect(() => explained("Active")).toPass({ timeout: 60_000 });
 });
 
-test("a store build never shows an adult group or community, nor a switch for them", async ({
+test("a store build never shows an offensive group or adult community, nor a switch for them", async ({
     users,
-    pair,
     moderator,
 }) => {
-    const owner = await users.signedIn("owner", { diamond: true });
-    const { page } = pair.b;
+    const [owner, viewer] = await Promise.all([
+        users.signedIn("owner", { diamond: true }),
+        users.signedIn("viewer"),
+    ]);
+    const { page } = viewer;
+    const [OFFENSIVE, ADULT] = [1, 2];
+    // they turned both on, on the website: any other build would show them all of this
+    const shown = await page.evaluate(
+        (flags) => window.__ocTest!.client.setModerationFlags(flags),
+        OFFENSIVE | ADULT,
+    );
+    expect(shown).toBe(OFFENSIVE | ADULT);
     // the search takes terms of 20 characters at most
     const term = unique("x").split(" ").pop()!;
-    const [fineGroup, adultGroup] = [`fine g${term}`, `adult g${term}`];
+    const [fineGroup, rudeGroup] = [`fine g${term}`, `rude g${term}`];
     await createPublicGroup(owner, fineGroup);
-    const groupId = await createPublicGroup(owner, adultGroup);
+    const groupId = await createPublicGroup(owner, rudeGroup);
     await createCommunity(owner, `Fine ${term}`);
     const communityId = await createCommunity(owner, `Adult ${term}`);
-    const ADULT = 2;
     const flagged = await moderator.page.evaluate(
-        async ({ groupId, communityId, flags }) => {
+        async ({ groupId, communityId, offensive, adult }) => {
             const client = window.__ocTest!.client;
             return [
-                await client.setGroupModerationFlags(groupId, flags),
-                await client.setCommunityModerationFlags(communityId, flags),
+                await client.setGroupModerationFlags(groupId, offensive),
+                await client.setCommunityModerationFlags(communityId, adult),
             ];
         },
-        { groupId, communityId, flags: ADULT },
+        { groupId, communityId, offensive: OFFENSIVE, adult: ADULT },
     );
     expect(flagged).toEqual([true, true]);
 
@@ -176,7 +194,7 @@ test("a store build never shows an adult group or community, nor a switch for th
     await page.getByRole("button", { name: "Search chats, people and groups" }).click();
     await page.getByPlaceholder("Search chats, people and groups").fill(term);
     await expect(page.getByRole("button", { name: new RegExp(fineGroup) })).toBeVisible();
-    await expect(page.getByText(adultGroup)).toHaveCount(0);
+    await expect(page.getByText(rudeGroup)).toHaveCount(0);
 
     // a link to either is turned away
     for (const url of [`/group/${groupId}`, `/community/${communityId}`]) {
@@ -196,7 +214,10 @@ test("a store build never shows an adult group or community, nor a switch for th
     );
 });
 
-test("a store build can't pay a payment gate", async ({ users, pair }) => {
+test("a store build can't pay a payment gate, and doesn't offer Diamond for a Diamond gate", async ({
+    users,
+    pair,
+}) => {
     const owner = await users.signedIn("owner", { diamond: true });
     const { b } = pair;
     const name = unique("paid");
@@ -207,4 +228,12 @@ test("a store build can't pay a payment gate", async ({ users, pair }) => {
     const sheet = b.page.getByRole("dialog", { name: `Join ${name}` });
     await expect(sheet.getByText("A payment this app can't make")).toBeVisible();
     await expect(sheet.getByRole("button", { name: /and join$|^Join group$/ })).toBeDisabled();
+
+    const diamonds = unique("diamonds");
+    await openGroup(b, await createPublicGroup(owner, diamonds, diamondGate));
+    await b.page.getByRole("button", { name: "Review and join" }).click();
+    const needs = b.page.getByRole("dialog", { name: `Join ${diamonds}` });
+    await expect(needs.getByText(/Diamond/).first()).toBeVisible();
+    await expect(needs.getByRole("button", { name: /^Join group$|and join$/ })).toBeDisabled();
+    await expect(needs.getByRole("button", { name: "Get Diamond" })).toHaveCount(0);
 });

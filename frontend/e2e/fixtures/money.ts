@@ -98,3 +98,19 @@ export async function enterPin(user: User, pin: string) {
     await user.page.keyboard.type(pin, { delay: 50 });
     await expect(prompt).toBeHidden();
 }
+
+/** Buys `user` a month of Diamond with their ICP, through their client. Returns its price in e8s. */
+export async function buyMonth({ page }: User): Promise<bigint> {
+    return page.evaluate(async (ledger) => {
+        const client = window.__ocTest!.client;
+        const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
+        const bought = await client.payForDiamondMembership(
+            ledger,
+            "one_month",
+            false,
+            fees.oneMonth,
+        );
+        if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
+        return fees.oneMonth;
+    }, ICP_LEDGER);
+}
