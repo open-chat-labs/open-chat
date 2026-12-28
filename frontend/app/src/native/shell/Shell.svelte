@@ -1288,9 +1288,10 @@
 
     // a tab's root, over the tab bar. Sideways drags are ours (the swipe between tabs), up-and-down
     // ones the content's scroll. A scroller starts again from its own touch-action, so each one up
-    // and down in a tab's root sets pan-y too (and pinch-zoom, which a phone's browser had in
-    // them). Without it the browser takes a sideways drag there at its touch slop (8px in
-    // Android's Chrome), before AXIS_LOCK has told which way it goes, and cancels the pointer
+    // and down in a tab's root sets pan-y too. Without it the browser takes a sideways drag there
+    // at its touch slop (8px in Android's Chrome), before AXIS_LOCK has told which way it goes, and
+    // cancels the pointer. They add pinch-zoom, so that pan-y takes no zoom from a browser that had
+    // it there: Chrome didn't, as this pan-y already rules it out; Safari probably does
     .root {
         position: absolute;
         inset: 0 0 var(--tab-bar-h);

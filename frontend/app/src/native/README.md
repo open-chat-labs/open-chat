@@ -285,7 +285,8 @@ link to one do, and a browser loads them in the tab, where the desktop site show
   order (touch and pen; `tabSwipe.ts`), through the same navigation as a tap. A tab switch slides
   only the old screen and the new one. A tab root with something that scrolls sideways leaves drags
   that start in it to it; anything else that wants horizontal drags marks itself
-  `data-tab-swipe="off"`.
+  `data-tab-swipe="off"`. The communities strip does so only while it has something to scroll
+  (`stripFits`): with every community in view, a sideways drag on it is the swipe.
   Every up-and-down scroller in a tab's root needs `touch-action: pan-y pinch-zoom`: the root's
   own doesn't reach inside a scroller, and without it the browser takes the drag before the swipe
   starts. So does a sideways shelf while all of it fits (Explore's `sidewaysShelf`).

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { AXIS_LOCK, swipeAxis } from "../../shell/tabSwipe";
 import {
     COLLAPSED_HEIGHT,
     dotsOutOfView,
@@ -19,6 +20,8 @@ import {
     settleAt,
     settleDuration,
     SETTLE_MS,
+    stripDrag,
+    stripFits,
     withSample,
 } from "./switcher";
 
@@ -162,5 +165,44 @@ describe("the strip's arrows", () => {
     test("scroll the dot's avatar to the middle", () => {
         expect(scrollToMiddle(at(320), view)).toBe(191);
         expect(scrollToMiddle(at(-100), view)).toBe(-229);
+    });
+});
+
+describe("a sideways drag on the strip", () => {
+    test("fits with all of it in view, give or take the rounding of both widths", () => {
+        expect(stripFits(300, 412)).toBe(true);
+        expect(stripFits(412, 412)).toBe(true);
+        expect(stripFits(413, 412)).toBe(true);
+        expect(stripFits(414, 412)).toBe(false);
+        expect(stripFits(564, 412)).toBe(false);
+    });
+
+    test("doesn't fit before it's measured", () => {
+        expect(stripFits(0, 0)).toBe(false);
+    });
+
+    test("on a strip that scrolls: its scroll, told apart from a pull after a few px", () => {
+        const strip = { handle: false, fits: false };
+        expect(stripDrag(3, 3, strip)).toBe("undecided");
+        expect(stripDrag(5, 2, strip)).toBe("sideways");
+        expect(stripDrag(2, -5, strip)).toBe("sheet");
+    });
+
+    test("on a strip that fits: exactly when the shell takes it as the swipe between tabs", () => {
+        const strip = { handle: false, fits: true };
+        for (let dx = -16; dx <= 16; dx++) {
+            for (let dy = -16; dy <= 16; dy++) {
+                const axis = swipeAxis(dx, dy);
+                expect(stripDrag(dx, dy, strip)).toBe(axis === "vertical" ? "sheet" : axis);
+            }
+        }
+        expect(stripDrag(2, -(AXIS_LOCK + 1), strip)).toBe("sheet");
+        expect(stripDrag(AXIS_LOCK + 1, 2, strip)).toBe("sideways");
+    });
+
+    test("from the handle: the surface's whichever way it goes", () => {
+        expect(stripDrag(3, 0, { handle: true, fits: true })).toBe("undecided");
+        expect(stripDrag(20, 2, { handle: true, fits: true })).toBe("sheet");
+        expect(stripDrag(20, 2, { handle: true, fits: false })).toBe("sheet");
     });
 });
