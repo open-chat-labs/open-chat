@@ -2230,6 +2230,13 @@
 - `MessageGroup`: the name is centred on its badges. It sat at the top of their line, 3.75px too high.
 - Not in the design export: to take back to it.
 
+## 2026-12-23 — UpdateRow: the app's own update above the tab bar, by hand (#10566)
+- `UpdateRow` (new, native): a 48px row at the top of the bottom chrome while the app updates over the air (the design's OTA Update Options 3a). `update` is `{ kind: 'downloading', percent }` ("Updating OpenChat", the percent, a 2px accent line along the top edge) or `{ kind: 'ready' }` ("Update ready" with a Reload pill, `onReload`), or undefined for none. `UpdateRowState`, `UPDATE_ROW_HEIGHT` (`native/updateRow.ts`). `meta.json`.
+- `tokens.css`: `--tab-bar-h` counts in `--update-row`, the row's height, which the host sets on the native root (0 while closed). The screens, the FAB, toasts and the call pill already sit above `--tab-bar-h`, so they move up with it. Registered as a length by the component, it opens and closes over 0.32s (none with reduced motion).
+- Strings: `ui.native.updateRow.updating`, `.ready`, `.reload`, in every locale.
+- Used by the app: v3 mobile's shell.
+- Not in the design export: to take back to it.
+
 ## 2026-12-26 — AuthDialog and ProfileDialog: a recovery phrase (#11407), by hand
 - `AuthDialog`: `onRecoveryPhrase` (optional). "Use a recovery phrase" under the methods opens a field for the 12 words. With `methods` empty it's the only way offered.
 - `ProfileDialog`: `onLinkPhrase` and `newPhrase` (optional). Sign-in providers lists a recovery phrase (`SigninMethod` type `phrase`), and generates one: the words are shown once, with Copy.

@@ -56,8 +56,7 @@ export class VersionChecker {
     #checkVersion() {
         return this.#getServerVersion().then(async (sv) => {
             // stop() can land while the shell is asked for the server's version. A stopped
-            // checker downloads nothing: its owner is gone, or has built another checker (v3
-            // mobile's Retry), and two would then download at once.
+            // checker downloads nothing: its owner is gone.
             if (sv === undefined || this.#stopped) return;
 
             if (this.#clientVersion.canUpdateTo(sv, this.#strategy)) {

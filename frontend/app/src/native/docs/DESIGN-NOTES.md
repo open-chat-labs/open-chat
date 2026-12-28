@@ -27,6 +27,7 @@ iOS is designed first; Android differs only where listed in §2. Each locked dec
 - **Anchored menu:** surface-2, 16px radius, 48px rows with icon + label, scales in from the anchor corner, opens below (above near the bottom). Submenus replace the content in place with a back row.
 - **Long-press row menus:** screen dims and blurs, a copy of the row lifts in place (original hides), haptic, menu below or above.
 - **Toasts** sit above the tab bar and over the FAB. Destructive actions (leave, delete, archive, clear, block, remove) show Undo.
+- **Update row** (`OTA Update Options` 3a, 2026-12-23): while the app updates itself, a 48px row (`surface-1`, 1px `--line-1` on top) is part of the bottom chrome, right above the tab bar on all five tabs. Downloading: "Updating OpenChat" and the percent in mono, with a 2px accent line growing along the row's top edge. Ready: "Update ready" and a 32px accent Reload pill, which stays until it's pressed. It takes room rather than floating, so the screen, the FAB, the communities strip and toasts move up with it (320ms ease-out). It goes with the tab bar in a conversation or any pushed screen. A failed download just closes it.
 
 ### Spacing
 - **Scroll end padding:** the scrolling list itself gets the big end padding (48px above a tab bar; safe area + 48px on pushed screens) so its last row scrolls clear of the bottom. A pinned footer only needs the safe area.

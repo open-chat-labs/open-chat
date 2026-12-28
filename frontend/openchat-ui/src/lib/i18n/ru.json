@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "PIN-код",
         "delete": "Удалить"
+      },
+      "updateRow": {
+        "updating": "OpenChat обновляется",
+        "ready": "Обновление готово",
+        "reload": "Перезагрузить"
       }
     },
     "navRail": {

@@ -1,7 +1,8 @@
 <!-- The native shell (native design notes §1 Structure): five tabs, each with its own push stack.
      The URL names the screen showing (router/locations.ts); each tab keeps its stack (TabStacks), so
      it comes back as it was left. The tab bar shows only on a tab's root; a pushed screen has the
-     whole window (showsTabBar). A pushed screen slides in from the inline end over the screen under
+     whole window (showsTabBar). While the app updates itself over the air, a row above the tab bar
+     shows it (UpdateRow). A pushed screen slides in from the inline end over the screen under
      it, which moves 28% of the way out the other side (a tab's root with its tab bar, as one), in
      .34s, and Back slides it off again as the one under it comes back, in .24s (motion.ts). Android's
      system back closes an open sheet or menu first, then pops (back.ts). In the iOS app, a drag from the window's inline
@@ -15,7 +16,10 @@
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import NativeAlert from "@openchat/ui/src/native/NativeAlert.svelte";
     import TabBar from "@openchat/ui/src/native/TabBar.svelte";
+    import UpdateRow from "@openchat/ui/src/native/UpdateRow.svelte";
+    import { UPDATE_ROW_HEIGHT } from "@openchat/ui/src/native/updateRow";
     import { Presence } from "@openchat/ui/src/native/presence.svelte";
+    import { useBundleUpdate } from "@src/logic/appUpdate/bundleUpdate.svelte";
     import { dismissedRoute, subscribeAppEvents } from "@src/logic/appEvents/appEvents";
     import { previewingCommunity } from "@src/logic/join/previewBar";
     import { shownAsPreview } from "../features/communities/community.adapter";
@@ -271,6 +275,18 @@
         document.documentElement.style.setProperty("--offline-strip", `${offlineStrip}px`);
     });
     onDestroy(() => document.documentElement.style.removeProperty("--offline-strip"));
+
+    // An update of the app over the air (#10566): a row above the tab bar, on every tab's root, with
+    // the download and then Reload, which stays until it's pressed (closing the app and opening it
+    // again takes the update too). The row's height goes on the root as --update-row, which
+    // --tab-bar-h counts in, so the roots, the FAB, the toasts and the call's pill make room for it
+    const bundleUpdate = useBundleUpdate();
+    const updateRow = $derived(location.area === "tabs" ? bundleUpdate.row : undefined);
+    const updateRowHeight = $derived(updateRow === undefined ? "0px" : UPDATE_ROW_HEIGHT);
+    $effect(() => {
+        document.documentElement.style.setProperty("--update-row", updateRowHeight);
+    });
+    onDestroy(() => document.documentElement.style.removeProperty("--update-row"));
 
     // The stacks go where the URL is once the screens it shows can show at once (their chunks in:
     // screenModules), so the screen before stays until then rather than a blank one or a spinner.
@@ -1060,6 +1076,7 @@
             style:transform={pushed.length === 1 ? edgeMotion?.under : undefined}
             style:transition={pushed.length === 1 ? edgeMotion?.transition : undefined}
         >
+            <UpdateRow update={updateRow} onReload={() => bundleUpdate.reload()} />
             <TabBar {tabs} selected={stacks.tab} onSelect={selectTab} />
         </div>
 
@@ -1144,10 +1161,15 @@
 
 <!-- the call, over every tab and screen, for the shell's lifetime: a route that leaves the tabs
      (a marketing page opening in the browser) mustn't end it (N14) -->
-<CallHost {overlays} barShown={location.area === "tabs" && barShown} {offlineStrip} />
+<CallHost
+    {overlays}
+    barShown={location.area === "tabs" && barShown}
+    {offlineStrip}
+    {updateRowHeight}
+/>
 
-<!-- the apps' updates (a download, an update required, a newer build), signed in or out (#11198) -->
-<AppUpdateSheet {overlays} />
+<!-- the apps' updates that need the user (an update required, a newer build), signed in or out (#11198) -->
+<AppUpdateSheet {overlays} versionState={bundleUpdate.state} />
 
 <NativeAlert
     open={restricted}

@@ -150,14 +150,14 @@ describe('data-platform="native"', () => {
     expect(changed(web, native)).toEqual([...HERO, ...SHELL, ...COMPOSER, ...surfaces].sort());
   });
 
-  test('touch targets are 44pt on iOS and 48dp on Android, and the tab bar follows', () => {
+  test('touch targets are 44pt on iOS and 48dp on Android, and the tab bar follows, with the update row over it', () => {
     const ios = resolve([root({ 'data-mode': 'dark', 'data-platform': 'native', 'data-os': 'ios' })]);
     const android = resolve([root({ 'data-mode': 'dark', 'data-platform': 'native', 'data-os': 'android' })]);
     expect(ios.get('--touch-target')).toBe('44px');
     expect(android.get('--touch-target')).toBe('48px');
     expect(ios.get('--bar-end')).toBe('max(env(safe-area-inset-bottom,0px),12px)');
-    expect(ios.get('--tab-bar-h')).toBe('calc(10px + 44px + max(env(safe-area-inset-bottom,0px),12px))');
-    expect(android.get('--tab-bar-h')).toBe('calc(10px + 48px + max(env(safe-area-inset-bottom,0px),12px))');
+    expect(ios.get('--tab-bar-h')).toBe('calc(10px + 44px + max(env(safe-area-inset-bottom,0px),12px) + var(--update-row,0px))');
+    expect(android.get('--tab-bar-h')).toBe('calc(10px + 48px + max(env(safe-area-inset-bottom,0px),12px) + var(--update-row,0px))');
   });
 
   test("a pushed screen's shadow falls on its start side, mirrored in RTL", () => {
