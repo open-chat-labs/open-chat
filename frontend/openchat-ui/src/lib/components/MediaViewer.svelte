@@ -3,8 +3,8 @@
      "2 / 5". Under the media: the caption, the quick reactions (the reader's most used, topped up to six) with the
      full EmojiPicker above the viewer, and the zoom pill (− % +). Zoom 1×–4× (wheel, double click, pinch toward the fingers (lib/imageGesture), + − 0 keys);
      pan only on an axis that overflows, with a rubber-band edge and a fling. The bar fades after 3s idle and comes
-     back on pointer movement. A click on an image or GIF hides all the chrome, header and arrows too, until the mouse
-     moves (past a click's jitter, lib/mediaPress), a click, a zoom or a key other than ←/→ (by hand). Esc closes the
+     back on pointer movement. A click on an image or GIF hides all the chrome at once, header and arrows too, until
+     the mouse moves off (lib/mediaPress), a click, a wheel zoom or a key other than ←/→ (by hand). Esc closes the
      picker, then the viewer. Fits its container (container query units).
      `touch` (native): no arrows or zoom pill; drag between items (past ~22% or a flick slides the next in), a tap
      shows or hides all the chrome, header too. `topInset`: room for a status bar.
@@ -286,7 +286,6 @@
 
   function wake() {
     if (touch) return;
-    clearTimeout(tapT);
     press.clear();
     idle = false;
     cleared = false;
@@ -315,20 +314,17 @@
     if (cleared && e.target !== rootEl) wake();
   }
 
-  // mouse: a click on the media hides all the chrome, or shows it again. Hiding waits, so a double click (zoom) wins;
-  // showing needn't, as a double click shows it too
+  // mouse: a click on the media hides all the chrome, or shows it again, at once. A double click (zoom) counts as one
+  // click, so its second doesn't undo the first
   function clickToggle(e: MouseEvent) {
-    if (video || e.detail > 1 || !press.click(at(e))) return;
+    if (video || !press.click(at(e)) || e.detail > 1) return;
     if (cleared) {
       wake();
       return;
     }
-    clearTimeout(tapT);
-    tapT = setTimeout(() => {
-      clearTimeout(idleT);
-      idle = true;
-      cleared = true;
-    }, 300);
+    clearTimeout(idleT);
+    idle = true;
+    cleared = true;
   }
 
   function holdOn() {
@@ -399,7 +395,6 @@
 
   function onDbl(e: MouseEvent) {
     clearTimeout(tapT);
-    wake();
     if (video) return;
     e.stopPropagation();
     if (zoomed) {
@@ -739,6 +734,8 @@
   $ink: #f4f4f8;
   $side: clamp(12px, 7cqw, 72px);
   $chrome: opacity 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  // a click's hide, quicker than the idle fade: it answers the click
+  $click-hide: 0.15s;
 
   .media-viewer {
     position: fixed;
@@ -801,6 +798,10 @@
       opacity: 0;
       transform: translateY(-8px);
       pointer-events: none;
+    }
+
+    .cleared & {
+      transition-duration: $click-hide;
     }
   }
 
@@ -1001,6 +1002,7 @@
     .cleared & {
       opacity: 0;
       pointer-events: none;
+      transition-duration: $click-hide;
     }
   }
 
@@ -1038,6 +1040,10 @@
     .idle & {
       opacity: 0;
     }
+
+    .cleared & {
+      transition-duration: $click-hide;
+    }
   }
 
   .caption,
@@ -1048,6 +1054,10 @@
     .idle & {
       opacity: 0;
       transform: translateY(8px);
+    }
+
+    .cleared & {
+      transition-duration: $click-hide;
     }
   }
 
@@ -1097,6 +1107,7 @@
     .cleared & {
       opacity: 0;
       pointer-events: none;
+      transition-duration: $click-hide;
     }
   }
 
