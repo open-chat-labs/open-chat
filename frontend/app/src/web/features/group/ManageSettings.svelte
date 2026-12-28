@@ -433,6 +433,7 @@
         embedded
         readOnly
         {section}
+        {...assets}
         {addMembers}
         {permissionDefaults}
         {aboutMeta}
