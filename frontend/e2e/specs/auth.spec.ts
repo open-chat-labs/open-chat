@@ -227,19 +227,18 @@ test(
         const pressEarly = async () => {
             await page.goto("/diamond");
             await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
-            // the press has been taken in by the time the page next paints
-            await page.evaluate(() => new Promise(requestAnimationFrame));
-            await expect(dialog).toHaveCount(0);
         };
 
-        // signed out
+        // signed out, which the page knows without its worker
         await pressEarly();
-        await letGo();
         await expect(passkey).toBeVisible();
 
         // signed in
         await signIn(early, await passkeyOf(pair.b)); // not a Diamond member
         await pressEarly();
+        // the press has been taken in by the time the page next paints
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        await expect(dialog).toHaveCount(0);
         await letGo();
         await expect(page).toHaveURL(/\?diamond/, { timeout: 60_000 });
         await expect(dialog.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
