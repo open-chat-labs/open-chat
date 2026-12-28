@@ -3,8 +3,9 @@
      shared flow (DailyPuzzleGame, logic/dailyPuzzle), as the web's PuzzleSession, laid out as the
      prototype's screen (PuzzleDialog layout="screen"), the same frame for every game: the time,
      hints and streak as three chips, the board on its card centred under them, and Reset over
-     "Use a hint" (its price and what's left beside it) pinned to the bottom. Before Start, and
-     while "How to play" (the header's) is open, the game's demo as the prototype's tutorial: its
+     "Use a hint" (its price and what's left beside it) pinned to the bottom. Before Start for a
+     game the user doesn't know yet (knownGames), and while "How to play" (the header's, or the
+     link under Start) is open, the game's demo as the prototype's tutorial: its
      board on the same card, the step's text under it, and Back, the step dots and Next along the
      bottom, the last step's Next being Start (with its fee) or Back to puzzle; the header says
      which step and offers Skip (DemoSteps steps it, as the web's GameDemo). A solve made here
@@ -58,6 +59,7 @@
         gameNameKey,
         hintButtonParts,
     } from "@src/logic/dailyPuzzle/dailyPuzzle.svelte";
+    import { PayGuard } from "@src/logic/dailyPuzzle/payGuard";
     import { SolveReveal } from "@src/logic/dailyPuzzle/solveReveal.svelte";
     import { now500 } from "@src/stores/time";
     import { getContext, onDestroy, tick, untrack } from "svelte";
@@ -328,6 +330,32 @@
     const reveal = new SolveReveal(untrack(() => game?.solved !== undefined));
     $effect(() => reveal.observe(game?.solved !== undefined));
 
+    // Start shows as soon as the screen opens (a game the user knows), or as the tutorial ends, maybe
+    // under the finger that just tapped Play or the tutorial's last step: the second tap of a double
+    // tap doesn't pay (as on the web)
+    const guard = new PayGuard();
+    const startOffer = $derived(
+        game !== undefined && !demo && !game.started && game.canStart
+            ? `start|${game.puzzle.number}|${game.entryFee}`
+            : undefined,
+    );
+    $effect(() => guard.offer(startOffer, performance.now()));
+
+    // every press in the window, before the button it lands on hears of it
+    function pointerPress(e: MouseEvent) {
+        // a click from the keyboard or a screen reader has no place
+        const placed = e.type !== "click" || e.detail > 0;
+        guard.press(e.timeStamp, placed ? { x: e.clientX, y: e.clientY } : undefined);
+    }
+
+    function keyPress(e: KeyboardEvent) {
+        if (e.key === "Enter" || e.key === " ") guard.press(e.timeStamp);
+    }
+
+    function start() {
+        if (guard.allows()) game?.start();
+    }
+
     const hint = $derived(game === undefined ? undefined : hintButtonParts(game.hintButton));
     const solved = $derived(game?.solved);
     const nextIn = $derived(
@@ -336,6 +364,11 @@
             : formatTimeRemaining($now500, Math.max($now500, Number(current.expiresAt)), true),
     );
 </script>
+
+<svelte:window
+    onpointerdowncapture={pointerPress}
+    onclickcapture={pointerPress}
+    onkeydowncapture={keyPress} />
 
 {#if current === undefined}
     <p class="text centre">{$_("dailyPuzzle.unavailable")}</p>
@@ -563,7 +596,7 @@
                     fullWidth
                     busy={game.busy}
                     disabled={!game.canStart}
-                    onClick={() => game.start()} />
+                    onClick={start} />
                 {#if game.offersHowToPlay}
                     <button type="button" class="how-link" onclick={howToPlay}>
                         {$_("dailyPuzzle.howToPlay")}
