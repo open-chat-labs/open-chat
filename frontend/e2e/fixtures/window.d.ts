@@ -113,10 +113,6 @@ declare global {
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
                 removeBot(botId: string): Promise<boolean>;
-                setPinNumber(
-                    verification: { kind: "no_verification" },
-                    newPin: string,
-                ): Promise<{ kind: string }>;
                 refreshAccountBalance(
                     ledger: string,
                     allowCached?: boolean,

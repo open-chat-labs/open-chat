@@ -115,17 +115,6 @@ export const rows = [
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
-        desktop: { untested: "built: the builder says why, logic/builders/swap.ts" },
-        mobile: { untested: "built: the builder says why, logic/builders/swap.ts" },
-    },
-    {
-        id: "app-swap-offer-failed",
-        capability: "A swap offer that fails to send says so, rather than vanishing",
-        legacy: [
-            "logic/appEvents/appEvents.ts:88",
-            "components/home/Home.svelte:221",
-            "components_mobile/home/Home.svelte:151",
-        ],
         desktop: "a swap offer that fails to send says so, and sending again doesn't pay twice",
         mobile: "a swap offer that fails to send says so, and sending again doesn't pay twice",
     },
