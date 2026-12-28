@@ -173,12 +173,14 @@ export async function groupMemberRow(user: User, username: string): Promise<Loca
     return user.page.getByRole("button", { name: new RegExp(`@${username}$`) });
 }
 
-/** Opens the open group's details: desktop's Manage dialog, a phone's details screen. */
+/** Opens the open group's or channel's details: desktop's Manage dialog, a phone's details screen. */
 export async function openGroupDetails(user: User) {
     if (user.tree === "desktop") {
         await user.page.getByRole("main").getByRole("button", { name: "More options" }).click();
-        await user.page.getByRole("menuitem", { name: /^(Manage group|Group details)$/ }).click();
+        await user.page
+            .getByRole("menuitem", { name: /^(Manage (group|channel)|(Group|Channel) details)$/ })
+            .click();
     } else {
-        await user.page.getByRole("button", { name: "Group details" }).click();
+        await user.page.getByRole("button", { name: /^(Group|Channel) details$/ }).click();
     }
 }

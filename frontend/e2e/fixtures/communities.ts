@@ -16,6 +16,8 @@ export async function createCommunity(
         invitees?: string[];
         membersMakePrivateChannels?: boolean;
         gate?: Record<string, unknown>;
+        language?: string;
+        description?: string;
     } = {},
 ): Promise<string> {
     const asked = {
@@ -25,10 +27,21 @@ export async function createCommunity(
         invitees: [] as string[],
         membersMakePrivateChannels: false,
         gate: { kind: "no_gate" } as Record<string, unknown>,
+        language: "en",
+        description: `${name}, made by the e2e suite`,
         ...settings,
     };
     const outcome = await owner.page.evaluate(async (asked) => {
-        const { name, public: open, rules, invitees, membersMakePrivateChannels, gate } = asked;
+        const {
+            name,
+            public: open,
+            rules,
+            invitees,
+            membersMakePrivateChannels,
+            gate,
+            language,
+            description,
+        } = asked;
         const client = window.__ocTest!.client;
         const MEMBER = 1;
         const ADMIN = 3;
@@ -37,7 +50,7 @@ export async function createCommunity(
             kind: "community",
             id: { kind: "community", communityId: "" },
             name,
-            description: `${name}, made by the e2e suite`,
+            description,
             memberCount: 1,
             avatar: {},
             banner: {},
@@ -68,7 +81,7 @@ export async function createCommunity(
                 rulesAccepted: false,
                 lapsed: false,
             },
-            primaryLanguage: "en",
+            primaryLanguage: language,
             metrics: {},
             userGroups: new Map(),
             localUserIndex: "",

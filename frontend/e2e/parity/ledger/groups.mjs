@@ -9,7 +9,7 @@ const JOIN_INVITED =
 const CREATE = "a group made in the app reaches the person invited to it";
 const INVITE_CANCEL = "an invite its sender cancels is gone";
 const RENAME = "a group's new name reaches its members";
-const REMOVE = "an admin can remove a member, but can't change or remove the owner";
+const REMOVE = "an admin can find and remove a member, but can't change or remove the owner";
 const LEAVE = "someone who leaves a group is gone from it, and from its members";
 const MEMBER_PROFILE = "a member clicked in a group's members list opens their profile";
 const DELETE = "a group its owner deletes is gone from its members' chats";
@@ -36,13 +36,27 @@ export const rows = [
     },
     {
         id: "group-public",
-        capability: "Make a group public (Diamond) or private, at creation or later, asked first",
+        capability: "Make a group public (Diamond) at creation, or private later, asked first",
         legacy: [
             "components/home/VisibilityControl.svelte:119",
             "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:148",
             "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:236",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group can be made open to anyone, and closed again once its owner says they mean to",
+        ),
+    },
+    {
+        id: "group-public-later",
+        capability: "Open a private group to anyone later (Diamond), asked first",
+        legacy: [
+            "components/home/VisibilityControl.svelte:119",
+            "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:148",
+            "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:236",
+        ],
+        ...both(
+            "a group made in the app has the settings it's given, which its member sees, and can be opened up later",
+        ),
     },
     {
         id: "group-history",
@@ -51,7 +65,9 @@ export const rows = [
             "components/home/VisibilityControl.svelte:139",
             "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:252",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group made in the app has the settings it's given, which its member sees, and can be opened up later",
+        ),
     },
     {
         id: "group-preview-non-members",
@@ -67,7 +83,9 @@ export const rows = [
             "components/home/VisibilityControl.svelte:162",
             "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:259",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group made in the app has the settings it's given, which its member sees, and can be opened up later",
+        ),
     },
     {
         id: "group-rules",
@@ -78,7 +96,9 @@ export const rows = [
             "components_mobile/home/Rules.svelte:93",
             "components_mobile/home/Rules.svelte:101",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group made in the app has the settings it's given, which its member sees, and can be opened up later",
+        ),
     },
     {
         id: "group-accept-rules",
@@ -105,7 +125,9 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:67",
             "components_mobile/home/groupdetails/GroupDetails.svelte:218",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group made in the app has the settings it's given, which its member sees, and can be opened up later",
+        ),
     },
     {
         id: "group-stats",
@@ -124,7 +146,7 @@ export const rows = [
             "components/home/groupdetails/Members.svelte:197",
             "components_mobile/home/membership/MembersSummary.svelte:57",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("an admin can find and remove a member, but can't change or remove the owner"),
     },
     {
         id: "group-member-profile",
@@ -154,7 +176,9 @@ export const rows = [
             "components_mobile/home/membership/Member.svelte:136",
             "components_mobile/home/membership/BlockedUser.svelte:21",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "someone blocked from a group loses it, and can't join it again until they're unblocked",
+        ),
     },
     {
         id: "group-invite",
@@ -183,23 +207,35 @@ export const rows = [
             "components_mobile/home/membership/Share.svelte:59",
             "components_mobile/home/membership/Share.svelte:83",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet" },
+        desktop:
+            "a private group's link lets someone in while it's on, and an old one doesn't once it's reset",
+        mobile: "a private group's link lets someone in while it's on, and an old one doesn't once it's reset",
     },
     {
         id: "group-link",
-        capability: "Copy or share a group's link",
+        capability: "Copy a group's link",
         legacy: [
             "components/home/CurrentChatMenu.svelte:427",
             "components/home/InviteUsersWithLink.svelte:133",
             "components_mobile/home/CurrentChatMenu.svelte:153",
             "components_mobile/home/groupdetails/GroupDetails.svelte:284",
         ],
-        desktop: { untested: "not yet (needs clipboard permission)" },
-        mobile: {
-            untested:
-                "not yet (Invite people's link tab, for a public chat's members and those who may invite by link; the chat menu has no Copy link, as designed; needs clipboard permission)",
-        },
+        desktop:
+            "a private group's link lets someone in while it's on, and an old one doesn't once it's reset",
+        mobile: "a private group's link lets someone in while it's on, and an old one doesn't once it's reset",
+    },
+    {
+        id: "group-link-share",
+        capability: "Share a group's link",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:427",
+            "components/home/InviteUsersWithLink.svelte:133",
+            "components_mobile/home/CurrentChatMenu.svelte:153",
+            "components_mobile/home/groupdetails/GroupDetails.svelte:284",
+        ],
+        desktop:
+            "a private group's link lets someone in while it's on, and an old one doesn't once it's reset",
+        mobile: { covered: "app/src/utils/share.spec.ts" },
     },
     {
         id: "group-join-link",
@@ -209,7 +245,9 @@ export const rows = [
             "components/home/PreviewFooter.svelte:86",
             "components_mobile/home/PreviewFooter.svelte:72",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a private group's link lets someone in while it's on, and an old one doesn't once it's reset",
+        ),
     },
     {
         id: "group-find",
@@ -245,8 +283,8 @@ export const rows = [
             "components/home/PreviewFooter.svelte:78",
             "components_mobile/home/PreviewFooter.svelte:60",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "built: native/features/join/JoinBar.svelte (Decline)" },
+        desktop: "someone who turns down a private group's invite is no longer invited to it",
+        mobile: "someone who turns down a private group's invite is no longer invited to it",
     },
     {
         id: "group-leave",
@@ -276,9 +314,25 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:645",
             "components_mobile/home/groupdetails/GroupDetails.svelte:353",
         ],
-        desktop: { untested: "not yet" },
+        ...both(
+            "a group its owner converts becomes a community, whose member has what was said in it",
+        ),
+    },
+    {
+        id: "group-convert-messages",
+        capability:
+            "A group converted to a community, or imported into one, still has its messages",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:645",
+            "components_mobile/home/groupdetails/GroupDetails.svelte:353",
+        ],
+        desktop: {
+            untested:
+                "fault: an imported group's messages don't load until something new happens in it (backend/canisters/community/impl/src/model/channels.rs:351)",
+        },
         mobile: {
-            untested: "built: native/features/details/MoveGroup.svelte (Convert to community)",
+            untested:
+                "fault: an imported group's messages don't load until something new happens in it (backend/canisters/community/impl/src/model/channels.rs:351)",
         },
     },
     {
@@ -288,10 +342,10 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:655",
             "components_mobile/home/groupdetails/GroupDetails.svelte:379",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested: "built: native/features/details/MoveGroup.svelte (Import into community)",
-        },
+        ...both({
+            untested:
+                "fault: the imported group can be missing from its members' channels, however long they wait",
+        }),
     },
     {
         id: "group-favourite",
@@ -301,7 +355,9 @@ export const rows = [
             "components_mobile/home/ChatSummary.svelte:282",
             "components_mobile/home/groupdetails/GroupDetails.svelte:238",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group can be pinned, made a favourite, muted and archived from the chat list, and put back",
+        ),
     },
     {
         id: "group-pin",
@@ -310,7 +366,9 @@ export const rows = [
             "components/home/ChatSummary.svelte:441",
             "components_mobile/home/ChatSummary.svelte:297",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group can be pinned, made a favourite, muted and archived from the chat list, and put back",
+        ),
     },
     {
         id: "group-mute",
@@ -320,7 +378,9 @@ export const rows = [
             "components_mobile/home/CurrentChatMenu.svelte:208",
             "components_mobile/home/groupdetails/GroupDetails.svelte:252",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group can be pinned, made a favourite, muted and archived from the chat list, and put back",
+        ),
     },
     {
         id: "group-mute-everyone",
@@ -330,7 +390,7 @@ export const rows = [
             "components_mobile/home/ChatSummary.svelte:335",
             "components_mobile/home/groupdetails/GroupDetails.svelte:269",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("a group's @everyone mentions can be muted, and unmuted"),
     },
     {
         id: "group-archive",
@@ -339,7 +399,9 @@ export const rows = [
             "components/home/ChatSummary.svelte:559",
             "components_mobile/home/ChatSummary.svelte:359",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group can be pinned, made a favourite, muted and archived from the chat list, and put back",
+        ),
     },
     {
         id: "group-freeze",
@@ -361,11 +423,10 @@ export const rows = [
             "components_mobile/home/CurrentChatHeader.svelte:179",
         ],
         desktop: {
-            untested: "built: web/features/conversation/ConversationScreen.svelte (verified)",
+            untested:
+                "fault: the header never shows a verified group's badge (web/features/conversation/ConversationHeader.svelte:317)",
         },
-        mobile: {
-            untested: "built: native/features/conversation/ConversationScreen.svelte (verified)",
-        },
+        mobile: "a verified group shows its badge in the chat's header",
     },
     {
         id: "group-verified-list",
@@ -402,10 +463,7 @@ export const rows = [
             "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:227",
             "components_mobile/home/DiamondUpgradeBox.svelte:20",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui's CreateGroupDialog, its upgrade banner (web/features/group/CreateGroupDialogScreen.svelte onUpgrade)",
-        },
+        desktop: "someone without Diamond making a group is offered it beside the Public switch",
         mobile: { missing: "#11215" },
     },
     {
@@ -413,18 +471,13 @@ export const rows = [
         capability:
             "Make a group or channel public while editing it without Diamond, which is asked for only when making a group",
         legacy: ["components/home/VisibilityControl.svelte:46"],
-        ...both({
-            untested:
-                "built: logic/groupOrCommunity/visibility.ts (canMakePublic, unit tested), read by web/features/group/ManageSettings.svelte and native/features/groupSettings/GeneralPage.svelte",
-        }),
+        ...both({ covered: "app/src/logic/groupOrCommunity/visibility.spec.ts" }),
     },
     {
         id: "group-details-owner",
         capability: "A group's details name its current owner",
         legacy: ["components_mobile/home/groupdetails/GroupDetails.svelte:224"],
-        desktop: {
-            untested: "built: web/features/group/GroupPanelView.svelte (the owner byline)",
-        },
+        desktop: "a group's details name its owner",
         mobile: {
             difference: "the details say who created the group, and Members lists owners first",
             decided: "Julian 2026-12-22",
@@ -433,13 +486,25 @@ export const rows = [
     {
         id: "group-details-formatted",
         capability:
-            "A group's, channel's or community's description and rules show formatted in its details, their links working",
+            "A group's description and rules show formatted in its details, their links working",
         legacy: [
             "components/home/groupdetails/GroupDetailsBody.svelte:92",
             "components/home/communities/details/CommunityDetails.svelte:108",
         ],
         desktop: "a member can follow links in the group's description and rules",
-        mobile: { untested: "built: native/features/details/TextRow.svelte (core/Markdown)" },
+        mobile: "a member can follow links in the group's description and rules",
+    },
+    {
+        id: "group-details-formatted-community",
+        capability:
+            "A community's and a channel's description and rules show formatted in their details, their links working",
+        legacy: [
+            "components/home/groupdetails/GroupDetailsBody.svelte:92",
+            "components/home/communities/details/CommunityDetails.svelte:108",
+        ],
+        desktop:
+            "a member can follow links in the description and rules of a community, and of its channel",
+        mobile: "a member can follow links in the description and rules of a community, and of its channel",
     },
     {
         id: "group-members-lists",
@@ -470,7 +535,7 @@ export const rows = [
     },
     {
         id: "group-create-crop",
-        capability: "Crop the picture chosen while making a group, channel or community",
+        capability: "Crop the picture chosen while making a group",
         legacy: [
             "components/EditableImageWrapper.svelte:63",
             "components/home/createOrUpdateGroup/GroupDetails.svelte:2",
@@ -481,10 +546,37 @@ export const rows = [
                 "the picture is cropped to its centre, and a group's settings can crop it again",
             decided: "Julian 2026-12-22",
         },
-        mobile: {
-            untested:
-                "built: native/features/groupSettings/GeneralPage.svelte, communitySettings/CommunityGeneralPage.svelte (the crop sheet)",
+        mobile: "a photo picked while making a group is cropped first, and the group has it",
+    },
+    {
+        id: "group-create-crop-channel",
+        capability: "Crop the picture chosen while making a channel",
+        legacy: [
+            "components/EditableImageWrapper.svelte:63",
+            "components/home/createOrUpdateGroup/GroupDetails.svelte:2",
+            "components/home/communities/edit/Details.svelte:2",
+        ],
+        desktop: {
+            difference:
+                "the picture is cropped to its centre, and a group's settings can crop it again",
+            decided: "Julian 2026-12-22",
         },
+        mobile: "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
+    },
+    {
+        id: "group-create-crop-community",
+        capability: "Crop the pictures chosen while making a community",
+        legacy: [
+            "components/EditableImageWrapper.svelte:63",
+            "components/home/createOrUpdateGroup/GroupDetails.svelte:2",
+            "components/home/communities/edit/Details.svelte:2",
+        ],
+        desktop: {
+            difference:
+                "the picture is cropped to its centre, and a group's settings can crop it again",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: "a community made in the app has the settings it's given, which its members see, and they can be changed",
     },
     {
         id: "group-webhook-crop",
@@ -507,17 +599,29 @@ export const rows = [
     },
     {
         id: "group-link-menu",
-        capability:
-            "Copy a group's or channel's link from its menu, as any member or while previewing it",
+        capability: "Copy a group's link from its menu, as any member or while previewing it",
         legacy: [
             "components/home/CurrentChatMenu.svelte:427",
             "components_mobile/home/CurrentChatMenu.svelte:153",
             "components_mobile/home/groupdetails/GroupDetails.svelte:235",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/conversation.adapter.ts (copyUrl, in a preview's menu too)",
+        desktop:
+            "a public group's link can be copied from its menu, while previewing it and as a member",
+        mobile: {
+            difference: "the chat menu has no Copy link, and sharing goes through Invite people",
+            decided: "Julian 2026-12-22",
         },
+    },
+    {
+        id: "group-link-menu-channel",
+        capability: "Copy a channel's link from its menu, as a member or while previewing it",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:427",
+            "components_mobile/home/CurrentChatMenu.svelte:153",
+            "components_mobile/home/groupdetails/GroupDetails.svelte:235",
+        ],
+        desktop:
+            "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
         mobile: {
             difference: "the chat menu has no Copy link, and sharing goes through Invite people",
             decided: "Julian 2026-12-22",
