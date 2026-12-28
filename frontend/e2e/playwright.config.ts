@@ -86,7 +86,9 @@ export default defineConfig({
               env: {
                   OC_DEV_PORT: String(port),
                   OC_E2E: "true",
-                  // offers GIFs without a .env: a spec that looks for some answers for KLIPY
+                  // offers GIFs where frontend/.env has no key. One there wins over this (build_dev.sh
+                  // sources it afterwards), so a test that opens the GIF tab must answer for KLIPY
+                  // itself, or it searches the real one
                   OC_APP_KLIPY_APIKEY: "e2e",
                   OC_E2E_BUNDLE: String(!devServer),
                   OC_APP_STORE: String(storeBuild),

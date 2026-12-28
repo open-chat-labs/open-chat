@@ -242,88 +242,102 @@ const searchField = (user: User, name: string) =>
 
 const threadComposer = (user: User) => user.page.getByRole("textbox", { name: /^Reply to/ });
 
+const KLIPY = ["https://api.klipy.com/**", "https://static.klipy.com/**"];
+
 /**
- * Answers this user's GIF searches in place of KLIPY, with one GIF named for what was searched for.
- * Returns the searches, as they come ("" for the trending ones).
+ * The suite's `test` with A's GIF searches answered in place of KLIPY, with one GIF named for what
+ * was searched for. `gifSearches` is the searches, as they come ("" for the trending ones). KLIPY is
+ * given back as the test ends, passed or not: the pair's other tests share A's page.
  */
-async function stubGifs(user: User): Promise<string[]> {
-    const searches: string[] = [];
-    await user.page.route("https://api.klipy.com/**", (route) => {
-        const q = new URL(route.request().url()).searchParams.get("q") ?? "";
-        searches.push(q);
-        const media = { url: "https://static.klipy.com/e2e.gif", dims: [16, 16] };
-        return route.fulfill({
-            json: {
-                results: [
-                    {
-                        id: `gif-${q}`,
-                        title: `GIF of ${q === "" ? "trending" : q}`,
-                        media_formats: { tinygif: media, mediumgif: media, mp4: media },
-                    },
-                ],
-            },
+const gifTest = test.extend<{ gifSearches: string[] }>({
+    gifSearches: async ({ pair }, use) => {
+        const { page } = pair.a;
+        const searches: string[] = [];
+        await page.route(KLIPY[0], (route) => {
+            const q = new URL(route.request().url()).searchParams.get("q") ?? "";
+            searches.push(q);
+            const media = { url: "https://static.klipy.com/e2e.gif", dims: [16, 16] };
+            return route.fulfill({
+                json: {
+                    results: [
+                        {
+                            id: `gif-${q}`,
+                            title: `GIF of ${q === "" ? "trending" : q}`,
+                            media_formats: { tinygif: media, mediumgif: media, mp4: media },
+                        },
+                    ],
+                },
+            });
         });
-    });
-    await user.page.route("https://static.klipy.com/**", (route) =>
-        route.fulfill({ contentType: PHOTO.mimeType, body: PHOTO.buffer }),
-    );
-    return searches;
-}
+        await page.route(KLIPY[1], (route) =>
+            route.fulfill({ contentType: PHOTO.mimeType, body: PHOTO.buffer }),
+        );
+        await use(searches);
+        for (const url of KLIPY) await page.unroute(url);
+    },
+});
 
 // #11488 invariants 1 and 2
-test("/gif opens the GIF picker where it's typed on its words, and sends only the GIF picked", async ({
-    pair,
-}) => {
-    const { a, b, idB } = pair;
-    const searches = await stubGifs(a);
-    const groupId = await groupOfTwo(a, b, idB, unique("gifs"));
-    const root = unique("a thread for a GIF");
-    await openGroup(a, groupId);
-    await sendText(a, root);
-    await expectConfirmed(a, root);
+gifTest(
+    "/gif opens the GIF picker where it's typed on its words, and sends only the GIF picked",
+    async ({ pair, gifSearches }) => {
+        const { a, b, idB } = pair;
+        const groupId = await groupOfTwo(a, b, idB, unique("gifs"));
+        const root = unique("a thread for a GIF");
+        await openGroup(a, groupId);
+        await sendText(a, root);
+        await expectConfirmed(a, root);
 
-    const field = searchField(a, "Search GIFs");
-    await runCommand(a, composer(a), "/gif happy cats");
-    await expect(field).toHaveValue("happy cats");
-    await expect(a.page.getByRole("button", { name: "GIF of happy cats" })).toBeVisible();
-    // searched for as they are, not the trending ones first
-    expect(searches).toEqual(["happy cats"]);
+        const field = searchField(a, "Search GIFs");
+        await runCommand(a, composer(a), "/gif happy cats");
+        await expect(field).toHaveValue("happy cats");
+        await expect(a.page.getByRole("button", { name: "GIF of happy cats" })).toBeVisible();
+        // searched for as they are, not the trending ones first
+        expect(gifSearches).toEqual(["happy cats"]);
 
-    // with no words, the trending ones
-    await openGroup(a, groupId);
-    await runCommand(a, composer(a), "/gif");
-    await expect(a.page.getByRole("button", { name: "GIF of trending" })).toBeVisible();
-    await expect(field).toHaveValue("");
+        // another chat gone to in the app has its own picker, closed
+        await goToDirectChat(a, idB);
+        await expect(a.page).toHaveURL(new RegExp(`/user/${idB}`));
+        await expect(messageRow(a, root)).toHaveCount(0);
+        await expect(composer(a)).toBeVisible();
+        await expect(field).toHaveCount(0);
 
-    // typed in a thread, the thread's own picker: the GIF picked is a reply
-    await openGroup(a, groupId);
-    await messageAction(a, root, "thread");
-    await runCommand(a, threadComposer(a), "/gif dogs");
-    await expect(field).toHaveCount(1);
-    await expect(field).toHaveValue("dogs");
-    await a.page.getByRole("button", { name: "GIF of dogs" }).click();
-    // desktop attaches it for a caption, a phone sends it at once
-    if (a.tree === "desktop") {
-        await a.page.getByRole("button", { name: "Send message" }).last().click();
-    }
+        // with no words, the trending ones
+        await openGroup(a, groupId);
+        await runCommand(a, composer(a), "/gif");
+        await expect(a.page.getByRole("button", { name: "GIF of trending" })).toBeVisible();
+        await expect(field).toHaveValue("");
 
-    // B has the reply, and nothing in the chat since the message it's on
-    await openGroup(b, groupId);
-    await expect(
-        messageRow(b, root).getByRole("button", { name: /^Open thread, 1 repl/ }),
-    ).toBeVisible();
-    const after = unique("after the GIF");
-    await openGroup(a, groupId);
-    await sendText(a, after);
-    await expectMessage(b, after);
-    const latest = await b.page.evaluate(
-        (groupId) =>
-            window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })
-                ?.latestMessage?.event.messageIndex,
-        groupId,
-    );
-    expect(latest).toBe(1);
-});
+        // typed in a thread, the thread's own picker: the GIF picked is a reply
+        await openGroup(a, groupId);
+        await messageAction(a, root, "thread");
+        await runCommand(a, threadComposer(a), "/gif dogs");
+        await expect(field).toHaveCount(1);
+        await expect(field).toHaveValue("dogs");
+        await a.page.getByRole("button", { name: "GIF of dogs" }).click();
+        // desktop attaches it for a caption, a phone sends it at once
+        if (a.tree === "desktop") {
+            await a.page.getByRole("button", { name: "Send message" }).last().click();
+        }
+
+        // B has the reply, and nothing in the chat since the message it's on
+        await openGroup(b, groupId);
+        await expect(
+            messageRow(b, root).getByRole("button", { name: /^Open thread, 1 repl/ }),
+        ).toBeVisible();
+        const after = unique("after the GIF");
+        await openGroup(a, groupId);
+        await sendText(a, after);
+        await expectMessage(b, after);
+        const latest = await b.page.evaluate(
+            (groupId) =>
+                window.__ocTest!.client.lookupChatSummary({ kind: "group_chat", groupId })
+                    ?.latestMessage?.event.messageIndex,
+            groupId,
+        );
+        expect(latest).toBe(1);
+    },
+);
 
 // #11488 invariant 3
 test("/search opens the chat's search on its words, from the chat or a thread of it", async ({
@@ -361,6 +375,14 @@ test("/search opens the chat's search on its words, from the chat or a thread of
     await expect(field).toHaveValue(word);
     await expect(field).toBeFocused();
     await expect(a.page.getByText("1 of 2", { exact: true })).toBeVisible();
+
+    // again with it open: on the new words, and the field has the focus again. A phone's thread has
+    // closed; desktop's is still open beside the chat
+    if (a.tree === "mobile") await messageAction(a, root, "thread");
+    await runCommand(a, threadComposer(a), "/search nothing");
+    await expect(field).toHaveValue("nothing");
+    await expect(field).toBeFocused();
+    await expect(a.page.getByText("1 of 1", { exact: true })).toBeVisible();
 });
 
 // #11047 invariant 4: the sheet is closed, not just out of sight, so it can't take Android's back
