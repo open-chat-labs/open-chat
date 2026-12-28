@@ -105,9 +105,7 @@ export const rows = [
             "components/home/upgrade/Payment.svelte:202",
             "components_mobile/home/upgrade/Upgrade.svelte:110",
         ],
-        desktop: {
-            missing: "#11484",
-        },
+        desktop: EXTEND,
         mobile: { missing: "#10994" },
     },
     {

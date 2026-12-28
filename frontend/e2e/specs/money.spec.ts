@@ -1144,10 +1144,14 @@ test("extending a month of Diamond charges for one month and moves its end by on
 
     await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
     await page.getByRole("button", { name: /^Diamond/ }).click();
-    await page.getByRole("button", { name: /^1 month extension Extend to/ }).click();
+    const month = page.getByRole("button", { name: /^1 month extension Extend to/ });
+    const [, end] = (await month.innerText()).match(/Extend to (\w+ \d+, \d{4})/) ?? [];
+    expect(end).toBeDefined();
+    await month.click();
     await expect(page.getByRole("switch", { name: "Auto-renew" })).toBeVisible();
     await page.getByRole("button", { name: "Confirm 1 month extension" }).click();
-    await expect(page.getByText(/^Diamond until/).first()).toBeVisible();
+    // the end it said before paying is the one the backend gave
+    await expect(page.getByText(`Diamond until ${end}`).first()).toBeVisible();
 
     // the price, and the fee for approving it
     await expect.poll(() => icpBalance(member)).toBe(before - price - 10_000n);
