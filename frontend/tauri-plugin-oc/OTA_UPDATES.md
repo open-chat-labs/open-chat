@@ -286,20 +286,35 @@ Selected at compile time via the `store` cargo feature flag.
    until the app restarts (which is the intended flow — the user is prompted to
    restart).
 
-6. **`download_update` returning `false` is ambiguous.** It means both "the
-   download failed" and "nothing to do, the cache already matches the server",
-   and the frontend reads it as failure either way. That is why `VersionChecker`
-   stops polling once a download has completed and is waiting for a restart:
-   the running JS still reports the pre-download client version, so the next
-   tick would re-enter the download branch, reset the progress bar, get `false`
-   back, and turn a finished download into "update failed". Polling does resume
-   after a genuine failure, so a transient one retries.
+6. **`download_update` returning `false` doesn't say why.** A download that fails
+   rejects. `false` means there was nothing to download: the server's version is
+   no newer than the cached one or the shell's own. The frontend reads both as a
+   failure, with the one exception in gotcha 7, because `false` alone doesn't
+   promise that a restart would change anything. That is why `VersionChecker`
+   stops polling once a download has completed and is waiting for a restart: the
+   running JS still reports the pre-download client version, so the next tick
+   would re-enter the download branch, reset the progress bar, get `false` back,
+   and turn a finished download into "update failed". Polling does resume after
+   a genuine failure, so a transient one retries.
 
-7. **`RestartApp.kt` does `exitProcess(0)`** followed by
+7. **The page can reload while the process keeps running**, and the in-memory
+   cache then serves the old bundle again. The new page's check gets `false` for
+   an update that's already downloaded. The v3 mobile app remembers a finished
+   download in `sessionStorage` (`logic/appUpdate/downloadedBundle.ts`), so there
+   `false` with a remembered version newer than the running one means "ready",
+   not "failed" (#11441). The download is still asked for, so a version newer
+   than the cached one is fetched. A page reload keeps `sessionStorage` and a new
+   Android process starts without it. On iOS `restart_app` reloads the page
+   instead, so `VersionChecker.reload()` forgets the version first; otherwise a
+   restart that didn't apply it would offer the same Reload again and again. The
+   old mobile UI doesn't pass the memory to `VersionChecker`, and still reads
+   `false` as a failure.
+
+8. **`RestartApp.kt` does `exitProcess(0)`** followed by
    `startActivity(mainIntent)`. This fully kills the process so the `OnceLock`
    is reset and the new cached files are loaded on the next launch.
 
-8. **The OTA strategy is a frontend-only gate.** The Rust `check_for_updates`
+9. **The OTA strategy is a frontend-only gate.** The Rust `check_for_updates`
    always downloads if `server > current`. The strategy check in
    `canUpdateTo()` prevents the frontend from ever calling `download_update`
    when the version delta is too large. This means the Rust side doesn't need

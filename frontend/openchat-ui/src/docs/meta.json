@@ -11795,6 +11795,17 @@
         "doc": "DailyPuzzleCard's \"⋯\" menu (see there)."
       },
       {
+        "name": "puzzleHow",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The puzzle card's How to play button (see DailyPuzzleCard's `how`)."
+      },
+      {
         "name": "puzzleCountdown",
         "type": "string",
         "default": null,
@@ -13061,7 +13072,18 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The \"⋯\" menu's items, by their action; defaults to all three. With none, there's no menu."
+        "doc": "The \"⋯\" menu's items, by their action; defaults to both (Remind me, Hide). With none, there's no menu."
+      },
+      {
+        "name": "how",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "New / progress: the How to play button (onAction('puzzleHow'))."
       },
       {
         "name": "onAction",
@@ -16798,6 +16820,17 @@
         "doc": "The join's payments recur: the host's text saying so and how often (a resource key or literal text), shown with the charges."
       },
       {
+        "name": "notice",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "What to know before trying again: the host's text (a resource key or literal text), shown above the requirements, e.g. that the community was joined but not the channel."
+      },
+      {
         "name": "ownerShare",
         "type": "number",
         "default": 0.98,
@@ -18049,7 +18082,7 @@
     "name": "MediaViewer",
     "source": "lib/MediaViewer.dc.html",
     "hash": "70bfbc8d",
-    "description": "A photo, video or GIF full screen: the sender, time and Download / Reply / Forward / Close on top; ‹ › and ←/→, dots and \"2 / 5\" for several items; the caption, quick reactions (with EmojiPicker over the viewer) and the zoom pill under it. Zoom 1×–4× (wheel, double click, pinch, + − 0), pan where the image overflows, with a rubber-band edge. The bar fades after 3s idle. `touch`: drag between items, a tap shows or hides the chrome. `index` is bindable, and each item may carry its own message's sender, time, caption and reactions, so a host can page through several messages.",
+    "description": "A photo, video or GIF full screen: the sender, time and Download / Reply / Forward / Close on top; ‹ › and ←/→, dots and \"2 / 5\" for several items; the caption, quick reactions (with EmojiPicker over the viewer) and the zoom pill under it. Zoom 1×–4× (wheel, double click, pinch, + − 0), pan where the image overflows, with a rubber-band edge. The bar fades after 3s idle. A click on an image or GIF hides all the chrome until the mouse moves off, a click, a wheel zoom or a key. `touch`: drag between items, a tap shows or hides the chrome. `index` is bindable, and each item may carry its own message's sender, time, caption and reactions, so a host can page through several messages.",
     "preview": {
       "width": 900,
       "height": 640
@@ -29662,5 +29695,40 @@
       }
     ],
     "group": "pages"
+  },
+  {
+    "name": "UpdateRow",
+    "source": "Native Prototype.dc.html, by hand (2026-12-23)",
+    "hash": "",
+    "description": "The over-the-air update's 48px row above the tab bar: the download's progress as a line along its top edge, then Update ready with a Reload pill. Its height is the host's `--update-row`, which `--tab-bar-h` counts in.",
+    "preview": {
+      "width": 402,
+      "height": 48
+    },
+    "group": "native",
+    "props": [
+      {
+        "name": "update",
+        "type": "UpdateRowState | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The update to show, or undefined for none (the host closes the row with `--update-row`)."
+      },
+      {
+        "name": "onReload",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Reload was pressed."
+      }
+    ]
   }
 ]

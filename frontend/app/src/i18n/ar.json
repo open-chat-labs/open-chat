@@ -52,6 +52,7 @@
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
         "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
+        "joinedCommunityNotChannel": "لقد انضممت إلى {community}، ولكن ليس إلى {channel}. إعادة المحاولة تنضم إلى القناة فقط.",
         "channelTakesLifetimeDiamond": "تقبل القناة أيضًا عضوية Diamond مدى الحياة.",
         "confirmNeuron": {
             "any": "أملك خلية عصبية في {name}.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "يرجى إعادة تثبيت OpenChat",
         "reinstallMessage": "لم يعد بالإمكان تحديث هذه النسخة من OpenChat وستتوقف عن العمل في وقت ما. نزّل الإصدار الحالي لمواصلة تلقي التحديثات.",
         "reinstallUninstallOld": "بعد تثبيت الإصدار الجديد، أزل هذا الإصدار. تشغيل الاثنين معًا يعني وصول كل إشعار مرتين.",
-        "reinstallDownload": "تنزيل الإصدار الحالي",
-        "failedTitle": "فشل التحديث",
-        "failedMessage": "تعذّر تنزيل التحديث. يستمر OpenChat في العمل كما هو وسيحاول مرة أخرى بعد دقيقة."
+        "reinstallDownload": "تنزيل الإصدار الحالي"
     },
     "fullScreenCalls": {
         "title": "المكالمات بملء الشاشة",

@@ -52,6 +52,7 @@
         "gate": "دروازه دسترسی",
         "gateCheckFailed": "دروازه دسترسی برقرار نشد",
         "refusedRequirement": "هنگام تلاش برای پیوستن برآورده نشده بود",
+        "joinedCommunityNotChannel": "شما به {community} پیوستید، اما به {channel} نه. تلاش دوباره فقط برای پیوستن به کانال است.",
         "channelTakesLifetimeDiamond": "این کانال عضویت مادام‌العمر الماس را هم می‌پذیرد.",
         "confirmNeuron": {
             "any": "یک نورون در {name} دارم.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "لطفاً OpenChat را دوباره نصب کنید",
         "reinstallMessage": "این نسخه از OpenChat دیگر به‌روزرسانی نمی‌شود و در نهایت از کار می‌افتد. برای دریافت به‌روزرسانی‌ها نسخهٔ فعلی را دانلود کنید.",
         "reinstallUninstallOld": "پس از نصب نسخهٔ جدید، این یکی را حذف کنید. اگر هر دو نصب باشند، هر اعلان دو بار می‌رسد.",
-        "reinstallDownload": "دانلود نسخهٔ فعلی",
-        "failedTitle": "به‌روزرسانی ناموفق بود",
-        "failedMessage": "به‌روزرسانی دانلود نشد. OpenChat مثل قبل کار می‌کند و یک دقیقهٔ دیگر دوباره تلاش می‌کند."
+        "reinstallDownload": "دانلود نسخهٔ فعلی"
     },
     "fullScreenCalls": {
         "title": "تماس‌های تمام‌صفحه",

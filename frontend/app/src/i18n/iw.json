@@ -52,6 +52,7 @@
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
         "refusedRequirement": "לא התקיים כשניסית להצטרף",
+        "joinedCommunityNotChannel": "הצטרפת אל {community}, אבל לא אל {channel}. ניסיון נוסף יצרף אותך לערוץ בלבד.",
         "channelTakesLifetimeDiamond": "הערוץ מקבל גם חברות Diamond לכל החיים.",
         "confirmNeuron": {
             "any": "יש לי נוירון ב-{name}.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "נא להתקין מחדש את OpenChat",
         "reinstallMessage": "לא ניתן עוד לעדכן את העותק הזה של OpenChat והוא יפסיק לעבוד בשלב מסוים. הורד את הגרסה הנוכחית כדי להמשיך לקבל עדכונים.",
         "reinstallUninstallOld": "לאחר התקנת הגרסה החדשה, הסר את זו. אם שתיהן מותקנות, כל התראה מגיעה פעמיים.",
-        "reinstallDownload": "הורד את הגרסה הנוכחית",
-        "failedTitle": "העדכון נכשל",
-        "failedMessage": "לא ניתן היה להוריד את העדכון. OpenChat ממשיך לפעול כרגיל וינסה שוב בעוד דקה."
+        "reinstallDownload": "הורד את הגרסה הנוכחית"
     },
     "fullScreenCalls": {
         "title": "שיחות במסך מלא",
