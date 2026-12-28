@@ -149,8 +149,8 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
     await expect(nameBox).toHaveCount(0);
     await context.unroute(/\/api\/v\d\/.*\/call$/);
 
-    // signing in with that passkey asks for the account it hasn't got
-    if (desktop) await page.goto("/communities");
+    // signing in with that passkey asks for the account it hasn't got, from the front page too (#11452)
+    if (desktop) await page.goto("/");
     await page
         .getByRole("button", { name: desktop ? "Sign in" : /have an account/ })
         .first()
@@ -171,6 +171,33 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
     await expect.poll(() => userIdOf(newcomer), { timeout: 90_000 }).not.toBeUndefined();
     // the same passkey, not a second one
     expect((await passkeyOf(newcomer)).credentialId).toBe(passkey.credentialId);
+    await expectToldOfReferral(referrer, username);
+});
+
+// #11451 invariants 1 and 2
+test("someone who signs up from a referral link sees who invited them, and counts as theirs", async ({
+    pair,
+    users,
+}) => {
+    const { a: referrer, idA } = pair;
+    const invited = await users.add("invited");
+    const { page, tree } = invited;
+    const desktop = tree === "desktop";
+    const username = freshUsername("e2eref");
+    await page.goto(`/?ref=${idA}`);
+    await page.getByRole("button", { name: "Create account" }).first().click();
+    if (desktop) {
+        const form = page.getByRole("dialog", { name: "Create your account" });
+        await expect(form.getByText("Invited by")).toBeVisible();
+        await expect(form.getByText(`@${referrer.username}`)).toBeVisible();
+        await createAccount(invited, username);
+    } else {
+        await expect(page.getByText(`${referrer.username} invited you`)).toBeVisible();
+        await page.getByRole("textbox", { name: "Username" }).fill(username);
+        await expect(page.getByText(`@${username} is available`)).toBeVisible();
+        await page.getByRole("button", { name: "Continue", exact: true }).click();
+    }
+    await expect.poll(() => userIdOf(invited), { timeout: 90_000 }).not.toBeUndefined();
     await expectToldOfReferral(referrer, username);
 });
 
