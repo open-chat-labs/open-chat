@@ -4,6 +4,8 @@ import {
     type AccountTransaction,
     type EnhancedTokenDetails,
 } from "@client";
+import { parseAmount } from "@openchat/ui/src/lib/amount";
+import { swapAmountBlock, swapPick } from "@openchat/ui/src/lib/wallet";
 import { describe, expect, test } from "vitest";
 import type { HistoryState } from "./transactionHistoryState.svelte";
 import {
@@ -21,6 +23,7 @@ import {
     walletTokenActions,
     walletTokens,
 } from "./walletTokens";
+import { amountUnits } from "./walletSend";
 
 function token(over: Partial<EnhancedTokenDetails> = {}): EnhancedTokenDetails {
     return {
@@ -67,6 +70,33 @@ describe("the wallet's tokens", () => {
         expect(t.logo).toBe("/chat.svg");
         expect(t.grad).toMatch(/^linear-gradient/);
     });
+
+    test.each([
+        [8, 123_456_789n],
+        // more digits than a float holds
+        [8, 9_007_199_254_740_993n],
+        [9, 100_123_456_789n],
+        [18, 1_999_999_999_999_999_999n],
+        // 90.49649791, a hair less as a float
+        [18, 90_496_497_910_000_000_000n],
+    ])(
+        "Swap's Max is the balance and a share never above it (%i decimals)",
+        (decimals, balance) => {
+            const t = walletToken(token({ decimals, balance }), 0.05, []);
+            const picked = (share: number) => amountUnits(swapPick(t, share), decimals)!;
+            expect(picked(1)).toBe(balance);
+            expect(swapAmountBlock(parseAmount(swapPick(t, 1)), t)).not.toBe("over");
+            for (const [share, of] of [
+                [0.25, 4n],
+                [0.5, 2n],
+            ] as const) {
+                expect(picked(share) * of).toBeLessThanOrEqual(balance);
+                // no more is left out than a unit of the decimals Swap counts in
+                const step = 10n ** BigInt(decimals - Math.min(decimals, 8));
+                expect((picked(share) + step) * of).toBeGreaterThan(balance);
+            }
+        },
+    );
 
     test("Remove is the panel's Hide", () => {
         expect(walletTokenActions(["send", "receive", "swap", "refresh", "remove"])).toEqual([
