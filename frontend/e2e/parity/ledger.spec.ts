@@ -70,6 +70,28 @@ describe("the capability ledger (#10550)", () => {
         expect(byHand.map((h) => `${h.id} ${h.tree}`)).toEqual(["call desktop"]);
     });
 
+    test("a Playwright spec isn't a unit test: its test's title has to be named", () => {
+        const playwright = { covered: "e2e/specs/money.spec.ts" };
+        const { problems } = ledgerReport(
+            [{ id: "pay", desktop: playwright, mobile: playwright }],
+            tests,
+        );
+        expect(problems.map((p) => `${p.id} ${p.tree}`)).toEqual(["pay desktop", "pay mobile"]);
+    });
+
+    test("an entry of two kinds is a problem, so a gap can't hide behind the other", () => {
+        const rows = [
+            {
+                id: "call",
+                desktop: { byHand: "needs a live call", missing: "#1" },
+                mobile: { covered: "e2e/parity/ledger.spec.ts", untested: "not yet" },
+            },
+        ];
+        const { problems, byHand } = ledgerReport(rows, tests);
+        expect(problems.map((p) => `${p.id} ${p.tree}`)).toEqual(["call desktop", "call mobile"]);
+        expect(byHand).toEqual([]);
+    });
+
     test("a ledger's own projects are where its rows' tests are looked for (the store build's)", () => {
         const rows = [
             { id: "s1", capability: "c", legacy: [], desktop: { missing: "#1" }, mobile: "t" },
@@ -144,7 +166,7 @@ Closes open-chat-labs/open-chat#11024`;
             ["#1", "OPEN"],
             ["#2", "CLOSED"],
         ]);
-        expect(issuesNotOpen(rows, (issue) => states.get(issue))).toEqual([
+        expect(issuesNotOpen(rows, (issue: string) => states.get(issue))).toEqual([
             { id: "a", tree: "mobile", issue: "#2", state: "CLOSED" },
             { id: "b", tree: "desktop", issue: "#3", state: "not found" },
         ]);
