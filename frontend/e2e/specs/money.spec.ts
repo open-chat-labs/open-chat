@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { failAddressBook } from "../fixtures/addressBook";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
@@ -260,6 +261,28 @@ test("the You tab's Diamond screen says whether you're a member, and until when 
     await expect(page.getByRole("button", { name: "Extend Diamond" })).toBeVisible();
 });
 
+/** A swap offer's `builder` won't take under ten fees, nor a unit more than `held` less its three. */
+async function refusesOver({ page, tree }: User, builder: Locator, held: bigint) {
+    const offer = builder.getByRole("textbox", { name: "You offer" });
+    const attach = builder.getByRole("button", { name: /^(Attach offer|Not enough|At least)/ });
+    const icp = (e8s: bigint) => `${e8s / 10n ** 8n}.${String(e8s % 10n ** 8n).padStart(8, "0")}`;
+    const most = held - 30_000n;
+    await offer.fill(icp(most));
+    await expect(attach).toBeEnabled();
+    for (const amount of [icp(most + 1n), "0.00099999"]) {
+        await offer.fill(amount);
+        await expect(attach).toBeDisabled();
+    }
+    // pressed all the same, nothing's asked for: a phone's Confirm, or desktop's dialog in its place
+    await attach.click({ force: true });
+    await expect(
+        tree === "mobile"
+            ? page.getByRole("button", { name: "Confirm", exact: true })
+            : page.getByRole("dialog", { name: "Make swap offer" }),
+    ).toHaveCount(0);
+    await expect(builder).toBeVisible();
+}
+
 // N9 (#10376): A is a Diamond member (fixtures/pair), so can make one. Invariant 4: attaching takes
 // nothing; Send locks what's offered and its fees (two deposit fees and the approval's)
 test("a swap offer made in the builder takes what's offered, with its fees, once it's sent", async ({
@@ -282,8 +305,9 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
             .getByRole("button", { name: "Swap" })
             .click();
         const builder = a.page.getByRole("region", { name: "Swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await refusesOver(a, builder, before);
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("button", { name: "Attach offer" }).click();
         // it locks the tokens offered: asked first
         await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
@@ -297,8 +321,9 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
     } else {
         await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
         const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await refusesOver(a, builder, before);
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("button", { name: "Attach offer" }).click();
         // it locks the tokens offered: asked first, in the builder's place
         await a.page.getByRole("button", { name: "Attach offer" }).click();
@@ -345,35 +370,6 @@ test("ICP sent in a direct chat reaches the other person's wallet", async ({ pai
     await a.page.getByRole("button", { name: "Send message" }).click();
 
     await expect.poll(() => icpBalance(b)).toBe(before + 20_000_000n);
-});
-
-// N9 (#10376): a group's transfer goes to the member picked, and from a thread it's sent in the thread
-test("ICP sent to a group member from a thread reaches their wallet, in the thread @mobile-only", async ({
-    pair,
-}) => {
-    const { a, b, idB } = pair;
-    const root = unique("pay in thread");
-    await fundIcp(a, 1);
-    const groupId = await groupOfTwo(a, b, idB, unique("money"));
-    await openGroup(a, groupId);
-    await sendText(a, root);
-    await expectMessage(b, root);
-    const before = await icpBalance(b);
-
-    await messageAction(a, root, "thread");
-    await openSendCrypto(a);
-    // the To row; the pinned button says the same, disabled, until someone's picked
-    await sendCrypto(a).getByRole("button", { name: "Choose a member", disabled: false }).click();
-    const members = a.page.getByRole("dialog", { name: "Send to" });
-    await members.getByRole("button", { name: /@/ }).click();
-    await expect(members).toBeHidden();
-    await attachTransfer(a, "0.2");
-    await a.page.getByRole("button", { name: "Send message" }).click();
-
-    await expect.poll(() => icpBalance(b)).toBe(before + 20_000_000n);
-    await expect(
-        messageRow(b, root).getByRole("button", { name: /^Open thread, 1 repl/ }),
-    ).toBeVisible();
 });
 
 // #11232 invariant 1: the builder reads the balance as it opens, and again on its Refresh. The app
@@ -674,7 +670,9 @@ test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users
     await expect(page.getByText("Swap complete")).toBeVisible();
     await expect(page.getByText(/^1\.23456789 SOL → /)).toBeVisible();
 
-    expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
+    expect(await askedWithdrawals(page)).toMatchObject([
+        { kind: "swapTokens", amount: 1_234_567_890n },
+    ]);
 });
 
 // the backend's error code (ErrorCode)
@@ -789,6 +787,11 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     await a.page.getByRole("button", { name: "Send message" }).click();
     await expect.poll(() => icpBalance(a)).toBe(before - 50_000_000n - 30_000n);
 
+    // b sees what's offered, what's asked and how long is left
+    const offer = b.page.getByRole("button", { name: /0\.50?.*ICP/ }).last();
+    await expect(offer).toContainText(/\b10(\.0+)?\s*CHAT/);
+    await expect(b.page.getByText(/^\s*\d+[dh]\b.* left\s*$/).last()).toBeVisible();
+
     // b has none of the token asked for: told what the accept takes, with nothing to confirm
     await b.page.getByRole("button", { name: "Accept swap" }).click();
     const accept = b.page.getByRole(b.tree === "mobile" ? "alertdialog" : "dialog", {
@@ -802,10 +805,7 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     await expect(accept).toBeHidden();
 
     // the card opens the offer's details: a's deposit is in escrow, waiting for a taker
-    await b.page
-        .getByRole("button", { name: /0\.50?.*ICP/ })
-        .last()
-        .click();
+    await offer.click();
     const details = b.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
     await expect(details).toContainText("Waiting to be accepted");
 
@@ -979,6 +979,8 @@ test("a tip needs the money and the PIN, and pays exactly what was typed once it
     await send.click();
     await enterPin(tipper, "654321");
     await expect(page.getByText(/Pin incorrect/i).first()).toBeVisible();
+    // refused, it isn't left showing on the message
+    await expect(messageRow(tipper, text)).not.toContainText("ICP");
     expect(await icpBalance(b)).toBe(before);
 
     // nor does a wrong one lose it

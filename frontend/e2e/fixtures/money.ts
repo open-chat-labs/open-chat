@@ -114,3 +114,23 @@ export async function buyMonth({ page }: User): Promise<bigint> {
         return fees.oneMonth;
     }, ICP_LEDGER);
 }
+
+/**
+ * Prices ICP at $2 and CHAT at $0.10 in `user`'s pages from their next load on, standing in for
+ * OpenChat's price service, which is on the internet. Returns what takes them off again, for a person
+ * other tests share.
+ */
+export async function fixPrices({ context }: User): Promise<() => Promise<void>> {
+    const service = "**/v1/prices";
+    await context.route(service, (route) =>
+        route.fulfill({
+            headers: { "access-control-allow-origin": "*" },
+            json: {
+                prices: { [ICP_LEDGER]: { usd: 2 }, [CHAT_LEDGER]: { usd: 0.1 } },
+                coins: {},
+                sources: {},
+            },
+        }),
+    );
+    return () => context.unroute(service);
+}
