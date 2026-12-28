@@ -163,6 +163,10 @@ describe("a marketing page's own sign-ins", () => {
         expect(page.left).toHaveBeenCalledExactlyOnceWith(true);
         settle();
         await going;
+
+        // and one still waiting on its emailed link
+        await pageSignIns.trackEmail(Promise.resolve());
+        expect(pageSignIns.left()).toBe(true);
     });
 
     test("don't count a sign-up that failed before its passkey, with nothing left behind", async () => {
