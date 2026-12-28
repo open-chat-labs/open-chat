@@ -13,6 +13,11 @@ class FakeConn {
     send(m: unknown) {
         this.sent.push(m);
     }
+    closed = false;
+    close() {
+        this.open = false;
+        this.closed = true;
+    }
     emit(evt: string, ...args: unknown[]) {
         this.handlers.get(evt)?.(...args);
     }
@@ -219,6 +224,28 @@ describe("RtcConnectionsManager", () => {
         mgr.disconnectFromUser("them");
         mgr.sendMessage(["them"], msg);
         expect(peer.connections[0].sent).toEqual([msg]);
+    });
+
+    // #11497: opening a chat again, or loading more of it, asks for the same connections again
+    it("doesn't connect again to a device it's connected or connecting to, until it gives up", async () => {
+        const { mgr, peer } = await setup();
+        vi.useFakeTimers();
+        const create = async () => {
+            mgr.create("me", "them", "api-key");
+            await vi.advanceTimersByTimeAsync(0);
+        };
+        await create();
+        const [mobile, desktop] = peer.connections;
+        mobile.emit("open");
+        desktop.open = false; // they have no desktop open
+        await create();
+        expect(peer.connections.length).toBe(2);
+
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(mobile.closed).toBe(false);
+        expect(desktop.closed).toBe(true);
+        await create();
+        expect(peer.connections.map((c) => c.peer)).toEqual(["m_them", "d_them", "d_them"]);
     });
 
     // Rollbar #32194: connect() returns undefined while the peer is disconnected
