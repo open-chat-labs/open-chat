@@ -5,11 +5,14 @@
 // Tip is offered are the client's (`tipRecipient`, `messageMenu`). Legacy refs are under
 // frontend/app/src.
 
-const NOT_YET = { untested: "not yet" };
-
 const TIP = "a tip reaches the message's author, shown on the message and in their wallet";
 const TIP_LIMITS =
     "a tip needs the money and the PIN, and pays exactly what was typed once it has both";
+const TWICE =
+    "tips in a picked token are paid exactly, add up on the message, and say who gave them";
+const THREAD = "a reply in a thread can be tipped, in the token last sent or another";
+const EMPTY =
+    "someone holding nothing is shown where to receive tokens, from a tip and from Send crypto";
 
 export const rows = [
     {
@@ -29,11 +32,8 @@ export const rows = [
             "components/home/TipThumbnail.svelte:34",
             "components_mobile/home/message/Tips.svelte:28",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (a chip's onTip opens TipSheet on its token)",
-        },
+        desktop: TWICE,
+        mobile: TWICE,
     },
     {
         id: "tip-token",
@@ -42,11 +42,8 @@ export const rows = [
             "components/home/TipBuilder.svelte:196",
             "components_mobile/home/TipBuilder.svelte:154",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/conversation/TipSheet.svelte (from the token last sent; the tokens held, as Send crypto's)",
-        },
+        desktop: THREAD,
+        mobile: THREAD,
     },
     {
         id: "tip-amount",
@@ -69,11 +66,8 @@ export const rows = [
             "components/home/TipBuilder.svelte:245",
             "components_mobile/home/TipBuilder.svelte:192",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/conversation/TipSheet.svelte (logic/tip tipNote, the web's)",
-        },
+        desktop: TWICE,
+        mobile: TWICE,
     },
     {
         id: "tip-limit",
@@ -89,18 +83,28 @@ export const rows = [
     },
     {
         id: "tip-empty",
-        capability: "An empty account shows where to deposit the token, with Refresh",
+        capability: "An empty account shows where to deposit the token",
         legacy: [
             "components/home/TipBuilder.svelte:222",
             "components/home/TipBuilder.svelte:318",
             "components_mobile/home/TipBuilder.svelte:162",
         ],
-        desktop: {
-            untested: "not yet (the IC address only, no network picker or QR)",
-        },
+        desktop: EMPTY,
+        mobile: EMPTY,
+    },
+    {
+        id: "tip-empty-refresh",
+        capability: "An empty account's tip has Refresh, for a deposit just made",
+        legacy: [
+            "components/home/TipBuilder.svelte:222",
+            "components/home/TipBuilder.svelte:318",
+            "components_mobile/home/TipBuilder.svelte:162",
+        ],
+        desktop: EMPTY,
         mobile: {
-            untested:
-                "built: native/features/conversation/TipSheet.svelte (as the native builders: NoTokens' Receive, no address in the sheet)",
+            difference:
+                "the sheet sends the user to the wallet's Receive, with no Refresh of its own",
+            decided: "Julian 2026-12-22",
         },
     },
     {
@@ -153,18 +157,25 @@ export const rows = [
     },
     {
         id: "tip-not-offered",
-        capability:
-            "Tip isn't offered on your own message, a bot's, or one that isn't sent yet or failed",
+        capability: "Tip isn't offered on your own message, or one that isn't sent yet or failed",
         legacy: [
             "../../openchat-client/src/utils/messageMenu.ts:148",
             "components/home/ChatMessage.svelte:442",
             "components_mobile/home/ChatMessage.svelte:373",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native via logic/conversation/messageOffer (messageMenu.adapter.spec)",
-        },
+        desktop: { covered: "openchat-client/src/utils/messageMenu.spec.ts" },
+        mobile: { covered: "openchat-client/src/utils/messageMenu.spec.ts" },
+    },
+    {
+        id: "tip-not-offered-bot",
+        capability: "Tip isn't offered on a bot's message",
+        legacy: [
+            "../../openchat-client/src/utils/messageMenu.ts:148",
+            "components/home/ChatMessage.svelte:442",
+            "components_mobile/home/ChatMessage.svelte:373",
+        ],
+        desktop: { covered: "openchat-shared/src/utils/bridge.spec.ts" },
+        mobile: { covered: "openchat-shared/src/utils/bridge.spec.ts" },
     },
     {
         id: "tip-relayed",
@@ -173,8 +184,8 @@ export const rows = [
             "components/home/ChatMessage.svelte:442",
             "components_mobile/home/ChatMessage.svelte:373",
         ],
-        desktop: { untested: "not yet (needs a bridged account)" },
-        mobile: { untested: "not yet (needs a bridged account)" },
+        desktop: { covered: "openchat-shared/src/utils/bridge.spec.ts" },
+        mobile: { covered: "openchat-shared/src/utils/bridge.spec.ts" },
     },
     {
         id: "tip-thread",
@@ -183,11 +194,8 @@ export const rows = [
             "components/home/thread/Thread.svelte:101",
             "components_mobile/home/thread/Thread.svelte:89",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (a thread's rows)",
-        },
+        desktop: THREAD,
+        mobile: THREAD,
     },
     {
         id: "tip-failed",
@@ -196,18 +204,19 @@ export const rows = [
             "components/home/TipBuilder.svelte:164",
             "components_mobile/home/TipBuilder.svelte:122",
         ],
-        desktop: { untested: "not yet (needs a tip made to fail; the dialog stays open)" },
-        mobile: { untested: "not yet (needs a tip made to fail; the sheet stays open)" },
+        desktop: TIP_LIMITS,
+        mobile: TIP_LIMITS,
     },
     {
         id: "tip-store-build",
-        capability: "No tipping in an app store build; tips received still show",
+        capability:
+            "No tipping in an app store build (that tips received still show is store-tip's, in store.mjs)",
         legacy: [
             "components/home/ChatMessage.svelte:484",
             "components_mobile/home/ChatMessage.svelte:503",
         ],
-        desktop: { untested: "the suite doesn't run a store build" },
-        mobile: { untested: "the suite doesn't run a store build" },
+        desktop: { covered: "app/src/logic/conversation/messageOffer.spec.ts" },
+        mobile: { covered: "app/src/logic/conversation/messageOffer.spec.ts" },
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
@@ -217,11 +226,8 @@ export const rows = [
             "components/home/TipThumbnail.svelte:40",
             "components_mobile/home/message/Tip.svelte:47",
         ],
-        desktop: { untested: "built: logic/conversation/messageRow.ts tippers" },
-        mobile: {
-            untested:
-                "built: native/features/conversation/MessageInfoScreen.svelte (messageInfo.adapter.ts tipRows)",
-        },
+        desktop: TWICE,
+        mobile: TWICE,
     },
     {
         id: "tip-balance-refresh",
@@ -256,10 +262,7 @@ export const rows = [
                 "one Internet Computer address, with Copy and Refresh; the Wallet's Receive has the rest",
             decided: "Julian 2026-12-22",
         },
-        mobile: {
-            untested:
-                "built: holding nothing, NoTokens' Receive opens native/features/wallet/ReceiveFlow.svelte (QR code, networks)",
-        },
+        mobile: EMPTY,
     },
     {
         id: "tip-money-mouth",

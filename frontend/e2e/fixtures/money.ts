@@ -98,3 +98,20 @@ export async function enterPin(user: User, pin: string) {
     await user.page.keyboard.type(pin, { delay: 50 });
     await expect(prompt).toBeHidden();
 }
+
+/**
+ * Prices ICP at $2 and CHAT at $0.10 in `user`'s pages from their next load on, standing in for
+ * OpenChat's price service, which is on the internet.
+ */
+export async function fixPrices({ context }: User): Promise<void> {
+    await context.route("**/v1/prices", (route) =>
+        route.fulfill({
+            headers: { "access-control-allow-origin": "*" },
+            json: {
+                prices: { [ICP_LEDGER]: { usd: 2 }, [CHAT_LEDGER]: { usd: 0.1 } },
+                coins: {},
+                sources: {},
+            },
+        }),
+    );
+}

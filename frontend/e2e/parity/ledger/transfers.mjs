@@ -6,13 +6,13 @@
 
 const DM = "ICP sent in a direct chat reaches the other person's wallet";
 const THREAD =
-    "ICP sent to a group member from a thread reaches their wallet, in the thread @mobile-only";
+    "CHAT sent to a group member from a thread reaches them, with its caption, once it's confirmed";
 const LIMITS =
     "Send crypto won't attach more than the wallet holds after the fees, and Max is all of that";
+const EMPTY =
+    "someone holding nothing is shown where to receive tokens, from a tip and from Send crypto";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
-
-const BUILDER = { untested: "built: native/features/builders/SendCryptoBuilder.svelte" };
 
 export const rows = [
     {
@@ -37,15 +37,26 @@ export const rows = [
     },
     {
         id: "transfer-group",
-        capability:
-            "Send a token to a member of a group, the one replied to picked first, never yourself or a bot",
+        capability: "Send a token to a member of a group",
         legacy: [
             "components/home/CryptoTransferBuilder.svelte:176",
             "components_mobile/home/CryptoTransferBuilder.svelte:77",
             "logic/cryptoTransfer/cryptoTransferForm.svelte.ts:21",
         ],
-        desktop: { untested: "not yet" },
+        desktop: THREAD,
         mobile: THREAD,
+    },
+    {
+        id: "transfer-recipient",
+        capability:
+            "A group's transfer goes to the one replied to unless another is picked, and never to yourself or a bot",
+        legacy: [
+            "components/home/CryptoTransferBuilder.svelte:176",
+            "components_mobile/home/CryptoTransferBuilder.svelte:77",
+            "logic/cryptoTransfer/cryptoTransferForm.svelte.ts:21",
+        ],
+        desktop: { covered: "app/src/logic/cryptoTransfer/cryptoTransferForm.svelte.spec.ts" },
+        mobile: { covered: "app/src/logic/cryptoTransfer/cryptoTransferForm.svelte.spec.ts" },
     },
     {
         id: "transfer-token",
@@ -56,7 +67,7 @@ export const rows = [
             "components/home/CurrentChat.svelte:198",
         ],
         desktop: { missing: "#11013" },
-        mobile: BUILDER,
+        mobile: THREAD,
     },
     {
         id: "transfer-limits",
@@ -74,17 +85,15 @@ export const rows = [
         id: "transfer-warning",
         capability: "Warned that a transfer can't be reversed before it's sent",
         legacy: ["components/home/CryptoTransferBuilder.svelte:211"],
-        desktop: { untested: "not yet (the dialog's Confirm step carries the warning)" },
-        mobile: BUILDER,
+        desktop: THREAD,
+        mobile: THREAD,
     },
     {
         id: "transfer-caption",
         capability: "Add a message to the transfer",
         legacy: ["components/home/CryptoTransferBuilder.svelte:195"],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested: "built: the composer's text is its caption (logic/composer sendComposed)",
-        },
+        desktop: THREAD,
+        mobile: THREAD,
     },
     {
         id: "transfer-top-up",
@@ -95,7 +104,7 @@ export const rows = [
                 "only tokens held are offered; holding none at all, it links to the wallet's Receive, which has the deposit address",
             decided: "Julian 2026-12-23",
         },
-        mobile: { untested: "built: native/features/builders/NoTokens.svelte (Receive)" },
+        mobile: EMPTY,
     },
     {
         id: "transfer-external-wallet",
@@ -116,7 +125,7 @@ export const rows = [
             "components_mobile/home/CryptoContent.svelte:115",
             "components_mobile/home/CryptoContent.svelte:134",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(THREAD),
     },
     {
         id: "transfer-failed",
@@ -145,7 +154,7 @@ export const rows = [
             "components/home/thread/Thread.svelte:128",
             "components_mobile/home/thread/Thread.svelte:306",
         ],
-        desktop: { untested: "not yet" },
+        desktop: THREAD,
         mobile: THREAD,
     },
 ];
