@@ -159,7 +159,7 @@ test("a group a moderator freezes is frozen for its members, until it's unfrozen
     }).toPass({ timeout: 60_000 });
 });
 
-test("a community a moderator freezes has its embedded channel's page taken away, until it's unfrozen", async ({
+test("a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen", async ({
     users,
     moderator,
 }) => {
@@ -173,7 +173,11 @@ test("a community a moderator freezes has its embedded channel's page taken away
     const channelId = await createExternalChannel(owner, communityId, unique("embedded"), url);
     const frame = owner.page.locator('iframe[aria-label="External Content"]');
     const taken = owner.page.getByText("External content has been frozen by a platform moderator");
-    const open = () => owner.page.goto(`/community/${communityId}/channel/${channelId}`);
+    const open = (id = channelId) => owner.page.goto(`/community/${communityId}/channel/${id}`);
+    const talk = await createChannel(owner, communityId, unique("talk"));
+    const frozen = owner.page.getByText("This chat has been frozen");
+    await open(talk);
+    await expect(composer(owner)).toBeVisible();
     await open();
     await expect(frame).toBeVisible();
 
@@ -200,6 +204,10 @@ test("a community a moderator freezes has its embedded channel's page taken away
         await expect(taken).toBeVisible({ timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
     await expect(frame).toHaveCount(0);
+    // and nobody can send in its other channels
+    await open(talk);
+    await expect(frozen.first()).toBeVisible();
+    await expect(composer(owner)).toHaveCount(0);
 
     await pick("Unfreeze community");
     await expect(async () => {
@@ -207,6 +215,8 @@ test("a community a moderator freezes has its embedded channel's page taken away
         await expect(frame).toBeVisible({ timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
     await expect(taken).toHaveCount(0);
+    await open(talk);
+    await expect(composer(owner)).toBeVisible();
 });
 
 test(
@@ -241,8 +251,8 @@ test(
     },
 );
 
-// The words are harmless: nothing on the suite's replica classifies them or sends them on (it has no
-// OpenAI key and no moderation channel)
+// The words are harmless: nothing on the suite's replica classifies them (it has no OpenAI key). Its
+// card can reach the moderators' channel another test sets for a while, which looks for its own
 test("a message reported as child sexual content is gone for everyone at once, and the form says so first", async ({
     pair,
     moderator,
@@ -594,6 +604,7 @@ test("moderators judge a report from its card, once they've seen its media, and 
             user.page
                 .getByRole("group")
                 .filter({ hasText: "Moderation report" })
+                .filter({ hasText: sender.username! })
                 .filter({ hasText: reason })
                 .last();
         const [scam, violent, csam] = [
