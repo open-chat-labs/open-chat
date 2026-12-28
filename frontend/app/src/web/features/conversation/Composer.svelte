@@ -102,6 +102,7 @@
         resolveMention,
         onVoiceActive,
         onGif,
+        gifSearch,
         onCommandQuery,
         commands,
         onPickCommand,
@@ -192,6 +193,8 @@
         // takes a GIF picked from the emoji picker's GIF tab (the draft's attachment, sent with
         // Send); none where no GIF may be attached now (no GIF tab then)
         onGif: ((content: GiphyContent) => void) | undefined;
+        // opens the GIF tab on a search (the /gif command's), at each new key
+        gifSearch: { key: number; query: string } | undefined;
         // the bot command being typed (the text's first line, while it starts with "/"), the
         // commands offered for it, and one picked: resolves true once it's sent (the text goes),
         // false if it was dropped (the text stays)
@@ -401,6 +404,7 @@
             {onVoiceActive}
             {mentions}
             {gifs}
+            {gifSearch}
             onGifSearch={gifs === undefined ? undefined : (query) => void feed?.search(query)}
             onMoreGifs={gifs === undefined ? undefined : () => void feed?.more()}
             onPickGif={gifs === undefined ? undefined : pickGif}
