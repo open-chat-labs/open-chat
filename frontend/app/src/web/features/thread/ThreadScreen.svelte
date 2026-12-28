@@ -8,9 +8,11 @@
     import {
         allUsersStore,
         i18nKey,
+        messageContextsEqual,
         ownUserAvatarUrl,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        subscribe,
         userGroupSummariesStore,
         threadsFollowedByMeStore,
         type OpenChat,
@@ -102,6 +104,22 @@
         screen.jumps.ask(chat.id, rootIndex);
         if (modal) close();
     }
+
+    // /search typed here opens the conversation's search: as a modal the column covers that too
+    $effect(() =>
+        subscribe("searchChat", ([at]) => {
+            if (
+                modal &&
+                chat !== undefined &&
+                messageContextsEqual(at, {
+                    chatId: chat.id,
+                    threadRootMessageIndex: rootIndex,
+                })
+            ) {
+                close();
+            }
+        }),
+    );
 
     // Esc closes the docked thread, unless something over the page takes it: a menu or a picker
     // (which handle it first) or a dialog (the modal column is one: the shell closes it)

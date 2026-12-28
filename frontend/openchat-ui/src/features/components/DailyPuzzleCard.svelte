@@ -1,5 +1,6 @@
 <!-- Daily puzzle entry (opt-in). state: new | progress | solved | unavailable (no puzzle today: says so, nothing to press) | hidden (one-line "hidden" + Undo) | off (renders nothing).
-     "⋯" menu: Remind me daily / How to play / Hide. Everything reports through onAction(key):
+     Play goes to the puzzle; the info button beside it is How to play, while there's a puzzle to solve.
+     "⋯" menu: Remind me daily / Hide. Everything reports through onAction(key):
      puzzle | puzzleRemindOn | puzzleRemindOff | puzzleHow | puzzleHide | puzzleUnhide. -->
 <script lang="ts" module>
   export type PuzzleAction = 'puzzle' | 'puzzleRemindOn' | 'puzzleRemindOff' | 'puzzleHow' | 'puzzleHide' | 'puzzleUnhide';
@@ -18,12 +19,14 @@
     remind?: boolean;
     /** Resource key (or literal text). New / progress: the title; defaults to "Today's puzzle · Bridges". */
     title?: string;
-    /** The "⋯" menu's items, by their action; defaults to all three. With none, there's no menu. */
+    /** The "⋯" menu's items, by their action; defaults to both (Remind me, Hide). With none, there's no menu. */
     menu?: PuzzleAction[];
+    /** New / progress: the How to play button (onAction('puzzleHow')). */
+    how?: boolean;
     onAction?: (key: PuzzleAction) => void;
   }
 
-  let { state: status = 'new', sub, countdown = '', remind = false, title, menu, onAction }: Props = $props();
+  let { state: status = 'new', sub, countdown = '', remind = false, title, menu, how = true, onAction }: Props = $props();
   const t = useT();
 
   let menuOpen = $state(false);
@@ -35,12 +38,11 @@
         ? { title: t(sub ?? 'ui.dailyPuzzleCard.solved'), sub: t('ui.dailyPuzzleCard.nextIn', { countdown }), btn: t('ui.dailyPuzzleCard.view'), icon: 'circle-check' }
         : status === 'unavailable'
           ? { title: t(title ?? 'ui.dailyPuzzleCard.titleToday'), sub: t(sub ?? 'ui.dailyPuzzleCard.unavailable'), btn: undefined, icon: 'joystick' }
-          : { title: t(title ?? 'ui.dailyPuzzleCard.title'), sub: t('ui.dailyPuzzleCard.teaser'), btn: t('ui.dailyPuzzleCard.tryIt'), icon: 'joystick' },
+          : { title: t(title ?? 'ui.dailyPuzzleCard.title'), sub: t('ui.dailyPuzzleCard.teaser'), btn: t('ui.dailyPuzzleCard.play'), icon: 'joystick' },
   );
 
   const items = $derived([
     { label: 'ui.dailyPuzzleCard.remind', icon: 'bell', on: remind, key: (remind ? 'puzzleRemindOff' : 'puzzleRemindOn') as PuzzleAction },
-    { label: 'ui.dailyPuzzleCard.howToPlay', icon: 'info', on: false, key: 'puzzleHow' as PuzzleAction },
     { label: 'ui.dailyPuzzleCard.hide', icon: 'eye-off', on: false, key: 'puzzleHide' as PuzzleAction },
   ].filter((item) => status !== 'unavailable' && (menu === undefined || menu.includes(item.key === 'puzzleRemindOff' ? 'puzzleRemindOn' : item.key))));
 </script>
@@ -58,6 +60,9 @@
         <span class="sub">{card.sub}</span>
       </div>
       {#if card.btn !== undefined}<span class="go" onclick={() => onAction?.('puzzle')} role="button" tabindex="0">{card.btn}</span>{/if}
+      {#if how && (status === 'new' || status === 'progress')}<button type="button" class="how" title={t('ui.dailyPuzzleCard.howToPlay')} aria-label={t('ui.dailyPuzzleCard.howToPlay')} onclick={() => onAction?.('puzzleHow')}
+          ><span class="how-icon"></span></button
+        >{/if}
       {#if items.length > 0}<span class="more" class:open={menuOpen} onclick={() => (menuOpen = !menuOpen)} role="button" tabindex="0" title={t('ui.dailyPuzzleCard.options')} aria-label={t('ui.dailyPuzzleCard.options')} aria-expanded={menuOpen}
         ><span class="more-icon"></span></span
       >{/if}
@@ -114,6 +119,10 @@
   .card.progress {
     --tile-bg: var(--accent-soft);
     --tile-ink: var(--accent-bright);
+  }
+
+  .card.new,
+  .card.progress {
     --go-bg: var(--accent);
     --go-ink: var(--on-accent);
   }
@@ -196,6 +205,37 @@
 
   .go:hover {
     filter: brightness(1.1);
+  }
+
+  .how {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    margin-inline-start: -4px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .how:hover {
+    background: var(--overlay-2);
+  }
+
+  .how:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .how-icon {
+    width: 17px;
+    height: 17px;
+    background: var(--ink-3);
+    mask: var(--icon-info) center/contain no-repeat;
   }
 
   .more {

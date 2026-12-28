@@ -1089,6 +1089,7 @@ export class OpenChat {
     // identity loads so far, so only the latest one reports a failure; and the stored identity's
     // load while it's going on (#startUp)
     #identityLoads = 0;
+    #sessionTimer: number | undefined;
     #startingUp: Promise<void> | undefined = undefined;
     #userLocation: string | undefined;
     #logger: Logger;
@@ -1488,8 +1489,8 @@ export class OpenChat {
         return this.#startUp();
     }
 
-    // Every identity load clears identityLoadFailedStore, and sets it if it fails while still the
-    // latest load (`attempt`): one a sign-in has since replaced isn't what's showing.
+    // An identity load clears identityLoadFailedStore, and sets it if it fails, while it's the latest
+    // load (`attempt`): one a sign-in has since replaced isn't what's showing.
     async #loadedAuthenticationIdentity(
         identityKeyAndChain: IdentityKeyAndChain | undefined,
         authProvider: AuthProvider | undefined,
@@ -1497,7 +1498,8 @@ export class OpenChat {
         attempt: number = ++this.#identityLoads,
         fromStorage: boolean = false,
     ): Promise<IdentityLoad> {
-        identityLoadFailedStore.set(false);
+        const overtaken = () => attempt !== this.#identityLoads;
+        if (!overtaken()) identityLoadFailedStore.set(false);
         let result: IdentityLoad | "threw" = "threw";
         try {
             result = await this.#loadIdentity(
@@ -1505,6 +1507,7 @@ export class OpenChat {
                 authProvider,
                 registering,
                 fromStorage,
+                overtaken,
             );
             return result;
         } finally {
@@ -1514,13 +1517,18 @@ export class OpenChat {
         }
     }
 
+    // Whatever a load does it does to the whole client, so one that a newer load has `overtaken` may
+    // do nothing more: it would replace the newer one's user with its own, or sign them out.
     async #loadIdentity(
         identityKeyAndChain: IdentityKeyAndChain | undefined,
         authProvider: AuthProvider | undefined,
         registering: boolean,
         // the session stored from before: the page loading (#loadStoredIdentity)
         fromStorage: boolean,
+        overtaken: () => boolean,
     ): Promise<IdentityLoad> {
+        // the stored session can take longer to read than a sign-in takes to start
+        if (overtaken()) return "overtaken";
         const anon = identityKeyAndChain === undefined;
         const identity = anon
             ? new AnonymousIdentity()
@@ -1535,7 +1543,11 @@ export class OpenChat {
         this.#stopWatchingForResume = undefined;
         this.#dailyPuzzlePoller?.stop();
         this.#authPrincipalLinkPoller?.stop();
-        if (typeof window !== "undefined") window.clearTimeout(this.#dailyPuzzleRolloverTimer);
+        if (typeof window !== "undefined") {
+            window.clearTimeout(this.#dailyPuzzleRolloverTimer);
+            // or the session being replaced would sign the new one out when it expired
+            window.clearTimeout(this.#sessionTimer);
+        }
         currentUserStore.set(anonymousUser());
         this.#resetChatsSession(true);
         const authPrincipal = identity.getPrincipal().toString();
@@ -1556,6 +1568,7 @@ export class OpenChat {
                 : undefined,
             isIIPrincipal: authProvider == AuthProvider.II,
         });
+        if (overtaken()) return "overtaken";
 
         this.#startRegistryPoller();
 
@@ -1567,6 +1580,7 @@ export class OpenChat {
         const resumedCredentialId = await this.#signUpCredentialFor(
             anon ? undefined : authPrincipal,
         );
+        if (overtaken()) return "overtaken";
 
         if (!anon) {
             const ocIdentity = await openChatIdentityOrSignOut(
@@ -1578,6 +1592,7 @@ export class OpenChat {
                             resumedCredentialId ?? this.#webAuthnKey?.credentialId,
                     }),
                 (reason) => {
+                    if (overtaken()) return;
                     const signsOut = loadWithoutOpenChatIdentity(registering) === "sign_out";
                     this.#logger.error(
                         signsOut
@@ -1597,6 +1612,7 @@ export class OpenChat {
                     }
                 },
             );
+            if (overtaken()) return "overtaken";
             if (ocIdentity === undefined) {
                 if (loadWithoutOpenChatIdentity(registering) === "sign_out") return "signed_out";
                 // The sign-up's passkey identity stays, without an account: signUp says the
@@ -1614,6 +1630,7 @@ export class OpenChat {
 
             createdUser = await this.getCurrentUser()
                 .then((user) => {
+                    if (overtaken()) return undefined;
                     switch (user.kind) {
                         case "created_user":
                             void this.#forgetSignUpPasskey();
@@ -1624,6 +1641,7 @@ export class OpenChat {
                     }
                 })
                 .catch((e) => {
+                    if (overtaken()) return undefined;
                     if (e.code === 403) {
                         // This happens locally if you run a new instance of the IC and have an identity based on the
                         // previous version's root key in the cache
@@ -1636,6 +1654,7 @@ export class OpenChat {
                     }
                     return undefined;
                 });
+            if (overtaken()) return "overtaken";
         }
 
         this.onCreatedUser(createdUser ?? anonymousUser());
@@ -1965,7 +1984,10 @@ export class OpenChat {
                     " based on expiry in ",
                     durationUntilSessionExpireMS,
                 );
-                window.setTimeout(timeout, Math.min(MAX_TIMEOUT_MS, durationUntilLogoutMs));
+                this.#sessionTimer = window.setTimeout(
+                    timeout,
+                    Math.min(MAX_TIMEOUT_MS, durationUntilLogoutMs),
+                );
             }
         });
     }
@@ -9875,7 +9897,13 @@ export class OpenChat {
         try {
             const stored = await this.#authIdentityStorage.getKeyAndChain();
             if (stored === undefined) return false;
-            await this.#loadedAuthenticationIdentity(stored, AuthProvider.PASSKEY, true);
+            const load = await this.#loadedAuthenticationIdentity(
+                stored,
+                AuthProvider.PASSKEY,
+                true,
+            );
+            // the OpenChat identity there is now would be the newer sign-in's
+            if (load === "overtaken") return false;
         } catch (err) {
             this.logError("Unable to load the signed-up identity again", err);
             return false;
@@ -9930,12 +9958,18 @@ export class OpenChat {
     }
 
     getCurrentUser(): Promise<CurrentUserResponse> {
+        const identityLoad = this.#identityLoads;
         return new Promise((resolve, reject) => {
             let resolved = false;
             this.#worker.stream({ kind: "getCurrentUser" }).subscribe({
                 onResult: (user) => {
-                    // If the id has changed, the session restarts under the new one
-                    if (user.kind === "created_user" && !this.#currentUserIdChanged(user.userId)) {
+                    // An answer for a user someone else has since signed in over changes nothing. If
+                    // the id has changed, the session restarts under the new one.
+                    if (
+                        identityLoad === this.#identityLoads &&
+                        user.kind === "created_user" &&
+                        !this.#currentUserIdChanged(user.userId)
+                    ) {
                         userCreatedStore.set(true);
                         currentUserStore.set(user);
                         this.#setDiamondStatus(user.diamondStatus);
@@ -16403,7 +16437,7 @@ export class OpenChat {
                     : `[🤔 FAQ: ${this.config.i18nFormatter(`faq.${topic}_q`)}](${url})`;
             this.sendMessageWithAttachment(context, msg, false, undefined, []);
         } else if (bot.command.name === "search" && bot.command.arguments[0]?.kind === "string") {
-            publish("searchChat", bot.command.arguments[0]?.value ?? "");
+            publish("searchChat", [context, bot.command.arguments[0]?.value ?? ""]);
         }
         return Promise.resolve("success");
     }

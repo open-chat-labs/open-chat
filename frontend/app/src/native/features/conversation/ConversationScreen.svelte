@@ -54,6 +54,7 @@
         swapOfferStep,
         isLifetimeDiamondStore,
         isPreviewingOrLapsed,
+        messageContextsEqual,
         messageIndexStore,
         messageReadByThem,
         messagesRead,
@@ -70,6 +71,7 @@
         selectedCommunitySummaryStore,
         userGroupSummariesStore,
         selectedServerChatStore,
+        subscribe,
         TimelineGrouper,
         translationsStore,
         unconfirmedReadByThem,
@@ -325,7 +327,7 @@
     import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
     import { blockFromProfile, memberRemovalKey } from "../details/profileBlock";
     import SearchBar from "./SearchBar.svelte";
-    import { onSearchRequest } from "./searchRequests";
+    import { onSearchRequest, requestSearch, searchOnceOpen } from "./searchRequests";
     import { hasConversation, onJumpRequest, requestJump } from "./jumpRequests";
     import {
         nextPin,
@@ -871,7 +873,7 @@
         }
         switch (id) {
             case "search":
-                openSearch();
+                openSearch("");
                 break;
             case "details":
                 openDetails();
@@ -1060,10 +1062,12 @@
         () => closeSearch(),
     );
 
-    function openSearch() {
-        query = "";
+    function openSearch(words: string) {
+        if (searchOpen) closeSearch();
+        query = words;
         searchOpen = true;
         slot.close();
+        if (words !== "") void search.search(words);
     }
 
     // the details' Search tile goes back to here and opens it (N6). The route's chat is the
@@ -1077,6 +1081,22 @@
             ),
         );
     }
+
+    // /search typed here opens the chat's search. A thread has none, so it goes back to the
+    // conversation under it; opened from the list of threads it has none under it, and the
+    // conversation opens
+    $effect(() =>
+        subscribe("searchChat", ([at, words]) => {
+            if (!messageContextsEqual(at, where)) return;
+            const chatKey = chatIdentifierToString(at.chatId);
+            if (requestSearch(chatKey, words)) {
+                if (inThread) context.back?.();
+            } else {
+                searchOnceOpen(chatKey, words);
+                navigate(routeForChatIdentifier(screen.route.scope.kind, at.chatId));
+            }
+        }),
+    );
 
     function closeSearch() {
         searchOpen = false;

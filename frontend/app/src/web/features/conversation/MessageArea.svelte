@@ -232,7 +232,7 @@
         lowBandwidth,
     } from "@src/stores/settings";
     import { quickReactions } from "@src/stores/quickReactions";
-    import { composerBuildersOff, disableTipsFeature } from "@src/utils/features";
+    import { composerBuildersOff, disableTipsFeature, klipyApiKey } from "@src/utils/features";
     import { stagedSwapOffer } from "@src/logic/builders/swap";
     import { stagedPrize } from "@src/logic/builders/prize";
     import type { Translate } from "@src/logic/builders/payment";
@@ -879,7 +879,9 @@
     // nor in a bot DM); a GIF picked becomes the draft's attachment, in place of any, and goes with
     // Send, the text its caption (attachGif), asking first in place of a staged prize, transfer or
     // swap offer
-    const gifsAllowed = $derived(attachable && permitted.has("giphy"));
+    const gifsAllowed = $derived(
+        klipyApiKey !== undefined && attachable && permitted.has("giphy"),
+    );
 
     // bot commands: a "/" at the start of the composer's text lists those the reader may run here
     // (CommandPicker, logic/bots), of the built-in ones those this tree carries out
@@ -912,7 +914,7 @@
                 permitted,
                 installedBots,
             },
-            (c) => carriesOutCommand(c.name, attachKinds, true),
+            (c) => carriesOutCommand(c.name, { attachKinds, gifs: gifsAllowed, ownBots: true }),
         );
     });
     const commands = $derived(offeredCommands.map((c) => composerCommand(c, (key) => $_(key))));
@@ -952,6 +954,15 @@
     $effect(() =>
         subscribe("tokenTransfer", ({ context: at }) => {
             if (messageContextsEqual(at, context)) openBuilder(at, "crypto");
+        }),
+    );
+    // the composer's GIF picker, opened on the words typed after /gif
+    let gifSearch = $state.raw<{ key: number; query: string }>();
+    $effect(() =>
+        subscribe("attachGif", ([at, query]) => {
+            if (messageContextsEqual(at, context)) {
+                gifSearch = { key: (gifSearch?.key ?? 0) + 1, query };
+            }
         }),
     );
     $effect(() =>
@@ -2438,6 +2449,7 @@
                     {mentions}
                     resolveMention={(mention) => pickedMention(mentionCandidates, mention)}
                     onGif={gifsAllowed ? (content) => pickGif(context, content) : undefined}
+                    {gifSearch}
                     onCommandQuery={commandQueried}
                     {commands}
                     onPickCommand={(command) => pickCommand(context, command)}
