@@ -52,7 +52,7 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:312",
             "components_mobile/home/user_profile/UserInformation.svelte:71",
         ],
-        desktop: { untested: "waiting on a decision: checked on Save, not as you type" },
+        desktop: { missing: "#11475" },
         mobile: CARD,
     },
     {
