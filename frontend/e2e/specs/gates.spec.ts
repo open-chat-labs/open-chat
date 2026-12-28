@@ -151,6 +151,40 @@ async function newGroupGates({ page, tree }: User, name?: string) {
     }
 }
 
+/** Makes a public community in the app, with Locked set on its access gates, and returns its id. */
+async function makeLockedCommunity(owner: User, name: string): Promise<string> {
+    const { page, tree } = owner;
+    // v3 desktop's dialog is over whatever's open; Explore has a phone's Create
+    await page.goto(tree === "desktop" ? "/" : "/communities");
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: "Create a community" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByPlaceholder("Community name").fill(name);
+        await dialog.getByRole("switch", { name: "Public community" }).check();
+        // a public one's show already
+        await dialog.getByRole("tab", { name: "Gates" }).click();
+        await addSimpleGate(owner, "Locked");
+        await dialog.getByRole("button", { name: "Create community", exact: true }).click();
+    } else {
+        await page.getByRole("button", { name: "Create community", exact: true }).click();
+        await page.getByPlaceholder("Community name").fill(name);
+        const next = page.getByRole("button", { name: "Next" });
+        await next.click();
+        await next.click();
+        await page.getByRole("switch", { name: "Public community" }).check();
+        await page.getByRole("button", { name: /^Access gates/ }).click();
+        await addSimpleGate(owner, "Locked");
+        await page.getByRole("button", { name: "Done", exact: true }).click();
+        await next.click();
+        // the wizard's, over Explore's
+        await page.getByRole("button", { name: "Create community", exact: true }).last().click();
+    }
+    // it opens once its canister is installed, which a busy replica takes its time over
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 90_000 });
+    await expect(page).toHaveURL(/\/community\/[^/?]+/, { timeout: 90_000 });
+    return /\/community\/([^/?]+)/.exec(page.url())![1];
+}
+
 async function saveGates({ page, tree }: User) {
     await page.getByRole("button", { name: "Save changes" }).click();
     // there until it's saved: a reload any sooner could stop it on its way
@@ -568,9 +602,10 @@ test("the gates set in a group's settings are the ones the backend holds, and jo
     await expect(b.page.getByText(mobile ? /^\s*500\s*$/ : /500 CHIT/).first()).toBeVisible();
 });
 
-test("a group and a channel made locked, and a community locked later, can't be joined", async ({
+test("a group, a channel and a community made locked, and a community locked later, can't be joined", async ({
     pair,
 }) => {
+    test.slow(); // two communities, each a canister to install
     const { a, b } = pair; // a is a Diamond member
     const { page } = a;
     const mobile = a.tree === "mobile";
@@ -592,6 +627,16 @@ test("a group and a channel made locked, and a community locked later, can't be 
     const groupId = /\/group\/([^/?]+)/.exec(page.url())![1];
     expect((await gateConfigOf(b, groupId))?.gate).toEqual(lockedGate);
     await expect(locked).toBeVisible();
+
+    const madeLocked = await makeLockedCommunity(a, unique("made locked"));
+    await b.page.goto(`/community/${madeLocked}`);
+    await expect(locked).toBeVisible();
+    const made = await b.page.evaluate(
+        (communityId) =>
+            window.__ocTest!.client.getCommunitySummary({ kind: "community", communityId }),
+        madeLocked,
+    );
+    expect(made?.gateConfig?.gate).toEqual(lockedGate);
 
     const communityId = await createCommunity(a, unique("locked later"));
     await page.goto(`/community/${communityId}`);
@@ -899,8 +944,17 @@ test("a member whose paid membership runs out is kept out, and pays again to com
         await owner.page.getByRole("button", { name: /^Members/ }).click();
     }
     await owner.page.getByRole("tab", { name: /^Lapsed/ }).click();
+    // their list: what's under its own heading (desktop) or note (a phone)
+    const lapsed = owner.page
+        .locator("div")
+        .filter({
+            has: owner.page.getByText(
+                owner.tree === "desktop" ? /^Lapsed members/ : /^Members who no longer meet/,
+            ),
+        })
+        .last();
     await expect(
-        owner.page.getByRole("button", { name: new RegExp(joiner.username!) }).first(),
+        lapsed.getByRole("button", { name: new RegExp(joiner.username!) }).first(),
     ).toBeVisible();
 
     await rejoin.click();

@@ -19,7 +19,7 @@ const RECURS =
 const SETTINGS =
     "the gates set in a group's settings are the ones the backend holds, and joiners are shown";
 const MADE_LOCKED =
-    "a group and a channel made locked, and a community locked later, can't be joined";
+    "a group, a channel and a community made locked, and a community locked later, can't be joined";
 const NOT_DIAMOND =
     "someone without Diamond can't gate a group they're making, and is offered Diamond";
 const CHIT =
@@ -50,7 +50,8 @@ export const rows = [
     },
     {
         id: "gate-diamond-only",
-        capability: "Only Diamond members can add gates to a group or community they're making",
+        capability:
+            "Only Diamond members can add gates to a group they're making (only they can make a community at all)",
         legacy: [
             "components/home/VisibilityControl.svelte:46",
             "components_mobile/home/access_gates/AccessGates.svelte:122",
@@ -196,9 +197,7 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:154",
             "components_mobile/home/groupdetails/GroupDetails.svelte:312",
         ],
-        desktop: {
-            untested: "fault: a token shows as its ledger id to anyone who can't edit the group",
-        },
+        desktop: { missing: "#11490" },
         mobile: SETTINGS,
     },
 
@@ -337,18 +336,6 @@ export const rows = [
             "components/home/access/AccessGateControl.svelte:39",
         ],
         ...both(LOCKED),
-    },
-    {
-        id: "gate-referral",
-        capability:
-            "Join a community gated on referral through a member's referral link (the gate can't be set from any tree)",
-        legacy: ["../../openchat-client/src/openchat.ts:14502"],
-        desktop: {
-            byHand: "no tree can set this gate, so a test can't make a community that has one",
-        },
-        mobile: {
-            byHand: "no tree can set this gate, so a test can't make a community that has one",
-        },
     },
     {
         id: "gate-referral-link",

@@ -116,10 +116,13 @@ declare global {
                     defaultChannels: string[],
                     invitees: string[],
                 ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
-                getCommunitySummary(id: {
-                    kind: "community";
-                    communityId: string;
-                }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                getCommunitySummary(id: { kind: "community"; communityId: string }): Promise<
+                    | {
+                          channels: { id: ChannelId }[];
+                          gateConfig?: { gate: Record<string, unknown> };
+                      }
+                    | undefined
+                >;
                 setMemberDisplayName(
                     id: { kind: "community"; communityId: string },
                     displayName: string | undefined,
