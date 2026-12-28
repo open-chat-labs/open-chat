@@ -617,6 +617,9 @@ export interface WalletToken {
   logo?: string;
   /** Balance, in whole tokens. */
   held: number;
+  /** The balance as plain digits, to the ledger's last decimal ("1.999999999999999999"), when `held`, a float, can't
+   *  hold it exactly: Swap's quick picks are taken from it. */
+  heldText?: string;
   /** USD per token. */
   price: number;
   /** Decimal places shown for amounts. */
