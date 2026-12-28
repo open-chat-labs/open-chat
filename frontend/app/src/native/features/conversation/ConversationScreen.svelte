@@ -327,7 +327,12 @@
     import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
     import { blockFromProfile, memberRemovalKey } from "../details/profileBlock";
     import SearchBar from "./SearchBar.svelte";
-    import { onSearchRequest, requestSearch, searchOnceOpen } from "./searchRequests";
+    import {
+        dropWaitingSearch,
+        onSearchRequest,
+        requestSearch,
+        searchOnceOpen,
+    } from "./searchRequests";
     import { hasConversation, onJumpRequest, requestJump } from "./jumpRequests";
     import {
         nextPin,
@@ -1030,6 +1035,7 @@
     // the match shown is kept marked (ChatEventList's focus) and scrolled to
 
     let searchOpen = $state(false);
+    let searchAsked = $state(0);
     let query = $state("");
     let list: ChatEventList | null | undefined = $state();
 
@@ -1066,6 +1072,7 @@
         if (searchOpen) closeSearch();
         query = words;
         searchOpen = true;
+        searchAsked += 1;
         slot.close();
         if (words !== "") void search.search(words);
     }
@@ -1098,6 +1105,12 @@
             }
         }),
     );
+
+    // back on a thread before that conversation was there to take it
+    const onTop = $derived(context.onTop());
+    $effect(() => {
+        if (inThread && onTop) dropWaitingSearch();
+    });
 
     function closeSearch() {
         searchOpen = false;
@@ -2148,6 +2161,7 @@
     {:else if searchOpen}
         <SearchBar
             showing={context.onTop()}
+            asked={searchAsked}
             {query}
             count={searchCount}
             none={searchCount !== "" && search.matches.length === 0}

@@ -1,5 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { onSearchRequest, requestSearch, searchOnceOpen } from "./searchRequests";
+import {
+    dropWaitingSearch,
+    onSearchRequest,
+    requestSearch,
+    searchOnceOpen,
+} from "./searchRequests";
 
 describe("search requests", () => {
     test("open the search of the conversation for that chat", () => {
@@ -63,6 +68,14 @@ describe("search requests", () => {
         onSearchRequest("g2", other)();
         onSearchRequest("g1", open)();
         expect(other).not.toHaveBeenCalled();
+        expect(open).not.toHaveBeenCalled();
+    });
+
+    test("are dropped when the user goes back before the conversation opens", () => {
+        const open = vi.fn();
+        searchOnceOpen("g1", "cats");
+        dropWaitingSearch();
+        onSearchRequest("g1", open)();
         expect(open).not.toHaveBeenCalled();
     });
 });

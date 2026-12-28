@@ -32,3 +32,8 @@ export function requestSearch(chatKey: string, words = ""): boolean {
 export function searchOnceOpen(chatKey: string, words: string): void {
     waiting = { chatKey, words };
 }
+
+/** Forgets a search still waiting for its conversation: the user went back before it opened. */
+export function dropWaitingSearch(): void {
+    waiting = undefined;
+}
