@@ -142,3 +142,27 @@ export function createExternalChannel(
 ): Promise<number> {
     return createChannel(owner, communityId, name, { externalUrl });
 }
+
+/** Joins the community from its preview, opened by its URL, agreeing to its rules if it has any. */
+export async function joinCommunity(
+    user: User,
+    communityId: string,
+    name: string,
+    rules = false,
+): Promise<void> {
+    const { page } = user;
+    const agree = () => page.getByRole("button", { name: "Agree and join", exact: true }).click();
+    await page.goto(`/community/${communityId}`);
+    if (user.tree === "desktop") {
+        await page
+            .getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
+            .getByRole("button", { name: "Join community", exact: true })
+            .click();
+        if (rules) await agree();
+        await expect(page.getByText(`You joined ${name}`).first()).toBeVisible();
+    } else {
+        await page.getByRole("button", { name: "Join community", exact: true }).click();
+        if (rules) await agree();
+        await expect(page.getByRole("button", { name: "Join community" })).toHaveCount(0);
+    }
+}
