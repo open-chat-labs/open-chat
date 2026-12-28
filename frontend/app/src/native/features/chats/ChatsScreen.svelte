@@ -857,6 +857,9 @@
         :global(svelte-virtual-list-viewport) {
             position: absolute;
             inset: 0;
+            // sideways is the swipe between tabs, which the root's touch-action doesn't reach in
+            // here (Shell)
+            touch-action: pan-y pinch-zoom;
             box-sizing: border-box;
             padding: 0 var(--space-6) calc(var(--fab-bottom) + var(--fab-size) + var(--space-32));
             scrollbar-width: none;

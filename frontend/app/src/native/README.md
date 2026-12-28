@@ -286,6 +286,9 @@ link to one do, and a browser loads them in the tab, where the desktop site show
   only the old screen and the new one. A tab root with something that scrolls sideways leaves drags
   that start in it to it; anything else that wants horizontal drags marks itself
   `data-tab-swipe="off"`.
+  Every up-and-down scroller in a tab's root needs `touch-action: pan-y pinch-zoom`: the root's
+  own doesn't reach inside a scroller, and without it the browser takes the drag before the swipe
+  starts.
 - **Platform differences** are only the Design Notes' §2 ones, through `data-os` on `<html>` (the
   kit's back arrow, kebab and touch targets read it). Don't add others.
 - **Haptics** go through the kit's `haptic()` (`'light'`, a tap; `'medium'`, a message's

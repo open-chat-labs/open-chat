@@ -674,8 +674,8 @@
         return undefined;
     }
 
-    // Once a drag is sideways, the browser mustn't pan whatever scrolls under it (a screen's list:
-    // touch-action on the root doesn't reach inside a scroller), which would cancel the pointer.
+    // Once a drag is sideways, the browser mustn't pan whatever scrolls under it, which would cancel
+    // the pointer. Until then only touch-action holds it (.root, and each scroller in a root).
     // A touchmove listener can only stop that when it isn't passive, which Svelte's are.
     let rootEl: HTMLElement | undefined = $state();
     $effect(() => {
@@ -1287,7 +1287,10 @@
     }
 
     // a tab's root, over the tab bar. Sideways drags are ours (the swipe between tabs), up-and-down
-    // ones the content's scroll
+    // ones the content's scroll. A scroller starts again from its own touch-action, so each one up
+    // and down in a tab's root sets pan-y too (and pinch-zoom, which a phone's browser had in
+    // them). Without it the browser takes a sideways drag there at its touch slop (8px in
+    // Android's Chrome), before AXIS_LOCK has told which way it goes, and cancels the pointer
     .root {
         position: absolute;
         inset: 0 0 var(--tab-bar-h);
