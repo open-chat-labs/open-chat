@@ -512,11 +512,10 @@ test("a swap offers what exchanges swap, takes the best quote, and won't take le
     // ten fees of 0.000005 at least, and no more than is held
     const amount = page.getByRole("textbox", { name: mobile ? "Amount to pay" : /you pay/i });
     const quote = page.getByRole("button", { name: "Get quote" });
-    // v3 desktop doesn't hold back less than ten fees of a token it shows to 4 places
-    if (mobile) {
-        await amount.fill("0.00004");
-        await expect(quote).toHaveCount(0);
-    }
+    await amount.fill("0.00005");
+    await expect(quote).toBeVisible();
+    await amount.fill("0.00004");
+    await expect(quote).toHaveCount(0);
     await amount.fill("100.2");
     await expect(quote).toHaveCount(0);
     await amount.fill("1.5");

@@ -72,11 +72,7 @@ export const rows = [
             "components/home/profile/SwapCrypto.svelte:133",
             "components_mobile/home/wallet/SwapCrypto.svelte:166",
         ],
-        desktop: {
-            untested:
-                "fault: an amount under the minimum isn't held back for a token shown to few decimal places",
-        },
-        mobile: SWAP,
+        ...both(SWAP),
     },
     {
         id: "swap-value-warning",
