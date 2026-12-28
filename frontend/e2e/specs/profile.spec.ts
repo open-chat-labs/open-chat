@@ -22,6 +22,7 @@ import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
 import { askToDeleteAccount, openProfile } from "../fixtures/profile";
 import { escapeSheet, followLink, openDirectChat, openGroup } from "../fixtures/routes";
+import { addPlatformOperator, awardChit } from "../replica/replica.mjs";
 import {
     freshUsername,
     passkeyOf,
@@ -1008,6 +1009,74 @@ test("a new username, bio and photo are on the card others open from messages, m
     }
 });
 
+// Invariant: a background is paid for once, before the first, and changed for nothing after that
+test("a profile background is paid for once in CHIT, and is what others see on your card or DM", async ({
+    users,
+}) => {
+    // their own people: one spends CHIT, and the other sets the price, which the seed doesn't
+    const [a, viewer] = await Promise.all([users.signedIn("a"), users.signedIn("viewer")]);
+    const [id, viewerId] = (await Promise.all([userIdOf(a), userIdOf(viewer)])) as [string, string];
+    const { page, tree } = a;
+    const [BACKGROUND, PRICE] = [2, 50_000];
+    addPlatformOperator(viewerId);
+    await viewer.page.evaluate(
+        ([item, price]) => window.__ocTest!.client.setPremiumItemCost(item, price),
+        [BACKGROUND, PRICE],
+    );
+    // enough for one, and not for two
+    awardChit(id, PRICE + 10_000, unique("quest"));
+
+    const change = page.getByRole("button", { name: "Change cover" });
+    const pay = page.getByRole("button", { name: "Pay", exact: true });
+    /** The saved background on `user`'s screen, by its id. */
+    const shown = async (user: User) => {
+        const cover = user.page.locator('[style*="profile_background/"]').last();
+        return /profile_background\/\d+/.exec((await cover.getAttribute("style"))!)![0];
+    };
+    /** Picks a photo, from the chooser `open` opens. */
+    const choose = async (open: () => Promise<void>) => {
+        const chooser = page.waitForEvent("filechooser");
+        await open();
+        await (await chooser).setFiles(PHOTO_FILE);
+        await page.getByRole("button", { name: tree === "desktop" ? "Apply" : "Done" }).click();
+    };
+
+    // the CHIT reaches their device in its own time
+    await expect(async () => {
+        await openOwnFields(a);
+        await change.click();
+        await expect(pay).toBeEnabled({ timeout: 3_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(page.getByText(/use 50,000 of your current CHIT/)).toBeVisible();
+    await pay.click();
+    await choose(() => page.getByRole("button", { name: "Choose image" }).click());
+    const first = await shown(a);
+
+    const groupId = await groupOfTwo(a, viewer, viewerId, unique("background"));
+    await openGroup(a, groupId);
+    await sendText(a, unique("hello"));
+    /** What the other person sees: on the card on desktop, and in the DM's details on a phone. */
+    const seen = async () => {
+        if (viewer.tree === "desktop") {
+            await openGroup(viewer, groupId);
+            await openCardFrom(viewer, a.username!);
+        } else {
+            await openDirectChat(viewer, id);
+            await viewer.page.getByRole("button", { name: "Contact details" }).click();
+        }
+        return shown(viewer);
+    };
+    expect(await seen()).toBe(first);
+
+    // another, once the app has started again: straight to choosing it
+    await openOwnFields(a);
+    expect(await shown(a)).toBe(first);
+    await choose(() => change.click());
+    await expect.poll(() => shown(a)).not.toBe(first);
+    const second = await shown(a);
+    await expect.poll(seen, { timeout: 60_000 }).toBe(second);
+});
+
 // Invariant: blocking from a card in a group puts them out of it, and unblocking lets them back
 test("a group's owner blocks someone from their card, and unblocks them again", async ({
     pair,
@@ -1045,7 +1114,9 @@ test("a group's owner blocks someone from their card, and unblocks them again", 
     await block(false);
     await expect(async () => {
         await openGroup(member, groupId);
-        await join.click();
+        // the button's gone if an earlier try joined
+        await expect(join.or(composer(member))).toBeVisible();
+        if (await join.isVisible()) await join.click();
         await expect(composer(member)).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
 });
@@ -1163,8 +1234,9 @@ test("storage says what's used of a Diamond member's allowance, and Bots copies 
         ["OpenChat public key", /^-----BEGIN PUBLIC KEY-----/],
     ] as const) {
         await page.getByRole("button", { name: `Copy ${label}` }).click();
-        const copied = await page.evaluate(() => navigator.clipboard.readText());
-        expect(copied, label).toMatch(value);
+        await expect
+            .poll(() => page.evaluate(() => navigator.clipboard.readText()), label)
+            .toMatch(value);
     }
     if (tree === "desktop") {
         await expect(page.getByRole("link", { name: "bot development docs" })).toHaveAttribute(
@@ -1236,8 +1308,10 @@ test("clearing the cache empties it and starts the app again, with the chats loa
 });
 
 // The settings a browser keeps, and the restricted content choice, which the account does
-test("the theme and restricted content picked are kept, the latter on every device", async ({
+test("the theme and restricted content picked are kept, and Explore shows the content picked", async ({
     users,
+    pair,
+    moderator,
 }) => {
     // their own person: the settings are the account's
     const a = await users.signedIn("a");
@@ -1264,6 +1338,29 @@ test("the theme and restricted content picked are kept, the latter on every devi
     await page.emulateMedia({ colorScheme: "light" });
     await page.reload();
     await expect(html).toHaveAttribute("data-mode", "light");
+
+    // two communities to look for, one of them for adults
+    const term = unique("x").split(" ").pop()!;
+    await createCommunity(pair.a, `Fine ${term}`);
+    const adult = await createCommunity(pair.a, `Adult ${term}`);
+    const ADULT = 2;
+    const flagged = await moderator.page.evaluate(
+        ({ id, flags }) => window.__ocTest!.client.setCommunityModerationFlags(id, flags),
+        { id: adult, flags: ADULT },
+    );
+    expect(flagged).toBe(true);
+    /** Looks for them in Explore, and gives the adult one's name there. */
+    const explore = async ({ page }: User) => {
+        await page.goto("/communities");
+        await page
+            .getByPlaceholder(
+                tree === "desktop" ? "Search by name or description" : "Search communities",
+            )
+            .fill(term);
+        await expect(page.getByText(`Fine ${term}`, { exact: true }).first()).toBeVisible();
+        return page.getByText(`Adult ${term}`, { exact: true });
+    };
+    await expect(await explore(a)).toHaveCount(0);
 
     const chats = { desktop: "Chats & calls", mobile: "Chats$" };
     // The app starts from what it cached, then the server's copy of the user replaces it, along with
@@ -1296,6 +1393,7 @@ test("the theme and restricted content picked are kept, the latter on every devi
         await expect(flag(device, "Under review")).toHaveAttribute("aria-checked", "true");
     }).toPass({ timeout: 60_000 });
     await expect(flag(device, "Offensive")).toHaveAttribute("aria-checked", "false");
+    await expect((await explore(device)).first()).toBeVisible();
 });
 
 test("low bandwidth loads a photo only when it's opened, and hiding blocked users hides them in channels", async ({
