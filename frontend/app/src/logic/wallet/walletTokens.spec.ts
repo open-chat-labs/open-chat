@@ -4,7 +4,8 @@ import {
     type AccountTransaction,
     type EnhancedTokenDetails,
 } from "@client";
-import { swapPick } from "@openchat/ui/src/lib/wallet";
+import { parseAmount } from "@openchat/ui/src/lib/amount";
+import { swapAmountBlock, swapPick } from "@openchat/ui/src/lib/wallet";
 import { describe, expect, test } from "vitest";
 import type { HistoryState } from "./transactionHistoryState.svelte";
 import {
@@ -76,12 +77,15 @@ describe("the wallet's tokens", () => {
         [8, 9_007_199_254_740_993n],
         [9, 100_123_456_789n],
         [18, 1_999_999_999_999_999_999n],
+        // 90.49649791, a hair less as a float
+        [18, 90_496_497_910_000_000_000n],
     ])(
         "Swap's Max is the balance and a share never above it (%i decimals)",
         (decimals, balance) => {
             const t = walletToken(token({ decimals, balance }), 0.05, []);
             const picked = (share: number) => amountUnits(swapPick(t, share), decimals)!;
             expect(picked(1)).toBe(balance);
+            expect(swapAmountBlock(parseAmount(swapPick(t, 1)), t)).not.toBe("over");
             for (const [share, of] of [
                 [0.25, 4n],
                 [0.5, 2n],
