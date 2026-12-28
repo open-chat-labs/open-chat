@@ -1,12 +1,17 @@
-import { Version } from "@client";
+import { Version, type ChatSummary } from "@client";
+import { activeVideoCall, incomingVideoCall } from "@stores/video";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
     FAILED_CHECKS_TO_REPORT,
+    newVersionConfig,
     NewVersionNotice,
     RELOAD_COUNTDOWN_SECONDS,
     VERSION_CHECK_INTERVAL_MS,
     type NewVersionConfig,
 } from "./newVersionNotice.svelte";
+
+// a test run has no version of its own
+vi.mock("@utils/openchatClient", () => ({ productionBuild: true, websiteVersion: "2.0.100" }));
 
 const BUILD = "2.0.100";
 const RELEASED = "2.0.101";
@@ -141,6 +146,29 @@ describe("the new version notice", () => {
         notice.stop();
         await seconds(RELOAD_COUNTDOWN_SECONDS + 1);
         expect(reload).not.toHaveBeenCalled();
+    });
+
+    test("#11279 invariant 2: a call holds it off while it rings, as long as its chat is there", () => {
+        const chatId = { kind: "group_chat", groupId: "g1" } as const;
+        let chat: ChatSummary | undefined = { id: chatId } as ChatSummary;
+        const { inCall } = newVersionConfig({
+            isNativeApp: () => false,
+            lookupChatSummary: () => chat,
+            logMessage: vi.fn(),
+            logError: vi.fn(),
+        });
+        expect(inCall()).toBe(false);
+
+        incomingVideoCall.set({ chatId, userId: "u1", messageId: 20n, callType: "default" });
+        expect(inCall()).toBe(true);
+        chat = undefined;
+        expect(inCall()).toBe(false);
+        incomingVideoCall.set(undefined);
+
+        activeVideoCall.joining(chatId, "default");
+        expect(inCall()).toBe(true);
+        activeVideoCall.endCall();
+        expect(inCall()).toBe(false);
     });
 
     test("failed checks are reported once, at the tenth in a row", async () => {

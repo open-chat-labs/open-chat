@@ -69,6 +69,11 @@ export async function newUser(
     tree: Tree,
 ): Promise<User> {
     const context = await browser.newContext(options);
+    // "Achievement unlocked" shows over whatever is above the composer, and stays while the pointer
+    // is on it, so a click aimed under it never lands
+    await context.addInitScript((key) => {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, "false");
+    }, "openchat_chit_popup");
     const page = await context.newPage();
     countViteReloads(page);
     // the passkey lives on this session: read it (passkeyOf) before the page closes

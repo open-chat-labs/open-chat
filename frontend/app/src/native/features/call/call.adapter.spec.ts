@@ -38,7 +38,13 @@ const ids = (stage: ReturnType<typeof callStage>) => stage.tiles.map((t) => t.id
 
 describe("the native call", () => {
     test("the header starts video or voice, or a broadcast in public", () => {
-        const base = { canStart: true, isPublic: false, chatCall: undefined, ownCall: undefined };
+        const base = {
+            canStart: true,
+            isPublic: false,
+            chatCall: undefined,
+            ownCall: undefined,
+            canStartBroadcast: true,
+        };
         expect(headerCallButtons(base).map((b) => [b.icon, b.request, b.live])).toEqual([
             ["video", { callType: "default", join: false }, false],
             ["phone", { callType: "audio", join: false }, false],
@@ -49,10 +55,30 @@ describe("the native call", () => {
         expect(headerCallButtons({ ...base, canStart: false })).toEqual([]);
     });
 
+    // #11214 invariant 1: the iOS app never offers a call the device cannot host
+    test("a device that can't host a broadcast isn't offered one, and still joins one", () => {
+        const base = {
+            canStart: true,
+            isPublic: true,
+            chatCall: undefined,
+            ownCall: undefined,
+            canStartBroadcast: false,
+        };
+        expect(headerCallButtons(base)).toEqual([]);
+        const joining = headerCallButtons({ ...base, chatCall: "broadcast" });
+        expect(joining.map((b) => isJoin(b.request, "broadcast"))).toEqual([true, true]);
+        expect(headerCallButtons({ ...base, isPublic: false })).toHaveLength(2);
+    });
+
     // A call going on here is joined, never started beside, from either button, as the type it was
     // started as; the button of its kind is the green one. In the user's own call, both go back
     test("the header joins the call going on from the button of its kind, or goes back to the user's", () => {
-        const base = { canStart: true, isPublic: false, ownCall: undefined };
+        const base = {
+            canStart: true,
+            isPublic: false,
+            ownCall: undefined,
+            canStartBroadcast: true,
+        };
         const voiceCall = headerCallButtons({ ...base, chatCall: "audio" });
         expect(voiceCall.map((b) => [b.icon, b.live])).toEqual([
             ["video", false],
@@ -176,7 +202,7 @@ describe("the native call", () => {
 
     // plan 04: green, with the phone badge, as the header's call button
     test("invariant 16: the scroll-to-the-latest button shows a call exactly while the header's button is live", () => {
-        const base = { canStart: true, isPublic: false };
+        const base = { canStart: true, isPublic: false, canStartBroadcast: true };
         const shows = (chatCall?: "audio" | "default", ownCall?: "audio" | "default") =>
             latestShowsCall(headerCallButtons({ ...base, chatCall, ownCall }));
         expect(shows("audio")).toBe(true);

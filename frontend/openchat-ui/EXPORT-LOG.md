@@ -378,6 +378,11 @@
 - `state` gains `pending` (taken, not yet settled: `doneText` says how, in a quiet segment with no check) and `cancelled` (dimmed like `expired`, headed "Cancelled"); the design had only open, done and expired, so a cancelled offer would have read "Expired" and one being settled had nothing to show. Strings `ui.swapOffer.cancelled` and `ui.swapOffer.inProgress`. `caption` shows the offer's message under the card, as `TransferMessage` does; the design had none. `canAct` (default true) leaves the action out for a reader who can't take it (previewing the chat). `meta.json` updated.
 - Not in the design export: to go back to it.
 
+## 2026-12-23 — AchievementToast: a reward of 0, by hand (#10654)
+- `AchievementToast`: `showZeroReward` (optional, off by default) plays a reward of 0 as any other: the chip with "+0", its count's timing, pulse and confetti, and "plus 0 CHIT" in the announcement. Without it 0 hides the chip, as before. `meta.json`.
+- Used by the app: the daily puzzle's "Challenge solved" banner, web and native. The achievements' own toasts don't ask for it.
+- Not in the design export: to take back to it.
+
 ## 2026-10-27 — pass 5, ported by hand
 - From the pass 5 export (13 components and the icon set); its `.logic.js` and demo data not taken. `WalletPanel`'s rows are ported with the wallet (6a).
 - Icons: `backspace`, `keyboard` and `minus` added; `screen-share` and `phone-off` redrawn; `calendar`, `video-off`, `maximize` and `minimize` take the export's path order. Ours keeps `moon`, `sun`, `smartphone`, `pause-filled` and `play-filled`, which the export doesn't have (154 icons).
@@ -2073,3 +2078,214 @@
 - `BottomSheet`: without `onClose` (#11196) the handle is hidden, not left out, so the title and content start where any other sheet's do. A sheet that can be closed at some times and not at others no longer shifts 12px as it changes. No new prop. The terms sheet gets the same room.
 - Used by the app: v3 mobile's update sheet, which leaves `onClose` out while an update is required or downloading.
 - Not in the design export: to take back to it.
+
+## 2026-12-22 — What a poll says of its votes, by hand (#11249)
+- `lib/pollCard.ts`: the poll card's chips and footer.
+- `PollMessage`: `resultsAtEnd` and `totalVotes` props, and chips for "Can't change vote" and "Results hidden until it ends". A poll hiding its results shows its number of votes in the footer.
+- `PollBuilderDialog`: its preview passes `resultsAtEnd`.
+- Used by the app: the poll card, in v3 desktop and v3 mobile.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — Wallet, swap and send say what went wrong (#11237), by hand
+- `WalletSwap`: a swap rejected with a SwapFailed's message keeps its steps on screen, the one it stopped at marked failed, with the reason, Back and Get new quote. A plain error goes back to the form as before.
+- `WalletSend` / `WalletMain`: `addressRefusal`, the host's reason for refusing an address, under the address box. An address refused on the token's own network is no longer called the wrong network's.
+- `WalletMain`: Receive's token list leaves out tokens whose `actions` lack `receive`.
+- New in `lib`: `swapSteps.ts` (`swapStepState`), `addressProblem` in `networks.ts`, `tokenOffers` in `wallet.ts`.
+- Used by the app: WalletMainScreen.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — AchievementsDialog: a partner's achievement links to their page (#11245), by hand
+- `AchievementsDialog`: an achievement takes `href` (optional), where it's earned. Its name is a link there, in a new tab, in the list and in "next up", until it's done. It also takes `logo` (optional), an image before its name in the list. Without them a row is as it was. `meta.json` updated.
+- Used by the app: the web's ways to earn CHIT, for the partners' achievements.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — EmptyState: a second button (#11218), by hand
+- `EmptyState`: `secondaryLabel` and `secondaryHandler` (optional), a second button beside the action, in the same style. Without them it is as it was. `meta.json`.
+- Used by the app: v3 mobile's crash screen, for Reload beside Try again.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — ChatRow: a channel's community before its name, by hand (#11236)
+- `ChatRow`: `community` (optional), a channel's community's name in grey before its title, with "›" between them. A long one shortens before the title does, down to its first few letters. Nothing changes without it. `ChatListPanel` passes a row's. `meta.json`.
+- Used by the app: Favourites in the web's chat list and native's.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — a GIF's provider credited, and a webhook's mark (#11211, #11213), by hand
+- `MediaMessage`: `credit`, a provider's logo (`{ src, alt }`, the new `MediaCredit`) in the media's bottom left corner.
+- `MessageComposer`: a media attachment's item takes `credit`, over its thumbnail. `gifs.credit` shows the provider's logo under the GIF tab's results, on a white pill, and its `searchPlaceholder` replaces "Search GIFs". Nothing changes without them.
+- `MessageGroup`: `botBadgeIcon` ('bot' by default, or 'webhook'), the mark that `botBadge` labels.
+- `_mixins.scss`: `logo-plate`, the white pill for a dark logo.
+- `meta.json` has the new props.
+- Used by the app: both v3 trees' messages, the web's composer, and native's GIF panel (the mixin).
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — Verified communities, and channels that can only be deleted, by hand (#11215, #11235)
+- `Badge`: the `verified` variant takes `label` as its accessible name and tooltip. `meta.json`.
+- `ChatListHeader`: `verified`, the check after a community's name. `ChatListPanel` passes it on as `headerVerified`. `meta.json`.
+- `GroupPanel`: `verified`, the check after the title. `meta.json`.
+- `NavRail`: a pin's `verified`, the check after its name in the expanded rail, and "Verified" in its accessible name.
+- `ManageChannels`: a channel's `deleteOnly`, whose row isn't a button and ends in a delete button that calls the new `onDelete`. `meta.json`.
+- Used by the app: the web's community header, details, rail and Manage's Channels page. Native uses `Badge` in its community header, details and Explore.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — message captions and removed messages (#11230), by hand
+- `MediaMessage`, `FileMessage`, `VoiceMessage`, `TransferMessage`: `captionBody`, a snippet drawn in place of the plain caption. The caption is a `div` now, styled by the `caption-body` mixin in `_mixins.scss`.
+- `ChatBubble`: `deletedBody`, a snippet in place of the deleted text.
+- `MediaMessage`: `fallback` on an item, shown when its image fails to load.
+- `meta.json` has the new props.
+- Used by the app: v3 desktop's `MessageArea.svelte`, and v3 mobile's `ConversationScreen.svelte` for `deletedBody`.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — disappearing messages, by hand (#11231, #11209)
+- ConversationHeader and NativePageHeader: `disappearing` ({ label, hint }), a timer and the length on the second line. `meta.json`.
+- Used by the app: the web's conversation header and native's.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — ProposalMessage: no vote buttons that don't vote, by hand (#11278)
+- `ProposalMessage`: Adopt and Reject don't show for a host that passes `myVote` but no `onVote`, as pressing them wouldn't vote. A host that passes neither still has the card remember the vote.
+- `lib/proposalCard.ts`: `takesVotes` (new, spec'd), which `offersVote` takes as its fourth argument.
+- Used by the app: both v3 trees' proposal cards.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — panel items: refresh in the payment builders, bot picture, formatted descriptions (#11232, #11233, #11235, #11240), by hand
+- `IconButton`: `spinning`, the icon turns while what it started is going on.
+- `SendCryptoDialog`, `PrizeBuilderDialog`, `SwapOfferDialog`: `onRefresh(id)` and `refreshing`, a refresh button left of Close. Without `onRefresh` there is no button. `SendCryptoDialog` keeps the token it started with when the host's list changes order.
+- `BotDialog`: `bot.avatarUrl`, drawn over the colour in the details, configure and remove steps.
+- `GroupPanel`: `aboutContent`, drawn in place of `about`. The pinned view opens scrolled to its last pin.
+- `GroupSettingsDialog`: `formatted`, draws the description on the About page and rules that can only be read. With it, the read-only Rules page is no longer inert, so its links work.
+- `meta.json` updated. No new copy.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — MediaViewer: the host draws the caption, by hand (#11302)
+- `MediaViewer`: `captionBody` (a snippet, given the shown item's index) draws the caption in place of its plain text, as `MediaMessage`'s does. Its links are underlined in the viewer's ink. Without it the caption is plain text, as before. `meta.json`.
+- `MediaViewer`: a caption hidden with the rest of the chrome takes no taps, so its links can't be opened unseen. A long word in a caption wraps.
+- Used by the app: both v3 trees' viewer (`core/MediaViewer.svelte`), whose captions are markdown.
+- `PrizeMessage`, `SwapOffer`: `captionBody` draws the note or caption in place of its plain text, as `TransferMessage`'s does. Both are now a `div`, since markdown brings its own paragraphs (#11208).
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — CreateGroupDialog: a new community's channel names are checked by the host, by hand (#11235)
+- `CreateGroupDialog`: `checkChannels` (optional) says what's wrong with each channel's name, `length` or `duplicate`. With it, a name it refuses can't be added or saved, and a community with no channels can't be created: Create goes to the Channels tab, whose empty text turns red. Without it only exact duplicates are refused, as before. `ChannelProblem` is exported. `meta.json`.
+- A channel being renamed says why its name is refused, under its row.
+- Strings: `ui.createGroupDialog.channels.tooShort`, in every locale.
+- Used by the app: the web's Create community.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — JoinGateDialog: Get Diamond says which row it was pressed on, by hand (#11264)
+- `JoinGateDialog`: `onGetDiamond` is called with the row's gate, so the host can offer the plans that meet that requirement. A host that takes no argument works as before. `meta.json`.
+- Used by the app: the web's join dialog.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — JoinGateDialog: each neuron gate is confirmed by itself, by hand (#11348)
+- `JoinGateDialog`: a confirmation belongs to the neuron gate it was given on. One flag used to stand for all of them, so confirming one showed the others as met. In an "any" gate, confirming one takes back the other. `onJoin` hands back `neurons`, the ids of the gates confirmed, when there are any; `neuronConfirmed` stays. `meta.json`.
+- `lib/joinGateConfirm.ts` (new, spec'd): `toggleConfirmed`, that rule. v3 mobile's join sheet uses it too. Not exported from the package.
+- Used by the app: the web's join dialog.
+- Not in the design export: to take back to it.
+
+## 2026-12-22 — DiamondContent: a note over the plans, by hand (#11264)
+- `DiamondContent`: `plansNote` (optional), the host's text about what the plans are bought for, at the top of the plans step in the extension note's style. Without it the step is as it was. `DiamondDialog` passes it on. `meta.json`.
+- Used by the app: the web's Diamond dialog opened from a join, when the channel also accepts lifetime Diamond.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — ProfileDialog: Register a bot, by hand (#10984)
+- `ProfileDialog`: `onRegisterBot` (optional) puts a Register a bot button under the Bot configuration page's rows. Without it the page is as it was. `meta.json`.
+- Strings: `ui.profileDialog.bots.register`, in every locale.
+- Used by the app: the web's settings.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — MessageGroup: a trackpad swipe has to be meant, by hand
+- `MessageGroup`: two fingers swipe a message only when the gesture starts over its bubble, not beside it in the row, and is clearly sideways: 30px, and twice as far as up or down. A scroll that drifts sideways stays a scroll. A message with a `byline` has its hover bar over its bubble, no longer at the row's end.
+- `lib/wheelSwipe.ts` (new, spec'd): that decision, shared by every message. Not exported from the package.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — GroupSettingsDialog: going public is the host's rule, by hand (#11235)
+- `GroupSettingsDialog`: `canGoPublic` (optional) says whether a private group can be made public. Without it, `isDiamond` decides, as before. `meta.json`.
+- Used by the app: the web's Manage, where editing never needs Diamond.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — DiamondContent: the real group limits and call lengths, and no airdrops row, by hand (#11218)
+- `DiamondContent`: `DiamondLimits` has `groups` (free, diamond, lifetime) in place of `privateGroups` and `publicGroups`, as one limit covers both kinds. The table says how many groups you can create and how long a call can be. The highlights are storage, groups and call length. `meta.json`.
+- Strings: `ui.diamondDialog` `feature.createGroups`, `highlight.groups`, `highlight.calls`, `highlight.callsValue`, `value.groupsDiamond`, `value.callsFree` and `value.callsDiamond` added, `heroBody` reworded, and the private and public group highlights and `feature.privateGroups` removed, in every locale.
+- `DiamondContent`: the comparison's Extras no longer list Airdrops & rewards. The monthly CHIT airdrop has ended.
+- Strings: `ui.diamondDialog.feature.airdrops` and `ui.diamondDialog.value.eligible` removed from every locale.
+- Used by the app: the web's Diamond dialog and `/diamond`.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — ProfileDialog: no speaker view switch, by hand (#11234)
+- `ProfileDialog`: `ChatSettings.activeSpeaker` and its row are gone, as the app's calls have a grid only. #11386 brings them back with the view itself.
+- Strings: `ui.profileDialog.chats.activeSpeaker` and `activeSpeakerHint` removed from every locale.
+- The design export still has the switch.
+
+## 2026-12-23 — BotDialog: the host says what a new install starts with; ProfileDialog: Metrics on another site, by hand (#11233, #11239)
+- `BotDialog`: `bot.granted` is what the switches start from on a new install too, not only for an installed bot. Without it a new install starts with nothing on, as before. The user's switches are kept over it when it changes. `meta.json`.
+- `ProfileDialog`: `metricsUrl` (optional), where About's Metrics opens. Without it, `${aboutBaseUrl}/metrics`, as before. About's links are also `noreferrer`. `meta.json`.
+- Used by the app: the web's bot dialog and profile.
+- `metricsUrl` is not in the design export: to take back to it. The design's BotDialog already starts with everything on.
+
+## 2026-12-23 — UserDialog: the badges have a line of their own, by hand
+- `UserDialog`: `userBadges` (Diamond, streak, CHIT earned) are drawn under the name, handle and last seen, spelled out, as `DmPanel` and native's profile sheet draw them. They were short chips after the name, which cut a long name off sooner. They wrap where the card is narrow. The verified and Suspended tags stay beside the name, and the roles stay on the row below. No prop changes. `meta.json`.
+- Used by the app: the web's user card, wherever it's opened from.
+- Not in the design export: to take back to it.
+
+## 2026-12-23 — MessageGroup: the sender's badges go with their name, by hand
+- `MessageGroup`: a swipe on a run's first message takes the sender's badges along with the name and the avatar. Only the name used to move.
+- `MessageGroup`: the name is centred on its badges. It sat at the top of their line, 3.75px too high.
+- Not in the design export: to take back to it.
+
+## 2026-12-26 — AuthDialog and ProfileDialog: a recovery phrase (#11407), by hand
+- `AuthDialog`: `onRecoveryPhrase` (optional). "Use a recovery phrase" under the methods opens a field for the 12 words. With `methods` empty it's the only way offered.
+- `ProfileDialog`: `onLinkPhrase` and `newPhrase` (optional). Sign-in providers lists a recovery phrase (`SigninMethod` type `phrase`), and generates one: the words are shown once, with Copy.
+- `pageAuth`: `onRecoveryPhrase`, for the pages' own dialog. `meta.json`.
+- New strings: `ui.recoveryPhrase.*`.
+- Used by the app: the web's sign-in and profile. Not in the design export: to take back to it.
+
+## 2026-12-26 — modal: which dialogs are open, by hand (#11393)
+- `lib/behaviours/modal.ts`: `openDialogs()` returns the open dialogs' elements: those on the dialog stack, and any marked `aria-modal` that aren't on it (the composer's builders). Nothing looks different.
+- Used by the app: the achievement toasts wait while a dialog is open, on the web and on native.
+- Not in the design export: to take back to it.
+
+## 2026-12-26 — BotDialog: nothing to install while that isn't known, by hand (#11390)
+- `BotDialog`: `unavailable` (optional: `loading`, `failed` or `removed`) shows the bot's details only, with the reason in place of the footnote. `onRetry` (optional) is the failed banner's Retry. Without them, as before. `meta.json`.
+- New string: `ui.botDialog.noLongerInstalled`.
+- Used by the app: the web's bot dialog. v3 mobile's bot screen uses the string.
+- Not in the design export: to take back to it.
+
+## 2026-12-26 — GroupSettingsDialog: Remove cover (#11113), by hand
+- `GroupSettingsDialog`: a community with a cover picture has "Remove cover" beside "Change cover", and `onSave` gets `coverUrl: null` with no `coverFile`. The colour swatches show only while there is no picture. No prop changes.
+- New string: `ui.groupSettingsDialog.removeCover`.
+- Used by the app: the web's Manage. Not in the design export: to take back to it.
+
+## 2026-12-26 — CallPanel: speaker view; ProfileDialog: its switch is back, by hand (#11386)
+- `CallPanel`: `large` (optional), the id of the person shown large, with everyone else and you in the strip that sharing your screen has. The strip scrolls. Your own shared screen comes first. Without `large`, the tiles, as before. `meta.json`.
+- `ProfileDialog`: `ChatSettings.activeSpeaker` and its row are back, as the design has them.
+- Strings: `ui.profileDialog.chats.activeSpeaker` and `activeSpeakerHint` back in every locale.
+- Used by the app: the web's calls and profile.
+- `large` is not in the design export: to take back to it.
+
+## 2026-12-26 — WalletSend: an amount's decimals (#11423), by hand
+- `WalletToken.decimals` (optional): the places Send counts in and accepts, when more than `dp` shows. Without it, `dp`, as before.
+- `WalletMain`: the toast and pending row after a send show all of its decimals.
+- Used by the app: the web's Send. Not in the design export: to take back to it.
+
+## 2026-12-26 — ProfileDialog: fields that can only be read (#11424), by hand
+- `ProfileDialog`: `fieldsReadOnly` (optional) shows the name, username and bio with no editor. Without `onCommunityName`, the community rows no longer show a pencil or a hover. `meta.json`.
+- Used by the app: a suspended user's profile on the web. Not in the design export: to take back to it.
+
+## 2026-12-26 — WalletSend: people who load late; WalletSettingsDialog: a name (#11425, #11426), by hand
+- `WalletSend`: what's typed is searched again when `onSearchUsers` is a new function. Give it a new one when the people change, and the same one otherwise.
+- `WalletSettingsDialog`: its title is its accessible name.
+- Used by the app: the web's wallet. Not in the design export: to take back to it.
+
+## 2026-12-27 — ProfileDialog: a recovery phrase is linked before its words are shown (#11407), by hand
+- `ProfileDialog`: "Generate recovery phrase" calls `onLinkPhrase` straight away, and the words show once it resolves. "I've saved my phrase" only closes them. Their title says it's linked, with no toast, which covered that button. No prop changes. `meta.json`.
+- `ui.recoveryPhrase.next` reworded in every locale: it's said before Generate now.
+- Used by the app: the web's profile. v3 mobile's sheet uses the strings. Not in the design export: to take back to it.
+
+## 2026-12-27 — PhraseBoxes: a recovery phrase in 12 boxes (#11407), by hand
+- `PhraseBoxes` (new): the 12 words in numbered boxes, to type or paste into or, `readonly`, to show. A whole phrase pasted into any box fills them all (`lib/phraseBoxes.ts`). `size`: `md` | `lg`. `columns`. It exports `focus()`. Exported from `lib/index.ts`; `meta.json` (new entry).
+- `AuthDialog`: "Use a recovery phrase" has the boxes in place of the text box. `ProfileDialog`: a new phrase's words are shown in them. No prop changes.
+- `ui.recoveryPhrase.placeholder` is gone, and `ui.recoveryPhrase.paste` new, in every locale.
+- Used by the app: the web's sign-in and profile, v3 mobile's Recover account, sign-in again and new phrase sheets. Not in the design export: to take back to it.
+
+## 2026-12-27 — AuthDialog: signing in again says why (#11407), by hand
+- `AuthDialog`: `confirming` (optional) titles it "Confirm it's you" and drops the grid's minimum height, which left one button above an empty card. `meta.json`.
+- New strings: `ui.authDialog.confirmTitle` and `ui.recoveryPhrase.confirm`, in every locale.
+- Used by the app: every time the web asks the user to sign in again. v3 mobile's new phrase uses the strings. Not in the design export: to take back to it.

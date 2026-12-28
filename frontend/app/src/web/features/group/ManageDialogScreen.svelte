@@ -10,6 +10,8 @@
         chatIdentifiersEqual,
         chatIdentifierToString,
         deletedChannelsStore,
+        isDiamondStore,
+        publish,
         routeForChatIdentifier,
         selectedChatIdStore,
         selectedChatSummaryStore,
@@ -138,9 +140,15 @@
             : manage.section,
     );
 
-    // convert and import open their own dialog over Manage; the rest are its pages
+    // convert and import open their own dialog over Manage; the rest are its pages. Converting is
+    // Diamond's: anyone else is offered it first
     function select(key: string) {
         userGroupId = undefined;
+        if (key === "convert" && !$isDiamondStore) {
+            // the offer closes Manage, so unsaved edits are asked about first
+            manage.close(() => publish("upgrade"));
+            return;
+        }
         if (target?.kind === "group_chat" && (key === "convert" || key === "import")) {
             dialogs.open({
                 kind: key === "convert" ? "convert_group" : "import_group",

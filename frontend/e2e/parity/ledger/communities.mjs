@@ -469,7 +469,10 @@ export const rows = [
             "components/home/communities/details/BrowseChannels.svelte:36",
             "components_mobile/home/communities/OtherChannels.svelte:37",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "the list stops at the first 100, and search looks only among those",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the list stops at the first 100, and search asks the server for the rest",
             decided: "Julian 2026-12-22",
@@ -514,7 +517,9 @@ export const rows = [
             untested:
                 "built: each community's pin on the rail has its own dot (web/features/rail/rail.adapter.ts pinsFor)",
         },
-        mobile: { difference: "the Communities tab has no dot", decided: "Julian 2026-12-22" },
+        mobile: {
+            untested: "built: native/shell/tabBar.adapter.ts (logic/chats/unreadMark.ts)",
+        },
     },
     {
         id: "community-unread-kinds",
@@ -532,8 +537,9 @@ export const rows = [
             decided: "Julian 2026-12-22",
         },
         mobile: {
-            difference: "the switcher shows a plain count of unmuted unread messages",
-            decided: "Julian 2026-12-22",
+            difference:
+                "the switcher shows a dot, no number or @, for an unmuted unread channel or a mention",
+            decided: "Julian 2026-12-26",
         },
     },
     {
@@ -562,8 +568,7 @@ export const rows = [
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
         mobile: {
-            difference: "the switcher has no arrows, and does not scroll to the current community",
-            decided: "Julian 2026-12-22",
+            untested: "built: native/features/communities/CommunitySwitcher.svelte (switcher.ts)",
         },
     },
     {
@@ -594,7 +599,7 @@ export const rows = [
     {
         id: "community-channel-create-members",
         capability: "Pick community members for a new private channel while making it",
-        legacy: ["components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:262"],
+        legacy: ["components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:263"],
         desktop: {
             untested:
                 "built: web/features/group/CreateChannelDialogScreen.svelte (members picked are added)",
@@ -630,7 +635,10 @@ export const rows = [
             untested:
                 "built: logic/conversation/messageRow.ts communityMemberName, web/features/conversation/MessageArea.svelte",
         },
-        mobile: { missing: "#11246" },
+        mobile: {
+            untested:
+                "built: logic/conversation/messageRow.ts communityMemberName, native/features/conversation/ConversationScreen.svelte",
+        },
     },
     {
         id: "community-referred-members",
@@ -669,7 +677,10 @@ export const rows = [
             "components/home/communities/explore/CommunityCard.svelte:89",
             "components_mobile/home/communities/explore/CommunityCard.svelte:117",
         ],
-        desktop: { missing: "#11235" },
+        desktop: {
+            difference: "Explore shows descriptions as plain text",
+            decided: "Julian 2026-12-23",
+        },
         mobile: {
             difference: "Explore shows descriptions as plain text",
             decided: "Julian 2026-12-22",
@@ -680,10 +691,9 @@ export const rows = [
         capability:
             "A new community's channel names are checked as they're typed: 3 to 40 characters, no two the same whatever their case",
         legacy: ["components/home/communities/edit/ChooseChannels.svelte:20"],
-        desktop: { missing: "#11235" },
+        desktop: "a new community's channel names are checked as they're added, and it needs one",
         mobile: {
-            untested:
-                "built: native/features/communitySettings/newCommunity.adapter.ts (channelNameProblems)",
+            untested: "built: logic/communities/channelNames.ts (channelNameProblems)",
         },
     },
     {
@@ -693,7 +703,7 @@ export const rows = [
             "components/home/ExternalContent.svelte:121",
             "components_mobile/home/ExternalContent.svelte:121",
         ],
-        desktop: { missing: "#11236" },
+        desktop: "a channel with external content shows that page in place of its messages",
         mobile: "a channel with external content shows that page in place of its messages",
     },
     {
@@ -706,8 +716,8 @@ export const rows = [
             decided: "Julian 2026-12-22",
         },
         mobile: {
-            difference: "the old mobile UI never had it",
-            decided: "nothing to carry over (triage, 2026-12-21)",
+            difference: "a card goes from the channel's members to the community's",
+            decided: "Julian 2026-12-22",
         },
     },
 ];

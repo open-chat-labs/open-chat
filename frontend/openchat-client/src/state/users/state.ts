@@ -1,5 +1,6 @@
 // Not really sure whether to make this separate or not yet. Feels like a thing.
 import { isDeletedUser, type ReadonlyMap, type ReadonlySet, type UserSummary } from "@shared";
+import { dequal } from "dequal";
 import {
     allUsersStore,
     blockedUsersStore,
@@ -58,34 +59,41 @@ export class UsersState {
         this.#updateSuspended([user]);
     }
 
+    // Publishes only if a user is new or has changed. Users are refreshed all the time, everyone
+    // the user has a direct chat with once a minute, and nearly always come back as they were,
+    // while each publish re-runs every reader of the store.
     addMany(users: UserSummary[]) {
-        if (users.length === 0) return;
-
-        allUsersStore.update((map) => {
-            users.forEach((u) => map.set(u.userId, u));
-            return map;
-        });
+        const changed = new Map<string, UserSummary>();
+        for (const user of users) {
+            const current = changed.get(user.userId) ?? this.#allUsers.get(user.userId);
+            // The very summary the store holds may have been changed in place, so it counts as changed
+            if (current !== undefined && current !== user && sameApartFromUpdated(current, user)) {
+                // Not shown anywhere, so the summary views hold is brought up to date in place
+                current.updated = user.updated;
+            } else {
+                changed.set(user.userId, user);
+            }
+        }
+        if (changed.size > 0) {
+            allUsersStore.update((map) => {
+                changed.forEach((u) => map.set(u.userId, u));
+                return map;
+            });
+        }
         this.#updateSuspended(users);
     }
 
-    // Deleted users are left as they are, else they'd be requested again once this goes stale
+    // Deleted users are left as they are, else they'd be requested again once this goes stale.
+    // When a user was last checked isn't shown anywhere, so, as in addMany, it's brought up to
+    // date on the summaries the store holds without publishing them: a user cached under an id
+    // from before their migration is asked for every session and never comes back under it.
     setUpdated(userIds: string[], timestamp: bigint) {
-        const toUpdate = userIds.filter((id) => {
-            const user = allUsersStore.value.get(id);
-            return user !== undefined && !isDeletedUser(user) && user.updated !== timestamp;
-        });
-        if (toUpdate.length === 0) return;
-
-        allUsersStore.update((map) => {
-            for (const userId of toUpdate) {
-                const user = map.get(userId);
-                if (user !== undefined) {
-                    user.updated = timestamp;
-                    map.set(userId, user);
-                }
+        for (const userId of userIds) {
+            const user = allUsersStore.value.get(userId);
+            if (user !== undefined && !isDeletedUser(user)) {
+                user.updated = timestamp;
             }
-            return map;
-        });
+        }
     }
 
     userSuspended(userId: string, suspended: boolean) {
@@ -186,6 +194,11 @@ export class UsersState {
             });
         }
     }
+}
+
+// Whether two summaries of a user differ in nothing but when each was last updated
+function sameApartFromUpdated(a: UserSummary, b: UserSummary): boolean {
+    return dequal({ ...a, updated: b.updated }, b);
 }
 
 export const userStore = new UsersState();

@@ -70,6 +70,7 @@
   import Translate from '../../lib/components/Translate.svelte';
   import Logo from '../../lib/components/Logo.svelte';
   import CopyButton from '../../lib/components/CopyButton.svelte';
+  import PhraseBoxes from '../../lib/components/PhraseBoxes.svelte';
   import { onMount, untrack } from 'svelte';
   import { ReferralLookup } from '../../lib/referralLookup.svelte';
 
@@ -91,6 +92,8 @@
     variant?: 'stack' | 'grid' | 'split';
     /** Render in place instead of as a modal. */
     inline?: boolean;
+    /** Signing in again to confirm it's the user: titled so, and only as tall as what it offers. Say what for in `reason`. */
+    confirming?: boolean;
     /** Subtitle, e.g. why sign-in is needed. Resource key (or literal text). */
     reason?: string;
     /** People a new user can name as their referrer (searched by name or handle). */
@@ -121,6 +124,9 @@
     /** Start sign-in / sign-up with a method (passkey prompt, wallet, II window). Waits until it settles; reject to go back
      *  (with CANCELLED when the person gave it up, e.g. dismissed the passkey prompt: nothing is said). */
     onMethod?: (method: AuthMethod, kind: 'login' | 'signup', wallet?: string) => Promise<unknown> | void;
+    /** Sign in with the account's recovery phrase, 12 words (by hand, #11407, TODO(design)). Without it none is offered;
+     *  with it and no `methods`, it's the only way. Waits and rejects as onMethod does. */
+    onRecoveryPhrase?: (phrase: string) => Promise<unknown>;
     /** Send a sign-in link to this address. The dialog shows "Check your inbox" once it resolves (with the code, when it
      *  resolves with one); also used to resend. */
     onRequestEmailLink?: (email: string) => Promise<EmailLinkSent | void> | void;
@@ -145,6 +151,7 @@
     kind = 'login',
     variant = 'grid',
     inline = false,
+    confirming = false,
     reason = '',
     referrers = [],
     searchReferrers,
@@ -158,6 +165,7 @@
     passkeySignup = true,
     onClose,
     onMethod,
+    onRecoveryPhrase,
     onRequestEmailLink,
     onCancelEmailLink,
     onLinkCode,
@@ -170,12 +178,12 @@
 
   // switching between sign-in and sign-up sticks until the host changes `kind` (below)
   let mode = $state(untrack(() => kind));
-  let step = $state<'methods' | 'wallets' | 'sent'>('methods');
+  let step = $state<'methods' | 'wallets' | 'sent' | 'phrase'>('methods');
   // the method whose wallets are listed
   let walletsFor = $state<'eth' | 'sol' | null>(null);
   // the code that goes with the sent link
   let sentCode = $state<string | undefined>(undefined);
-  let waiting = $state<Method | 'email' | 'signup' | 'code' | null>(null);
+  let waiting = $state<Method | 'email' | 'signup' | 'code' | 'phrase' | null>(null);
   // the wallet whose sign-in is under way (its option spins)
   let pickedWallet = $state<string | null>(null);
   // a newer action (or Back / switching mode) makes an older pending one stale
@@ -187,7 +195,9 @@
   // free: available; taken; error: the check itself failed
   let checked = $state<{ name: string; state: 'free' | 'taken' | 'error' } | null>(null);
   // the last host action that failed (shown under the form / methods)
-  let failed = $state<Method | 'email' | 'signup' | 'code' | null>(null);
+  let failed = $state<Method | 'email' | 'signup' | 'code' | 'phrase' | null>(null);
+  // the recovery phrase as it's typed: only here, and gone once it's left or has signed in
+  let phrase = $state('');
   // why it failed, when the host said (AuthFailure)
   let failReason = $state<string | undefined>(undefined);
 
@@ -264,7 +274,7 @@
   const signup = $derived(mode === 'signup');
   const link = $derived(mode === 'link');
   const view = $derived(
-    link ? (linkResult === 'elsewhere' || linkResult === 'signed_in' ? 'linked' : 'code') : signup && step === 'methods' ? 'form' : step,
+    link ? (linkResult === 'elsewhere' || linkResult === 'signed_in' ? 'linked' : 'code') : signup && step === 'methods' ? 'form' : step === 'methods' && onRecoveryPhrase && methods?.length === 0 ? 'phrase' : step,
   );
   const codeOk = $derived(/^[0-9]{3}$/.test(linkCode));
   const withMethod = (name: string) => t(signup ? 'ui.authDialog.continueWith' : 'ui.authDialog.signInWith', { name: t(name) });
@@ -307,7 +317,7 @@
     });
   });
   const waitText = $derived(
-    !waiting || waiting === 'email' || waiting === 'signup' || waiting === 'code'
+    !waiting || waiting === 'email' || waiting === 'signup' || waiting === 'code' || waiting === 'phrase'
       ? ''
       : t(waiting === 'passkey' ? (signup ? 'ui.authDialog.waitPasskeyCreate' : 'ui.authDialog.waitPasskeyChoose') : OTHERS.find((o) => o.key === waiting)!.wait),
   );
@@ -396,6 +406,19 @@
     attempt(m, () => onMethod(m, signup ? 'signup' : 'login', wallet.id));
   }
 
+  let phraseBoxes = $state<ReturnType<typeof PhraseBoxes>>();
+  $effect(() => {
+    const boxes = phraseBoxes;
+    untrack(() => boxes?.focus());
+  });
+  const phraseOk = $derived(phrase.trim().split(/\s+/).length === 12);
+
+  async function submitPhrase() {
+    if (!phraseOk || !onRecoveryPhrase) return;
+    const result = await attempt('phrase', () => onRecoveryPhrase(phrase));
+    if (result.ok) phrase = '';
+  }
+
   async function requestLink() {
     if (!emailOk || !onRequestEmailLink) return;
     const result = await attempt('email', () => onRequestEmailLink(email));
@@ -464,6 +487,7 @@
     step = 'methods';
     walletsFor = null;
     failed = null;
+    phrase = '';
   }
 
   onMount(() => {
@@ -490,7 +514,7 @@
 
 <div class="backdrop" class:inline>
   {#if !inline}<div class="scrim" onclick={close} aria-hidden="true"></div>{/if}
-  <div class="card {variant}" class:signup role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby="oc-auth-title" use:modal={inline ? undefined : close}>
+  <div class="card {variant}" class:signup class:confirming role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby="oc-auth-title" use:modal={inline ? undefined : close}>
     {#if variant === 'split'}
       <div class="brand">
         <Logo size={56} />
@@ -504,7 +528,7 @@
       <div class="head">
         {#if variant !== 'split'}<Logo size={48} />{/if}
         <div class="head-text">
-          <h2 id="oc-auth-title">{t(link ? 'ui.authDialog.linkTitle' : signup ? 'ui.authDialog.createAccountTitle' : 'ui.authDialog.signInTitle')}</h2>
+          <h2 id="oc-auth-title">{t(link ? 'ui.authDialog.linkTitle' : signup ? 'ui.authDialog.createAccountTitle' : confirming ? 'ui.authDialog.confirmTitle' : 'ui.authDialog.signInTitle')}</h2>
           <span class="sub">{t(reason || (link ? 'ui.authDialog.linkReason' : 'ui.authDialog.defaultReason'))}</span>
         </div>
         {#if step !== 'methods'}
@@ -561,6 +585,10 @@
               >
             {/each}
           {/if}
+          {#if onRecoveryPhrase && !signup}
+            <!-- TODO(design): the design has no recovery phrase on desktop -->
+            <button class="link" onclick={() => ((step = 'phrase'), (failed = null))} disabled={!!waiting}>{t('ui.recoveryPhrase.use')}</button>
+          {/if}
           {#if waiting}
             <span class="wait" role="status">{waitText}…</span>
           {:else if failed && failed !== 'signup'}
@@ -586,6 +614,31 @@
             <span class="wait failed" role="alert">{t(failReason ?? 'ui.authDialog.methodFailed')}</span>
           {/if}
         </div>
+      {/if}
+
+      {#if view === 'phrase'}
+        <form
+          class="phrase"
+          onsubmit={(e) => {
+            e.preventDefault();
+            submitPhrase();
+          }}
+        >
+          <span class="wallets-title">{t('ui.recoveryPhrase.recoverSub')}</span>
+          <PhraseBoxes
+            bind:this={phraseBoxes}
+            bind:value={phrase}
+            label="ui.recoveryPhrase.name"
+            disabled={!!waiting}
+            onEdit={() => (failed = null)}
+            onSubmit={submitPhrase}
+          />
+          <span class="phrase-hint">{t('ui.recoveryPhrase.paste')}</span>
+          {#if failed}<span class="wait failed" role="alert">{t(failReason ?? 'ui.authDialog.methodFailed')}</span>{/if}
+          <button class="continue" class:ready={phraseOk} class:busy={waiting === 'phrase'} type="submit" disabled={!phraseOk || !!waiting} aria-busy={waiting === 'phrase'}
+            >{#if waiting === 'phrase'}{@render spinner(16)}{/if}{t('ui.common.continue')}</button
+          >
+        </form>
       {/if}
 
       {#if view === 'sent'}
@@ -823,6 +876,10 @@
   .card.grid {
     max-width: 540px;
     min-height: 548px;
+  }
+
+  .card.confirming {
+    min-height: 0;
   }
 
   .card.split {
@@ -1214,6 +1271,22 @@
     background: transparent;
     font: var(--weight-semibold) var(--text-md) / 1.4 var(--font-sans);
     color: var(--accent);
+  }
+
+  .phrase {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+  }
+
+  .phrase-hint {
+    font: var(--weight-regular) var(--text-sm) / 1.4 var(--font-sans);
+    color: var(--ink-3);
+  }
+
+  .phrase .continue {
+    align-self: flex-end;
   }
 
   .form {

@@ -114,7 +114,11 @@ export {
     type MiniAppCardView,
 } from "./utils/miniApp";
 export type { MiniAppGameListener } from "./utils/miniAppService";
-export { executionPaymentAmount, proposalFundsRequired } from "./utils/proposal";
+export {
+    executionFundsRequired,
+    PROPOSAL_EXECUTION_WINDOW,
+    proposalFundsRequired,
+} from "./utils/proposal";
 export {
     IC_DASHBOARD_URL,
     isCriticalProposal,
@@ -365,3 +369,9 @@ export {
     toMonthYearString,
 } from "./utils/date";
 export * from "./utils/url";
+
+export {
+    generateRecoveryPhrase,
+    isRecoveryPhrase,
+    isRecoveryPhraseKey,
+} from "./utils/recoveryPhrase";

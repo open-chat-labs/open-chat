@@ -397,7 +397,7 @@ export const rows = [
         desktop: {
             untested: "built: web/features/app/RouteScreen.svelte (pageNotFound, with Home)",
         },
-        mobile: { missing: "#11218" },
+        mobile: "an unknown URL says Page not found, with a way back to the chats",
     },
 
     // ── shared into the installed web app ──
@@ -414,7 +414,7 @@ export const rows = [
         desktop: {
             untested: "built: web/router/Router.svelte (isShareRoute opens the chat picker)",
         },
-        mobile: { missing: "#11207" },
+        mobile: "text shared to the installed web app goes to the chat picked, once",
     },
 
     // ── embedded in a partner's site ──
@@ -474,8 +474,8 @@ export const rows = [
         id: "app-landing-section-links",
         capability: "An old landing link with a #section opens at that section",
         legacy: ["components/App.svelte:125", "utils/urls.ts:124"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: "an old whitepaper link with a #section opens at that section",
+        mobile: "an old whitepaper link with a #section opens at that section",
     },
     {
         id: "app-landing-faq-link",
@@ -507,8 +507,14 @@ export const rows = [
         id: "app-landing-roadmap-future",
         capability: "Read what each of the roadmap's Future items is, not only its title",
         legacy: ["components/landingpages/RoadmapPage.svelte:693"],
-        desktop: { missing: "#11241" },
-        mobile: { missing: "#11241" },
+        desktop: {
+            difference: "the Future items are titles only",
+            decided: "Julian 2026-12-23",
+        },
+        mobile: {
+            difference: "the Future items are titles only",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "app-landing-logout",

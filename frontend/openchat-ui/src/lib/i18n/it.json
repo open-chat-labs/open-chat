@@ -332,6 +332,7 @@
       "signIn": "Accedi",
       "signInPasskey": "Accedi con passkey",
       "signInTitle": "Accedi a OpenChat",
+      "confirmTitle": "Conferma la tua identità",
       "signInWith": "Accedi con {name}",
       "signupFailed": "Impossibile creare il tuo account. Riprova.",
       "taken": "Già in uso",
@@ -415,6 +416,7 @@
       "listAnd": "{items} e {last}",
       "listSeparator": ", ",
       "noDescription": "Questo bot non ha ancora pubblicato una descrizione.",
+      "noLongerInstalled": "{name} non è più installato in {group}.",
       "perms": {
         "deleteMessages": "Eliminare messaggi",
         "mentionAll": "Menzionare tutti i membri",
@@ -783,7 +785,8 @@
         "lead": "Chi si unisce alla community viene aggiunto automaticamente a questi canali. Potrai aggiungere canali privati e modificare questi una volta creata la community.",
         "needsName": "Il canale ha bisogno di un nome.",
         "removeAll": "Rimuovi tutti",
-        "title": "Canali pubblici"
+        "title": "Canali pubblici",
+        "tooShort": "Questo nome è troppo corto. Usa almeno {min} caratteri."
       },
       "clearAll": "Cancella tutto",
       "colours": {
@@ -1072,8 +1075,8 @@
       "extendNote": "Il tuo abbonamento termina tra {days}, il {date}. Le estensioni partono da quella data.",
       "extendTo": "Estendi fino al {date}",
       "feature": {
-        "airdrops": "Airdrop e ricompense",
         "createCommunities": "Creare community",
+        "createGroups": "Gruppi che puoi creare",
         "diamondBadge": "Badge Diamond",
         "directChats": "Chat dirette",
         "gatedGroups": "Gruppi con requisiti",
@@ -1082,7 +1085,6 @@
         "notifications": "Notifiche",
         "p2pSwaps": "Scambi P2P",
         "polls": "Sondaggi",
-        "privateGroups": "Gruppi privati",
         "publicGroups": "Gruppi pubblici",
         "reactions": "Reazioni",
         "reminders": "Promemoria",
@@ -1102,13 +1104,14 @@
         "media": "MEDIA E ARCHIVIAZIONE",
         "messaging": "MESSAGGI"
       },
-      "heroBody": "Più spazio, gruppi più grandi, videochiamate e traduzioni, oltre al badge Diamond accanto al tuo nome.",
+      "heroBody": "Più spazio, più gruppi, videochiamate più lunghe e traduzioni, oltre al badge Diamond accanto al tuo nome.",
       "heroMemberBody": "Ecco tutto ciò che include il tuo abbonamento.",
       "heroMemberTitle": "Grazie per essere un membro Diamond",
       "heroTitle": "Fai di più con OpenChat",
       "highlight": {
-        "privateGroups": "gruppi privati",
-        "publicGroups": "gruppi pubblici",
+        "calls": "videochiamate",
+        "callsValue": "2 h",
+        "groups": "gruppi che puoi creare",
         "storage": "spazio di archiviazione (1 GB)"
       },
       "insufficientBody": "Ti servono almeno {amount} per ottenere Diamond. Scegli un altro token o usa Ricarica per ottenere il tuo indirizzo di ricezione.",
@@ -1154,7 +1157,9 @@
       "upgrade": "Passa a Diamond",
       "upgradeLifetime": "Passa all’abbonamento a vita",
       "value": {
-        "eligible": "Idoneo",
+        "callsDiamond": "Fino a 2 ore",
+        "callsFree": "Fino a 1 ora",
+        "groupsDiamond": "{diamond} ({lifetime} a vita)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Mobile e desktop",
@@ -1655,6 +1660,7 @@
       "publicGroup": "{noun, select, community {Community pubblica} channel {Canale pubblico} other {Gruppo pubblico}}",
       "publicHintOff": "{noun, select, community {Privata: possono unirsi solo le persone invitate. Le community pubbliche possono essere trovate e chiunque può unirsi.} channel {Privato: possono unirsi solo le persone invitate. I canali pubblici possono essere trovati e chiunque può unirsi.} other {Privato: possono unirsi solo le persone invitate. I gruppi pubblici possono essere trovati e chiunque può unirsi.}}",
       "publicHintOn": "{noun, select, community {Chiunque può trovare questa community e unirsi.} channel {Chiunque può trovare questo canale e unirsi.} other {Chiunque può trovare questo gruppo e unirsi.}}",
+      "removeCover": "Rimuovi copertina",
       "removePhoto": "Rimuovi foto",
       "resetDefaults": "Ripristina predefiniti",
       "role": {
@@ -2525,6 +2531,27 @@
       "youWon": "Hai vinto {amount}",
       "youWonIt": "Hai vinto"
     },
+    "recoveryPhrase": {
+      "name": "Frase di recupero",
+      "nameCaps": "FRASE DI RECUPERO",
+      "add": "Aggiungi una frase di recupero",
+      "replace": "Sostituisci la frase di recupero",
+      "none": "Ancora nessuna frase di recupero.",
+      "about": "Una frase di recupero è composta da 12 parole con cui accedi al tuo account da qualsiasi dispositivo, anche se perdi la passkey.",
+      "aboutReplace": "La nuova frase sostituisce quella che hai ora. Nessuno potrà più accedere con quella vecchia.",
+      "generate": "Genera frase di recupero",
+      "warning": "Scrivi queste 12 parole in ordine e conservale in un posto sicuro. Chi le possiede può entrare nel tuo account e nel tuo portafoglio.",
+      "once": "Non potrai rivedere questa frase. Se la perdi, puoi generarne una nuova finché hai effettuato l'accesso.",
+      "next": "Accederai di nuovo per confermare la tua identità, poi vedrai le tue 12 parole.",
+      "confirm": "Accedi di nuovo: creeremo la tua frase di recupero e ti mostreremo le 12 parole.",
+      "copy": "Copia la frase",
+      "saved": "Ho salvato la mia frase",
+      "paste": "Puoi incollare tutte le 12 parole in una casella qualsiasi.",
+      "recover": "Recupera account",
+      "use": "Usa una frase di recupero",
+      "recoverTitle": "Recupera il tuo account",
+      "recoverSub": "Inserisci la tua frase di recupero di 12 parole."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Architettura",
@@ -2560,7 +2587,8 @@
         "host": "URL host IC",
         "lead": "Stai creando un bot per OpenChat? Ti serviranno questi valori per questo ambiente: consulta la {docs} per sapere dove va ciascuno.",
         "publicKey": "Chiave pubblica di OpenChat",
-        "storage": "Canister indice di OpenStorage"
+        "storage": "Canister indice di OpenStorage",
+        "register": "Registra un bot"
       },
       "chats": {
         "activeSpeaker": "Inizia con la vista oratore",

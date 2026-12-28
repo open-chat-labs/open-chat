@@ -45,7 +45,7 @@ issue under it, linked from its id. It replaces `components_mobile` at cutover (
   same stored theme and accent as Welcome's menu, Notifications, Chats, Communities, Storage, Bots,
   Account, CHIT's at `?profile=chit`), on `logic/profile` shared with the web's profile, and the
   kit's new `NativeAlert`. What it left (buying Diamond, the apps' notifications switch …) is
-  in #10833, #10834 and #10994, #10993, #10992. The recovery phrase waits below.
+  in #10833, #10834 and #10994, #10993, #10992. The recovery phrase is #11407.
 - **Built:** N5b the conversation
   ([#10369](https://github.com/open-chat-labs/open-chat/issues/10369)): the header and its menu,
   search in the chat, the messages (the web's mapping, moved to `logic/conversation`), the swipes,
@@ -247,7 +247,7 @@ After everything else (decided 2026-11-07):
 
 | What | Why it waits |
 |---|---|
-| The recovery phrase: Recover account (Welcome back's "Recover with phrase"), the Recovery phrase screen in You → Account, and the Getting started card's backup step | The backend has no recovery phrase yet (none is made at sign-up, nothing signs in with one). The native tree is finished and cut over without it; the design's screens wait for the backend |
+| The Getting started card's recovery phrase step, and keeping the phrase's screen out of screenshots | Rest of [#11407](https://github.com/open-chat-labs/open-chat/issues/11407), which built the phrase itself |
 | Clear history in a conversation's menu (the prototype has it) | The backend can't clear a chat's history; dropped from N5b's menu until it can (decided 2026-11-07) |
 
 Waiting for design:

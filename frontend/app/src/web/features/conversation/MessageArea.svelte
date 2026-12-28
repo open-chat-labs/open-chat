@@ -136,13 +136,12 @@
     import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
     import {
-        callEventProps,
         callLength,
         callMedia,
         callRequest,
         groupCalls,
         isLiveCall,
-        overCallState,
+        overCallProps,
         timelineCallState,
         type CallEventProps,
     } from "@src/logic/conversation/callItem";
@@ -294,6 +293,7 @@
         type MessageHandlers,
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure } from "@src/logic/conversation/videoLength.svelte";
     import {
         canRemovePreviews,
         previewLink,
@@ -912,7 +912,7 @@
                 permitted,
                 installedBots,
             },
-            (c) => carriesOutCommand(c.name, attachKinds),
+            (c) => carriesOutCommand(c.name, attachKinds, true),
         );
     });
     const commands = $derived(offeredCommands.map((c) => composerCommand(c, (key) => $_(key))));
@@ -1206,14 +1206,13 @@
     );
     // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
     // (the failed and unconfirmed messages are inputs of the events' stores)
-    const events = $derived.by(() => {
-        void clock.tick;
-        return unexpired(
+    const events = $derived(
+        unexpired(
             allEvents,
-            Date.now(),
+            clock.now,
             (id) => localUpdates.isFailed(context, id) || localUpdates.isPendingAcceptance(context, id),
-        );
-    });
+        ),
+    );
     // a proposals chat's collapsed proposals run together, and each open one stands alone
     // (groupProposals); made again as its filters change (the same object, changed), so the
     // grouper regroups
@@ -1262,13 +1261,11 @@
     // long it ran, when
     function overCall(evt: EventWrapper<Message<VideoCallContent>>): CallEventProps {
         const msg = evt.event;
-        const length =
-            msg.content.ended === undefined ? undefined : callLength(msg.content, evt.timestamp, 0);
-        return callEventProps(
-            overCallState(msg.content, me),
-            callMedia(msg.content),
+        return overCallProps(
+            msg.content,
+            me,
             msg.sender === me ? { mine: true } : { mine: false, name: ctx.userName(msg.sender) },
-            length === undefined ? "" : formatClock(length / 1000),
+            evt.timestamp,
             ctx.time(evt.timestamp),
         );
     }
@@ -2017,6 +2014,15 @@
         </div>
     {:else if external?.kind === "frame"}
         <div class="external">
+            <div class="address">
+                <span class="address-icon"></span>
+                <span class="address-host">{external.host}</span>
+                <a
+                    class="address-open"
+                    href={external.frame.src}
+                    target="_blank"
+                    rel="noopener noreferrer">{$_("externalContent.openInNewTab")}</a>
+            </div>
             <iframe
                 {...external.frame}
                 use:externalContentHost={{
@@ -2066,6 +2072,7 @@
                 {readonly}
                 maintainScroll={thread === undefined}
                 visible
+                followOwnMessages
                 bind:initialised
                 stickyDateElTop={stickyTop}
                 bind:stickyDateTimestamp={stickyDate}
@@ -2251,6 +2258,7 @@
                     observer: args.messageObserver,
                     read: readByMe(evt, args),
                 }}
+                use:measureVideo={videoToMeasure(content, $lowBandwidth)}
             >
                 {#if firstUnread === msg.messageIndex && msg.sender !== me}
                     <div class="unread" class:fading={dividerFading}>
@@ -2589,6 +2597,41 @@
             width: 100%;
             border: none;
         }
+    }
+
+    // the App prototype's bar over an embedded page: whose page it is, and a way to it
+    .address {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: var(--space-10);
+        height: 40px;
+        padding-inline: var(--space-14) var(--space-8);
+        border-block-end: 1px solid var(--line-1);
+    }
+
+    .address-icon {
+        @include icon(embed, 14px, var(--ink-3));
+    }
+
+    .address-host {
+        flex: 1;
+        min-width: 0;
+        font: var(--weight-medium) var(--text-sm) / 1.2 var(--font-mono);
+        color: var(--ink-3);
+        @include truncate;
+    }
+
+    .address-open {
+        flex: none;
+        display: flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 var(--space-10);
+        border-radius: var(--radius-sm);
+        font: var(--weight-semibold) var(--text-sm) / 1 var(--font-sans);
+        color: var(--ink-2);
+        text-decoration: none;
     }
 
     // the message skeleton over a chat's list while its first messages load

@@ -5,6 +5,7 @@
      By hand: `sending`. By hand (2026-12-03, #10803): the stamp is MessageStamp, with your own's `status` tick and a
      revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
@@ -34,6 +35,8 @@
     doneText?: string;
     /** The offer's message, under the card. */
     caption?: string;
+    /** The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     /** Whether an open offer offers its action (Accept / Cancel offer) to this reader. */
     canAct?: boolean;
     /** Still being sent: no action, "Sending offer…" in its place. */
@@ -61,7 +64,7 @@
     onDetails?: () => void;
   }
 
-  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', canAct = true, sending = false, time, status, revealed = false, deletedBy = '', deletedAt = '', lastInGroup = true, mirror = false, quoteName = '', quoteText = '', onQuote, onAccept, onCancel, onDetails }: Props = $props();
+  let { side = 'received', state = 'open', give, get, expiresIn = '', doneText = 'ui.swapOffer.swapped', caption = '', captionBody, canAct = true, sending = false, time, status, revealed = false, deletedBy = '', deletedAt = '', lastInGroup = true, mirror = false, quoteName = '', quoteText = '', onQuote, onAccept, onCancel, onDetails }: Props = $props();
   const t = useT();
 
   const sent = $derived(side === 'sent');
@@ -99,7 +102,7 @@
       <span class="done pending">{t(doneText)}</span>
     {/if}
   </div>
-  {#if caption}<p class="caption">{caption}</p>{/if}
+  {#if caption}<div class="caption" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{caption}{/if}</div>{/if}
   <div class="time"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></div>
 </div>
 
@@ -268,6 +271,7 @@
   }
 
   .caption {
+    @include caption-body;
     margin: 0;
     padding: 10px 10px 0;
     font: var(--weight-regular) var(--text-base) / 1.45 var(--font-sans);

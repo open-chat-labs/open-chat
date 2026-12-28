@@ -253,7 +253,7 @@ impl Job for HardDeleteMessageContentJob {
 impl Job for DeleteFileReferencesJob {
     fn execute(self) {
         ic_cdk::futures::spawn_migratory(async move {
-            let to_retry = storage_bucket_client::delete_files(self.files.clone()).await;
+            let to_retry = storage_bucket_client::delete_files(self.files.clone(), None).await;
 
             if !to_retry.is_empty() {
                 mutate_state(|state| {

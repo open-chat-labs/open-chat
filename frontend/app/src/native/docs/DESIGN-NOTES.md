@@ -64,12 +64,12 @@ Same screens and content, with our own components and font.
 - **Transitions:** going deeper, the new screen slides in from the right while the old one slides out left; going back reverses it (.34s). First Welcome appears without animation.
 - **After sign-in:** the system notifications dialog, then Chats.
 - **Getting started card** (new accounts only), top of Chats: progress bar, "1 of 4 done", steps Add a profile photo · Say hi to {inviter} (or Start your first chat) · Claim your first CHIT · Back up your recovery phrase. Ticks when done; "You're all set" with close when finished.
-- **Recovery phrase:** its own screen (from the checklist and You → Account → Recovery). 12 words in a 3-column grid, blurred until tapped; Copy phrase once revealed (clipboard clears after a minute); never-share warning; pinned "I've written it down".
+- **Recovery phrase:** its own screen (from the checklist and You → Account → Recovery). 12 words in a 3-column grid, blurred until tapped; Copy phrase once revealed (clipboard clears after a minute); never-share warning; pinned "I've written it down". As built (#11407): shown once when generated and never stored, so not blurred and can't be viewed again; a new one replaces it.
 
 ### 3.2 Chats
 - **Header:** "Chats" 21px extra-bold (all tab titles), CHIT button (bolt, CHIT colour, dot when claimable), kebab → menu: New group, Mark all as read.
 - **Search:** tapping the field lifts it into a search screen (field slides into the title row, Cancel slides in, results fade in; Cancel reverses). Empty: "Search for: Chats · People · Messages". Results: Chats, People (not yet a chat), Messages (newest first, snippet around the match, match in bold), 3 / 3 / 5 with Show all. A message result opens the chat in search mode on it.
-- **List:** compact filter (`SegmentedTabs` 40px), 14px gap, pinned first (accent pin). Row icons for favourite, muted; forward icon before the preview when the last message was forwarded. Live call → "Voice call in progress".
+- **List:** compact filter (`SegmentedTabs` 40px), 14px gap, scrolling away with the chats under the fixed search field; pinned first (accent pin). Row icons for favourite, muted; forward icon before the preview when the last message was forwarded. Live call → "Voice call in progress".
 - **FAB:** Chats root only; 56px, 18px radius, accent +; 16px from the edge above the tab bar; fades out on scroll down and when anything covers it. List bottom padding 104px. Opens **New chat**: user search, New group row, Frequently contacted (or empty state). Picking someone opens the chat and the New chat screen drops out of the stack.
 - **Row long-press:** Pin, Favourite, Mute (1 hour / 8 hours / 1 week / ever), Mark read/unread, Archive; red Leave group / Delete chat.
 
@@ -155,6 +155,6 @@ Same screens and content, with our own components and font.
 
 ## 5. Open
 - **Library:** compact `SegmentedTabs` size option (replaces the per-screen override); shared native tab bar, page header, sheet and anchored menu components.
-- **Web catch-up:** done 2026-11-02 (referrer on web sign-up; Link a device already existed on web; recovery phrase stays native-only).
+- **Web catch-up:** done 2026-11-02 (referrer on web sign-up; Link a device already existed on web; recovery phrase stays native-only; since 2026-12-26 it's on the web too, #11407).
 - **States still to check:** keyboard-up on every builder, loading skeletons, and a small-phone pass beyond sign-in.
 - **Re-export** the library components changed for native (see the component changes doc).

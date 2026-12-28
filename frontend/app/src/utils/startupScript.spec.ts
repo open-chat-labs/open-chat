@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { linkFonts } from "./fonts";
 import { selectLayout, type LayoutInputs } from "./layout";
 
 // vitest resolves with the "browser" condition, which maps the bare "url" import in
@@ -7,7 +8,6 @@ vi.mock("url", () => import("node:url"));
 
 import {
     APP_FONTS_URL,
-    fontsLink,
     generateStartupScript,
     groupStartupModules,
     nativeLayoutFlag,
@@ -282,24 +282,46 @@ describe("the startup script in index.html", () => {
         expect(run(script)).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
     });
 
-    test("preloads the stored locale as well as the English fallback", () => {
+    // English is only the fallback of a language with no translations (i18n.ts's fallbackLocale),
+    // so it isn't downloaded beside one that has them
+    test("preloads the stored locale and not English as well", () => {
         localStorage.setItem("openchat_locale", "fr");
-        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/fr.js"]);
     });
 
     test("falls back to the browser's language, ignoring its region", () => {
         vi.spyOn(navigator, "language", "get").mockReturnValue("fr-CA");
-        expect(run().slice(-2)).toEqual(["/en.js", "/fr.js"]);
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/fr.js"]);
+    });
+
+    test("preloads English for a language there are no translations for", () => {
+        localStorage.setItem("openchat_locale", "sv");
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
+        document.head.innerHTML = "";
+        localStorage.clear();
+        vi.spyOn(navigator, "language", "get").mockReturnValue("sv-SE");
+        expect(run()).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
+    });
+
+    // every object has a "constructor" and a "__proto__", which aren't the files of a locale
+    test("preloads English for a stored locale that's a property of every object", () => {
+        for (const stored of ["constructor", "__proto__", "toString"]) {
+            document.head.innerHTML = "";
+            localStorage.setItem("openchat_locale", stored);
+            expect(run(), stored).toEqual(["/desktop.js", "/shared.js", "/deep.js", "/en.js"]);
+            document.head.innerHTML = "";
+            expect(run(withWebLayout()).slice(-1), stored).toEqual(["/en.js"]);
+        }
     });
 
     // #10797: a UI that doesn't use @openchat/ui (the legacy desktop and v2 mobile trees) never
     // downloads its strings
     test("preloads @openchat/ui's strings in the stored locale for a v3 tree only", () => {
         localStorage.setItem("openchat_locale", "fr");
-        expect(run(withWebLayout()).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        expect(run(withWebLayout()).slice(-2)).toEqual(["/fr.js", "/ui-fr.js"]);
         document.head.innerHTML = "";
         configure("v2", 1200, true);
-        expect(run(withLayouts(true, true)).slice(-3)).toEqual(["/en.js", "/fr.js", "/ui-fr.js"]);
+        expect(run(withLayouts(true, true)).slice(-2)).toEqual(["/fr.js", "/ui-fr.js"]);
         document.head.innerHTML = "";
         configure("v2", 400);
         expect(run()).not.toContain("/ui-fr.js");
@@ -425,7 +447,7 @@ describe("the chunks of what the App trees start with", () => {
     });
 });
 
-describe("the font stylesheet in index.html", () => {
+describe("the font stylesheet", () => {
     beforeEach(() => {
         vi.stubGlobal("Worker", FakeWorker);
     });
@@ -444,15 +466,65 @@ describe("the font stylesheet in index.html", () => {
         );
     }
 
-    test("is linked from the html in a build without the new web UI", () => {
-        expect(fontsLink(false)).toContain(APP_FONTS_URL);
-        expect(
-            stylesheets(generateStartupScript({ chunks, version: "1.2.3", mobileLayout })),
-        ).toEqual([]);
+    // #11372: in WebKit a stylesheet that applies to the screen holds back every script after it
+    // until it has loaded, the entry included, even when it was a script that added it
+    test("is for print, so that it holds no script back, until it has loaded", () => {
+        configure(undefined, 1200);
+        new Function(generateStartupScript({ chunks, version: "1.2.3", mobileLayout }))();
+        const fonts = document.head.querySelector<HTMLLinkElement>("link[rel=stylesheet]")!;
+        expect(fonts.media).toBe("print");
+
+        fonts.dispatchEvent(new Event("load"));
+
+        expect(fonts.media).toBe("all");
+        // linkFonts finds it either way, and adds no second link
+        linkFonts(APP_FONTS_URL);
+        expect(document.head.querySelectorAll("link[rel=stylesheet]")).toHaveLength(1);
+    });
+
+    // where the parser would find it, and hold the entry back until it had loaded
+    test("is never linked from the html", () => {
+        const pages = import.meta.glob<string>(["../../index.html", "../../rollup.config.mjs"], {
+            query: "?raw",
+            import: "default",
+            eager: true,
+        });
+        expect(Object.keys(pages)).toHaveLength(2);
+        for (const [file, text] of Object.entries(pages)) {
+            expect(text, file).not.toMatch(/rel=["']?stylesheet/);
+        }
+    });
+
+    // the startup script asks for the stylesheet, so the hints only come first if they're above it
+    test("is asked for after the page's hints to connect to the fonts' hosts", () => {
+        const [template] = Object.values(
+            import.meta.glob<string>("../../rollup.config.mjs", {
+                query: "?raw",
+                import: "default",
+                eager: true,
+            }),
+        );
+        const startupScript = template.indexOf("<script>${startupScript}</script>");
+        expect(startupScript).toBeGreaterThan(-1);
+        for (const host of ["https://fonts.googleapis.com", "https://fonts.gstatic.com"]) {
+            const hint = template.indexOf(`<link rel="preconnect" href="${host}"`);
+            expect(hint, host).toBeGreaterThan(-1);
+            expect(hint, host).toBeLessThan(startupScript);
+        }
+    });
+
+    test("is asked for by the startup script in a build without the new web UI", () => {
+        for (const width of [767, 768]) {
+            document.head.innerHTML = "";
+            configure(undefined, width);
+            expect(
+                stylesheets(generateStartupScript({ chunks, version: "1.2.3", mobileLayout })),
+                `${width}px`,
+            ).toEqual([APP_FONTS_URL]);
+        }
     });
 
     test("is asked for by the startup script in a build with the new web UI", () => {
-        expect(fontsLink(true)).toBe("");
         for (const width of [767, 768]) {
             for (const native of [false, true]) {
                 document.head.innerHTML = "";

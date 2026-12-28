@@ -248,7 +248,8 @@ test(
         const owner = await users.signedIn("owner");
         const { page } = owner;
         const name = unique("photo");
-        const groupId = await createPrivateGroup(owner, name, []);
+        // with the permissions the app's own Create starts with
+        const groupId = await createPrivateGroup(owner, name, [], { mentionAllMembers: ADMIN });
         const dialog = page.getByRole("dialog");
         const about = dialog.getByPlaceholder("Tell people what your group is about");
         const removePhoto = dialog.getByRole("button", { name: "Remove photo", exact: true });
@@ -322,15 +323,11 @@ test("someone who leaves a group is gone from it, and from its members", async (
 });
 
 // #11206 invariant 2
+// #11308 invariant 1: B is removed within seconds of joining, before a sync has the group
 test("someone removed from the group they have open is taken out of it", async ({ pair }) => {
     const { a, b, idB } = pair;
     const groupId = await groupOfTwo(a, b, idB, unique("removing"));
     await expect(b.page).toHaveURL(new RegExp(groupId));
-    // B's app has to have synced the group first (#11308), as it has once A's message is confirmed there
-    const text = unique("before the removal");
-    await openGroup(a, groupId);
-    await sendText(a, text);
-    await expectConfirmed(b, text);
 
     const outcome = await a.page.evaluate(
         ({ groupId, userId }) =>
@@ -428,6 +425,39 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     // an invite comes as OpenChatBot's message, naming the group
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
+
+    // #11235: only admins can use @everyone in it. Found by its name: desktop opens another chat at
+    // "/", which can be an older group, until this one is made
+    await expect
+        .poll(() =>
+            a.page.evaluate(() => {
+                const groupId = /\/group\/([^/?]+)/.exec(window.location.pathname)?.[1];
+                if (groupId === undefined) return undefined;
+                const chat = window.__ocTest!.client.lookupChatSummary({
+                    kind: "group_chat",
+                    groupId,
+                });
+                return { name: chat?.name, everyone: chat?.permissions?.mentionAllMembers };
+            }),
+        )
+        .toEqual({ name, everyone: ADMIN });
+});
+
+// #11235 and #11215: the backend converts a group for a Diamond member only, so nobody else is
+// asked to confirm a conversion that can't happen
+test("someone without Diamond who asks to convert a group to a community is offered Diamond", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner");
+    const { page } = owner;
+    const groupId = await createPrivateGroup(owner, unique("to convert"), []);
+    await openGroup(owner, groupId);
+    await openGroupDetails(owner);
+    await page.getByRole("button", { name: "Convert to community" }).click();
+
+    await expect(page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+    // neither tree's confirm step is there
+    await expect(page.getByText(/This is irreversible|This can't be undone/)).toHaveCount(0);
 });
 
 // #11222 invariants 1 to 3: the chat list's own menu marks its chats read, in Chats and in

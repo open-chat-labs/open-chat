@@ -1,7 +1,7 @@
 <!-- A dialog's first frame while its code loads (#10705, dialogFrame), in place of DialogScreen's
      spinner. Nothing in it is a copy of a screen's layout:
      - the daily puzzle and sharing a result: the screens' own loading states, from the same
-       components (PuzzleLoading in its shell; ChatPicker with its item and chats loading), from the
+       components (PuzzleLoading in PuzzleFrame; ChatPicker with its item and chats loading), from the
        eager chunk, so the screen takes their place unchanged;
      - the CHIT dialog: the library dialog's own loading state (ChitDialog `loading`), from the
        eager chunk (a `?chit` link opens it as the app starts);
@@ -19,6 +19,7 @@
     import { utcMode } from "@src/stores/settings";
     import { untrack } from "svelte";
     import { _ } from "svelte-i18n";
+    import PuzzleFrame from "../chit/PuzzleFrame.svelte";
     import PuzzleLoading from "../chit/PuzzleLoading.svelte";
     import { claimHistoryBackLabel } from "../chit/chitLoading";
     import type { DialogFrameKind } from "./dialogFrame";
@@ -81,9 +82,9 @@
         {/if}
     </div>
 {:else if kind === "puzzle"}
-    <DialogShell title={$_("dailyPuzzle.title")} width={560} height="auto" onBack={back} {onClose}>
+    <PuzzleFrame title={$_("dailyPuzzle.title")} onBack={back} {onClose}>
         <PuzzleLoading />
-    </DialogShell>
+    </PuzzleFrame>
 {:else}
     <ChatPicker
         title={$_("dailyPuzzle.share")}

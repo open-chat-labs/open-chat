@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Remove the one-off which moved what the replaced queue held onto the event queue, now that it has run ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
 - Remove the old names of the endpoints which the event endpoints replaced, as nothing calls them any more ([#10172](https://github.com/open-chat-labs/open-chat/pull/10172))
 
+### Fixed
+
+- `delete_files` can be limited to the files of one owner ([#11311](https://github.com/open-chat-labs/open-chat/pull/11311))
+
 ## [[2.0.2178](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2178-storage_bucket)] - 2026-10-22
 
 ### Changed

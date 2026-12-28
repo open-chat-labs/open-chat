@@ -1,3 +1,4 @@
+import { rawQuery } from "@client";
 import {
     dialogScreensAhead,
     dialogs,
@@ -230,6 +231,15 @@ describe("the dialogs loaded ahead", () => {
 });
 
 describe("the share picker's link", () => {
+    // #11207 invariant 1, on v3 desktop: DialogHost reads the page's path, as page.js has it
+    test("keeps an &, a + and a % in what was shared", () => {
+        const shared = { title: "Q&A", text: "1 + 1 = 100%", url: "https://x.y/?a=1&b=c%2Bd" };
+        expect(linkedDialog(rawQuery(`/chats${shareQuery(shared)}`))).toEqual({
+            kind: "share",
+            ...shared,
+        });
+    });
+
     test("carries what another app shared, and nothing from a value that isn't it", () => {
         const query = shareQuery({ title: "T", text: "Look at this", url: "https://x.y" });
         expect(linkedDialog(new URLSearchParams(query.slice(1)))).toEqual({

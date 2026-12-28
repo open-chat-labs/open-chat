@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+### Fixed
+
+- Carry on burning ICP after the CMC permanently refuses to turn a transfer into cycles ([#11314](https://github.com/open-chat-labs/open-chat/pull/11314))
+
 ## [[2.0.2202](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2202-cycles_dispenser)] - 2026-10-29
 
 ### Added

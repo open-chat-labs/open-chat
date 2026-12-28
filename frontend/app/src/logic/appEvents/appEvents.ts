@@ -1,10 +1,12 @@
 import {
+    allChatsStore,
     chatListScopeStore,
     chatSummariesListStore,
     i18nKey,
     routeForChatIdentifier,
     routeForScope,
     subscribe,
+    type ChatIdentifier,
     type ChatListScope,
     type ChatSummary,
     type DirectChatIdentifier,
@@ -12,7 +14,11 @@ import {
     type OpenChat,
     type ResourceKey,
 } from "@client";
-import { ringForRemoteCall, stopRingingForRemoteCall } from "@src/stores/video";
+import {
+    ringForRemoteCall,
+    stopRingingForGoneChats,
+    stopRingingForRemoteCall,
+} from "@src/stores/video";
 import { invoke } from "@tauri-apps/api/core";
 
 // The client's app-wide bus events, handled once for every tree. What needs a view (a dialog, a
@@ -57,7 +63,14 @@ export function subscribeAppEvents(
     onOutcome: (outcome: AppEventOutcome) => void,
 ): () => void {
     const show = (dialog: AppEventDialog) => () => onOutcome({ kind: "show", dialog });
+    // a ringing call whose chat goes away stops ringing, in every tree (#11363)
+    let chatsBefore: { has(id: ChatIdentifier): boolean } | undefined;
+    const unsubscribeChats = allChatsStore.subscribe((chats) => {
+        if (chatsBefore !== undefined) stopRingingForGoneChats(chatsBefore, chats);
+        chatsBefore = chats;
+    });
     const unsubscribes = [
+        unsubscribeChats,
         subscribe("notFound", show({ kind: "not_found" })),
         subscribe("noAccess", show({ kind: "no_access" })),
         subscribe("restrictedContent", show({ kind: "restricted_content" })),

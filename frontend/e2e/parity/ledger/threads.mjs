@@ -3,6 +3,9 @@
 
 const THREAD = "a reply in a thread reaches the message's author, counted on its replies link";
 
+const KEPT =
+    "reacting, polls and thread replies kept for admins aren't offered to a member, and are once they're one";
+
 const LIST_MENU = "a thread is marked read, then unfollowed, from its row in the list of threads";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
@@ -127,7 +130,7 @@ export const rows = [
             "components/home/CurrentChat.svelte:368",
             "components_mobile/home/CurrentChat.svelte:314",
         ],
-        ...both({ untested: "the roles and permissions area" }),
+        ...both(KEPT),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {

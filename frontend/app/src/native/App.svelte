@@ -5,6 +5,7 @@
 <script lang="ts">
     import "@openchat/ui/src/lib/styles/tokens.css";
     import "@openchat/ui/src/lib/styles/global.css";
+    import "./browserBars.css";
 
     import "@i18n/i18n";
     import { localeLoadFailed, reviewingTranslations } from "@i18n/i18n";
@@ -38,11 +39,12 @@
         OpenChat,
         routerReadyStore,
     } from "@client";
-    import { onMount, setContext } from "svelte";
+    import { onDestroy, onMount, setContext } from "svelte";
     import { _, isLoading, json, locale } from "svelte-i18n";
     import { handOverInviteReferral } from "@utils/native/inviteReferral";
     import { pushOn } from "@utils/native/push_device";
     import { hostHaptics } from "./haptics";
+    import { browserBars, type ScreenBackground } from "./browserBars";
     import { nativeOs } from "./platform";
     import { nativeViewport } from "./viewport";
     import { mobileOperatingSystem } from "@src/utils/devices";
@@ -86,6 +88,16 @@
         root.dataset.mode = $currentThemeMode;
         root.dataset.accent = $accentStore;
     });
+
+    // In a browser, its bars take the background of the screen showing, in the theme just set
+    // above (browserBars.ts). The apps' own bars are the shell's.
+    let background = $state<ScreenBackground>("page");
+    const bars = app === undefined ? browserBars(root) : undefined;
+    $effect(() => {
+        void $currentThemeMode;
+        bars?.show(background);
+    });
+    onDestroy(() => bars?.stop());
 
     // The --text-* sizes follow --text-scale: the font size setting times the phone's own text size
     // (fontScale.ts; 1 in a browser). Only while the tree is mounted, so no other tree inherits it.
@@ -182,7 +194,7 @@
     {:else if ($locale && !$isLoading) || $reviewingTranslations}
         <Router>
             {#if $routerReadyStore}
-                <Shell />
+                <Shell onBackground={(showing) => (background = showing)} />
             {/if}
         </Router>
         <NewVersionBanner />

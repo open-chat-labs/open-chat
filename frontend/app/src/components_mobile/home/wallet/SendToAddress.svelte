@@ -76,6 +76,10 @@
             case "cancelled":
                 status = "idle";
                 break;
+            case "pin_failed":
+                // errorMessage says why, from the PIN store
+                status = "error";
+                break;
             case "failed":
                 error = outcome.message;
                 status = "error";

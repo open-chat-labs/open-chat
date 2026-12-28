@@ -60,6 +60,19 @@ describe("a message's controls", () => {
         expect(h.openMedia).toHaveBeenCalledWith(m);
     });
 
+    test("a video opens in the viewer, and its length shows once it's read (#11208 invariant 1)", () => {
+        const h = handlers();
+        const m = msg({
+            kind: "video_content",
+            videoData: { blobUrl: "https://bucket.raw.icp0.io/files/1" },
+        } as MessageContent);
+        const shown = withHandlers(row({ kind: "video", time: "", items: [] }), m, h, new Map());
+        (shown as { onOpen: () => void }).onOpen();
+        expect(h.openMedia).toHaveBeenCalledWith(m);
+        // a getter, so the row needn't be made again when the length comes in
+        expect(Object.getOwnPropertyDescriptor(shown, "duration")?.get).toBeDefined();
+    });
+
     test("a poll's vote and a file's download go to the conversation", () => {
         const h = handlers();
         const content = { kind: "poll_content" } as MessageContent;
@@ -372,7 +385,7 @@ describe("a text bubble's markdown", () => {
 });
 
 describe("a caption's markdown", () => {
-    test("is the caption of a photo, video, GIF, file, voice message or transfer; none without one (#11230 invariant 1)", () => {
+    test("is the caption of a photo, video, GIF, file, voice message, transfer, prize or swap offer; none without one (#11230 invariant 1)", () => {
         const kinds = [
             "image_content",
             "video_content",
@@ -380,6 +393,8 @@ describe("a caption's markdown", () => {
             "file_content",
             "audio_content",
             "crypto_content",
+            "prize_content",
+            "p2p_swap_content",
         ];
         for (const kind of kinds) {
             const caption = "**hi** @UserId(a)";

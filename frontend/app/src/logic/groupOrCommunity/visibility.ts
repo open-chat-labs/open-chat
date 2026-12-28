@@ -7,6 +7,15 @@ const keys: Record<Level, { public: string; private: string }> = {
 };
 
 /**
+ * Whether a private group, channel or community may be made public: Diamond's only when a group or
+ * community is created (never a channel), as the old editors had it. Editing an existing one
+ * doesn't ask for it, and the backend doesn't check it.
+ */
+export function canMakePublic(isDiamond: boolean, creating: boolean, level: Level): boolean {
+    return isDiamond || !creating || level === "channel";
+}
+
+/**
  * Whether a group, channel or community is public, naming which it is: "Public group", "Private
  * channel", "Public community". A details panel's line under the name says this; a bare "Public"
  * or "Private" left the reader to guess what was public (a channel in a public community can be

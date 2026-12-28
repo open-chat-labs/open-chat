@@ -66,6 +66,7 @@ import { allUsersStore } from "./state/users/stores";
 import { draftRestoredStore, type DraftRestored } from "./stores/draftRestored";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { mostRecentStore } from "./stores/throttling";
+import { CatchUpGate } from "./utils/eventWindowTarget";
 import { WorkerAgent } from "./workerAgent";
 
 // Sending from the composer settles once the message shows in the chat, or when it's refused
@@ -259,6 +260,26 @@ describe("sending from the composer", () => {
         expect(sent).toHaveLength(1);
     });
 
+    /** #11295 invariant 3: a thread reply never has an expiry, whatever message its thread is on. */
+    test("a reply in a thread has no expiry, on the chat's first message too", async () => {
+        const chat = community(true);
+        chat.channels[0].eventsTTL = 60_000n;
+        const communities = new CommunityMap<CommunitySummary>();
+        communities.set(here, chat);
+        serverCommunitiesStore.set(communities);
+        const expiry = async (threadRootMessageIndex: number | undefined) => {
+            sent = [];
+            await settled(
+                client.sendMessage({ chatId, threadRootMessageIndex }, "hi", false, undefined, []),
+            );
+            const req = sent[0];
+            if (req?.kind !== "sendMessage") throw new Error("not sent");
+            return req.event.expiresAt;
+        };
+        expect(await expiry(undefined)).toBe(Date.now() + 60_000);
+        expect(await expiry(0)).toBeUndefined();
+    });
+
     /** Invariant 3: another message showing in the same chat (someone else's, a bot's) isn't this
      * send being posted. */
     test("isn't posted by another message showing in the chat", async () => {
@@ -292,6 +313,14 @@ describe("sending from the composer", () => {
         await vi.advanceTimersByTimeAsync(0);
         pinNumberResolverStore.value?.reject();
         expect(await settled(result)).toEqual({ kind: "pin_cancelled" });
+        expect(sent).toHaveLength(0);
+    });
+
+    /** #11436 invariant 1: a payment made before the server has given the PIN setting waits for it. */
+    test("a transfer before the chats have caught up isn't sent by a cached PIN setting", async () => {
+        pinNumberRequiredStore.set(false);
+        vi.spyOn(CatchUpGate.prototype, "caughtUp", "get").mockReturnValue(false);
+        expect(await settled(send(transfer))).toBe("pending");
         expect(sent).toHaveLength(0);
     });
 

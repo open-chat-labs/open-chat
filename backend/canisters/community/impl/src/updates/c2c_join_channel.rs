@@ -322,6 +322,12 @@ fn commit(
             let summary = channel
                 .summary(Some(user), state.data.is_public.value, &state.data.members)
                 .unwrap();
+
+            // They were added to the channel, or are no longer lapsed, since their payment was started
+            for payment in payments {
+                state.queue_access_gate_payments(payment);
+            }
+
             AlreadyInChannel(Box::new(summary))
         }
         AddResult::Blocked => Error(OCErrorCode::InitiatorBlocked.into()),

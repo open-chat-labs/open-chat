@@ -332,6 +332,7 @@
       "signIn": "Đăng nhập",
       "signInPasskey": "Đăng nhập bằng khóa truy cập",
       "signInTitle": "Đăng nhập vào OpenChat",
+      "confirmTitle": "Xác nhận đó là bạn",
       "signInWith": "Đăng nhập bằng {name}",
       "signupFailed": "Không tạo được tài khoản. Hãy thử lại.",
       "taken": "Đã có người dùng",
@@ -415,6 +416,7 @@
       "listAnd": "{items} và {last}",
       "listSeparator": ", ",
       "noDescription": "Bot này chưa đăng mô tả.",
+      "noLongerInstalled": "{name} không còn được cài trong {group}.",
       "perms": {
         "deleteMessages": "Xóa tin nhắn",
         "mentionAll": "Nhắc đến tất cả thành viên",
@@ -783,7 +785,8 @@
         "lead": "Ai tham gia cộng đồng cũng được tự động thêm vào các kênh này. Bạn có thể thêm kênh riêng tư và sửa các kênh này sau khi cộng đồng được tạo.",
         "needsName": "Kênh của bạn cần có tên.",
         "removeAll": "Xóa tất cả",
-        "title": "Kênh công khai"
+        "title": "Kênh công khai",
+        "tooShort": "Tên này quá ngắn. Hãy dùng ít nhất {min} ký tự."
       },
       "clearAll": "Xóa tất cả",
       "colours": {
@@ -1072,8 +1075,8 @@
       "extendNote": "Hội viên của bạn kết thúc sau {days}, vào {date}. Thời gian gia hạn bắt đầu từ ngày đó.",
       "extendTo": "Gia hạn đến {date}",
       "feature": {
-        "airdrops": "Airdrop & phần thưởng",
         "createCommunities": "Tạo cộng đồng",
+        "createGroups": "Số nhóm bạn có thể tạo",
         "diamondBadge": "Huy hiệu Diamond",
         "directChats": "Trò chuyện trực tiếp",
         "gatedGroups": "Nhóm có cổng",
@@ -1082,7 +1085,6 @@
         "notifications": "Thông báo",
         "p2pSwaps": "Hoán đổi P2P",
         "polls": "Thăm dò",
-        "privateGroups": "Nhóm riêng tư",
         "publicGroups": "Nhóm công khai",
         "reactions": "Cảm xúc",
         "reminders": "Lời nhắc",
@@ -1102,13 +1104,14 @@
         "media": "ĐA PHƯƠNG TIỆN & LƯU TRỮ",
         "messaging": "NHẮN TIN"
       },
-      "heroBody": "Thêm dung lượng, nhóm lớn hơn, cuộc gọi video và bản dịch — cùng huy hiệu Diamond bên cạnh tên bạn.",
+      "heroBody": "Thêm dung lượng, thêm nhóm, cuộc gọi video dài hơn và bản dịch — cùng huy hiệu Diamond bên cạnh tên bạn.",
       "heroMemberBody": "Đây là mọi thứ hội viên của bạn bao gồm.",
       "heroMemberTitle": "Cảm ơn bạn đã là hội viên Diamond",
       "heroTitle": "Làm được nhiều hơn với OpenChat",
       "highlight": {
-        "privateGroups": "nhóm riêng tư",
-        "publicGroups": "nhóm công khai",
+        "calls": "cuộc gọi video",
+        "callsValue": "2 giờ",
+        "groups": "nhóm bạn có thể tạo",
         "storage": "dung lượng lưu trữ (1 GB)"
       },
       "insufficientBody": "Bạn cần ít nhất {amount} để nhận Diamond. Hãy chọn token khác, hoặc dùng Nạp tiền để lấy địa chỉ nhận.",
@@ -1154,7 +1157,9 @@
       "upgrade": "Nâng cấp lên Diamond",
       "upgradeLifetime": "Nâng cấp lên hội viên trọn đời",
       "value": {
-        "eligible": "Đủ điều kiện",
+        "callsDiamond": "Tối đa 2 giờ",
+        "callsFree": "Tối đa 1 giờ",
+        "groupsDiamond": "{diamond} ({lifetime} với gói trọn đời)",
         "mediaDiamond": "5 MB / 50 MB",
         "mediaFree": "1 MB / 5 MB",
         "mobileDesktop": "Di động & máy tính",
@@ -1655,6 +1660,7 @@
       "publicGroup": "{noun, select, community {Cộng đồng công khai} channel {Kênh công khai} other {Nhóm công khai}}",
       "publicHintOff": "{noun, select, community {Riêng tư — chỉ người được mời mới tham gia được. Ai cũng có thể tìm và tham gia cộng đồng công khai.} channel {Riêng tư — chỉ người được mời mới tham gia được. Ai cũng có thể tìm và tham gia kênh công khai.} other {Riêng tư — chỉ người được mời mới tham gia được. Ai cũng có thể tìm và tham gia nhóm công khai.}}",
       "publicHintOn": "{noun, select, community {Ai cũng có thể tìm và tham gia cộng đồng này.} channel {Ai cũng có thể tìm và tham gia kênh này.} other {Ai cũng có thể tìm và tham gia nhóm này.}}",
+      "removeCover": "Xóa ảnh bìa",
       "removePhoto": "Xóa ảnh",
       "resetDefaults": "Đặt lại mặc định",
       "role": {
@@ -2525,6 +2531,27 @@
       "youWon": "Bạn đã thắng {amount}",
       "youWonIt": "Bạn đã thắng"
     },
+    "recoveryPhrase": {
+      "name": "Cụm từ khôi phục",
+      "nameCaps": "CỤM TỪ KHÔI PHỤC",
+      "add": "Thêm cụm từ khôi phục",
+      "replace": "Thay cụm từ khôi phục",
+      "none": "Chưa có cụm từ khôi phục.",
+      "about": "Cụm từ khôi phục gồm 12 từ giúp bạn đăng nhập vào tài khoản trên mọi thiết bị, kể cả khi bạn mất khóa truy cập.",
+      "aboutReplace": "Cụm từ mới sẽ thay cụm từ hiện tại. Không ai có thể đăng nhập bằng cụm từ cũ nữa.",
+      "generate": "Tạo cụm từ khôi phục",
+      "warning": "Hãy ghi lại 12 từ này theo đúng thứ tự và cất ở nơi an toàn. Bất kỳ ai có chúng đều vào được tài khoản và ví của bạn.",
+      "once": "Bạn sẽ không thể xem lại cụm từ này. Nếu làm mất, bạn có thể tạo cụm từ mới khi vẫn đang đăng nhập.",
+      "next": "Bạn sẽ đăng nhập lại để xác nhận, sau đó sẽ thấy 12 từ của mình.",
+      "confirm": "Hãy đăng nhập lại, chúng tôi sẽ tạo cụm từ khôi phục và hiện 12 từ cho bạn.",
+      "copy": "Sao chép cụm từ",
+      "saved": "Tôi đã lưu cụm từ",
+      "paste": "Bạn có thể dán cả 12 từ vào bất kỳ ô nào.",
+      "recover": "Khôi phục tài khoản",
+      "use": "Dùng cụm từ khôi phục",
+      "recoverTitle": "Khôi phục tài khoản của bạn",
+      "recoverSub": "Nhập cụm từ khôi phục gồm 12 từ của bạn."
+    },
     "profileDialog": {
       "about": {
         "architecture": "Kiến trúc",
@@ -2560,7 +2587,8 @@
         "host": "URL máy chủ IC",
         "lead": "Đang xây dựng bot OpenChat? Bạn sẽ cần các giá trị này cho môi trường này — xem {docs} để biết mỗi giá trị đặt ở đâu.",
         "publicKey": "Khóa công khai OpenChat",
-        "storage": "Canister chỉ mục OpenStorage"
+        "storage": "Canister chỉ mục OpenStorage",
+        "register": "Đăng ký bot"
       },
       "chats": {
         "activeSpeaker": "Bắt đầu ở chế độ người nói",

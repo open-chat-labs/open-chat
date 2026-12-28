@@ -28,6 +28,7 @@
         selectedChatPinnedMessageDetailsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        selectedCommunityMembersStore,
         revealedDeletionsStore,
         serverEventsStore,
         undeletingMessagesStore,
@@ -57,7 +58,8 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import type { NativeMenuItem } from "@openchat/ui/src/native/types";
     import Markdown from "@src/core/Markdown.svelte";
-    import { textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { captionMarkdown, textAsMarkdown } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure, withVideoLength } from "@src/logic/conversation/videoLength.svelte";
     import {
         conversationContext,
         messageRow,
@@ -67,6 +69,7 @@
     } from "@src/logic/conversation/messageRow";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
+    import { UnexpiredPins } from "@src/logic/pinned/unexpiredPins.svelte";
     import { lowBandwidth } from "@src/stores/settings";
     import { navigate } from "@src/utils/navigation";
     import { getContext, untrack } from "svelte";
@@ -130,11 +133,13 @@
     if (shared?.messages.kind === "error") void shared.sync();
 
     const hidden = (messageIndex: number) => context.removals.has(unpinKey(chatKey, messageIndex));
+    // nor a disappearing one whose time is up
+    const unexpiredPins = new UnexpiredPins(pinned);
     const heldDays = new HeldWhileLeaving<EventWrapper<Message>[][]>([]);
     const days = $derived(
         heldDays.of(
-            selected && pinned.messages.kind === "success",
-            pinned.messages.kind === "success" ? shownDays(pinned.messages.data, hidden) : [],
+            selected && pinned.found !== undefined,
+            shownDays(unexpiredPins.days, hidden),
         ),
     );
     const shown = $derived(days.flat());
@@ -163,6 +168,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -354,16 +360,31 @@
                                 />
                             {/if}
                         {/snippet}
+                        {@const caption = captionMarkdown(content)}
+                        {#snippet captionBody()}
+                            <Markdown
+                                text={caption ?? ""}
+                                inline={!evt.event.blockLevelMarkdown}
+                                suppressLinks
+                            />
+                        {/snippet}
                         {@const message = pinnedMessage(
                             content.kind === "text_content" && textAsMarkdown(content.text)
                                 ? ({ ...row.message, body } as GroupMessage)
-                                : row.message,
+                                : caption !== undefined
+                                  ? ({ ...row.message, captionBody } as GroupMessage)
+                                  : row.message,
                         )}
                         {@const by = pinnedBy(
                             $selectedChatPinnedMessageDetailsStore.get(evt.event.messageIndex),
                             me,
                         )}
-                        <div class="pin" class:sent={!received} class:room={!canPin}>
+                        <div
+                            class="pin"
+                            class:sent={!received}
+                            class:room={!canPin}
+                            use:measureVideo={videoToMeasure(content, $lowBandwidth)}
+                        >
                             <div class="column">
                                 <!-- a tap goes to it (the long-press is its menu) -->
                                 <div
@@ -388,7 +409,7 @@
                                         pressVibration={false}
                                         pressScale
                                         onMessageMenu={(_, pos) => openMenu(evt, pos.el, row.side)}
-                                        messages={[message]}
+                                        messages={[withVideoLength(message, content)]}
                                     />
                                 </div>
                                 {#if by !== undefined}

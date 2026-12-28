@@ -1,7 +1,10 @@
 import {
+    ChatMap,
     publish,
+    serverGroupChatsStore,
     type ChatListScope,
     type ChatSummary,
+    type GroupChatSummary,
     type MultiUserChat,
     type Notification,
 } from "@client";
@@ -13,15 +16,17 @@ import {
     type AppEventOutcome,
 } from "./appEvents";
 
-const { invoke, ring, stopRinging } = vi.hoisted(() => ({
+const { invoke, ring, stopRinging, stopRingingForGone } = vi.hoisted(() => ({
     invoke: vi.fn(),
     ring: vi.fn(),
     stopRinging: vi.fn(),
+    stopRingingForGone: vi.fn(),
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@src/stores/video", () => ({
     ringForRemoteCall: ring,
     stopRingingForRemoteCall: stopRinging,
+    stopRingingForGoneChats: stopRingingForGone,
 }));
 
 const favourites: ChatListScope = { kind: "favourite" };
@@ -115,6 +120,19 @@ describe("app events", () => {
         expect(c.notificationReceived).toHaveBeenCalledWith(n);
         expect(ring).toHaveBeenCalledWith(call);
         expect(stopRinging).toHaveBeenCalledWith(7n);
+    });
+
+    // #11363 invariant 1: a chat going away reaches the ringing call, in every tree
+    test("a chat going away is passed on to stop its ringing call", () => {
+        const id = { kind: "group_chat", groupId: "g" } as const;
+        const had: [boolean, boolean][] = [];
+        stopRingingForGone.mockImplementation((before, after) =>
+            had.push([before.has(id), after.has(id)]),
+        );
+        const group = { kind: "group_chat", id, membership: {} } as unknown as GroupChatSummary;
+        serverGroupChatsStore.set(ChatMap.fromList([group]));
+        serverGroupChatsStore.set(new ChatMap());
+        expect(had.at(-1)).toEqual([true, false]);
     });
 
     // 8b invariant 6: ?autojoin on a preview starts a join (the client publishes joinGroup once

@@ -5,7 +5,7 @@ import type { User } from "./users";
  * Creates a community owned by `owner`, a Diamond member, through the owner's client, with one
  * public channel, "general": the setup for specs about something else. Its fields are the app's new
  * community's (app/src/stores/community.ts, createCandidateCommunity). `rules` are switched on, and
- * `invitees` (user ids) invited. With `membersMakePrivateChannels`, any member can make one.
+ * `invitees` (user ids) invited. With `membersMakePrivateChannels`, any member can make one. `gate` holds back who joins.
  */
 export async function createCommunity(
     owner: User,
@@ -15,6 +15,7 @@ export async function createCommunity(
         rules?: string;
         invitees?: string[];
         membersMakePrivateChannels?: boolean;
+        gate?: Record<string, unknown>;
     } = {},
 ): Promise<string> {
     const asked = {
@@ -23,10 +24,11 @@ export async function createCommunity(
         rules: "",
         invitees: [] as string[],
         membersMakePrivateChannels: false,
+        gate: { kind: "no_gate" } as Record<string, unknown>,
         ...settings,
     };
     const outcome = await owner.page.evaluate(async (asked) => {
-        const { name, public: open, rules, invitees, membersMakePrivateChannels } = asked;
+        const { name, public: open, rules, invitees, membersMakePrivateChannels, gate } = asked;
         const client = window.__ocTest!.client;
         const MEMBER = 1;
         const ADMIN = 3;
@@ -39,7 +41,7 @@ export async function createCommunity(
             memberCount: 1,
             avatar: {},
             banner: {},
-            gateConfig: { gate: { kind: "no_gate" }, expiry: undefined },
+            gateConfig: { gate, expiry: undefined },
             public: open,
             permissions: {
                 changeRoles: ADMIN,

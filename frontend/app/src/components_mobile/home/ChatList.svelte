@@ -15,6 +15,7 @@
         chatSummariesListStore,
         type ChatSummary as ChatSummaryType,
         currentUserIdStore,
+        messagesRead,
         numberOfThreadsStore,
         OpenChat,
         publish,
@@ -80,6 +81,9 @@
     let filteredChats = $derived.by(() => {
         if ($chatListScopeStore.kind !== "chats") return allChats;
         const filter = chatListFilterFrom($chatListFilterStore);
+        // read so that a chat leaves "Unread" as it's read: the list of chats is only published
+        // again when a chat changes, and reading its messages doesn't change it
+        if (filter === "unread") void $messagesRead;
         return allChats.filter((c) =>
             passesChatListFilter(
                 c,

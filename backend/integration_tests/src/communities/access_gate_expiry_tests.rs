@@ -1,4 +1,4 @@
-use crate::client::user_index;
+use crate::client::{start_canister, stop_canister, user_index};
 use crate::env::ENV;
 use crate::utils::{now_millis, tick_many};
 use crate::{CanisterIds, TestEnv, User, client};
@@ -348,6 +348,50 @@ fn member_lapses_from_token_balance_gate_and_rejoins_successfully(container_type
     }
 }
 
+// A member who may still pass one branch of an OR gate doesn't lapse because it couldn't be checked,
+// even though they fail the other
+#[test_case(ContainerType::Community)]
+#[test_case(ContainerType::Group)]
+fn member_does_not_lapse_if_branch_of_or_gate_cannot_be_checked(container_type: ContainerType) {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let gate_config = AccessGateConfig {
+        gate: AccessGate::Composite(CompositeGate {
+            inner: vec![
+                AccessGateNonComposite::Payment(PaymentGate {
+                    ledger_canister_id: canister_ids.chat_ledger,
+                    amount: 1_0000_0000,
+                    fee: CHAT_TRANSFER_FEE,
+                }),
+                AccessGateNonComposite::TokenBalance(TokenBalanceGate {
+                    ledger_canister_id: canister_ids.icp_ledger,
+                    min_balance: 900_000_000,
+                }),
+            ],
+            and: false,
+        }),
+        expiry: Some(DAY_IN_MS),
+    };
+
+    let TestData { users, container, .. } =
+        init_test_data(env, canister_ids, *controller, gate_config, 1, container_type, false);
+    let user = &users[0];
+
+    stop_canister(env, *controller, canister_ids.icp_ledger);
+    env.advance_time(Duration::from_millis(2 * DAY_IN_MS));
+    tick_many(env, 20);
+    let lapsed = has_user_lapsed(env, user, &container);
+    start_canister(env, *controller, canister_ids.icp_ledger);
+
+    assert!(!lapsed);
+}
+
 // A member's gate checked again as it expires is never paid, even where it could be passed by paying
 // and the member has an approval standing under their spender subaccount (such as one made for a tip
 // which wasn't spent). They lapse instead, and pay when they join again.
@@ -430,6 +474,69 @@ fn member_is_not_charged_for_a_payment_gate_as_it_expires(container_type: Contai
         client::ledger::happy_path::balance_of(env, canister_ids.chat_ledger, wallet),
         chat_balance
     );
+}
+
+// A member who lapses from a payment gate pays again to rejoin, and the owner is paid their share of
+// that payment too
+#[test_case(ContainerType::Community)]
+#[test_case(ContainerType::Channel)]
+#[test_case(ContainerType::Group)]
+fn owner_is_paid_when_lapsed_member_pays_to_rejoin(container_type: ContainerType) {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let ledger = canister_ids.chat_ledger;
+    let amount = 1_0000_0000;
+    let gate_config = AccessGateConfig {
+        gate: AccessGate::Payment(PaymentGate {
+            ledger_canister_id: ledger,
+            amount,
+            fee: CHAT_TRANSFER_FEE,
+        }),
+        expiry: Some(DAY_IN_MS),
+    };
+
+    let TestData { owner, container, .. } =
+        init_test_data(env, canister_ids, *controller, gate_config, 0, container_type, false);
+    let user = client::register_user(env, canister_ids);
+
+    let spender = match container {
+        Container::Community(community_id) | Container::Channel(community_id, _) => Principal::from(community_id),
+        Container::Group(group_id) => Principal::from(group_id),
+    };
+    let pay_and_join = |env: &mut PocketIc| {
+        client::ledger::happy_path::transfer(env, *controller, ledger, &user, amount);
+        client::ledger::happy_path::approve(
+            env,
+            user.principal,
+            ledger,
+            Account {
+                owner: spender,
+                subaccount: Some(ledger_utils::spender_subaccount(user.principal)),
+            },
+            amount - CHAT_TRANSFER_FEE,
+        );
+        join_container(env, &owner, &user, canister_ids, &container, false);
+        tick_many(env, 5);
+    };
+    let owner_balance = |env: &PocketIc| client::ledger::happy_path::balance_of(env, ledger, &owner);
+    let owner_share = (amount * 98) / 100;
+    let owner_balance_before = owner_balance(env);
+
+    pay_and_join(env);
+    assert_eq!(owner_balance(env), owner_balance_before + owner_share);
+
+    env.advance_time(Duration::from_millis(2 * DAY_IN_MS));
+    wait_for_user_to_lapse(env, &user, &container);
+
+    pay_and_join(env);
+    assert!(!has_user_lapsed(env, &user, &container));
+    assert_eq!(owner_balance(env), owner_balance_before + 2 * owner_share);
 }
 
 #[test_case(ContainerType::Community)]

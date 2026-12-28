@@ -3,22 +3,15 @@
         allUsersStore,
         botOwnerCandidates,
         currentUserIdStore,
-        debouncedDerived,
         iconSize,
-        OpenChat,
         serverDirectChatsStore,
-        validateBot,
-        ValidationErrors,
-        validEndpoint,
         type BotDefinition,
         type CommandDefinition,
-        type ExternalBot,
-        type ValidationErrorMessages,
     } from "@client";
-    import { getContext } from "svelte";
     import Reload from "svelte-material-icons/Reload.svelte";
     import { i18nKey } from "../../i18n/i18n";
     import { toastStore } from "../../stores/toast";
+    import type { BotBuilder } from "@src/logic/bots/botBuilder.svelte";
     import EditableAvatar from "../EditableAvatar.svelte";
     import ErrorMessage from "../ErrorMessage.svelte";
     import Markdown from "@src/core/Markdown.svelte";
@@ -33,58 +26,30 @@
     import InstallationLocationSelector from "./InstallationLocationSelector.svelte";
     import ValidatingInput from "./ValidatingInput.svelte";
 
-    const client = getContext<OpenChat>("client");
-
     interface Props {
-        valid: boolean;
-        schemaLoaded: boolean;
-        candidate: ExternalBot;
-        nameDirty: boolean;
-        principal: string;
-        mode: "register" | "update";
+        form: BotBuilder;
     }
 
-    let {
-        valid = $bindable(),
-        schemaLoaded = $bindable(),
-        principal = $bindable(),
-        candidate = $bindable(),
-        nameDirty,
-        mode,
-    }: Props = $props();
+    let { form }: Props = $props();
+    let mode = $derived(form.mode);
+    let errors = $derived(form.errors);
     let selectedCommand = $state<CommandDefinition | undefined>(undefined);
     let selectedCommandIndex = $state<number | undefined>(undefined);
     const debug = $state(false);
-    let schemaLoading = $state(false);
     let showNext = $derived(
         selectedCommandIndex !== undefined &&
-            selectedCommandIndex < candidate.definition.commands.length - 1,
+            selectedCommandIndex < form.bot.definition.commands.length - 1,
     );
     let showPrev = $derived(selectedCommandIndex !== undefined && selectedCommandIndex > 0);
     let ownerCandidates = $derived(
         botOwnerCandidates($serverDirectChatsStore, $allUsersStore, $currentUserIdStore),
     );
 
-    let errors = $derived.by(
-        debouncedDerived(
-            () => [$state.snapshot(candidate), principal],
-            async () => {
-                const errors = validateBot(principal, candidate, mode);
-                if (errors.get("bot_name").length == 0 && nameDirty) {
-                    errors.addErrors("bot_name", await checkUsername(candidate.name));
-                }
-                return errors;
-            },
-            300,
-            new ValidationErrors(),
-        ),
-    );
-
     function traverseCommand(add: number) {
         if (selectedCommandIndex === undefined) return;
 
         selectedCommandIndex += add;
-        selectedCommand = candidate.definition.commands[selectedCommandIndex];
+        selectedCommand = form.bot.definition.commands[selectedCommandIndex];
         if (selectedCommand === undefined) {
             selectedCommandIndex = undefined;
         }
@@ -98,37 +63,8 @@
         traverseCommand(-1);
     }
 
-    function checkUsername(value: string): Promise<ValidationErrorMessages> {
-        return client
-            .checkUsername(value, true)
-            .then((resp) => {
-                if (resp === "success") {
-                    return [];
-                }
-
-                if (resp === "username_taken") {
-                    return [i18nKey("bots.builder.errors.duplicateName")];
-                }
-
-                return [i18nKey("bots.builder.errors.botNameInvalid")];
-            })
-            .catch((_) => {
-                return [i18nKey("bots.builder.errors.nameCheckError")];
-            });
-    }
-
-    // TODO we will probably need to come back to this to flesh out edit mode (is the bot dirty etc)
-    // let editing = $derived(bot !== undefined);
-
-    $effect(() => {
-        const isValid = errors.size === 0 && schemaLoaded;
-        if (isValid !== valid) {
-            valid = isValid;
-        }
-    });
-
     function botAvatarSelected(detail: { url: string; data: Uint8Array }) {
-        candidate.avatarUrl = detail.url;
+        form.avatarUrl = detail.url;
     }
 
     function onSubmit(e: Event) {
@@ -140,36 +76,9 @@
         selectedCommandIndex = index;
     }
 
-    function endpointChanged() {
-        schemaLoaded = false;
-        candidate.definition = {
-            kind: "bot_definition",
-            description: "",
-            commands: [],
-            autonomousConfig: undefined,
-            defaultSubscriptions: undefined,
-            dataEncoding: undefined,
-            restrictedLocations: undefined,
-            miniApps: [],
-        };
-    }
-
-    function loadDefinition() {
-        if (!schemaLoading && validEndpoint(candidate.endpoint)) {
-            schemaLoading = true;
-            schemaLoaded = false;
-            client
-                .getBotDefinition(candidate.endpoint)
-                .then((resp) => {
-                    if (resp.kind === "bot_definition") {
-                        candidate.definition = resp;
-                        schemaLoaded = true;
-                    } else {
-                        toastStore.showFailureToast(i18nKey(`${JSON.stringify(resp.error)}`));
-                    }
-                })
-                .finally(() => (schemaLoading = false));
-        }
+    async function loadDefinition() {
+        const failure = await form.loadDefinition();
+        if (failure !== undefined) toastStore.showFailureToast(failure);
     }
 
     function getTabs(definition: BotDefinition): Tab[] {
@@ -188,7 +97,7 @@
 </script>
 
 {#snippet configtabs()}
-    {@const tabs = getTabs(candidate.definition)}
+    {@const tabs = getTabs(form.bot.definition)}
     {#if tabs.length === 1}
         <Legend label={tabs[0].title}></Legend>
         {@render tabs[0].snippet()}
@@ -198,8 +107,8 @@
 {/snippet}
 
 {#snippet commands()}
-    {#if candidate.definition.commands.length > 0}
-        <BotCommands {errors} commands={candidate.definition.commands} onClick={onSelectCommand} />
+    {#if form.bot.definition.commands.length > 0}
+        <BotCommands {errors} commands={form.bot.definition.commands} onClick={onSelectCommand} />
     {:else}
         <div class="smallprint">
             <Translatable resourceKey={i18nKey("bots.builder.noCommands")}></Translatable>
@@ -208,10 +117,10 @@
 {/snippet}
 
 {#snippet autonomousPermissions()}
-    {#if candidate.definition.autonomousConfig !== undefined}
+    {#if form.bot.definition.autonomousConfig !== undefined}
         <BotPermissionViewer
             nested
-            permissions={candidate.definition.autonomousConfig.permissions} />
+            permissions={form.bot.definition.autonomousConfig.permissions} />
     {:else}
         <div class="smallprint">
             <Translatable resourceKey={i18nKey("bots.builder.noAutonomousConfig")}></Translatable>
@@ -235,12 +144,12 @@
         <EditableAvatar
             overlayIcon
             size={"medium"}
-            image={candidate.avatarUrl}
+            image={form.bot.avatarUrl}
             onImageSelected={botAvatarSelected} />
     </div>
 
-    {#if candidate.registrationStatus.kind === "private" && mode === "register"}
-        <InstallationLocationSelector bind:location={candidate.registrationStatus.location} />
+    {#if mode === "register"}
+        <InstallationLocationSelector bind:location={form.testLocation} />
     {/if}
 
     <Legend
@@ -256,7 +165,7 @@
             ? i18nKey("bots.builder.editPrincipalPlaceholder")
             : i18nKey("bots.builder.principalPlaceholder")}
         error={errors.get("bot_principal")}
-        bind:value={principal}>
+        bind:value={form.principal}>
     </ValidatingInput>
 
     {#if mode === "update"}
@@ -271,9 +180,9 @@
             direction={"up"}
             mentionSelf
             users={ownerCandidates}
-            onUserSelected={(user) => (candidate.ownerId = user.userId)}
-            onUserRemoved={() => (candidate.ownerId = "")}
-            selectedReceiver={$allUsersStore.get(candidate.ownerId)}
+            onUserSelected={(user) => (form.ownerId = user.userId)}
+            onUserRemoved={() => (form.ownerId = "")}
+            selectedReceiver={$allUsersStore.get(form.bot.ownerId)}
             placeholder={"bots.builder.ownerLabel"}
             autofocus={false} />
     {/if}
@@ -289,7 +198,7 @@
             invalid={errors.has("bot_name")}
             placeholder={i18nKey("bots.builder.namePlaceholder")}
             error={errors.get("bot_name")}
-            bind:value={candidate.name}>
+            bind:value={form.name}>
         </ValidatingInput>
     {/if}
 
@@ -304,26 +213,25 @@
                 maxlength={200}
                 invalid={errors.has("bot_endpoint")}
                 error={errors.get("bot_endpoint")}
-                onInput={endpointChanged}
                 onEnter={loadDefinition}
                 placeholder={i18nKey("https://my_openchat_bot")}
-                bind:value={candidate.endpoint} />
+                bind:value={form.endpoint} />
         </div>
         <div class="icon">
             {#if !errors.has("bot_endpoint")}
                 <HoverIcon title={"load definition"} onclick={loadDefinition}>
                     <Reload
                         size={$iconSize}
-                        color={schemaLoaded ? "var(--icon-txt)" : "var(--accent)"}></Reload>
+                        color={form.definitionStatus === "loaded" ? "var(--icon-txt)" : "var(--accent)"}></Reload>
                 </HoverIcon>
             {/if}
         </div>
     </div>
 
-    {#if schemaLoaded}
+    {#if form.definitionStatus === "loaded"}
         <Legend label={i18nKey("bots.builder.descLabel")}></Legend>
         <div class="desc">
-            <Markdown inline={false} text={candidate.definition.description} />
+            <Markdown inline={false} text={form.bot.definition.description} />
         </div>
 
         {@render configtabs()}
@@ -344,9 +252,9 @@
 
     {#if debug}
         <pre class="debug">
-            {JSON.stringify(candidate, null, 4)}
+            {JSON.stringify(form.bot, null, 4)}
         </pre>
-        <pre>{valid}</pre>
+        <pre>{form.valid}</pre>
     {/if}
 </form>
 

@@ -328,8 +328,8 @@ export function locationFor(
         case "chat_list_route":
             return tabs("chats", url, [chatsRoot(route.scope), ...threadsStep(route.scope, query)]);
         default:
-            // "/" (which redirects to a chat list once the chats are in), a share (the chat picker,
-            // to come), and the routes the table doesn't make (favourites, explore groups)
+            // "/" (which redirects to a chat list once the chats are in), a share (the router
+            // opens the chat picker over the list), and the routes the table doesn't make (favourites, explore groups)
             return tabs("chats", url, [chatsRoot({ kind: "chats" })]);
     }
 }

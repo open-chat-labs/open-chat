@@ -35,8 +35,7 @@ describe("a disappearing message's time coming while it's on screen", () => {
         cleanup = $effect.root(() => {
             const clock = new ConversationClock(() => ({ chat: undefined, events: all }));
             $effect(() => {
-                void clock.tick;
-                shown = unexpired(all, Date.now(), () => false);
+                shown = unexpired(all, clock.now, () => false);
             });
         });
         flushSync();
@@ -44,6 +43,28 @@ describe("a disappearing message's time coming while it's on screen", () => {
         expect(shown).toBe(all);
         advance(1);
         expect(shown).toEqual([all[0]]);
+    });
+
+    test("#11295 invariant 2: one whose time comes just after the events change still leaves", () => {
+        let events = $state.raw<EventWrapper<ChatEvent>[]>([message(1n)]);
+        let shown: EventWrapper<ChatEvent>[] = [];
+        let took = 0;
+        cleanup = $effect.root(() => {
+            const clock = new ConversationClock(() => ({ chat: undefined, events }));
+            // the screen filters as it renders, before the clock's effect runs, and takes a while
+            $effect.pre(() => {
+                shown = unexpired(events, clock.now, () => false);
+                vi.setSystemTime(Date.now() + took);
+            });
+        });
+        flushSync();
+        took = 5;
+        events = [message(1n), message(2n, 2)];
+        flushSync();
+        expect(shown).toHaveLength(2);
+        took = 0;
+        advance(1);
+        expect(shown).toEqual([events[0]]);
     });
 
     test("a message that was never sent stays past its time, with its Retry", () => {

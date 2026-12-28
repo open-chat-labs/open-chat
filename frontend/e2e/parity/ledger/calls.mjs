@@ -19,7 +19,7 @@ export const rows = [
         capability: "The iOS app offers no Start broadcast, which it can watch but not host",
         legacy: ["components_mobile/home/video/CallButton.svelte:45"],
         desktop: IOS_APP,
-        mobile: { missing: "#11214" },
+        mobile: { untested: "built: native/features/call/call.adapter.ts (canStartBroadcast)" },
     },
     {
         id: "call-broadcast-demote",
@@ -111,8 +111,13 @@ export const rows = [
             "components/home/video/ActiveCall.svelte:57",
             "components_mobile/home/video/ActiveCall.svelte:52",
         ],
-        desktop: { missing: "#11234" },
-        mobile: { missing: "#11214" },
+        desktop: {
+            untested: "built: web/features/call/CallView.svelte (logic/video/speakerView.ts)",
+        },
+        mobile: {
+            difference: "calls show a grid, and the setting isn't offered (#11386 would build it)",
+            decided: "Julian 2026-12-23",
+        },
     },
     {
         id: "call-ringtone-preview",

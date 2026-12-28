@@ -5,8 +5,10 @@ import {
     type EnhancedAccessGate,
     type GateCheckSucceeded,
     type LeafGate,
+    type NeuronGate,
     type ResourceKey,
 } from "@client";
+import { neuronGateText, type GateLookups } from "../access/gateValues";
 import type { EvaluatedLeafGate, GateEvaluation } from "../access/gateEvaluation.svelte";
 import { durationParts, ttlDurationId, type DurationUnit } from "../chats/disappearingMessages";
 
@@ -18,8 +20,8 @@ import { durationParts, ttlDurationId, type DurationUnit } from "../chats/disapp
 export type GateChoice = {
     /** The `originalIndex` of each payment leaf the user agreed to pay. */
     paid: number[];
-    /** The user confirmed they hold a qualifying neuron. */
-    neuronConfirmed: boolean;
+    /** The `originalIndex` of each neuron leaf the user confirmed they hold a neuron for (#11348). */
+    neurons: number[];
 };
 
 export type GateChoiceResult =
@@ -68,9 +70,11 @@ export function recordGateChoice(
         });
         paidLedgers.add(leaf.ledgerCanister);
     }
-    if (choice.neuronConfirmed && !(any && choice.paid.length > 0)) {
+    if (!(any && choice.paid.length > 0)) {
         for (const leaf of leaves) {
-            if (leaf.kind === "neuron_gate") evaluation.confirm(leaf);
+            if (leaf.kind === "neuron_gate" && choice.neurons.includes(leaf.originalIndex)) {
+                evaluation.confirm(leaf);
+            }
         }
     }
 
@@ -144,6 +148,34 @@ export function otherRequirement(leaf: EvaluatedLeafGate | LeafGate): Requiremen
         default:
             return { label: i18nKey("access.gate"), detail: undefined, icon: "gate" };
     }
+}
+
+/**
+ * What a neuron requirement asks for: whose neuron, the least stake and dissolve delay when the gate
+ * sets them (`limits`), and what the user says by confirming it. The app can't check a neuron, so
+ * these words are all the user has to go on. A nervous system the registry doesn't carry has no name
+ * or token to show, so there's no `confirm` for it: the view has its own general words.
+ */
+export function neuronRequirement(
+    gate: NeuronGate,
+    nervousSystems: GateLookups["nervousSystems"],
+): { label: ResourceKey; limits: ResourceKey[]; confirm: ResourceKey | undefined } {
+    const token = nervousSystems.get(gate.governanceCanister)?.token;
+    const { days, stake } = neuronGateText(gate, { nervousSystems });
+    const values = { name: token?.name, amount: stake, symbol: token?.symbol, count: Number(days) };
+    const limits: ResourceKey[] = [];
+    if (stake !== "") limits.push(i18nKey("native.groupSettings.gates.stakeEntry", values));
+    if (days !== "") limits.push(i18nKey("native.groupSettings.gates.delayEntry", values));
+    if (token === undefined) {
+        return { label: i18nKey("access.neuronHolder"), limits, confirm: undefined };
+    }
+    const asked =
+        stake !== "" ? (days !== "" ? "stakeAndDelay" : "stake") : days !== "" ? "delay" : "any";
+    return {
+        label: i18nKey("access.tokenNeuronHolder", { token: token.name }),
+        limits,
+        confirm: i18nKey(`access.confirmNeuron.${asked}`, values),
+    };
 }
 
 /**

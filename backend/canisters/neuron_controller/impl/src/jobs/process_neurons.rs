@@ -92,11 +92,12 @@ async fn run_async() {
 }
 
 fn neurons_to_spawn(neurons: &[Neuron], now: TimestampMillis) -> Vec<u64> {
-    // Neurons can vote if their dissolve delay is >= 6 months, but when they start dissolving
-    // they can still earn maturity for a few days as the rewards are distributed for
-    // proposals they have already voted on.
-    // Hence, this is set to 6 months minus a few days.
-    let cut_off_no_longer_accrue_maturity = now.saturating_sub(175 * DAY_IN_MS);
+    // Neurons can vote if their dissolve delay is >= 14 days (the NNS's
+    // `neuron_minimum_dissolve_delay_to_vote_seconds`), but once it drops below that they can still
+    // earn maturity for a few days as the rewards are distributed for proposals they have already
+    // voted on.
+    // Hence, neurons no longer accrue maturity once they are within 7 days of being dissolved.
+    let cut_off_no_longer_accrue_maturity_seconds = (now + 7 * DAY_IN_MS) / 1000;
 
     neurons
         .iter()
@@ -106,7 +107,7 @@ fn neurons_to_spawn(neurons: &[Neuron], now: TimestampMillis) -> Vec<u64> {
             // if the neuron is now dissolving and can no longer vote
             n.maturity_e8s_equivalent > 1_000 * E8S_PER_ICP
                 || n.dissolve_state.as_ref().is_some_and(
-                |ds| matches!(ds, DissolveState::WhenDissolvedTimestampSeconds(ts) if *ts < cut_off_no_longer_accrue_maturity),
+                |ds| matches!(ds, DissolveState::WhenDissolvedTimestampSeconds(ts) if *ts < cut_off_no_longer_accrue_maturity_seconds),
             )
         })
         .filter_map(|n| n.id.as_ref().map(|id| id.id))
@@ -229,6 +230,62 @@ async fn refresh_voting_power(neuron_ids: Vec<u64>) {
         .is_ok()
         {
             info!(?neuron_id, "Refreshed neuron voting power");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    const NOW: TimestampMillis = 20_000 * DAY_IN_MS;
+    const DAY_IN_SECONDS: u64 = DAY_IN_MS / 1000;
+
+    #[test]
+    fn dissolving_neuron_is_spawned_from_once_it_no_longer_accrues_maturity() {
+        let dissolving =
+            |days_remaining: u64| DissolveState::WhenDissolvedTimestampSeconds(NOW / 1000 + days_remaining * DAY_IN_SECONDS);
+
+        for (dissolve_state, maturity_icp, expected) in [
+            (dissolving(100), 2, false),
+            (dissolving(8), 2, false),
+            (dissolving(6), 2, true),
+            (dissolving(0), 2, true),
+            // Too little maturity to spawn a neuron from
+            (dissolving(6), 1, false),
+            (DissolveState::DissolveDelaySeconds(DAY_IN_SECONDS), 2, false),
+            // So much maturity that a neuron is spawned from it regardless
+            (dissolving(100), 1_001, true),
+        ] {
+            let neuron = neuron(dissolve_state.clone(), maturity_icp * E8S_PER_ICP);
+            let to_spawn = neurons_to_spawn(&[neuron], NOW);
+            assert_eq!(!to_spawn.is_empty(), expected, "{dissolve_state:?} {maturity_icp}");
+        }
+    }
+
+    fn neuron(dissolve_state: DissolveState, maturity_e8s_equivalent: u64) -> Neuron {
+        Neuron {
+            id: Some(NeuronId { id: 1 }),
+            account: Vec::new(),
+            controller: None,
+            hot_keys: Vec::new(),
+            cached_neuron_stake_e8s: E8S_PER_ICP,
+            neuron_fees_e8s: 0,
+            created_timestamp_seconds: 0,
+            aging_since_timestamp_seconds: 0,
+            spawn_at_timestamp_seconds: None,
+            followees: HashMap::new(),
+            recent_ballots: Vec::new(),
+            kyc_verified: true,
+            maturity_e8s_equivalent,
+            staked_maturity_e8s_equivalent: None,
+            auto_stake_maturity: None,
+            not_for_profit: false,
+            joined_community_fund_timestamp_seconds: None,
+            known_neuron_data: None,
+            voting_power_refreshed_timestamp_seconds: None,
+            dissolve_state: Some(dissolve_state),
         }
     }
 }

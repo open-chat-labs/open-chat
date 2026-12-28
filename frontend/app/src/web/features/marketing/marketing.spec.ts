@@ -10,6 +10,7 @@ import {
     learnPageFor,
     learnPath,
     pinnedLandingCommunity,
+    redirectsSection,
     type DocPage,
 } from "./marketing";
 
@@ -24,6 +25,14 @@ describe("Learn on the marketing paths", () => {
             page: "blog",
             post: "chit",
         });
+    });
+
+    // #11241
+    test("an old link's #section is redirected on a Learn page, never on Landing", () => {
+        expect(redirectsSection(route({ kind: "whitepaper_route" }), "#3-4-2")).toBe(true);
+        expect(redirectsSection(route({ kind: "whitepaper_route" }), "")).toBe(false);
+        const landing = route({ kind: "features_route" });
+        expect(redirectsSection(landing, "#landing-download")).toBe(false);
     });
 
     test("pages that aren't Learn's have none", () => {
@@ -60,7 +69,9 @@ describe("the doc pages outside Learn's tabs", () => {
     });
 
     test("only the legal ones are Learn content", () => {
-        expect(["terms", "privacy", "guidelines"].every((p) => isLegalDoc(p as DocPage))).toBe(true);
+        expect(["terms", "privacy", "guidelines"].every((p) => isLegalDoc(p as DocPage))).toBe(
+            true,
+        );
         expect(isLegalDoc("csea")).toBe(false);
         expect(isLegalDoc("diamond")).toBe(false);
         expect(isLegalDoc(undefined)).toBe(false);

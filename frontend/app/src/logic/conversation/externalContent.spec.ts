@@ -35,6 +35,14 @@ describe("externalContentView", () => {
         expect(view).toMatchObject({ kind: "frame", host: "evil.example.org" });
     });
 
+    // #11236: a frame would resolve this against the page's own site
+    test("a URL missing a slash frames the site it names", () => {
+        expect(externalContentView(channel("https:/evil.example.org/x"), false)).toMatchObject({
+            host: "evil.example.org",
+            frame: { src: "https://evil.example.org/x" },
+        });
+    });
+
     test("chats without an external URL show their messages", () => {
         expect(externalContentView(channel(undefined), false)).toBeUndefined();
         expect(externalContentView({ kind: "group_chat" } as ChatSummary, false)).toBeUndefined();

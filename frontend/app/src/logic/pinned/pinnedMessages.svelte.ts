@@ -16,6 +16,8 @@ import { untrack } from "svelte";
 /** The pinned messages, grouped by day, oldest first. */
 export type PinnedMessagesData = RemoteData<EventWrapper<Message>[][], string>;
 
+type Found = { chat: string; asked: ReadonlySet<number>; days: EventWrapper<Message>[][] };
+
 /**
  * What the pinned messages follow: the selected chat's pinned set, whether its details are in, and
  * when the chat last changed.
@@ -62,6 +64,8 @@ export function pinnedKey(
  */
 export class PinnedMessages {
     #messages = $state<PinnedMessagesData>({ kind: "idle" });
+    // what the last load to succeed asked for and found: kept when a later one fails
+    #found = $state.raw<Found | undefined>(undefined);
     // only whether the details are in: not every other update to them (members, settings…)
     #detailsLoaded = $derived.by(() => this.sources.detailsLoaded());
     // only when the chat changed: not when the summary is replaced with the same timestamp
@@ -94,6 +98,19 @@ export class PinnedMessages {
     }
 
     /**
+     * What the last load to succeed found, by day, less any unpinned by the time a later load
+     * failed. Undefined until one has.
+     */
+    get found(): EventWrapper<Message>[][] | undefined {
+        return this.#found?.days;
+    }
+
+    /** Whether the last load to succeed asked for the pin, found or not. */
+    askedFor(messageIndex: number): boolean {
+        return this.#found?.asked.has(messageIndex) ?? false;
+    }
+
+    /**
      * Loads the pinned messages. Called from an $effect, it runs again whenever the chat's details
      * arrive, its pinned set changes, the chat changes (an edit to a pin, say) or a pin's date
      * does. Resolves true once a load has succeeded (for the view to scroll); a load overtaken by
@@ -105,6 +122,7 @@ export class PinnedMessages {
         if (!this.#detailsLoaded) {
             this.#request += 1;
             this.#loadedFor = undefined;
+            this.#found = undefined;
             this.#messages = { kind: "loading" };
             return Promise.resolve(false);
         }
@@ -132,36 +150,47 @@ export class PinnedMessages {
 
     async #load(pinned: ReadonlySet<number>): Promise<boolean> {
         const request = ++this.#request;
+        const chatId = this.chatId();
+        const chat = JSON.stringify(chatId);
+        if (this.#found?.chat !== chat) this.#found = undefined;
         if (pinned.size === 0) {
+            this.#found = { chat, asked: new Set(), days: [] };
             this.#messages = { kind: "success", data: [] };
             return false;
         }
         if (this.#messages.kind !== "success") {
             this.#messages = { kind: "loading" };
         }
-        const chatId = this.chatId();
         try {
-            const resp = await this.client.getMessagesByMessageIndex(chatId, undefined, [
-                ...pinned,
-            ]);
+            const asked = new Set(pinned);
+            const resp = await this.client.getMessagesByMessageIndex(chatId, undefined, [...asked]);
             if (request !== this.#request) return false;
             if (!isSuccessfulEventsResponse(resp)) {
-                this.#messages = { kind: "error", error: "Unable to load pinned messages" };
+                this.#failed(pinned, "Unable to load pinned messages");
                 return false;
             }
-            this.#messages = {
-                kind: "success",
-                data: this.client.groupMessagesByDate(
-                    resp.events.sort((a, b) => a.index - b.index),
-                ),
-            };
+            const days = this.client.groupMessagesByDate(
+                resp.events.sort((a, b) => a.index - b.index),
+            );
+            this.#found = { chat, asked, days };
+            this.#messages = { kind: "success", data: days };
             this.#markRead(chatId, this.dateLastPinned());
             return true;
         } catch (err) {
             if (request !== this.#request) return false;
             this.client.logError("Unable to load pinned messages: ", err);
-            this.#messages = { kind: "error", error: String(err) };
+            this.#failed(pinned, String(err));
             return false;
+        }
+    }
+
+    #failed(pinned: ReadonlySet<number>, error: string) {
+        this.#messages = { kind: "error", error };
+        if (this.#found !== undefined) {
+            const days = this.#found.days
+                .map((day) => day.filter((evt) => pinned.has(evt.event.messageIndex)))
+                .filter((day) => day.length > 0);
+            this.#found = { ...this.#found, days };
         }
     }
 }

@@ -15,15 +15,11 @@
     import MenuItem from "../MenuItem.svelte";
     import Search from "../Search.svelte";
     import Translatable from "@shared_components/Translatable.svelte";
+    import { botTestLocations, type BotTestLocation } from "@src/logic/bots/botBuilder.svelte";
+
+    type Match = BotTestLocation;
 
     const client = getContext<OpenChat>("client");
-
-    type Match = {
-        avatarUrl: string;
-        name: string;
-        id: string;
-        isCommunity: boolean;
-    };
 
     interface Props {
         location?: BotInstallationLocation;
@@ -41,31 +37,16 @@
     function onPerformSearch(term: string) {
         const termLower = term.toLowerCase();
 
-        const communities: Match[] = [...$communitiesStore.values()]
-            .filter((c) => termLower === "" || c.name.toLowerCase().includes(termLower))
-            .map((c) => ({
-                avatarUrl: client.communityAvatarUrl(c.id.communityId, c.avatar),
-                name: c.name,
-                id: c.id.communityId,
-                isCommunity: true,
-            }));
-
-        const groups: Match[] = [...$serverGroupChatsStore.values()]
-            .filter((g) => termLower === "" || g.name.toLowerCase().includes(termLower))
-            .map((g) => ({
-                avatarUrl: client.groupAvatarUrl(g),
-                name: g.name,
-                id: g.id.groupId,
-                isCommunity: false,
-            }));
-
-        communities.sort((a: Match, b: Match) => a.name.localeCompare(b.name));
-        groups.sort((a: Match, b: Match) => a.name.localeCompare(b.name));
-        results = [...communities, ...groups];
+        results = botTestLocations(
+            client,
+            $communitiesStore.values(),
+            $serverGroupChatsStore.values(),
+        ).filter((l) => termLower === "" || l.name.toLowerCase().includes(termLower));
     }
 
     function reset() {
         selected = undefined;
+        location = undefined;
         onPerformSearch("");
     }
 
@@ -73,11 +54,7 @@
         selected = match;
         results = [];
         if (match !== undefined) {
-            if (match.isCommunity) {
-                location = { kind: "community", communityId: match.id };
-            } else {
-                location = { kind: "group_chat", groupId: match.id };
-            }
+            location = match.location;
         }
     }
 

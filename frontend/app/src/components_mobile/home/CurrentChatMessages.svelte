@@ -40,6 +40,7 @@
         type VideoContent,
         chatIdentifierToString,
     } from "@client";
+    import { listGoesToMessage } from "@src/logic/threads/threadRoot";
     import { navigate } from "@utils/navigation";
     import { getContext, untrack, setContext, onMount } from "svelte";
     import Witch from "@shared_components/Witch.svelte";
@@ -265,17 +266,22 @@
     // effect's FIRST run: panels/modal pages can unmount the chat view, so a
     // pinned-message tap navigates while the old instance is being destroyed
     // (where it is silently swallowed) and the remounted instance must pick
-    // the navigation up from the route. Only when the thread is not open.
+    // the navigation up from the route. When the route opens the message's thread, only if the
+    // message isn't loaded: the thread opens from it, once the list has loaded it.
     let previousChatId: ChatIdentifier | undefined = undefined;
     let previousMessageIndex: number | undefined = undefined;
     $effect(() => {
         const idx = $messageIndexStore;
         const sameChat = chatIdentifiersEqual($selectedChatIdStore, previousChatId);
         if (
-            !$threadOpenStore &&
             $chatsInitialisedStore &&
             idx !== undefined &&
-            (!sameChat || idx !== previousMessageIndex)
+            (!sameChat || idx !== previousMessageIndex) &&
+            listGoesToMessage(
+                idx,
+                $threadOpenStore,
+                untrack(() => $eventsStore),
+            )
         ) {
             untrack(() => {
                 scrollToMessageIndex(idx, false);

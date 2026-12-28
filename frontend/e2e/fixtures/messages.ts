@@ -51,6 +51,15 @@ function menuItem(user: User, item: MessageMenuItem): Locator {
     });
 }
 
+/**
+ * Opens the menu of the open chat's message `text`, once it offers what a message the backend has
+ * does, for a spec to see what else is in it.
+ */
+export async function openMessage(user: User, text: string): Promise<Locator> {
+    await openMessageMenu(user, text, menuItem(user, "reply"));
+    return messageMenu(user);
+}
+
 /** Picks `item` from the menu of the open chat's message `text`. */
 export async function messageAction(
     user: User,

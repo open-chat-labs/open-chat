@@ -2,6 +2,7 @@ import {
     selectedAuthProviderStore,
     type AuthProvider,
     type OpenChat,
+    type ReAuthMethod,
     type ReAuthOutcome,
     type ResourceKey,
 } from "@client";
@@ -12,6 +13,7 @@ import type {
 } from "@openchat/ui/src/features/components/AuthDialog.svelte";
 import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
 import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
+import { recoveryPhraseOffer } from "@src/logic/auth/recoveryPhrase";
 import { configKeys } from "@shared";
 import { i18nKey } from "@src/i18n/i18n";
 import { signInMethod } from "./signIn";
@@ -33,6 +35,8 @@ export class SignInAgain {
 
     // the ways to offer: those linked to the account, or all of them until that's known
     providers = $state<Set<AuthProvider>>(new Set());
+    // whether the account's recovery phrase is a way to (logic/auth/recoveryPhrase)
+    phrase = $state<"none" | "offered" | "only">("none");
     // why a sign-in through an emailed link failed, once the dialog had stopped waiting on it
     linkFailure = $state<string>();
     // a new AuthDialog after such a failure, back at its choices
@@ -55,6 +59,11 @@ export class SignInAgain {
         this.providers = await this.#client.reAuthProviders();
     };
 
+    /** The dialog is opening: finds out whether to offer the recovery phrase. */
+    loadPhrase = async (): Promise<void> => {
+        this.phrase = await recoveryPhraseOffer(this.#client, this.#sessionsOwn);
+    };
+
     /**
      * AuthDialog's onMethod: signs in again; rejects with the reason it didn't, or CANCELLED when
      * the user gave it up (dismissed the browser's passkey prompt, or closed the dialog), with
@@ -64,18 +73,20 @@ export class SignInAgain {
         const signal = this.#attempts.signal;
         const how = await signInMethod(this.#client, method, wallet, signal);
         const passkey = how.kind === "passkey" && this.#sessionsOwn;
+        await this.#reAuthenticate(passkey ? { kind: "session_passkey" } : how, signal);
+    };
+
+    /** AuthDialog's onRecoveryPhrase: as onMethod, with the account's phrase. */
+    onRecoveryPhrase = (phrase: string): Promise<void> =>
+        this.#reAuthenticate({ kind: "recovery_phrase", phrase }, this.#attempts.signal);
+
+    async #reAuthenticate(how: ReAuthMethod, signal: AbortSignal): Promise<void> {
         try {
-            await this.#reAuthenticated(
-                await this.#client.reAuthenticate(
-                    passkey ? { kind: "session_passkey" } : how,
-                    signal,
-                ),
-                signal,
-            );
+            await this.#reAuthenticated(await this.#client.reAuthenticate(how, signal), signal);
         } catch (err) {
             throw err instanceof GivenUp ? CANCELLED : err;
         }
-    };
+    }
 
     /** AuthDialog's onRequestEmailLink: the link signs in again once it's followed. */
     onRequestEmailLink = async (email: string): Promise<EmailLinkSent> => {
