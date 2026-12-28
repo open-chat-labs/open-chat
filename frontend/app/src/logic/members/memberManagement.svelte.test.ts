@@ -395,6 +395,13 @@ describe("the invite link's switch, pressed again before the first change is in"
         expect(s.works()).toBe(start);
         expect(s.shown.current).toBe(start);
         expect(s.members.togglingSharingLink).toBe(false);
+
+        // settled, it can be pressed again
+        const again = s.press(!start);
+        await s.answer(true);
+        expect(await again).toBe(true);
+        expect(s.works()).toBe(!start);
+        expect(s.shown.current).toBe(!start);
     });
 
     test("the second change refused: it shows, and says, that the first stands", async () => {
