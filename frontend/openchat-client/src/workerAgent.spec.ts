@@ -72,6 +72,31 @@ describe("WorkerAgent", () => {
         });
     });
 
+    // Both callers handle a failed request where they handle a failed reply, so an error thrown out
+    // of the call itself would go past their catch and onError
+    describe("a request which can't be posted", () => {
+        const notCloneable = new DOMException("could not be cloned", "DataCloneError");
+
+        function createAgentWhichCannotPost(): WorkerAgent {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const agent = createAgent();
+            FakeWorker.instance!.postMessage = () => {
+                throw notCloneable;
+            };
+            return agent;
+        }
+
+        test("rejects its promise", async () => {
+            const promise = createAgentWhichCannotPost().send({ kind: "getUser" } as never);
+            await expect(promise).rejects.toBe(notCloneable);
+        });
+
+        test("errors its stream", async () => {
+            const stream = createAgentWhichCannotPost().stream({ kind: "getUpdates" } as never);
+            await expect(stream.toPromise()).rejects.toBe(notCloneable);
+        });
+    });
+
     test("a prestarted worker is only used once", () => {
         const prestarted = prestartWorker();
 
