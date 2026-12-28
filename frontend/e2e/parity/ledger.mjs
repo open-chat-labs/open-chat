@@ -6,6 +6,9 @@
 //
 // where an entry is
 //   - a test's title: the test must run on that tree's project (playwright test --list)
+//   - { covered: "<path from frontend/>.spec.ts" }: a unit test pins it, and only wiring is left
+//   - { byHand: "<why>" }: it can't run in a browser against a local replica (live calls, the native
+//     shell), so a person checks it. Listed, but not a problem
 //   - { difference, decided }: the tree deliberately doesn't do it, and who decided
 //   - { missing: "#N" }: the tree doesn't do it yet. A gap, which is what the ledger is for. It names
 //     the open issue that tracks it (to build it, design it or decide it) and says nothing else, so
@@ -13,7 +16,7 @@
 //   - { untested }: the tree does it, but no test shows it yet
 //
 // It's the switchover gate, so it exits non-zero while any row is missing, untested, or names a
-// test that doesn't run on its tree.
+// test that doesn't run on its tree or a unit test file that doesn't exist.
 //
 //   npm run parity:ledger
 //
@@ -25,11 +28,12 @@
 //   node e2e/parity/ledger.mjs --open
 
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const e2e = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const frontend = path.resolve(e2e, "..");
 
 /** The Playwright project each new tree's tests run in. */
 export const PROJECTS = { desktop: "v3-desktop", mobile: "v3-mobile" };
@@ -37,12 +41,13 @@ export const PROJECTS = { desktop: "v3-desktop", mobile: "v3-mobile" };
 /**
  * Checks `rows` against `testsByProject` (project → the titles of the tests that run in it), each
  * tree's in its project: PROJECTS, or the ledger file's own `projects` (the store build's rules are
- * tested in v3-store). Returns the rows' problems, each { id, tree, problem }, and the acknowledged
- * differences.
+ * tested in v3-store). Returns the rows' problems, each { id, tree, problem }, the acknowledged
+ * differences, and the rows a person checks by hand.
  */
 export function ledgerReport(rows, testsByProject, projects = PROJECTS) {
     const problems = [];
     const differences = [];
+    const byHand = [];
     const seen = new Set();
     for (const row of rows) {
         if (seen.has(row.id)) problems.push({ id: row.id, tree: "-", problem: "duplicate id" });
@@ -57,6 +62,15 @@ export function ledgerReport(rows, testsByProject, projects = PROJECTS) {
                         problem: `no test "${entry}" in ${project}`,
                     });
                 }
+            } else if (entry?.covered !== undefined) {
+                if (
+                    !entry.covered.endsWith(".spec.ts") ||
+                    !existsSync(path.join(frontend, entry.covered))
+                ) {
+                    problems.push({ id: row.id, tree, problem: `no spec file ${entry.covered}` });
+                }
+            } else if (entry?.byHand) {
+                byHand.push({ id: row.id, tree, ...entry });
             } else if (entry?.difference !== undefined && entry.decided !== undefined) {
                 differences.push({ id: row.id, tree, ...entry });
             } else if (entry?.missing !== undefined) {
@@ -70,11 +84,11 @@ export function ledgerReport(rows, testsByProject, projects = PROJECTS) {
             } else if (entry?.untested !== undefined) {
                 problems.push({ id: row.id, tree, problem: `untested: ${entry.untested}` });
             } else {
-                problems.push({ id: row.id, tree, problem: "no test, difference or gap given" });
+                problems.push({ id: row.id, tree, problem: "no test, reason or gap given" });
             }
         }
     }
-    return { problems, differences };
+    return { problems, differences, byHand };
 }
 
 const ISSUE = /^#\d+$/;
@@ -204,13 +218,16 @@ async function main() {
     const tests = listTests();
     let failed = false;
     for (const { file, rows, projects } of await ledgerFiles()) {
-        const { problems, differences } = ledgerReport(rows, tests, projects);
+        const { problems, differences, byHand } = ledgerReport(rows, tests, projects);
         console.log(`${file}: ${rows.length} capabilities, ${problems.length} problems`);
         for (const p of problems) console.log(`    ${p.id.padEnd(28)} ${p.tree}  ${p.problem}`);
         for (const d of differences) {
             console.log(
                 `    ${d.id.padEnd(28)} ${d.tree}  difference: ${d.difference} (${d.decided})`,
             );
+        }
+        for (const h of byHand) {
+            console.log(`    ${h.id.padEnd(28)} ${h.tree}  by hand: ${h.byHand}`);
         }
         failed ||= problems.length > 0;
     }

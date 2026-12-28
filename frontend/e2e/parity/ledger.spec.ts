@@ -56,6 +56,20 @@ describe("the capability ledger (#10550)", () => {
         expect(differences.map((d) => `${d.id} ${d.tree}`)).toEqual(["renamed mobile"]);
     });
 
+    test("a row passes with a unit test file that exists, or a reason a person checks it by hand", () => {
+        const rows = [
+            {
+                id: "covered",
+                desktop: { covered: "e2e/parity/ledger.spec.ts" },
+                mobile: { covered: "e2e/parity/moved.spec.ts" },
+            },
+            { id: "call", desktop: { byHand: "needs a live call" }, mobile: { byHand: "" } },
+        ];
+        const { problems, byHand } = ledgerReport(rows, tests);
+        expect(problems.map((p) => `${p.id} ${p.tree}`)).toEqual(["covered mobile", "call mobile"]);
+        expect(byHand.map((h) => `${h.id} ${h.tree}`)).toEqual(["call desktop"]);
+    });
+
     test("a ledger's own projects are where its rows' tests are looked for (the store build's)", () => {
         const rows = [
             { id: "s1", capability: "c", legacy: [], desktop: { missing: "#1" }, mobile: "t" },
