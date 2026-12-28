@@ -7,7 +7,7 @@ fi
 export OC_DFX_NETWORK=$DFX_NETWORK
 export OC_BUILD_ENV=testnet
 export OC_NODE_ENV=$NODE_ENV
-export OC_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai
+export OC_INTERNET_IDENTITY_CANISTER_ID=qhbym-qaaaa-aaaaa-aaafq-cai
 export OC_INTERNET_IDENTITY_URL=https://qhbym-qaaaa-aaaaa-aaafq-cai.$DFX_NETWORK.testnet.dfinity.network/
 export OC_NFID_URL=https://qhbym-qaaaa-aaaaa-aaafq-cai.$DFX_NETWORK.testnet.dfinity.network/
 export OC_IC_URL=https://$DFX_NETWORK.testnet.dfinity.network/

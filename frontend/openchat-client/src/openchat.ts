@@ -942,6 +942,9 @@ import { WorkerAgent } from "./workerAgent";
 export const DEFAULT_WORKER_TIMEOUT = 1000 * 90;
 const MARK_ONLINE_INTERVAL = 61 * 1000;
 const SESSION_TIMEOUT_NANOS = BigInt(30 * 24 * 60 * 60 * 1000 * 1000 * 1000); // 30 days
+// A sign-in made for one step, linking it to the account or signing in again, is kept in memory
+// and no longer than this
+const TEMPORARY_SIGN_IN_NANOS = BigInt(60 * 60 * 1000 * 1000 * 1000); // 1 hour
 const MAX_TIMEOUT_MS = Math.pow(2, 31) - 1;
 const CHAT_UPDATE_INTERVAL = 5000;
 // The longest a message window waits for the chats to catch up before loading against what it has
@@ -1800,7 +1803,7 @@ export class OpenChat {
     async signInWithProviderWindow(
         provider: AuthProvider.II | AuthProvider.NFID,
     ): Promise<IdentityKeyAndChain | undefined> {
-        const signIn = await this.#providerWindowSignIn(provider);
+        const signIn = await this.#providerWindowSignIn(provider, TEMPORARY_SIGN_IN_NANOS);
         if (signIn.kind === "signed_in") return signIn.identity;
         console.warn(`Unable to sign in with ${provider}`, signIn.error);
         return undefined;
@@ -1813,19 +1816,24 @@ export class OpenChat {
     // way to the window (an invalid URL, say) fails the sign-in rather than leaving it waiting.
     #providerWindowSignIn(
         provider: AuthProvider.II | AuthProvider.NFID,
+        maxTimeToLive: bigint,
     ): Promise<ProviderWindowSignIn> {
-        return this.#openProviderWindow(provider).catch((error) => ({ kind: "failed", error }));
+        return this.#openProviderWindow(provider, maxTimeToLive).catch((error) => ({
+            kind: "failed",
+            error,
+        }));
     }
 
     async #openProviderWindow(
         provider: AuthProvider.II | AuthProvider.NFID,
+        maxTimeToLive: bigint,
     ): Promise<ProviderWindowSignIn> {
         const derivationOrigin = this.config.iiDerivationOrigin;
         if (provider === AuthProvider.NFID) {
             const opened = signInWithAuthorizeWindow({
                 identityProviderUrl: nfidSignInUrl(this.config.nfidUrl),
                 derivationOrigin,
-                maxTimeToLive: SESSION_TIMEOUT_NANOS,
+                maxTimeToLive,
             });
             try {
                 return { kind: "signed_in", identity: await opened };
@@ -1837,7 +1845,7 @@ export class OpenChat {
         const opened = signInForInternetIdentitySession({
             authorizeUrl: internetIdentityAuthorizeUrl(this.config.internetIdentityUrl),
             derivationOrigin,
-            maxTimeToLive: SESSION_TIMEOUT_NANOS,
+            maxTimeToLive,
         });
         let session: IdentitySession;
         try {
@@ -1871,7 +1879,7 @@ export class OpenChat {
             return "failed";
         }
         // The window opens on this call, before anything is awaited
-        const signIn = await this.#providerWindowSignIn(authProvider);
+        const signIn = await this.#providerWindowSignIn(authProvider, SESSION_TIMEOUT_NANOS);
         if (signIn.kind !== "signed_in") {
             this.updateIdentityState({ kind: "anon" });
             if (signIn.kind === "closed") {
@@ -16952,11 +16960,18 @@ export class OpenChat {
         approverKey: ECDSAKeyIdentity,
         approverDelegation: DelegationChain,
         approverWebAuthnKey?: WebAuthnKey,
+        // an Internet Identity sign-in's session, which gets it another delegation if confirming
+        // takes longer than the one it has lasts
+        initiatorSession?: IdentitySession,
     ): Promise<LinkIdentitiesResponse> {
         return this.#worker.send({
             kind: "linkIdentities",
             initiatorKey: initiatorKey.getKeyPair(),
             initiatorDelegation: initiatorDelegation.toJSON(),
+            initiatorSession: initiatorSession && {
+                key: initiatorSession.key.getKeyPair(),
+                delegation: initiatorSession.delegation.toJSON(),
+            },
             initiatorIsIIPrincipal,
             initiatorWebAuthnKey,
             approverKey: approverKey.getKeyPair(),

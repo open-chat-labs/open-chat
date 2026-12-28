@@ -30,6 +30,19 @@ export type ProviderWindowSignIn =
     | { kind: "closed"; error: unknown }
     | { kind: "failed"; error: unknown };
 
+// One sign-in window at a time: starting another gives up the one before it, whose window closes
+// and whose promise rejects. Left alone, an attempt the person had moved on from could still
+// complete later, and two NFID attempts would share one window and each other's answers.
+let giveUpCurrent: (() => void) | undefined;
+
+function startAttempt(giveUp: () => void): () => void {
+    giveUpCurrent?.();
+    giveUpCurrent = giveUp;
+    return () => {
+        if (giveUpCurrent === giveUp) giveUpCurrent = undefined;
+    };
+}
+
 export type InternetIdentitySignIn = {
     // the `/authorize` page (internetIdentityAuthorizeUrl)
     authorizeUrl: string;
@@ -56,6 +69,8 @@ export async function signInForInternetIdentitySession({
         }),
         derivationOrigin,
     });
+    // closing the channel closes the window and rejects the request below
+    const ended = startAttempt(() => void signer.closeChannel().catch(() => undefined));
     const key = ECDSAKeyIdentity.generate();
     // seen below, unless the window fails first
     key.catch(() => undefined);
@@ -73,6 +88,7 @@ export async function signInForInternetIdentitySession({
         );
         return { key: await key, delegation };
     } finally {
+        ended();
         void signer.closeChannel().catch(() => undefined);
     }
 }
@@ -128,6 +144,10 @@ export function signInWithAuthorizeWindow({
 }: AuthorizeWindowSignIn): Promise<IdentityKeyAndChain> {
     const url = new URL(identityProviderUrl);
     url.hash = "#authorize";
+    // before this one's window opens: the windows share a name, so closing the last attempt's
+    // afterwards would close this one's
+    let giveUp: () => void = () => {};
+    const ended = startAttempt(() => giveUp());
     const providerWindow = window.open(url.toString(), "idpWindow");
     const key = ECDSAKeyIdentity.generate();
     // seen when the window asks for it, unless the window fails first
@@ -135,6 +155,7 @@ export function signInWithAuthorizeWindow({
 
     return new Promise((resolve, reject) => {
         if (providerWindow === null) {
+            ended();
             reject(new Error("The sign-in window could not be opened"));
             return;
         }
@@ -144,6 +165,7 @@ export function signInWithAuthorizeWindow({
         const finish = (settle: () => void): void => {
             if (done) return;
             done = true;
+            ended();
             window.removeEventListener("message", onMessage);
             clearTimeout(closedCheck);
             providerWindow.close();
@@ -197,6 +219,7 @@ export function signInWithAuthorizeWindow({
             }
         };
         window.addEventListener("message", onMessage);
+        giveUp = () => finish(() => reject(new Error("Another sign-in was started")));
 
         const checkClosed = (): void => {
             if (providerWindow.closed) {

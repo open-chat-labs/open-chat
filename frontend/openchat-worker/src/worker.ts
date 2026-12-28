@@ -38,6 +38,7 @@ import {
     type GetOpenChatIdentitySuccess,
     type JsonnableIdentityKeyAndChain,
     type JsonnableIdentitySession,
+    requiresLogout,
     type LinkIdentitiesResponse,
     type Logger,
     type SetAuthIdentityResponse,
@@ -64,6 +65,9 @@ const anonymousIdentity = new AnonymousIdentity();
 let agentConfig: AgentConfig | undefined = undefined;
 let identityAgent: IdentityAgent | undefined = undefined;
 let authPrincipalString: string | undefined = undefined;
+// How long a logout waits for the Internet Identity session to be ended there
+const SESSION_REVOKE_WAIT_MS = 1_500;
+
 // The Internet Identity session the signed-in identity gets its delegations from, if it has one
 let authSession: JsonnableIdentitySession | undefined = undefined;
 let logger: Logger = console;
@@ -212,14 +216,22 @@ function openChatIdentitySuccess(identity: SignIdentity): GetOpenChatIdentitySuc
 
 async function logout(_: RequestOf<"logout">, config: AgentConfig): Promise<void> {
     const isLatest = trackIdentityChange("new");
-    // Ended at Internet Identity too, without waiting: the page is about to go, and the session's
-    // key is deleted either way
-    if (authSession !== undefined) {
-        void revokeSession(authSession, internetIdentity(config)).catch((err) =>
-            console.debug("WORKER: couldn't end the Internet Identity session", err),
-        );
-    }
+    // Ended at Internet Identity too, so it's off the list of sessions the person sees there. Not
+    // waited on for long: the session's key is deleted either way, and the page that asked is
+    // waiting to leave, which ends this worker and anything it hasn't sent by then.
+    const revoked =
+        authSession === undefined
+            ? undefined
+            : revokeSession(authSession, internetIdentity(config)).catch((err) =>
+                  console.debug("WORKER: couldn't end the Internet Identity session", err),
+              );
     await ocIdentityStorage.remove();
+    if (revoked !== undefined) {
+        await Promise.race([
+            revoked,
+            new Promise((resolve) => setTimeout(resolve, SESSION_REVOKE_WAIT_MS)),
+        ]);
+    }
     if (!isLatest()) return;
     agent?.dispose();
     agent = undefined;
@@ -1301,10 +1313,16 @@ async function linkIdentities(
     payload: RequestOf<"linkIdentities">,
     config: AgentConfig,
 ): Promise<LinkIdentitiesResponse> {
-    const initiatorIdentity = await buildIdentityFromJson({
-        key: payload.initiatorKey,
-        delegation: payload.initiatorDelegation,
-    });
+    // One signed in with Internet Identity has a session, which gets it another delegation if the
+    // one it came with has run out while the link was being confirmed
+    const initiatorIdentity = await buildAuthIdentity(
+        {
+            key: payload.initiatorKey,
+            delegation: payload.initiatorDelegation,
+            session: payload.initiatorSession,
+        },
+        internetIdentity(config),
+    );
     const initiatorAgent = createIdentityAgent(
         initiatorIdentity,
         config,
@@ -1319,17 +1337,36 @@ async function linkIdentities(
 
     // a passkey is linked to as itself, whatever key signed the approver's session for it
     const approver = passkeyOrOwnPrincipal(payload.approverWebAuthnKey, approverIdentity);
-    const initiateResponse = await initiatorAgent.initiateIdentityLink(
-        approver,
-        payload.initiatorWebAuthnKey?.credentialId,
-    );
-    if (initiateResponse !== "success") {
-        return initiateResponse;
-    }
+    return withTemporarySignIn<LinkIdentitiesResponse>(
+        async () => {
+            const initiateResponse = await initiatorAgent.initiateIdentityLink(
+                approver,
+                payload.initiatorWebAuthnKey?.credentialId,
+            );
+            if (initiateResponse !== "success") {
+                return initiateResponse;
+            }
 
-    return await approverAgent.approveIdentityLink(
-        passkeyOrOwnPrincipal(payload.initiatorWebAuthnKey, initiatorIdentity),
+            return await approverAgent.approveIdentityLink(
+                passkeyOrOwnPrincipal(payload.initiatorWebAuthnKey, initiatorIdentity),
+            );
+        },
+        () => "sign_in_ran_out",
     );
+}
+
+// A sign-in made for one step (linking it to the account, deleting the account, proving a sign-in)
+// isn't the user's session. A request refused because its delegation has run out is reported like
+// a session that has, and that signs the user out (workerAgent); here the step fails instead, and
+// is started again with a new sign-in.
+async function withTemporarySignIn<T>(step: () => Promise<T>, ranOut: () => T): Promise<T> {
+    try {
+        return await step();
+    } catch (err) {
+        if (!requiresLogout(err)) throw err;
+        console.debug("WORKER: a sign-in made for one step has run out", err);
+        return ranOut();
+    }
 }
 
 function passkeyOrOwnPrincipal(
@@ -1348,8 +1385,10 @@ async function deleteUser(
     config: AgentConfig,
 ): Promise<boolean> {
     const identity = await buildIdentityFromJson({ key: identityKey, delegation });
-    const response = await createIdentityAgent(identity, config).deleteUser();
-    return response.kind === "success";
+    return withTemporarySignIn(
+        async () => (await createIdentityAgent(identity, config).deleteUser()).kind === "success",
+        () => false,
+    );
 }
 
 async function getSignInProof(
@@ -1359,6 +1398,10 @@ async function getSignInProof(
     const identity = await buildIdentityFromJson({ key: identityKey, delegation });
     const sessionKey = await ECDSAKeyIdentity.generate();
 
-    const result = await createIdentityAgent(identity, config).getOpenChatIdentity(sessionKey);
-    return result?.signInProofJwt;
+    return withTemporarySignIn(
+        async () =>
+            (await createIdentityAgent(identity, config).getOpenChatIdentity(sessionKey))
+                ?.signInProofJwt,
+        () => undefined,
+    );
 }

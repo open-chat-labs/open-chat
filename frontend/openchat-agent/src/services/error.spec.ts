@@ -15,6 +15,7 @@ import {
     InstructionLimitExceededError,
     InvalidDelegationError,
     isCanisterGoneError,
+    requiresLogout,
     SessionExpiryError,
 } from "@shared";
 import { Principal } from "@icp-sdk/core/principal";
@@ -181,6 +182,78 @@ describe("toCanisterResponseError", () => {
             );
 
             expect(error).toBeInstanceOf(InvalidDelegationError);
+        });
+
+        test("one that has run out is recognised too", () => {
+            const error = toCanisterResponseError(
+                httpFailure(
+                    "Invalid delegation expiry: Specified sender delegation has expired:\nProvided expiry:    2026-12-28 12:00:00 UTC\nLocal replica time: 2026-12-28 12:01:00 UTC",
+                ),
+                liveSession,
+            );
+
+            expect(error).toBeInstanceOf(InvalidDelegationError);
+        });
+
+        // Internet Identity's delegations last minutes and are renewed from a session. A device
+        // whose clock runs slow goes on signing with one after it has run out, and signing the
+        // user out for that would do so every few minutes.
+        describe("for an identity renewed from a session", () => {
+            function renewing(sessionGone = false) {
+                return {
+                    sessionExpiresAtMs: Date.now() + 86_400_000,
+                    sessionGone,
+                    delegationRefused: vi.fn(),
+                };
+            }
+
+            test("a refused delegation is replaced, and the request can be made again", () => {
+                const identity = renewing();
+
+                const error = toCanisterResponseError(
+                    httpFailure(
+                        "Invalid delegation expiry: Specified sender delegation has expired",
+                    ),
+                    identity as unknown as Identity,
+                );
+
+                expect(identity.delegationRefused).toHaveBeenCalledOnce();
+                expect(error).toBeInstanceOf(HttpError);
+                expect(requiresLogout(error)).toBe(false);
+            });
+
+            test("an unrelated failure leaves its delegation alone", () => {
+                const identity = renewing();
+
+                const error = toCanisterResponseError(
+                    httpFailure("Malformed request"),
+                    identity as unknown as Identity,
+                );
+
+                expect(identity.delegationRefused).not.toHaveBeenCalled();
+                expect(requiresLogout(error)).toBe(false);
+            });
+
+            test("a session that has run out signs out", () => {
+                const identity = { ...renewing(), sessionExpiresAtMs: Date.now() - 1000 };
+
+                const error = toCanisterResponseError(
+                    httpFailure("Invalid delegation expiry"),
+                    identity as unknown as Identity,
+                );
+
+                expect(error).toBeInstanceOf(SessionExpiryError);
+            });
+
+            test("a session that is over signs out, whatever the request failed with", () => {
+                const error = toCanisterResponseError(
+                    new Error("The session behind this identity no longer exists"),
+                    renewing(true) as unknown as Identity,
+                );
+
+                expect(error).toBeInstanceOf(SessionExpiryError);
+                expect(requiresLogout(error)).toBe(true);
+            });
         });
 
         test("is not inferred from an unrelated 400", () => {

@@ -114,7 +114,9 @@ export type ApproveIdentityLinkResponse = Success | OCError;
 export type LinkIdentitiesResponse =
     | InitiateIdentityLinkResponse
     | ApproveIdentityLinkResponse
-    | "principal_mismatch";
+    | "principal_mismatch"
+    // one of the two sign-ins made for the link ran out before it was used
+    | "sign_in_ran_out";
 
 export type AuthenticationPrincipal = {
     principal: string;

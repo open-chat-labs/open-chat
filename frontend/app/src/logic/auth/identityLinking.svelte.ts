@@ -6,6 +6,7 @@
 import {
     AuthProvider,
     linkIdentitiesResult,
+    type IdentitySession,
     type LinkedAuthenticationPrincipal,
     type OpenChat,
     type ResourceKey,
@@ -22,6 +23,9 @@ export type LinkingIdentity = {
     // a passkey's: a new one's is recorded by the identity canister with it, and the confirming
     // one's is the identity linked to
     webAuthnKey?: WebAuthnKey;
+    // Internet Identity's: its delegations last minutes, and the session gets the next one if
+    // confirming the link takes longer
+    session?: IdentitySession;
 };
 
 export type LinkStage =
@@ -181,6 +185,7 @@ export class IdentityLinking {
                     approver.key,
                     approver.delegation,
                     approver.webAuthnKey,
+                    initiator.session,
                 ),
             );
             if (result.kind === "linked") return { kind: "linked", initiator };
@@ -243,5 +248,10 @@ export async function signInWithAuthClient(
     const identity = await client.signInWithProviderWindow(provider);
     return identity === undefined
         ? undefined
-        : { key: identity.key, delegation: identity.delegation, provider };
+        : {
+              key: identity.key,
+              delegation: identity.delegation,
+              session: identity.session,
+              provider,
+          };
 }

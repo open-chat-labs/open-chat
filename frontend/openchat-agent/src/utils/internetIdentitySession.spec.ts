@@ -1,4 +1,5 @@
 import { SessionGoneError } from "@icp-sdk/auth/client";
+import { IngressExpiryInvalidErrorCode, InputError } from "@icp-sdk/core/agent";
 import { DelegationChain, DelegationIdentity, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import { Principal } from "@icp-sdk/core/principal";
 import {
@@ -196,6 +197,65 @@ describe("an identity signed in with Internet Identity", () => {
 
         await expect(sign(identity)).rejects.toThrow();
         expect(sessionGone(identity)).toBe(false);
+    });
+
+    // A device whose clock runs slow thinks a delegation is good after the IC has stopped
+    // accepting it. The replica's refusal is how it finds out (services/error).
+    test("a delegation a replica refused is replaced for the next request", async () => {
+        const { json, key } = await stored(5 * MINUTE, await session());
+        const identity = await buildAuthIdentity(json, II);
+        await sign(identity);
+        expect(internetIdentity.mint).not.toHaveBeenCalled();
+
+        (identity as unknown as { delegationRefused: () => void }).delegationRefused();
+        const signed = await sign(identity);
+
+        expect(internetIdentity.mint).toHaveBeenCalledOnce();
+        const signedWith = new Uint8Array(signed.body.sender_delegation[0].delegation.pubkey);
+        expect(signedWith).not.toEqual(der(key));
+        expect(signedWith).toEqual(new Uint8Array(internetIdentity.mint.mock.calls[0][0]));
+        expect(sessionGone(identity)).toBe(false);
+    });
+
+    test("requests waiting on a new delegation share the one request for it", async () => {
+        const { json } = await stored(-MINUTE, await session());
+        const identity = await buildAuthIdentity(json, II);
+
+        const [first, second] = await Promise.all([sign(identity), sign(identity)]);
+
+        expect(internetIdentity.mint).toHaveBeenCalledOnce();
+        expect(first.body.sender_delegation[0].delegation.pubkey).toEqual(
+            second.body.sender_delegation[0].delegation.pubkey,
+        );
+    });
+
+    // A device whose clock runs fast sets its request's expiry further ahead than a replica
+    // allows. The SDK's agent measures the difference when it's told, but doesn't send again.
+    test("a request for a delegation refused over its expiry is made again", async () => {
+        const { json } = await stored(-MINUTE, await session());
+        internetIdentity.mint.mockRejectedValueOnce(
+            InputError.fromCode(new IngressExpiryInvalidErrorCode("Invalid request expiry", 5)),
+        );
+        const identity = await buildAuthIdentity(json, II);
+
+        await sign(identity);
+
+        expect(internetIdentity.mint).toHaveBeenCalledTimes(2);
+        // with the same agent, which knows the difference by now
+        expect(internetIdentity.create).toHaveBeenCalledOnce();
+    });
+
+    test("the first delegation of a sign-in is asked for again when refused over its expiry", async () => {
+        internetIdentity.mint.mockRejectedValueOnce(
+            InputError.fromCode(new IngressExpiryInvalidErrorCode("Invalid request expiry", 5)),
+        );
+
+        const minted = await mintAccountDelegation(await session(), II);
+
+        expect(internetIdentity.mint).toHaveBeenCalledTimes(2);
+        expect(new Uint8Array(DelegationChain.fromJSON(minted.delegation).publicKey)).toEqual(
+            der(account),
+        );
     });
 
     test("a failure to reach Internet Identity fails that request only", async () => {

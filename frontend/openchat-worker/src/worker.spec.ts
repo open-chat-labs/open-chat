@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => ({
     mint: vi.fn(),
     revoke: vi.fn<(session: unknown, ii: unknown) => Promise<void>>(),
     sessionsGone: new Set<string>(),
+    // the session each sign-in made for linking came with
+    linkingSessions: [] as (string | undefined)[],
+    // what the identity canister answers a sign-in made for one step
+    initiateLink: vi.fn<(as: string) => Promise<unknown>>(),
+    approveLink: vi.fn<(as: string) => Promise<unknown>>(),
+    deleteUser: vi.fn<(as: string) => Promise<unknown>>(),
 }));
 
 const identity = (principal: string) => ({ getPrincipal: () => ({ toString: () => principal }) });
@@ -53,6 +59,9 @@ vi.mock("@agent", () => ({
                         identity: { ...identity(`oc-${authPrincipal}`), getDelegation: () => ({}) },
                     }),
                 createOpenChatIdentity: () => Promise.resolve("already_registered"),
+                initiateIdentityLink: () => mocks.initiateLink(authPrincipal),
+                approveIdentityLink: () => mocks.approveLink(authPrincipal),
+                deleteUser: () => mocks.deleteUser(authPrincipal),
                 checkAuthPrincipal: () =>
                     Promise.resolve({
                         kind: "success",
@@ -61,7 +70,13 @@ vi.mock("@agent", () => ({
             };
         },
     },
-    buildAuthIdentity: (json: SignedIn) => Promise.resolve(identity(principalOf(json))),
+    buildAuthIdentity: (json: SignedIn | { key: string; session?: string }) => {
+        if (typeof json === "object" && "key" in json) {
+            mocks.linkingSessions.push(json.session);
+            return Promise.resolve(identity(json.key));
+        }
+        return Promise.resolve(identity(principalOf(json)));
+    },
     mintAccountDelegation: mocks.mint,
     revokeSession: mocks.revoke,
     sessionGone: (id: ReturnType<typeof identity>) =>
@@ -78,6 +93,7 @@ vi.mock("@agent", () => ({
 vi.mock("@shared", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@shared")>()),
     inititaliseLogger: () => mocks.rollbarLogger,
+    buildIdentityFromJson: (json: { key: string }) => Promise.resolve(identity(json.key)),
     getSessionExpiryMs: () => 0,
     IdentityStorage: {
         createForOcIdentity: () => ({
@@ -127,6 +143,10 @@ describe("worker", () => {
         mocks.mint.mockReset();
         mocks.revoke.mockReset().mockResolvedValue(undefined);
         mocks.sessionsGone.clear();
+        mocks.linkingSessions.length = 0;
+        mocks.initiateLink.mockReset().mockResolvedValue("success");
+        mocks.approveLink.mockReset().mockResolvedValue({ kind: "success" });
+        mocks.deleteUser.mockReset().mockResolvedValue({ kind: "success" });
         mocks.agents.length = 0;
         await import("./worker");
         await send({ kind: "init" } as never);
@@ -277,11 +297,33 @@ describe("worker", () => {
             expect(mocks.revoke).toHaveBeenCalledOnce();
         });
 
-        test("a logout doesn't wait for it, or fail with it", async () => {
+        test("a logout doesn't fail with it", async () => {
             mocks.revoke.mockRejectedValue(new Error("offline"));
             await signIn({ principal: "alice", session: "s" });
 
             await expect(send({ kind: "logout" })).resolves.toBeUndefined();
+        });
+
+        // The page leaves once it's logged out, which ends the worker: a request not sent by
+        // then never is
+        test("a logout waits for it, but not for long", async () => {
+            await signIn({ principal: "alice", session: "s" });
+            const ended = deferred<void>();
+            mocks.revoke.mockReturnValue(ended.promise);
+            vi.useFakeTimers();
+            try {
+                let loggedOut = false;
+                const logout = send({ kind: "logout" }).then(() => (loggedOut = true));
+
+                await vi.advanceTimersByTimeAsync(1000);
+                expect(loggedOut).toBe(false);
+
+                await vi.advanceTimersByTimeAsync(1000);
+                await logout;
+                expect(loggedOut).toBe(true);
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         test("a sign-in without a session has none to end", async () => {
@@ -299,6 +341,63 @@ describe("worker", () => {
             await send({ kind: "logout" });
 
             expect(mocks.revoke).toHaveBeenCalledExactlyOnceWith("bob's", II);
+        });
+    });
+
+    // Linking, deleting the account and proving a sign-in are each done as a sign-in made for
+    // that step. A request refused because that sign-in has run out is reported as a session
+    // that has, which signs the user out if it reaches the client.
+    describe("a sign-in made for one step", () => {
+        const ranOut = Object.assign(new Error("Invalid delegation expiry"), {
+            name: "SessionExpiryError",
+        });
+        const link = (initiatorSession?: string) =>
+            send({
+                kind: "linkIdentities",
+                initiatorKey: "internet-identity",
+                initiatorDelegation: {},
+                initiatorSession,
+                initiatorIsIIPrincipal: true,
+                initiatorWebAuthnKey: undefined,
+                approverKey: "email",
+                approverDelegation: {},
+            } as never);
+
+        test("links the two sign-ins", async () => {
+            expect(await link()).toEqual({ kind: "success" });
+            expect(mocks.initiateLink).toHaveBeenCalledWith("internet-identity");
+            expect(mocks.approveLink).toHaveBeenCalledWith("email");
+        });
+
+        test("Internet Identity's comes with its session, to outlast its first delegation", async () => {
+            await link("session");
+
+            expect(mocks.linkingSessions).toEqual(["session"]);
+        });
+
+        test("one that has run out fails the link, and signs nobody out", async () => {
+            mocks.initiateLink.mockRejectedValue(ranOut);
+
+            expect(await link()).toBe("sign_in_ran_out");
+
+            mocks.initiateLink.mockResolvedValue("success");
+            mocks.approveLink.mockRejectedValue(ranOut);
+
+            expect(await link()).toBe("sign_in_ran_out");
+        });
+
+        test("any other failure to link is still thrown", async () => {
+            mocks.approveLink.mockRejectedValue(new Error("offline"));
+
+            await expect(link()).rejects.toMatchObject({ message: "offline" });
+        });
+
+        test("one that has run out doesn't delete the account, and signs nobody out", async () => {
+            mocks.deleteUser.mockRejectedValue(ranOut);
+
+            expect(
+                await send({ kind: "deleteUser", identityKey: "email", delegation: {} } as never),
+            ).toBe(false);
         });
     });
 });

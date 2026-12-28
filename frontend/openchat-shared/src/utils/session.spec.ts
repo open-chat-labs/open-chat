@@ -39,6 +39,8 @@ describe("getSessionExpiryMs", () => {
         const sessionExpiresAtMs = Date.now() + 86_400_000;
         const identity = Object.assign(DelegationIdentity.fromDelegation(key, chain), {
             sessionExpiresAtMs,
+            sessionGone: false,
+            delegationRefused: () => {},
         });
 
         expect(getSessionExpiryMs(identity)).toBe(sessionExpiresAtMs);

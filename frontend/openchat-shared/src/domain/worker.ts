@@ -2183,6 +2183,8 @@ type LinkIdentities = {
     kind: "linkIdentities";
     initiatorKey: CryptoKeyPair;
     initiatorDelegation: JsonnableDelegationChain;
+    // an Internet Identity sign-in's session, which its delegations are renewed from
+    initiatorSession?: JsonnableIdentitySession;
     initiatorIsIIPrincipal: boolean;
     initiatorWebAuthnKey: WebAuthnKey | undefined;
     approverKey: CryptoKeyPair;

@@ -1,6 +1,42 @@
 import { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { internetIdentityAuthorizeUrl, signInWithAuthorizeWindow } from "./providerWindow";
+
+// Internet Identity's window, as the signer library opens and talks to it: each test says how the
+// request for a session ends
+const signerLibrary = vi.hoisted(() => ({
+    transports: [] as { url: string; detectNonClickEstablishment?: boolean }[],
+    signers: [] as { derivationOrigin?: string; closeChannel: () => Promise<void> }[],
+    request: (_signer: unknown, _params: Promise<unknown>): Promise<unknown> =>
+        new Promise(() => {}),
+}));
+vi.mock("@icp-sdk/signer/web", () => ({
+    PostMessageTransport: class {
+        constructor(options: { url: string; detectNonClickEstablishment?: boolean }) {
+            signerLibrary.transports.push(options);
+        }
+    },
+}));
+vi.mock("@icp-sdk/signer", () => ({
+    Signer: class {
+        derivationOrigin?: string;
+        closeChannel = vi.fn(() => Promise.resolve());
+        constructor(options: { derivationOrigin?: string }) {
+            this.derivationOrigin = options.derivationOrigin;
+            signerLibrary.signers.push(this);
+        }
+    },
+}));
+vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    requestSessionDelegation: (signer: unknown, params: Promise<unknown>) =>
+        signerLibrary.request(signer, params),
+}));
+
+import {
+    internetIdentityAuthorizeUrl,
+    signInForInternetIdentitySession,
+    signInWithAuthorizeWindow,
+} from "./providerWindow";
 
 describe("Internet Identity's sign-in page", () => {
     test("is /authorize on the configured URL", () => {
@@ -26,6 +62,87 @@ describe("Internet Identity's sign-in page", () => {
         expect(internetIdentityAuthorizeUrl("https://id.ai/#authorize")).toBe(
             "https://id.ai/authorize",
         );
+    });
+});
+
+describe("signing in with Internet Identity for a session", () => {
+    const DAY_NANOS = 86_400_000_000_000n;
+    type Params = { sessionPublicKey: Uint8Array; maxTimeToLive: bigint; maxTimeToIdle: bigint };
+
+    function signIn() {
+        return signInForInternetIdentitySession({
+            authorizeUrl: "https://id.ai/authorize",
+            derivationOrigin: "https://oc.app",
+            maxTimeToLive: 30n * DAY_NANOS,
+        });
+    }
+
+    async function delegationTo(publicKey: Uint8Array): Promise<DelegationChain> {
+        const internetIdentity = await ECDSAKeyIdentity.generate();
+        return DelegationChain.create(
+            internetIdentity,
+            { toDer: () => publicKey as never },
+            new Date(Date.now() + 60_000),
+        );
+    }
+
+    beforeEach(() => {
+        signerLibrary.transports.length = 0;
+        signerLibrary.signers.length = 0;
+        signerLibrary.request = () => new Promise(() => {});
+    });
+
+    // A browser blocks a window that isn't opened in the task of the click that asked for it,
+    // and the signer opens it when the request is sent
+    test("asks for the session on the call itself, before anything is awaited", () => {
+        const request = vi.fn(() => new Promise(() => {}));
+        signerLibrary.request = request;
+
+        void signIn().catch(() => undefined);
+
+        expect(request).toHaveBeenCalledOnce();
+        expect(signerLibrary.transports).toEqual([
+            { url: "https://id.ai/authorize", detectNonClickEstablishment: false },
+        ]);
+        expect(signerLibrary.signers[0].derivationOrigin).toBe("https://oc.app");
+    });
+
+    test("asks for a session to a new key, to last as long whether used or not", async () => {
+        let asked: Params | undefined;
+        signerLibrary.request = async (_signer, params) => {
+            asked = (await params) as Params;
+            return delegationTo(asked.sessionPublicKey);
+        };
+
+        const session = await signIn();
+
+        expect(asked?.maxTimeToLive).toBe(30n * DAY_NANOS);
+        expect(asked?.maxTimeToIdle).toBe(30n * DAY_NANOS);
+        expect(new Uint8Array(session.key.getPublicKey().toDer())).toEqual(
+            new Uint8Array(asked!.sessionPublicKey),
+        );
+        expect(new Uint8Array(session.delegation.delegations[0].delegation.pubkey)).toEqual(
+            new Uint8Array(asked!.sessionPublicKey),
+        );
+        expect(signerLibrary.signers[0].closeChannel).toHaveBeenCalled();
+    });
+
+    test("a window that's closed or refused rejects, and its channel is closed", async () => {
+        signerLibrary.request = () =>
+            Promise.reject(new Error("Channel was closed before a response was received"));
+
+        await expect(signIn()).rejects.toThrow("Channel was closed");
+        expect(signerLibrary.signers[0].closeChannel).toHaveBeenCalled();
+    });
+
+    test("starting another closes the window of the one before it", () => {
+        void signIn().catch(() => undefined);
+        expect(signerLibrary.signers[0].closeChannel).not.toHaveBeenCalled();
+
+        void signIn().catch(() => undefined);
+
+        expect(signerLibrary.signers[0].closeChannel).toHaveBeenCalledOnce();
+        expect(signerLibrary.signers[1].closeChannel).not.toHaveBeenCalled();
     });
 });
 
@@ -82,13 +199,18 @@ describe("signing in with a window that speaks the first protocol", () => {
         });
     }
 
-    beforeEach(() => {
-        posted = [];
-        provider = {
+    function providerWindow(): typeof provider {
+        const opened: typeof provider = {
             closed: false,
-            close: () => (provider.closed = true),
+            close: () => (opened.closed = true),
             postMessage: (message, origin) => posted.push({ message, origin }),
         };
+        return opened;
+    }
+
+    beforeEach(() => {
+        posted = [];
+        provider = providerWindow();
         open = vi.fn(() => provider);
         vi.stubGlobal("open", open);
     });
@@ -187,5 +309,27 @@ describe("signing in with a window that speaks the first protocol", () => {
         say({ kind: "authorize-ready" });
         await new Promise((r) => setTimeout(r, 0));
         expect(posted).toHaveLength(0);
+    });
+
+    // The windows share a name, so a second attempt reuses the first's: left running, the first
+    // would see the second's answer, find it isn't for its key, and close the window on both.
+    test("starting another gives up the one before it", async () => {
+        const first = signIn();
+        const firstGivenUp = expect(first).rejects.toThrow("Another sign-in was started");
+        const firstWindow = provider;
+        const secondWindow = providerWindow();
+        open.mockReturnValue(secondWindow);
+
+        const second = signIn();
+        await firstGivenUp;
+        expect(firstWindow.closed).toBe(true);
+        expect(secondWindow.closed).toBe(false);
+
+        // the second goes on to sign in, and only it asked for a delegation
+        say({ kind: "authorize-ready" });
+        const sent = await request();
+        say((await success(sent.sessionPublicKey as Uint8Array)).message);
+        const identity = await second;
+        expect(new Uint8Array(identity.key.getPublicKey().toDer())).toEqual(sent.sessionPublicKey);
     });
 });
