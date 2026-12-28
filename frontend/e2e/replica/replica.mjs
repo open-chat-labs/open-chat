@@ -67,8 +67,14 @@ export function writeMeta(snapshot, meta) {
     writeFileSync(path.join(snapshot, "meta.json"), JSON.stringify(meta, null, 2));
 }
 
+// dfx, as the identity the seed deploys OpenChat as (`default`): its governance principal, which
+// has its test ICP and CHAT
 function dfx(args, options = {}) {
-    return execFileSync("dfx", args, { cwd: replicaDir, encoding: "utf8", ...options });
+    return execFileSync("dfx", ["--identity", "default", ...args], {
+        cwd: replicaDir,
+        encoding: "utf8",
+        ...options,
+    });
 }
 
 /** A copy that shares blocks with the original where the filesystem can: snapshots are ~1GB. */
@@ -153,12 +159,13 @@ function commandOf(pid) {
     }
 }
 
-/** The pid of the suite's network launcher, if that process is still one. */
+/** The pid of the suite's network launcher, if that process is still it: started on this state. */
 function launcherPid() {
     if (!existsSync(pidFile)) return undefined;
     const pid = Number(readFileSync(pidFile, "utf8").trim());
     if (!Number.isInteger(pid) || pid <= 0) return undefined;
-    return commandOf(pid).includes(LAUNCHER) ? pid : undefined;
+    const command = commandOf(pid);
+    return command.includes(LAUNCHER) && command.includes(stateDir) ? pid : undefined;
 }
 
 /** The launcher's PocketIC server, which outlives a launcher that was killed. */
@@ -309,6 +316,7 @@ export function reset() {
 /** Stops the network and replaces its state and canister ids with `snapshot`'s. */
 export function restore(snapshot) {
     reset();
+    mkdirSync(path.join(replicaDir, ".dfx"), { recursive: true });
     cloneDir(path.join(snapshot, "network"), stateDir);
     cloneDir(path.join(snapshot, "local"), path.join(replicaDir, ".dfx", "local"));
 }
@@ -362,7 +370,7 @@ export const CHAT_LEDGER = "2ouva-viaaa-aaaaq-aaamq-cai";
 
 /**
  * Sends `icp` (a decimal string or number) of the local ledger's test ICP to the account id
- * `account`, from the replica's own dfx identity, which the NNS install gave the ledger's ICP.
+ * `account`, from the dfx identity `default`, which deploy-local.sh gave test ICP.
  */
 export function sendIcp(account, icp) {
     dfx(
@@ -382,7 +390,7 @@ export function sendIcp(account, icp) {
 }
 
 /**
- * Sends `e8s` of the suite's test CHAT to the wallet of `principal`, from the replica's dfx identity,
+ * Sends `e8s` of the suite's test CHAT to the wallet of `principal`, from the dfx identity `default`,
  * which deploy-test-chat-ledger.sh gave the ledger's CHAT. Throws unless the ledger took it.
  */
 export function sendChat(principal, e8s) {
@@ -401,8 +409,8 @@ export function sendChat(principal, e8s) {
 }
 
 /**
- * Makes the user a platform moderator, as OpenChat's governance principal (the replica's dfx
- * identity, locally). Throws unless user_index says it did.
+ * Makes the user a platform moderator, as OpenChat's governance principal (the dfx identity
+ * `default`, locally). Throws unless user_index says it did.
  */
 export function addPlatformModerator(userId) {
     const ids = JSON.parse(

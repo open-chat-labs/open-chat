@@ -1,6 +1,6 @@
 // The seed's bots: sample canister bots from the bot SDK's repo (open-chat-bots, beside this
 // checkout), installed on the e2e replica so they're in the snapshot. Each is registered by a pool
-// user (pool.seed.ts) and then published by the replica's own dfx identity, which the local install
+// user (pool.seed.ts) and then published by the dfx identity `default`, which the local install
 // made OpenChat's governance principal, so every user is offered it, as a published bot is.
 
 import { execFileSync } from "node:child_process";
@@ -17,8 +17,13 @@ export const SAMPLE_BOTS = [{ canister: "echo_bot", name: "EchoBot" }];
 
 const network = () => `http://127.0.0.1:${replicaPort}`;
 
+// dfx, as the identity the seed deploys OpenChat as (`default`), its governance principal
 function dfx(args, options = {}) {
-    return execFileSync("dfx", args, { cwd: replicaDir, encoding: "utf8", ...options });
+    return execFileSync("dfx", ["--identity", "default", ...args], {
+        cwd: replicaDir,
+        encoding: "utf8",
+        ...options,
+    });
 }
 
 function canisterIds() {
@@ -75,7 +80,16 @@ export async function installBots() {
         const inProject = { cwd: project, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] };
         execFileSync(
             "dfx",
-            ["canister", "create", canister, "--network", "e2e", "--no-wallet"],
+            [
+                "--identity",
+                "default",
+                "canister",
+                "create",
+                canister,
+                "--network",
+                "e2e",
+                "--no-wallet",
+            ],
             inProject,
         );
         const id = execFileSync(
@@ -86,6 +100,8 @@ export async function installBots() {
         execFileSync(
             "dfx",
             [
+                "--identity",
+                "default",
                 "canister",
                 "install",
                 canister,
@@ -144,7 +160,7 @@ export function registeredBotIds(names) {
 
 /**
  * Publishes a registered bot, by the user id it was registered as, as OpenChat's governance
- * principal (the replica's dfx identity). Throws unless user_index says it did.
+ * principal (the dfx identity `default`). Throws unless user_index says it did.
  */
 export function publishBot(botId) {
     const userIndex = canisterIds().user_index.local;
