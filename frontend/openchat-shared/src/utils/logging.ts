@@ -52,6 +52,63 @@ export function uncaughtReason(args: any): unknown {
     );
 }
 
+// The reason's type, e.g. `[object Object] (Foo)` or `[object Undefined]`. Never throws: a getter
+// that throws or a revoked proxy must not stop the report.
+// Exported for testing.
+export function reasonTypeLabel(reason: unknown): string {
+    try {
+        const tag = Object.prototype.toString.call(reason);
+        if (typeof reason !== "object" || reason === null) return tag;
+        const ctor: unknown = Reflect.get(reason, "constructor");
+        const name = typeof ctor === "function" ? ctor.name : "";
+        return name !== "" ? `${tag} (${name})` : tag;
+    } catch {
+        return "[unknown type]";
+    }
+}
+
+// Appends the reason's type to an unhandled rejection's message when the reason has no message of
+// its own. Rollbar files such a rejection under the reason's JSON form, which is `{}` for a plain
+// object. Where the payload has no string message to append to, the type goes in `custom`.
+// Exported for testing.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function addReasonType(payload: any, reason: unknown): void {
+    try {
+        if (typeof reason === "object" && reason !== null) {
+            const message: unknown = Reflect.get(reason, "message");
+            if (typeof message === "string" && message !== "") return;
+        }
+        const label = reasonTypeLabel(reason);
+        const body = payload?.body;
+        const trace = body?.trace_chain?.[0] ?? body?.trace;
+        if (typeof trace?.exception?.message === "string") {
+            trace.exception.message = `${trace.exception.message} ${label}`;
+        } else if (typeof body?.message?.body === "string") {
+            body.message.body = `${body.message.body} ${label}`;
+        } else {
+            payload.custom = { ...payload.custom, unhandled_reason_type: label };
+        }
+    } catch {
+        // Diagnostics must never stop the report: send the item as it is
+    }
+}
+
+// Rollbar runs `transform` before `checkIgnore`, on the raw item it built for the report. For an
+// unhandled rejection that item carries `_originalArgs` = [message, reason, context, promise]. Other
+// uncaught errors carry 3 args or fewer, and their second arg is not a rejection reason.
+// Exported for testing.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function addUnhandledReasonType(payload: any, item: unknown): void {
+    try {
+        if (typeof item !== "object" || item === null) return;
+        const args: unknown = Reflect.get(item, "_originalArgs");
+        if (!Array.isArray(args) || args.length < 4) return;
+        addReasonType(payload, args[1]);
+    } catch {
+        // Diagnostics must never stop the report: send the item as it is
+    }
+}
+
 // The innermost frame of the primary error: Rollbar frames are ordered outermost first, so the
 // throw site is last.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -204,7 +261,10 @@ export function inititaliseLogger(apikey: string, version: string, env: string):
                 const { name, message } = rollbarPayloadError(payload);
                 return !shouldReportMessage(name, message);
             },
-            transform: (payload) => normaliseSourceMapUrls(payload),
+            transform: (payload, item) => {
+                normaliseSourceMapUrls(payload);
+                addUnhandledReasonType(payload, item);
+            },
             payload: {
                 environment: env,
                 client: {
