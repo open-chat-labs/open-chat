@@ -155,8 +155,11 @@ test("the claim calendar shows when a day was claimed, in local time or in UTC",
 }) => {
     const user = await users.signedIn("claimer");
     const { page, tree, cdp } = user;
-    // nine hours ahead of UTC all year, so the two times never agree
-    await cdp.send("Emulation.setTimezoneOverride", { timezoneId: "Asia/Tokyo" });
+    // hours from UTC all year, so the two times never agree, but on the same day as UTC now: a first
+    // claim where it's another day counts for both days
+    const [timezoneId, hoursAhead] =
+        new Date().getUTCHours() < 12 ? ["Asia/Tokyo", 9] : ["Pacific/Honolulu", -10];
+    await cdp.send("Emulation.setTimezoneOverride", { timezoneId });
     await claimChit(user);
     if (tree === "desktop") await page.goto("/chats?chit=calendar");
 
@@ -177,7 +180,7 @@ test("the claim calendar shows when a day was claimed, in local time or in UTC",
     };
     const local = await time("local time");
     await page.getByRole("radio", { name: "UTC" }).click();
-    expect((local - (await time("UTC")) + 1440) % 1440).toBe(9 * 60);
+    expect((local - (await time("UTC")) + 1440) % 1440).toBe((hoursAhead * 60 + 1440) % 1440);
 });
 
 test("CHIT turned off hides its button and its screens, and back on has the balance it had", async ({

@@ -29,7 +29,10 @@ async function sendInThread(user: User, text: string) {
     if (user.tree === "desktop") {
         await threadComposer(user).press("Enter");
     } else {
-        await user.page.getByRole("button", { name: "Send message" }).click();
+        const send = user.page.getByRole("button", { name: "Send message" });
+        // the chat's own is there too until the thread has slid in over it
+        await expect(send).toHaveCount(1);
+        await send.click();
     }
 }
 

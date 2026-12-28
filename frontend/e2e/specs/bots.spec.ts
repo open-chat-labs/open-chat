@@ -843,13 +843,14 @@ test("a developer's bot is looked over, installed, used, changed and removed in 
 test("what's typed in a bot's direct chat goes to the bot, and its reply shows", async ({
     pair,
 }) => {
-    const { a } = pair;
+    const { a, idB } = pair;
     const { page, tree } = a;
     const name = `talk_${Date.now().toString(36)}`;
     const [said, answered] = [unique("hello bot"), unique("hello you")];
     const asked: AskedOfBot[] = [];
-    await page.goto(tree === "desktop" ? "/chats" : "/");
-    await expect(page.getByRole("button", { name: /^OpenChatBot \S/ })).toBeVisible();
+    // a chat open, their client is ready
+    await openDirectChat(a, idB);
+    await expect(composer(a)).toBeVisible();
     await servingBot(
         async (endpoint) => {
             const bot = await registerOwnBot(a, name, endpoint);
