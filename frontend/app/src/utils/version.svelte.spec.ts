@@ -23,7 +23,8 @@ vi.mock("@shared", async (importOriginal) => ({
     ...shared,
 }));
 
-import { VersionChecker } from "./version.svelte";
+import { downloadedBundle } from "@src/logic/appUpdate/downloadedBundle";
+import { VersionChecker, type DownloadedBundle } from "./version.svelte";
 
 const SERVER = "plugin:oc|get_server_version";
 const DOWNLOAD = "plugin:oc|download_update";
@@ -44,10 +45,15 @@ function asked(command: string): number {
 let checker: VersionChecker | undefined;
 
 // the app on 2.0.100, built with `strategy`, once its first check is back
-async function checked(strategy: string): Promise<VersionChecker> {
-    vi.stubEnv("OC_WEBSITE_VERSION", "2.0.100");
+async function checked(
+    strategy: string,
+    remembered?: DownloadedBundle,
+    client = "2.0.100",
+): Promise<VersionChecker> {
+    checker?.stop();
+    vi.stubEnv("OC_WEBSITE_VERSION", client);
     vi.stubEnv("OC_OTA_UPDATES", strategy);
-    checker = new VersionChecker();
+    checker = new VersionChecker(remembered);
     await vi.advanceTimersByTimeAsync(0);
     return checker;
 }
@@ -130,5 +136,84 @@ describe("VersionChecker", () => {
 
         expect(c.versionState.kind).toBe("up_to_date");
         expect(tauri.invoke).not.toHaveBeenCalled();
+    });
+
+    // A new checker is a page that has reloaded. The shell answers false once the bundle on disk is
+    // the server's.
+    describe("#11441: after a page reload", () => {
+        beforeEach(() => sessionStorage.clear());
+
+        const reloaded = (client?: string) => checked("patch", downloadedBundle, client);
+
+        it("an update that's downloaded is still ready, however often the page reloads", async () => {
+            shell("2.0.101");
+            await reloaded();
+
+            shell("2.0.101", false);
+            for (let i = 0; i < 2; i++) {
+                const c = await reloaded();
+                expect(c.versionState).toMatchObject({
+                    kind: "out_of_date",
+                    downloadProgress: 100,
+                });
+            }
+
+            // and it stays: nothing is left to check
+            tauri.invoke.mockClear();
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(tauri.invoke).not.toHaveBeenCalled();
+        });
+
+        it("a newer version than the downloaded one is fetched", async () => {
+            shell("2.0.101");
+            await reloaded();
+
+            shell("2.0.102");
+            tauri.invoke.mockClear();
+            const c = await reloaded();
+            expect(asked(DOWNLOAD)).toBe(1);
+            expect(c.versionState).toMatchObject({ kind: "out_of_date", downloadProgress: 100 });
+            expect(downloadedBundle.get()?.toText()).toBe("2.0.102");
+        });
+
+        it("a newer version that fails to download is a failure, and is tried again", async () => {
+            shell("2.0.101");
+            await reloaded();
+
+            tauri.invoke.mockImplementation((command: string) =>
+                command === SERVER ? Promise.resolve("2.0.102") : Promise.reject("no network"),
+            );
+            tauri.invoke.mockClear();
+            const c = await reloaded();
+            expect(c.versionState.kind).toBe("failed_update");
+            await vi.advanceTimersByTimeAsync(60_000);
+            expect(asked(DOWNLOAD)).toBe(2);
+        });
+
+        it("nothing is ready on the new bundle, nor from what's remembered of an older one", async () => {
+            shell("2.0.101");
+            await reloaded();
+
+            shell("2.0.101", false);
+            expect((await reloaded("2.0.101")).versionState.kind).toBe("up_to_date");
+            shell("2.0.102", false);
+            expect((await reloaded("2.0.101")).versionState.kind).toBe("failed_update");
+        });
+
+        it("a Reload that comes back on the old bundle isn't offered again", async () => {
+            shell("2.0.101");
+            (await reloaded()).reload();
+
+            shell("2.0.101", false);
+            expect((await reloaded()).versionState.kind).toBe("failed_update");
+        });
+
+        it("a checker that isn't given the memory reads the shell's answer as a failure, as it did", async () => {
+            shell("2.0.101");
+            await reloaded();
+
+            shell("2.0.101", false);
+            expect((await checked("patch")).versionState.kind).toBe("failed_update");
+        });
     });
 });
