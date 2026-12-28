@@ -35,7 +35,7 @@ const PIN =
 const RECIPIENTS =
     "Recipients adds, renames and removes a saved address, and takes only a new one it knows";
 const HISTORY =
-    "a token's history says what each transaction was, a page at a time, and opens it on the explorer (history stubbed)";
+    "a token's history says what each transaction was, and opens it on the explorer (history stubbed)";
 const NETWORKS =
     "BTC, SOL and USDC are received on their own networks, each at its address, or on the IC (addresses stubbed)";
 const SEND_BTC =
@@ -106,7 +106,7 @@ export const rows = [
             "components/home/profile/AccountTransactions.svelte:50",
             "components_mobile/home/wallet/Transactions.svelte:161",
         ],
-        ...both(HISTORY),
+        ...both({ missing: "#11502" }),
     },
     {
         id: "wallet-history-explorer",

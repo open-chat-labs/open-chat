@@ -200,6 +200,7 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
     await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
     const before = await icpBalance(a);
 
+    const takes = a.page.getByText(/\b0\.5003 ICP \(includes 3 transaction fees\)/);
     await a.page.getByRole("button", { name: "Add to message" }).click();
     if (a.tree === "mobile") {
         await a.page
@@ -211,7 +212,8 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
         await refusesOver(a, builder, before);
         await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("button", { name: "Attach offer" }).click();
-        // it locks the tokens offered: asked first
+        // it locks the tokens offered: asked first, with what it takes
+        await expect(takes).toBeVisible();
         await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
         await expect(builder).toBeHidden();
         // N9 invariant 5: the chip's Edit opens the offer with what it holds
@@ -227,7 +229,8 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
         await refusesOver(a, builder, before);
         await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("button", { name: "Attach offer" }).click();
-        // it locks the tokens offered: asked first, in the builder's place
+        // it locks the tokens offered: asked first, in the builder's place, with what it takes
+        await expect(takes).toBeVisible();
         await a.page.getByRole("button", { name: "Attach offer" }).click();
     }
     expect(await icpBalance(a)).toBe(before);

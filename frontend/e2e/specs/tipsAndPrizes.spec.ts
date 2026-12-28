@@ -82,9 +82,9 @@ test("tips in a picked token are paid exactly, add up on the message, and say wh
     await expect
         .poll(async () => {
             const held = /Balance ([\d.]+)/.exec((await dialog.textContent()) ?? "")?.[1];
-            return Math.abs(Number(held) - Number(tipper) / 1e8);
+            return Math.abs(Number(held) / (Number(tipper) / 1e8) - 1);
         })
-        .toBeLessThan(0.0001);
+        .toBeLessThan(0.00001);
     await send.click();
     await expect(dialog).toBeHidden();
     await expect.poll(() => chatBalance(b)).toBe(author + 2n * CHAT);

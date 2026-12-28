@@ -7,7 +7,7 @@ import type { User } from "./users";
 // them and the minters' terms are made up, and a withdrawal is recorded and answered there. It never
 // reaches the worker, so nothing is sent to a canister or a chain. The app's own code, up to the
 // request it gives the worker, is what runs. A swap is stood in for the same way, by two exchanges
-// that quote 50 and 49 USDC for any amount of SOL. ICP's history is made up too: the suite's replica
+// that quote 49 and 50 USDC for any amount of SOL, the best one second. ICP's history is made up too: the suite's replica
 // has no index canisters.
 
 /** The ckSOL ledger, by which the app knows SOL (LEDGER_CANISTER_CKSOL). */
@@ -97,13 +97,17 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
             const asked: unknown[] = [];
             (window as unknown as { __e2eWithdrawals: unknown[] }).__e2eWithdrawals = asked;
 
+            const indexes: unknown[] = [];
+            (window as unknown as { __e2eIndexes: unknown[] }).__e2eIndexes = indexes;
+
             const memos = ["TIP", "PRZCL", "MSG", "SEND", "PRZ", "PRZRF", "INS"].map(
                 (memo) => `OC_${memo}`,
             );
-            // 12 transfers to the user, newest first, in pages of 10
+            // 12 transfers to the user, newest first, in pages of 10. As from an index canister, a page
+            // leaves out the transaction it's asked to start from
             const history = (before: bigint) =>
                 Array.from({ length: 12 }, (_, i) => BigInt(12 - i))
-                    .filter((id) => id <= before)
+                    .filter((id) => id < before)
                     .slice(0, 10)
                     .map((id) => ({
                         kind: "transfer",
@@ -142,10 +146,11 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                     case "generateOneSecAddress":
                         return { response: deposits.evm };
                     case "getAccountTransactions":
+                        indexes.push(req.ledgerIndex);
                         return {
                             response: {
                                 kind: "success",
-                                transactions: history((req.fromId as bigint | undefined) ?? 12n),
+                                transactions: history((req.fromId as bigint | undefined) ?? 13n),
                                 oldestTransactionId: 1n,
                             },
                         };
@@ -188,6 +193,8 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                     case "swapTokens": {
                         asked.push({
                             kind: req.kind,
+                            from: (req.inputTokenDetails as { ledger: string }).ledger,
+                            to: (req.outputTokenDetails as { ledger: string }).ledger,
                             amount: req.amountIn,
                             dex: req.dex,
                             minAmountOut: req.minAmountOut,
@@ -262,7 +269,7 @@ export async function stubMinters(user: User, swaps: unknown[][] = []): Promise<
                                       data.requestKind === "updateRegistry"
                                   ) {
                                       data.response[0].tokenDetails.push(...tokens);
-                                      data.response[0].swapProviders = ["icpswap", "taco"];
+                                      data.response[0].swapProviders = ["taco", "icpswap"];
                                   }
                                   handler(ev);
                               };
@@ -284,6 +291,11 @@ export function askedWithdrawals(page: Page): Promise<AskedWithdrawal[]> {
     return page.evaluate(
         () => (window as unknown as { __e2eWithdrawals: AskedWithdrawal[] }).__e2eWithdrawals,
     );
+}
+
+/** The index canisters the app has asked for a token's history since `page` loaded. */
+export function askedIndexes(page: Page): Promise<string[]> {
+    return page.evaluate(() => (window as unknown as { __e2eIndexes: string[] }).__e2eIndexes);
 }
 
 /** Presses the web wallet's `send`: while it runs, it doesn't say it takes seconds (#11108). */

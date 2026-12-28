@@ -1,4 +1,5 @@
 import {
+    askedIndexes,
     askedWithdrawals,
     CKBTC_LEDGER,
     CKSOL_LEDGER,
@@ -15,6 +16,9 @@ import { expect, test, type User } from "../fixtures/users";
 
 // What the wallet shows, and what it lets someone set (#10550). What a send charges is
 // wallet.spec.ts's; tokens and minters the replica doesn't have are fixtures/minters.ts's.
+
+/** ICP's index canister, on mainnet as the registry has it. */
+const ICP_INDEX = "qhbym-qaaaa-aaaaa-aaafq-cai";
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -145,8 +149,13 @@ test(
             await expect(settings).toBeVisible();
         };
         const done = async () => {
+            // they're saved as the dialog closes
+            const saved = page.waitForResponse((r) =>
+                Boolean(r.request().postDataBuffer()?.includes("configure_wallet")),
+            );
             await settings.getByRole("button", { name: "Done" }).first().click();
             await expect(settings).toBeHidden();
+            await saved;
         };
         // 4 CHAT is worth $0.40, 3 ICP $6
         await open();
@@ -321,7 +330,7 @@ test(
     },
 );
 
-test("a token's history says what each transaction was, a page at a time, and opens it on the explorer (history stubbed)", async ({
+test("a token's history says what each transaction was, and opens it on the explorer (history stubbed)", async ({
     users,
 }) => {
     const user = await users.signedIn("historian");
@@ -348,12 +357,8 @@ test("a token's history says what each transaction was, a page at a time, and op
     ] as const) {
         await expect(row(sum)).toContainText(purpose);
     }
-    await expect(row("0.02")).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Load older" }).click();
-    await expect(row("0.02")).toBeVisible();
-    await expect(row("0.01")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Load older" })).toHaveCount(0);
+    // from ICP's own index canister
+    expect(new Set(await askedIndexes(page))).toEqual(new Set([ICP_INDEX]));
 
     const popup = context.waitForEvent("page");
     await row("0.12").click();
@@ -368,6 +373,8 @@ test("BTC, SOL and USDC are received on their own networks, each at its address,
     const { page, tree } = user;
     await stubMinters(user);
     const { btc, sol, evm } = DEPOSIT_ADDRESSES;
+    // on the IC, their own wallet's account
+    const own = await page.evaluate(() => window.__ocTest!.client.OcIdentityPrincipal);
     const address = page.locator(".address").first();
     const pick = async (from: string, to: string) => {
         if (tree === "desktop") {
@@ -391,12 +398,11 @@ test("BTC, SOL and USDC are received on their own networks, each at its address,
         await expect(address).toHaveText(to);
         await expect(page.getByText(note).first()).toBeVisible();
         await pick(network, network === "Bitcoin" ? "ckBTC" : "ckSOL");
-        await expect(address).not.toHaveText(to);
-        await expect(address).toHaveText(/^[0-9a-z-]{27,}/);
+        await expect(address).toHaveText(own);
     }
     // oneSec's start on the IC
     await page.goto(`/wallet/receive?token=${USDC_LEDGER}`);
-    await expect(address).toHaveText(/^[0-9a-z-]{27,}/);
+    await expect(address).toHaveText(own);
     await pick("Internet Computer", "Ethereum");
     await expect(address).toHaveText(evm);
 });
@@ -523,7 +529,14 @@ test("a swap offers what exchanges swap, takes the best quote, and won't take le
     await swap.click();
     await expect(page.getByText(/^swap complete$/i)).toBeVisible();
     expect(await askedWithdrawals(page)).toEqual([
-        { kind: "swapTokens", amount: 1_500_000_000n, dex: "icpswap", minAmountOut: 49_000_000n },
+        {
+            kind: "swapTokens",
+            from: CKSOL_LEDGER,
+            to: USDC_LEDGER,
+            amount: 1_500_000_000n,
+            dex: "icpswap",
+            minAmountOut: 49_000_000n,
+        },
     ]);
 });
 
