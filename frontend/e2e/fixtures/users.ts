@@ -213,11 +213,17 @@ export async function signInPooled(
     user.username = pooled.username;
 }
 
-/** The passkey a user signed up with. */
-export async function passkeyOf(user: User): Promise<Credential> {
+/** Every passkey a user's authenticator holds. */
+export async function passkeysOf(user: User): Promise<Credential[]> {
     const { credentials } = await user.cdp.send("WebAuthn.getCredentials", {
         authenticatorId: user.authenticatorId,
     });
+    return credentials;
+}
+
+/** The passkey a user signed up with. */
+export async function passkeyOf(user: User): Promise<Credential> {
+    const credentials = await passkeysOf(user);
     expect(credentials).toHaveLength(1);
     return credentials[0];
 }

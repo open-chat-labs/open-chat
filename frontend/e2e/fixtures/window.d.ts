@@ -91,6 +91,7 @@ declare global {
                 uninstallBot(id: GroupId, botId: string): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
+                removeBot(botId: string): Promise<boolean>;
                 setPinNumber(
                     verification: { kind: "no_verification" },
                     newPin: string,

@@ -1,6 +1,17 @@
+import type { Locator } from "@playwright/test";
 import jsQR from "jsqr-es6";
-import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
-import { composer, expectMessage, sendText } from "../fixtures/messages";
+import { createChannel, createCommunity } from "../fixtures/communities";
+import { createPrivateGroup, createPublicGroup, groupOfTwo } from "../fixtures/groups";
+import {
+    composer,
+    composerText,
+    expectConfirmed,
+    expectMessage,
+    messageRow,
+    PHOTO as PHOTO_FILE,
+    sendPhoto,
+    sendText,
+} from "../fixtures/messages";
 import { chatBalance, fundChat } from "../fixtures/money";
 import {
     declineNotifications,
@@ -9,8 +20,17 @@ import {
 } from "../fixtures/notifications";
 import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
-import { followLink, openDirectChat, openGroup } from "../fixtures/routes";
-import { userIdOf, type User } from "../fixtures/users";
+import { askToDeleteAccount, openProfile } from "../fixtures/profile";
+import { escapeSheet, followLink, openDirectChat, openGroup } from "../fixtures/routes";
+import {
+    freshUsername,
+    passkeyOf,
+    passkeysOf,
+    signIn,
+    userIdOf,
+    type Credential,
+    type User,
+} from "../fixtures/users";
 
 // Profile and CHIT (#10550 phase 3): what someone changes about themselves is what others see,
 // and the daily CHIT claim.
@@ -332,7 +352,7 @@ test("a browser that hasn't been asked is offered notifications, and a no is rem
 
 // #11386 invariant 2: speaker view is offered where the call screen has it (v3 desktop), and not in
 // v3 mobile, whose call screen doesn't
-test("speaker view for calls is offered only where calls have it, and is kept", async ({
+test("how calls start and ring is kept, with speaker view offered only where calls have it", async ({
     users,
 }) => {
     // their own person: the setting is kept in their browser
@@ -350,7 +370,25 @@ test("speaker view for calls is offered only where calls have it, and is kept", 
     };
     const speakerView = page.getByRole("switch", { name: /speaker view$/i });
 
+    // how calls start and ring is kept the same way
+    const camera = page.getByRole("switch", { name: /camera on$/ });
+    const microphone = page.getByRole("switch", { name: /microphone on$/ });
     await openCallSettings();
+    const cameraWas = await camera.getAttribute("aria-checked");
+    const microphoneWas = await microphone.getAttribute("aria-checked");
+    await camera.click();
+    await microphone.click();
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: /^Siren/ }).click();
+    } else {
+        await page.getByRole("button", { name: /^Ringtone/ }).click();
+        await page.getByRole("menuitemradio", { name: "Siren" }).click();
+    }
+    await openCallSettings();
+    await expect(camera).not.toHaveAttribute("aria-checked", cameraWas!);
+    await expect(microphone).not.toHaveAttribute("aria-checked", microphoneWas!);
+    expect(await page.evaluate(() => localStorage.getItem("openchat_ringtone"))).toBe("siren");
+
     if (tree === "mobile") {
         await expect(speakerView).toHaveCount(0);
         return;
@@ -445,8 +483,24 @@ async function openYouPage({ page }: User, row: string): Promise<void> {
     await page.getByRole("button", { name: new RegExp(`^${row}`) }).click();
 }
 
+const ONE_METHOD = "You have only one way to sign in. Lose it and you lose the account.";
+
+/** Signs `elsewhere` in with the passkey `user` linked since `original`, to the same account. */
+async function signInWithLinkedPasskey(
+    user: User,
+    original: Credential,
+    elsewhere: User,
+): Promise<void> {
+    const linked = (await passkeysOf(user)).filter(
+        ({ credentialId }) => credentialId !== original.credentialId,
+    );
+    expect(linked).toHaveLength(1);
+    await signIn(elsewhere, linked[0]);
+    expect(await userIdOf(elsewhere)).toBe(await userIdOf(user));
+}
+
 // #10834 invariant 2: unlinking asks the user to sign in again first, and isn't offered for the
-// way this session signed in
+// way this session signed in. A linked passkey signs in to the account it was linked to
 test(
     "a passkey linked in Account can be unlinked again, signing in again first",
     { tag: "@mobile-only" },
@@ -458,8 +512,11 @@ test(
                 async () => (await window.__ocTest!.client.getAuthenticationPrincipals()).length,
             );
         const before = await methods();
+        const original = await passkeyOf(a);
         await openYouPage(a, "Account");
         await expect(a.page.getByText("This session")).toBeVisible();
+        await expect(a.page.getByText(ONE_METHOD)).toBeVisible();
+        await expect(a.page.getByRole("button", { name: "Add a recovery email" })).toBeVisible();
         await expect(a.page.getByRole("button", { name: /^Unlink/ })).toHaveCount(0);
 
         // a new passkey, confirmed with the one this session signed in with
@@ -467,8 +524,14 @@ test(
         await a.page.getByRole("button", { name: "Passkey", exact: true }).click();
         await expect(a.page.getByText("Passkey linked")).toBeVisible();
         await expect.poll(methods).toBe(before + 1);
+        await expect(a.page.getByText(ONE_METHOD)).toHaveCount(0);
+        await signInWithLinkedPasskey(a, original, await users.add("elsewhere"));
 
         await a.page.getByRole("button", { name: "Unlink Passkey" }).click();
+        await expect(
+            a.page.getByRole("dialog").getByText(/^This will unlink the .+ account/),
+        ).toBeVisible();
+        expect(await methods()).toBe(before + 1);
         await a.page.getByRole("button", { name: "Passkey", exact: true }).click();
         await expect(a.page.getByText("Passkey unlinked")).toBeVisible();
         await expect.poll(methods).toBe(before);
@@ -550,6 +613,9 @@ test(
         await page.getByRole("button", { name: /^Sign-in providers/ }).click();
         const unlink = page.getByRole("button", { name: "Unlink", exact: true });
         await expect(unlink).toHaveCount(0);
+        await expect(page.getByText(ONE_METHOD)).toBeVisible();
+        await expect(page.getByRole("button", { name: "Add an email" })).toBeVisible();
+        const original = await passkeyOf(a);
 
         // a second passkey to unlink, confirmed with the one this session signed in with
         const signInAgain = page.getByRole("button", { name: "Sign in with Passkey" });
@@ -558,6 +624,8 @@ test(
         await signInAgain.click();
         await expect(page.getByText("Passkey linked")).toBeVisible();
         await expect.poll(methods).toBe(before + 1);
+        await expect(page.getByText(ONE_METHOD)).toHaveCount(0);
+        await signInWithLinkedPasskey(a, original, await users.add("elsewhere"));
 
         // Unlink warns, in the dialog that asks to sign in again, and removes nothing yet
         const warning = page
@@ -609,12 +677,33 @@ test(
     },
 );
 
+/** What a QR code's image says. */
+async function qrText(code: Locator): Promise<string | undefined> {
+    const image = await code.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        const { naturalWidth: width, naturalHeight: height } = img;
+        const context = new OffscreenCanvas(width, height).getContext("2d")!;
+        context.drawImage(img, 0, 0);
+        return { width, height, data: [...context.getImageData(0, 0, width, height).data] };
+    });
+    return jsQR(Uint8ClampedArray.from(image.data), image.width, image.height)?.data;
+}
+
 // #11239
 test(
-    "inviting friends says what CHIT each referral earns",
+    "inviting friends copies, shares and draws your own link, and says what CHIT each referral earns",
     { tag: "@desktop-only" },
     async ({ users }) => {
-        const { page } = await users.signedIn("a");
+        const a = await users.signedIn("a");
+        const { page } = a;
+        await a.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+        await page.addInitScript(() => {
+            Object.defineProperty(navigator, "share", {
+                value: async ({ url }: ShareData) => {
+                    document.documentElement.dataset.shared = url;
+                },
+            });
+        });
         await page.goto("/chats?profile");
         const dialog = page.getByRole("dialog");
         await dialog.getByRole("button", { name: /^Invite friends/ }).click();
@@ -624,12 +713,22 @@ test(
         await expect(dialog.getByText("Gets lifetime Diamond").locator("..")).toContainText(
             "15,000",
         );
+
+        // the link is the user's own, however it's passed on
+        const link = `${new URL(page.url()).origin}/?ref=${await userIdOf(a)}`;
+        await dialog.getByRole("button", { name: "Copy", exact: true }).click();
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+        await dialog.getByRole("button", { name: "Share", exact: true }).click();
+        await expect(page.locator("html")).toHaveAttribute("data-shared", link);
+        await expect
+            .poll(() => qrText(dialog.getByRole("img", { name: "QR code for your invite link" })))
+            .toBe(link);
     },
 );
 
 // #11239: the link only, as the page is another site's
 test(
-    "the profile's About links to OpenChat's metrics, in a new tab",
+    "the profile's About has the version, OpenChat's pages and its metrics, and leads to Privacy",
     { tag: "@desktop-only" },
     async ({ users }) => {
         const { page } = await users.signedIn("a");
@@ -639,6 +738,18 @@ test(
         const metrics = dialog.getByRole("link", { name: "Metrics" });
         await expect(metrics).toHaveAttribute("href", /tokenterminal\.com\/.*openchat/);
         await expect(metrics).toHaveAttribute("target", "_blank");
+        await expect(dialog.getByText(/v\d+\.\d+\.\d+/)).toBeVisible();
+
+        // Features is the home page, whose footer has Privacy
+        const opened = page.waitForEvent("popup");
+        await dialog.getByRole("link", { name: "Features" }).click();
+        const home = await opened;
+        await home
+            .getByRole("link", { name: /^Privacy/ })
+            .first()
+            .click();
+        await expect(home).toHaveURL(/\/privacy/);
+        await expect(home.getByRole("heading", { name: /privacy/i }).first()).toBeVisible();
     },
 );
 
@@ -669,15 +780,7 @@ test(
             .getByRole("dialog", { name: "Your invite link" })
             .getByRole("img", { name: "QR Code" });
         await expect(code).toBeVisible();
-        const image = await code.evaluate(async (img: HTMLImageElement) => {
-            await img.decode();
-            const { naturalWidth: width, naturalHeight: height } = img;
-            const context = new OffscreenCanvas(width, height).getContext("2d")!;
-            context.drawImage(img, 0, 0);
-            return { width, height, data: [...context.getImageData(0, 0, width, height).data] };
-        });
-        const scanned = jsQR(Uint8ClampedArray.from(image.data), image.width, image.height);
-        expect(scanned?.data).toBe(shared);
+        expect(await qrText(code)).toBe(shared);
     },
 );
 
@@ -712,6 +815,12 @@ test("others see a Diamond member's badge by their name in messages, members and
     if (tree === "desktop") {
         // the side panel, docked at this width: a second badge, beside the message's
         await expect(page.getByRole("button", { name: badge, exact: true })).toHaveCount(2);
+        // and on the profile their name opens, with when they were last online
+        await page.keyboard.press("Escape");
+        const card = await openCardFrom(other, diamond.username!);
+        await expect(card.getByText(membership)).toBeVisible();
+        await expect(card.getByText(/online/i).first()).toBeVisible();
+        await page.keyboard.press("Escape");
     } else {
         await page.getByRole("button", { name: "Group details" }).click();
         await page.getByRole("button", { name: /^Members/ }).click();
@@ -720,6 +829,7 @@ test("others see a Diamond member's badge by their name in messages, members and
         // and on the profile it opens
         await member.click();
         await expect(page.getByRole("dialog").getByTitle(badge)).toBeVisible();
+        await expect(page.getByRole("dialog").getByText(/online/i)).toBeVisible();
     }
 
     // chats: by their name in the chat list's row for a DM with them
@@ -741,4 +851,506 @@ test("others see a Diamond member's badge by their name in messages, members and
         await expect(page).toHaveURL(new RegExp(diamondId));
         await expectMessage(other, dm);
     }
+});
+
+/** Opens someone's profile card from their avatar by what they said in the open group. */
+async function openCardFrom({ page }: User, name: string): Promise<Locator> {
+    // the avatar's button, then the name's
+    await page.getByRole("button", { name, exact: true }).first().click();
+    const card = page.getByRole("dialog");
+    await expect(card.getByText(`@${name}`, { exact: true })).toBeVisible();
+    return card;
+}
+
+/** Opens the profile's fields, where what others see is changed. */
+async function openOwnFields({ page, tree }: User): Promise<void> {
+    if (tree === "desktop") {
+        await page.goto("/chats?profile");
+        await expect(
+            page.getByRole("dialog").getByRole("button", { name: /^Username/ }),
+        ).toBeVisible();
+    } else {
+        await page.goto("/");
+        await page.getByRole("tab", { name: "You" }).click();
+        await page.getByRole("button", { name: "Edit profile" }).click();
+        await expect(page.getByRole("textbox", { name: "Username" })).toBeVisible();
+    }
+}
+
+test("a new username, bio and photo are on the card others open from messages, mentions and a DM", async ({
+    pair,
+    users,
+}) => {
+    const { b: viewer, idB, nameB } = pair;
+    // their own person: what they're called changes
+    const person = await users.signedIn("person");
+    const id = (await userIdOf(person))!;
+    const { page, tree } = person;
+    const username = freshUsername("e2enew");
+    const groupId = await groupOfTwo(person, viewer, idB, unique("cards"));
+    await openGroup(person, groupId);
+    // a mention is sent as the user's id
+    await sendText(person, `ask @UserId(${id})`);
+    await expect(page.locator(`profile-link[user-id="${id}"]`).last()).toBeVisible();
+
+    await openOwnFields(person);
+    if (tree === "desktop") {
+        const dialog = page.getByRole("dialog");
+        const save = dialog.getByRole("button", { name: "Save", exact: true });
+        await dialog.getByRole("button", { name: /^Username/ }).click();
+        await dialog.getByRole("textbox").fill(nameB);
+        await save.click();
+        await expect(dialog.getByText("That username is taken")).toBeVisible();
+        await dialog.getByRole("textbox").fill(username);
+        await save.click();
+        await expect(dialog.getByRole("button", { name: `Username @${username}` })).toBeVisible();
+        await dialog.getByRole("button", { name: /^About Tell/ }).click();
+        await dialog.getByRole("textbox").fill("I keep **ducks**");
+        await save.click();
+        await expect(dialog.getByRole("button", { name: /^About I keep/ })).toBeVisible();
+    } else {
+        await page.getByRole("textbox", { name: "Username" }).fill(nameB);
+        await expect(page.getByText(/taken/i)).toBeVisible();
+        await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+        await page.getByRole("textbox", { name: "Username" }).fill(username);
+        await page.getByRole("textbox", { name: "Bio" }).fill("I keep **ducks**");
+    }
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Change photo" }).click();
+    await (await chooser).setFiles(PHOTO_FILE);
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: "Apply" }).click();
+        await expect(page.getByRole("button", { name: "Apply" })).toHaveCount(0);
+    } else {
+        await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+        await page.getByRole("button", { name: "Save changes" }).click();
+        await expect(page.getByText("Profile updated")).toBeVisible();
+    }
+
+    // on the viewer's device, by their message: other people's summaries are refreshed once a
+    // minute (USER_UPDATE_INTERVAL)
+    const theirs = viewer.page;
+    await openGroup(viewer, groupId);
+    const name = theirs.getByRole("button", { name: username, exact: true });
+    await expect(name.first()).toBeVisible({ timeout: 90_000 });
+    await expect(name.first().locator('img[src*="avatar/"]')).toBeVisible();
+    const card = await openCardFrom(viewer, username);
+    await expect(card.getByRole("strong")).toHaveText("ducks");
+    await expect(card.getByText(/^(Joined|Member since)$/i)).toBeVisible();
+    await expect(card.getByText(/CHIT/).first()).toBeVisible();
+    await escapeSheet(viewer);
+    await expect(card).toHaveCount(0);
+
+    await name.nth(1).click();
+    await expect(card.getByRole("strong")).toHaveText("ducks");
+    await escapeSheet(viewer);
+    await expect(card).toHaveCount(0);
+
+    await theirs.locator(`profile-link[user-id="${id}"]`).last().click();
+    await expect(card.getByRole("strong")).toHaveText("ducks");
+
+    // on to the DM with them, whose header opens the card too
+    await card.getByRole("button", { name: "Message", exact: true }).click();
+    await expect(theirs).toHaveURL(new RegExp(`/user/${id}`));
+    await expect(composer(viewer)).toBeVisible();
+    if (viewer.tree === "desktop") {
+        await theirs
+            .getByRole("main")
+            .getByRole("button", { name: new RegExp(username) })
+            .first()
+            .click();
+        await expect(card.getByRole("strong")).toHaveText("ducks");
+    } else {
+        await theirs.getByRole("button", { name: "Contact details" }).click();
+        await expect(theirs.getByRole("strong")).toHaveText("ducks");
+        await expect(theirs.getByText(`@${username}`).first()).toBeVisible();
+    }
+});
+
+// Invariant: blocking from a card in a group puts them out of it, and unblocking lets them back
+test("a group's owner blocks someone from their card, and unblocks them again", async ({
+    pair,
+}) => {
+    const { a: owner, b: member, nameB } = pair;
+    const groupId = await createPublicGroup(owner, unique("blocking card"));
+    const join = member.page.getByRole("button", { name: "Join group", exact: true });
+    await openGroup(member, groupId);
+    await join.click();
+    await sendText(member, unique("hello"));
+
+    await openGroup(owner, groupId);
+    const block = async (blocking: boolean) => {
+        const card = await openCardFrom(owner, nameB);
+        const action = card.getByRole("button", { name: blocking ? /^Block / : /^Unblock/ });
+        await action.click();
+        // desktop asks first, in the card
+        if (owner.tree === "desktop") await action.click();
+        await expect(card).toHaveCount(0);
+    };
+    await block(true);
+    await expect(member.page).not.toHaveURL(new RegExp(groupId), { timeout: 60_000 });
+    await openGroup(member, groupId);
+    await join.click();
+    await expect(
+        member.page.getByText("Sorry - you have been blocked from this group").first(),
+    ).toBeVisible();
+    await expect(composer(member)).toHaveCount(0);
+
+    await block(false);
+    await expect(async () => {
+        await openGroup(member, groupId);
+        await join.click();
+        await expect(composer(member)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test("a moderator suspends someone from their profile and lifts it again, and meanwhile they can still link a passkey @mobile-only", async ({
+    users,
+    moderator,
+}) => {
+    const person = await users.signedIn("person");
+    const id = (await userIdOf(person))!;
+    const { page } = person;
+    const groupId = await groupOfTwo(
+        person,
+        moderator,
+        (await userIdOf(moderator))!,
+        unique("spam"),
+    );
+    await openGroup(person, groupId);
+    await sendText(person, unique("buy my coin"));
+    await openGroup(moderator, groupId);
+    const restarted = page.waitForEvent("load", { timeout: 120_000 });
+    await (await openCardFrom(moderator, person.username!))
+        .getByRole("button", { name: "Suspend user" })
+        .click();
+    const sheet = moderator.page.getByRole("dialog", { name: "Suspend user" });
+    await sheet.getByRole("textbox").fill("e2e: spam");
+    await sheet.getByRole("button", { name: "Suspend", exact: true }).click();
+    await expect(sheet).toHaveCount(0, { timeout: 60_000 });
+    await restarted;
+    await openDirectChat(person, (await userIdOf(moderator))!);
+    await expect(page.getByText("Account suspended").first()).toBeVisible({ timeout: 60_000 });
+
+    // a way to sign in can still be added, and the account's deletion begun
+    const methods = () =>
+        page.evaluate(
+            async () => (await window.__ocTest!.client.getAuthenticationPrincipals()).length,
+        );
+    const before = await methods();
+    await openYouPage(person, "Account");
+    await page.getByRole("button", { name: "Add a passkey" }).click();
+    await page.getByRole("button", { name: "Passkey", exact: true }).click();
+    await expect.poll(methods, { timeout: 60_000 }).toBe(before + 1);
+
+    // lifted: they can write again
+    await openGroup(moderator, groupId);
+    await (await openCardFrom(moderator, person.username!))
+        .getByRole("button", { name: "Un-suspend user" })
+        .click();
+    await expect(async () => {
+        await openGroup(person, groupId);
+        await expect(composer(person)).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 90_000 });
+
+    // deleting is offered to a suspended account too, so do it as one
+    expect(
+        await moderator.page.evaluate(
+            (id) => window.__ocTest!.client.suspendUser(id, "e2e: again"),
+            id,
+        ),
+    ).toBe(true);
+    await page.reload();
+    await openDirectChat(person, (await userIdOf(moderator))!);
+    await expect(page.getByText("Account suspended").first()).toBeVisible({ timeout: 60_000 });
+    await askToDeleteAccount(person, person.username!);
+    await page.getByRole("button", { name: "Passkey", exact: true }).click();
+    await expect
+        .poll(() => userIdOf(person).catch(() => undefined), { timeout: 90_000 })
+        .toBeUndefined();
+});
+
+// Invariant: nobody copies their user id thinking it takes tokens
+test("a user id is copied only after the warning that it isn't a wallet address", async ({
+    pair,
+}) => {
+    const { b, idB } = pair;
+    const { page, tree, context } = b;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openOwnFields(b);
+    if (tree === "mobile") await openYou(b);
+    const copied = () => page.evaluate(() => navigator.clipboard.readText());
+    await page.evaluate(() => navigator.clipboard.writeText("nothing yet"));
+    await page.getByRole("button", { name: /^Copy user ID/i }).click();
+    await expect(page.getByText("This is not a wallet address")).toBeVisible();
+    expect(await copied()).toBe("nothing yet");
+    await page.getByRole("button", { name: "I understand, copy" }).click();
+    await expect.poll(copied).toBe(idB);
+});
+
+/** Opens a phone's You tab. */
+async function openYou({ page }: User): Promise<void> {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "You" }).click();
+}
+
+test("storage says what's used of a Diamond member's allowance, and Bots copies the connection details", async ({
+    pair,
+}) => {
+    const { a } = pair;
+    const { page, tree, context } = a;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openProfile(a, { desktop: "Storage & cache", mobile: "Storage" });
+    if (tree === "desktop") {
+        await expect(page.getByText("of 1 GB used")).toBeVisible();
+    } else {
+        await expect(page.getByRole("meter", { name: "Used" })).toHaveAttribute(
+            "aria-valuetext",
+            / of 1(\.0+)? ?GB$/i,
+        );
+    }
+
+    await openProfile(a, { desktop: "Bot configuration", mobile: "Bots" });
+    for (const [label, value] of [
+        ["IC host URL", /^https?:\/\//],
+        ["OpenStorage index canister", /^[a-z0-9]{5}(-[a-z0-9]{3,5})+$/],
+        ["OpenChat public key", /^-----BEGIN PUBLIC KEY-----/],
+    ] as const) {
+        await page.getByRole("button", { name: `Copy ${label}` }).click();
+        const copied = await page.evaluate(() => navigator.clipboard.readText());
+        expect(copied, label).toMatch(value);
+    }
+    if (tree === "desktop") {
+        await expect(page.getByRole("link", { name: "bot development docs" })).toHaveAttribute(
+            "href",
+            /^https:\/\//,
+        );
+        await openProfile(a, { desktop: "Your stats", mobile: "" });
+        for (const stat of ["Online this month", "Messages sent", "Reported messages"]) {
+            await expect(page.getByText(stat).first()).toBeVisible();
+        }
+    }
+});
+
+test("clearing the cache empties it and starts the app again, with the chats loaded afresh", async ({
+    pair,
+    users,
+}) => {
+    const { a, idA, b, idB } = pair;
+    const text = unique("still here");
+    await openDirectChat(a, idB);
+    await sendText(a, text);
+    await expectConfirmed(a, text);
+    // the same person on a device of their own, whose cache this is
+    const device = await users.add("device");
+    await signIn(device, await passkeyOf(b));
+    await openDirectChat(device, idA);
+    await expectMessage(device, text);
+
+    const { page, tree } = device;
+    await openProfile(device, { desktop: "Storage & cache", mobile: "Storage" });
+    const cached = () =>
+        page.evaluate(async () =>
+            (await indexedDB.databases()).flatMap(({ name }) =>
+                name?.startsWith("openchat_db_") ? [name] : [],
+            ),
+        );
+    expect(await cached()).not.toHaveLength(0);
+    const restarted = page.waitForEvent("load", { timeout: 60_000 });
+    await page
+        .getByRole("button", { name: tree === "desktop" ? "Clear cache" : /^Clear (data )?cache/i })
+        .click();
+    await restarted;
+    await openDirectChat(device, idA);
+    await expectMessage(device, text);
+});
+
+/** Whether the page is drawn dark: its text is lighter than what's behind it. */
+const drawnDark = ({ page }: User) =>
+    page.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.body)
+            .color.match(/[\d.]+/g)!
+            .map(Number);
+        return r + g + b > 382;
+    });
+
+// The settings a browser keeps, and the restricted content choice, which the account does
+test("the theme and restricted content picked are kept, the latter on every device", async ({
+    users,
+}) => {
+    // their own person: the settings are the account's
+    const a = await users.signedIn("a");
+    const { page, tree } = a;
+    await page.emulateMedia({ colorScheme: "light" });
+    const pick = async (theme: "Dark" | "Light" | "System") => {
+        await openProfile(a, { desktop: "Appearance", mobile: "Appearance" });
+        await page
+            .getByRole(tree === "desktop" ? "button" : "tab", { name: theme })
+            .first()
+            .click();
+    };
+    await pick("Dark");
+    await expect.poll(() => drawnDark(a)).toBe(true);
+    await page.reload();
+    await expect.poll(() => drawnDark(a)).toBe(true);
+    await pick("Light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.reload();
+    await expect.poll(() => drawnDark(a)).toBe(false);
+    await pick("System");
+    await expect.poll(() => drawnDark(a)).toBe(true);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    await expect.poll(() => drawnDark(a)).toBe(false);
+
+    const chats = { desktop: "Chats & calls", mobile: "Chats$" };
+    await openProfile(a, chats);
+    const flag = (user: User, name: string) => user.page.getByRole("switch", { name });
+    await expect(flag(a, "Adult")).toHaveAttribute("aria-checked", "false");
+    await flag(a, "Adult").click();
+    await expect(flag(a, "Adult")).toHaveAttribute("aria-checked", "true");
+    await flag(a, "Under review").click();
+    await expect(flag(a, "Under review")).toHaveAttribute("aria-checked", "true");
+
+    const device = await users.add("device");
+    await signIn(device, await passkeyOf(a));
+    await expect(async () => {
+        await openProfile(device, chats);
+        await expect(flag(device, "Adult")).toHaveAttribute("aria-checked", "true", {
+            timeout: 5_000,
+        });
+        await expect(flag(device, "Under review")).toHaveAttribute("aria-checked", "true");
+    }).toPass({ timeout: 60_000 });
+    await expect(flag(device, "Offensive")).toHaveAttribute("aria-checked", "false");
+});
+
+test("low bandwidth loads a photo only when it's opened, and hiding blocked users hides them in channels", async ({
+    pair,
+    users,
+}) => {
+    const { a: owner, b: sender, idB } = pair;
+    // their own person: their settings, and someone they block
+    const reader = await users.signedIn("reader");
+    const { page } = reader;
+    const communityId = await createCommunity(owner, unique("media"));
+    const channelId = await createChannel(owner, communityId, unique("photos"));
+    const open = (user: User) =>
+        user.page.goto(
+            user.tree === "desktop"
+                ? `/communities/${communityId}/channel/${channelId}`
+                : `/community/${communityId}/channel/${channelId}`,
+        );
+    for (const user of [sender, reader]) {
+        await open(user);
+        await user.page.getByRole("button", { name: /^Join/ }).first().click();
+        await expect(composer(user)).toBeVisible({ timeout: 60_000 });
+    }
+
+    const chats = { desktop: "Chats & calls", mobile: "Chats$" };
+    await openProfile(reader, chats);
+    const slow = page.getByRole("switch", { name: "Low bandwidth" });
+    await slow.click();
+    await openProfile(reader, chats);
+    await expect(slow).toHaveAttribute("aria-checked", "true");
+
+    const caption = unique("a photo");
+    await open(sender);
+    await sendPhoto(sender, caption);
+    await expectConfirmed(sender, caption);
+    let loaded = 0;
+    page.on("request", (r) => {
+        if (/\/(blobs|files)\//.test(r.url())) loaded++;
+    });
+    await open(reader);
+    await expectMessage(reader, caption);
+    const load = page.getByRole("button", { name: "Load image" });
+    await expect(load).toBeVisible();
+    expect(loaded).toBe(0);
+    await load.click();
+    await expect(load).toHaveCount(0);
+    await expect.poll(() => loaded).toBeGreaterThan(0);
+
+    // blocked, their messages stay in a channel until hiding them is asked for
+    await page.evaluate((id) => window.__ocTest!.client.setBlockedInDirectChat(id, true), idB);
+    await page.reload();
+    await expectMessage(reader, caption);
+    await openProfile(reader, chats);
+    await page.getByRole("switch", { name: "Hide messages from blocked users" }).click();
+    await open(reader);
+    await expect(page.getByRole("button", { name: /message hidden$/ })).toBeVisible();
+    await expect(page.getByText(caption)).toHaveCount(0);
+});
+
+test(
+    "Enter sends or starts a line, and a double-click replies or doesn't, as the settings say",
+    { tag: "@desktop-only" },
+    async ({ pair, users }) => {
+        const { a, idA, b } = pair;
+        // b on a device of its own: its settings change
+        const device = await users.add("device");
+        await signIn(device, await passkeyOf(b));
+        const { page } = device;
+        const text = unique("double");
+        await openDirectChat(a, pair.idB);
+        await sendText(a, text);
+        const replying = page.getByRole("status", { name: /^Replying to/ });
+        const toggle = async (name: string) => {
+            await openProfile(device, { desktop: "Chats & calls", mobile: "" });
+            const setting = page.getByRole("switch", { name });
+            const was = await setting.getAttribute("aria-checked");
+            await setting.click();
+            await expect(setting).not.toHaveAttribute("aria-checked", was!);
+            await openDirectChat(device, idA);
+            await expectMessage(device, text);
+        };
+
+        await openDirectChat(device, idA);
+        await messageRow(device, text).getByText(text).dblclick();
+        await expect(replying).toBeVisible();
+        await toggle("Double-click to reply or edit");
+        await expect(replying).toHaveCount(0);
+        await messageRow(device, text).getByText(text).dblclick();
+        await expect(composer(device)).toBeVisible();
+        await expect(replying).toHaveCount(0);
+
+        await toggle("Enter key sends message");
+        const [one, two] = [unique("one"), unique("two")];
+        await composer(device).fill(one);
+        await composer(device).press("Enter");
+        await page.keyboard.type(two);
+        await expect.poll(() => composerText(device)).toMatch(new RegExp(`${one}\\s*${two}`));
+        await composer(device).fill("");
+        await toggle("Enter key sends message");
+        await sendText(device, two);
+        await expectMessage(device, two);
+    },
+);
+
+// Invariant: turned off here, notifications stay off here
+test("this device's notifications are turned off and on again, and stay as they're set", async ({
+    users,
+    pair,
+}) => {
+    const device = await users.add("device");
+    // a browser that has allowed them, with no push service to reach
+    await device.context.addInitScript(() => {
+        Object.defineProperty(Notification, "permission", { get: () => "granted" });
+        Notification.requestPermission = async () => "granted";
+        PushManager.prototype.subscribe = async () => {
+            throw new DOMException("no push service in the suite", "AbortError");
+        };
+    });
+    await signIn(device, await passkeyOf(pair.b));
+    const row = { desktop: "Chats & calls", mobile: "Notifications" };
+    const toggle = device.page.getByRole("switch", { name: "Notifications" });
+    await openProfile(device, row);
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await openProfile(device, row);
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await openProfile(device, row);
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
 });
