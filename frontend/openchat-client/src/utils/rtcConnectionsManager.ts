@@ -218,10 +218,23 @@ export class RtcConnectionsManager {
         return this.connections.has(connectionId);
     }
 
+    // PeerJS closes a connection on `iceConnectionState` "failed", but one that's lost stays at
+    // "disconnected" there in Chrome, and only `connectionState` says it failed. "disconnected" is
+    // left alone: it recovers when a device that slept wakes on the same network.
+    private dropIfFailed(connectionId: string): void {
+        const conn = this.connections.get(connectionId);
+        if (conn?.peerConnection?.connectionState === "failed") {
+            this.connections.delete(connectionId);
+            conn.close();
+        }
+    }
+
     public create(me: string, them: string, meteredApiKey: string): void {
         this.init(me, meteredApiKey)
             .then((peer) => {
-                [`m_${them}`, `d_${them}`]
+                const connectionIds = [`m_${them}`, `d_${them}`];
+                connectionIds.forEach((c) => this.dropIfFailed(c));
+                connectionIds
                     .filter((c) => !this.exists(c) && !this.connecting.has(c))
                     .forEach((c) => {
                         // peerjs returns nothing from connect() while the peer is disconnected
