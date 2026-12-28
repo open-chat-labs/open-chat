@@ -248,6 +248,35 @@ describe("RtcConnectionsManager", () => {
         expect(peer.connections.map((c) => c.peer)).toEqual(["m_them", "d_them", "d_them"]);
     });
 
+    // #11497: a closed connection left in place kept the devices apart until a reload
+    it("connects again to a device whose connection closed", async () => {
+        const { mgr, peer } = await setup();
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(2));
+        const [mobile, desktop] = peer.connections;
+        mobile.emit("open");
+        desktop.emit("open");
+        mobile.emit("close");
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(3));
+        expect(peer.connections[2].peer).toBe("m_them");
+    });
+
+    // #11497
+    it("keeps the newer connection to a device when an old one closes late", async () => {
+        const { mgr, peer } = await setup();
+        const [old, newer] = [new FakeConn("m_them"), new FakeConn("m_them")];
+        for (const conn of [old, newer]) {
+            peer.emit("connection", conn);
+            conn.emit("open");
+        }
+        old.emit("close");
+
+        const msg = { kind: "remote_user_typing" } as never;
+        mgr.sendMessage(["them"], msg);
+        expect(newer.sent).toEqual([msg]);
+    });
+
     // Rollbar #32194: connect() returns undefined while the peer is disconnected
     it("makes no connections while the peer is disconnected, and connects once it's back", async () => {
         const { mgr, peer } = await setup();
