@@ -2,6 +2,7 @@
 // in every tree. The check waits for typing to pause, and only the latest one counts.
 
 import { isUsernameValid, usernameFailure, type OpenChat, type ResourceKey } from "@client";
+import { i18nKey } from "@src/i18n/i18n";
 
 const CHECK_DELAY_MS = 350;
 
@@ -71,6 +72,14 @@ export class UsernameCheck {
             default:
                 return undefined;
         }
+    }
+
+    /** Why the name typed can't be used, in words to show as it's typed, once that's known. */
+    get reason(): ResourceKey | undefined {
+        if (this.status === "invalid") {
+            return this.problem(this.value) ?? i18nKey("register.usernameInvalid");
+        }
+        return this.error === undefined ? undefined : i18nKey(this.error);
     }
 
     /**

@@ -54,6 +54,17 @@ export function chatsToShareTo(
     });
 }
 
+/**
+ * The chat a picker doesn't offer: forwarding, the open one, which the message comes from; sharing in
+ * from another app, none, since the open chat is as good a place for it as any (#11476).
+ */
+export function chatToLeaveOut(
+    purpose: "share" | "forward",
+    open: ChatIdentifier | undefined,
+): ChatIdentifier | undefined {
+    return purpose === "forward" ? open : undefined;
+}
+
 /** The headers of the sections a picker lists the chats in, in the app's words. */
 export type ShareSectionNames = { favourites: string; directChats: string; groupChats: string };
 

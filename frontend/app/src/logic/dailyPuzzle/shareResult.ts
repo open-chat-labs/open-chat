@@ -43,14 +43,14 @@ export type ShareStep = { kind: "attach" } | { kind: "confirm"; question: Replac
 
 export function shareStep(
     staged: { kind: string } | undefined,
-    shared: Pick<SharedToChat, "attachment">,
+    shared: { attachment: AttachmentContent },
 ): ShareStep {
     const question = replaceNeedsConfirm(staged, incomingShared(shared.attachment));
     return question === undefined ? { kind: "attach" } : { kind: "confirm", question };
 }
 
 /**
- * Takes a share into the draft: its attachment, and its text where it has one (the draft's text is
+ * Takes a share into the draft: its attachment and its text, each where it has one (the draft's is
  * left as it was otherwise). Whether the text was written, so the composer starts again from it.
  */
 export function applyShared(
@@ -58,7 +58,7 @@ export function applyShared(
     context: MessageContext,
     shared: Pick<SharedToChat, "attachment" | "text">,
 ): boolean {
-    drafts.setAttachment(context, shared.attachment);
+    if (shared.attachment !== undefined) drafts.setAttachment(context, shared.attachment);
     const text = shared.text.trim();
     if (text === "") return false;
     drafts.setTextContent(context, text);
