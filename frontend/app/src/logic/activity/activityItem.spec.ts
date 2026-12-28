@@ -65,6 +65,13 @@ describe("an activity item", () => {
         });
     });
 
+    test("has an icon for what kind of event it is", () => {
+        const icon = (activity: MessageActivityEvent["activity"]) =>
+            activityItem(event({ activity }), ctx).icon;
+        expect(icon("quote_reply")).toBe("reply");
+        expect(icon("p2p_swap_accepted")).toBe("swap");
+    });
+
     // Another reaction, tip or vote on the same message replaces its event in the feed under a
     // later time. The feed's screen stays mounted, so the marks from the earlier one are still
     // there. With an id that didn't change, the new event showed as read, with nothing to open or
