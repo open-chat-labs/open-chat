@@ -11,7 +11,7 @@ declare global {
                     kind: string;
                     userId?: string;
                     cryptoAccount?: string;
-                    diamondStatus?: { kind: string; expiresAt?: bigint };
+                    diamondStatus?: { kind: string; expiresAt?: bigint; subscription?: string };
                 }>;
                 /** Who the user's own wallet belongs to */
                 OcIdentityPrincipal: string;
@@ -64,9 +64,19 @@ declare global {
                           name?: string;
                           membership?: { role: number; latestThreads?: { readUpTo?: number }[] };
                           permissions?: { mentionAllMembers: number };
-                          latestMessage?: { event: { messageIndex: number } };
+                          latestMessage?: { event: { messageIndex: number; messageId: bigint } };
                       }
                     | undefined;
+                tipMessage(
+                    context: { chatId: GroupId },
+                    message: { messageId: bigint },
+                    transfer: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
+                /** A platform moderator's: whether the flags (ModerationFlags) were set */
+                setGroupModerationFlags(groupId: string, flags: number): Promise<boolean>;
+                setCommunityModerationFlags(communityId: string, flags: number): Promise<boolean>;
+                /** Which restricted content to show (ModerationFlags): gives what's then shown */
+                setModerationFlags(flags: number): Promise<number>;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,

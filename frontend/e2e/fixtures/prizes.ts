@@ -1,3 +1,5 @@
+import { expect } from "@playwright/test";
+import { ICP_LEDGER } from "./money";
 import type { User } from "./users";
 
 /**
@@ -52,4 +54,48 @@ export async function sendPrize(
         await builder.getByRole("button", { name: "Attach prize" }).click();
     }
     await page.getByRole("button", { name: "Send message" }).click();
+}
+
+/**
+ * Posts a prize of 0.5 ICP for one winner, open for a day, in `host`'s group, through their client:
+ * the setup for specs about one someone else made. The host has the ICP, and has the group open.
+ */
+export async function postPrize(host: User, groupId: string): Promise<void> {
+    const outcome = await host.page.evaluate(
+        async ({ groupId, ledger }) => {
+            const now = Date.now();
+            const [fund, transferFee] = [50_000_000n, 10_000n];
+            // the winner's transfer fee and OpenChat's 5% (@client's prizeCosts), with the fund;
+            // the fund's own transfer and its approval, besides
+            const prizeFees = transferFee + (fund * 5n) / 100n;
+            return window.__ocTest!.client.sendContent(
+                { chatId: { kind: "group_chat", groupId } },
+                {
+                    kind: "prize_content_initial",
+                    endDate: BigInt(now + 86_400_000),
+                    diamondOnly: false,
+                    lifetimeDiamondOnly: false,
+                    uniquePersonOnly: false,
+                    streakOnly: 0,
+                    minChitEarned: 0,
+                    minAccountAgeMs: 0,
+                    excludedUsers: [],
+                    transfer: {
+                        kind: "pending",
+                        ledger,
+                        token: "ICP",
+                        recipient: groupId,
+                        amountE8s: fund + prizeFees,
+                        feeE8s: transferFee,
+                        createdAtNanos: BigInt(now) * 1_000_000n,
+                    },
+                    amount: fund,
+                    fees: prizeFees + 2n * transferFee,
+                    prizes: [fund],
+                },
+            );
+        },
+        { groupId, ledger: ICP_LEDGER },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("posted");
 }

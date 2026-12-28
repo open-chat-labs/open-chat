@@ -6,12 +6,15 @@
 // Neither old tree can cancel a recurring membership once bought. Legacy refs are under
 // frontend/app/src.
 
-const NOT_YET = { untested: "not yet" };
-const NEEDS_TIMED = { untested: "not yet (the pool's Diamond members are lifetime)" };
-
 const BUY = "someone who buys Diamond with ICP becomes a Diamond member @desktop-only";
 const EXTEND =
-    "extending a month of Diamond charges for one month, and moves its end by one month @desktop-only";
+    "extending a month of Diamond charges for one month and moves its end by one, and lifetime can still be bought @desktop-only";
+const CHAT =
+    "Diamond paid in CHAT waits for the balance and the PIN, charges its price once, and works at once without renewing @desktop-only";
+const PAGE =
+    "the /diamond page compares Diamond with the free plan, and its Upgrade opens the plans' dialog @desktop-only";
+const MOBILE_STATUS =
+    "the You tab's Diamond screen says whether you're a member, and until when @mobile-only";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -25,7 +28,8 @@ export const rows = [
             "components_mobile/home/DiamondUpgradeBox.svelte:22",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:213",
         ],
-        ...both(NOT_YET),
+        desktop: BUY,
+        mobile: MOBILE_STATUS,
     },
     {
         id: "diamond-compare",
@@ -34,10 +38,11 @@ export const rows = [
             "components/home/upgrade/Features.svelte:29",
             "components_mobile/home/upgrade/Features.svelte:50",
         ],
-        desktop: { untested: "not yet (the library's own limits table)" },
+        desktop: BUY,
         mobile: { missing: "#11218" },
     },
     {
+        // lifetime, on desktop, is in EXTEND
         id: "diamond-status",
         capability: "See your own membership: none, until when, or lifetime",
         legacy: [
@@ -46,9 +51,10 @@ export const rows = [
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:211",
         ],
         desktop: BUY,
-        mobile: NOT_YET,
+        mobile: MOBILE_STATUS,
     },
     {
+        // each length is offered in BUY, which buys a month; lifetime is bought in EXTEND
         id: "diamond-buy",
         capability: "Buy one month, three months, a year or lifetime of Diamond",
         legacy: [
@@ -67,22 +73,23 @@ export const rows = [
             "components/home/upgrade/Upgrade.svelte:77",
             "components_mobile/home/upgrade/Payment.svelte:515",
         ],
-        desktop: { untested: "not yet (the local replica has a test CHAT ledger)" },
+        desktop: CHAT,
         mobile: { missing: "#10994" },
     },
     {
+        // on in BUY, off in CHAT, and not there for lifetime in EXTEND
         id: "diamond-auto-renew",
         capability: "Have a timed membership renew itself, or not; lifetime never renews",
         legacy: [
             "components/home/upgrade/Payment.svelte:236",
             "components_mobile/home/upgrade/Payment.svelte:321",
         ],
-        desktop: NOT_YET,
+        desktop: CHAT,
         mobile: { missing: "#10994" },
     },
     {
         id: "diamond-extend",
-        capability: "Extend a running membership from its end date, the new end shown first",
+        capability: "Extend a running membership from its end date",
         legacy: [
             "components/home/profile/UserProfile.svelte:549",
             "components/home/upgrade/Payment.svelte:202",
@@ -92,13 +99,25 @@ export const rows = [
         mobile: { missing: "#10994" },
     },
     {
+        id: "diamond-extend-end",
+        capability: "See when an extended membership will end before paying for it",
+        legacy: [
+            "components/home/upgrade/Payment.svelte:202",
+            "components_mobile/home/upgrade/Upgrade.svelte:110",
+        ],
+        desktop: {
+            missing: "#11484",
+        },
+        mobile: { missing: "#10994" },
+    },
+    {
         id: "diamond-to-lifetime",
         capability: "Upgrade a running membership to lifetime",
         legacy: [
             "components/home/upgrade/Payment.svelte:93",
             "components_mobile/home/upgrade/Payment.svelte:240",
         ],
-        desktop: NEEDS_TIMED,
+        desktop: EXTEND,
         mobile: { missing: "#10994" },
     },
     {
@@ -111,14 +130,14 @@ export const rows = [
             "components_mobile/home/upgrade/Payment.svelte:209",
             "components_mobile/home/upgrade/Payment.svelte:520",
         ],
-        desktop: NOT_YET,
+        desktop: CHAT,
         mobile: { missing: "#10994" },
     },
     {
         id: "diamond-pin",
         capability: "Paying asks for the PIN where the user has one; giving it up buys nothing",
         legacy: ["../../openchat-client/src/openchat.ts:12039"],
-        desktop: { untested: "not yet (needs a user with a PIN)" },
+        desktop: CHAT,
         mobile: { missing: "#10994" },
     },
     {
@@ -135,7 +154,7 @@ export const rows = [
         id: "diamond-at-once",
         capability: "What Diamond unlocks is there as soon as it's paid, without reloading",
         legacy: ["../../openchat-client/src/openchat.ts:12058"],
-        desktop: NOT_YET,
+        desktop: CHAT,
         mobile: { missing: "#10994" },
     },
     {
@@ -158,14 +177,20 @@ export const rows = [
             "components/landingpages/LandingPage.svelte:114",
             "components/landingpages/DiamondPage.svelte:9",
         ],
-        desktop: { untested: "not yet (Upgrade opens the Diamond dialog)" },
+        desktop: PAGE,
         mobile: { missing: "#11013" },
     },
     {
         id: "diamond-store-build",
         capability: "No Diamond payments in an app store build",
         legacy: ["components_mobile/home/upgrade/Upgrade.svelte:103"],
-        ...both({ untested: "the suite doesn't run a store build" }),
+        // seen in a store build by store-diamond-buy (store.mjs)
+        desktop: {
+            difference:
+                "a store build never mounts the desktop tree (utils/layout.ts selectLayout)",
+            decided: "epic #10363: store builds are the apps",
+        },
+        mobile: { covered: "app/src/native/features/you/you.adapter.spec.ts" },
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
