@@ -1,6 +1,6 @@
 # FIRST PART
 #
-# This first part sets up the dfx, and builds the local canisters + the app UI!
+# This first part sets up ICP CLI, deploys the local canisters, and builds the app UI!
 FROM ubuntu:latest AS build-app
 
 WORKDIR /
@@ -14,10 +14,12 @@ RUN curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - && apt-get instal
 RUN nodejs --version
 RUN npm --version
 
-# Download and install dfx
-RUN DFX_VERSION=0.31.0-beta.1 DFXVM_INIT_YES=true sh -ci "$(curl -fsSL https://sdk.dfinity.org/install.sh)"
-ENV PATH="/root/.local/share/dfx/bin:${PATH}"
-RUN dfx --help
+# Install ICP CLI, which runs the local network and which the deploy scripts use, and give it the identity
+# they deploy as. It keeps its files, the network launcher among them, in ICP_HOME
+RUN npm install -g @icp-sdk/icp-cli
+RUN icp --version
+ENV ICP_HOME=/icp
+RUN icp identity new default --storage plaintext > /dev/null
 
 # Install latest rust!
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o install_rust.sh
@@ -30,17 +32,21 @@ RUN cargo --version
 WORKDIR /oc
 COPY . .
 
-# We need the dfx to bind to all interfaces within the container when running in
-# docker, which will allow outside access when port 8080 is exposed.
-RUN jq '.networks.local.bind = "0.0.0.0:8080"' dfx.json > dfx.json.tmp && mv dfx.json.tmp dfx.json
+# `icp network start` downloads the network launcher, into /icp/pkg
+RUN icp network start -d && icp network stop
 
-RUN dfx start --clean > /dev/null 2>&1 & \
-    sleep 6 && \
+# The network has to keep what is deployed to it here, which ICP CLI's own doesn't once it stops, so the
+# launcher is run on a state directory (/oc/network) that the second part starts it on again. It binds to all
+# interfaces within the container, which allows outside access when port 8080 is exposed. Interrupting it
+# has it write its state.
+RUN ./scripts/local-network-with-state.sh /oc/network 0.0.0.0 > /dev/null 2>&1 & \
+    NETWORK=$! && \
+    until [ -f /oc/network/status/status.json ] || ! kill -0 $NETWORK; do sleep 1; done && \
     curl -I http://0.0.0.0:8080/api/v2/status && \
-    ./scripts/deploy-local.sh && \
+    OC_POCKET_IC_PORT=$(jq -r .config_port /oc/network/status/status.json) ./scripts/deploy-local.sh && \
     sleep 6 && \
-    dfx ping && \
-    dfx stop
+    kill -INT $NETWORK && \
+    wait $NETWORK
 
 # Build UI
 WORKDIR /oc/frontend
@@ -49,7 +55,7 @@ RUN npm ci
 
 # The port the browser reaches the replica on, which the UI's canister urls use: 8080 unless built
 # with --build-arg OC_REPLICA_PORT=<port>, for `docker run -p <port>:8080`. Inside the container the
-# replica stays on 8080, the only port `dfx nns install` installs on, so it's declared only here
+# network stays on 8080, so it's declared only here
 ARG OC_REPLICA_PORT=8080
 RUN npm run build:docker
 
@@ -57,18 +63,13 @@ RUN npm run build:docker
 # SECOND PART
 #
 # This bit copies the required files that were created in the first step, and
-# start the full app. Dfx has to be installed again since it's used to run the
-# local canisters, and Nginx is set up as a server for the UI files.
+# start the full app. The network launcher runs the local canisters, and Nginx is
+# set up as a server for the UI files.
 FROM ubuntu:latest
 
 # Install new set of deps, there's some overlap.
 RUN apt-get update
 RUN apt-get install -y curl nginx jq libunwind-dev
-
-# Download and install dfx (again)
-RUN DFX_VERSION=0.31.0-beta.1 DFXVM_INIT_YES=true sh -ci "$(curl -fsSL https://sdk.dfinity.org/install.sh)"
-ENV PATH="/root/.local/share/dfx/bin:${PATH}"
-RUN dfx --help
 
 # Copy the built UI files from the previous stage
 COPY --from=build-app /oc/frontend/app/build /usr/share/nginx/html
@@ -93,23 +94,23 @@ RUN echo 'server {\n\
     }\n\
 }' > /etc/nginx/conf.d/default.conf
 
-# Copy dfx setup files
-COPY --from=build-app /oc/.dfx /oc/.dfx
-COPY --from=build-app /oc/dfx.json /oc/dfx.json
+# Copy the network launcher, the network's state with OpenChat deployed, and the script that runs it
+COPY --from=build-app /icp/pkg /icp/pkg
+COPY --from=build-app /oc/network/state /oc/network/state
+COPY --from=build-app /oc/scripts/local-network-with-state.sh /oc/scripts/local-network-with-state.sh
+ENV ICP_HOME=/icp
 
 WORKDIR /oc
 
-# Create a startup script! `dfx stop` makes sure that any files crated by the
-# dfx run in the previous step are removed.
+# Create a startup script! The network carries on from the state the first part left.
 RUN echo '#!/bin/sh\n\
-dfx stop || true\n\
-dfx start --log file --logfile ~/dfx.log &\n\
+./scripts/local-network-with-state.sh /oc/network 0.0.0.0 > ~/network.log 2>&1 &\n\
 nginx -g "daemon off;"' > start.sh
 RUN chmod +x start.sh
 
 # Nginx runs on port 80...
 EXPOSE 80
-# Dfx runs on port 8080
+# The local network runs on port 8080
 EXPOSE 8080
 
 CMD ["/bin/sh", "start.sh"]
