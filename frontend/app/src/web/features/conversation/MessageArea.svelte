@@ -931,7 +931,11 @@
             context,
             offeredCommands,
             picked.key,
-            (result) => void reportCommand(result),
+            (result) => {
+                // /search in a thread over the chat closes it before its composer can say its text went
+                localUpdates.draftMessages.setTextContent(context, undefined);
+                void reportCommand(result);
+            },
         );
     }
 
