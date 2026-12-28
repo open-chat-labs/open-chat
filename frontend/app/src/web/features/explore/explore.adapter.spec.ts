@@ -101,13 +101,18 @@ describe("explore's communities", () => {
     });
 
     test("its moderation flags are its badges, in the app's words", () => {
+        const { Adult, Offensive, UnderReview } = ModerationFlags;
         const [c] = exploreCommunities(
-            [match("a", { flags: ModerationFlags.Adult | ModerationFlags.Offensive })],
+            [match("a", { flags: Adult | Offensive | UnderReview })],
             avatar,
             languages,
             text,
         );
-        expect(c.badges).toEqual(["t:communities.adult", "t:communities.offensive"]);
+        expect(c.badges).toEqual([
+            "t:communities.adult",
+            "t:communities.offensive",
+            "t:communities.underReview",
+        ]);
     });
 });
 

@@ -186,8 +186,15 @@ test("the only owner can't step down or leave, until they've made someone else a
     const groupId = await groupOfTwo(a, b, idB, unique("handover"));
     const { page } = a;
     const mobile = a.tree === "mobile";
+    // desktop's side panel names the owner
+    const ownerNamed = (name: string) =>
+        page.getByRole("complementary").getByRole("link", { name });
 
     await openGroup(a, groupId);
+    if (!mobile) {
+        await expect(ownerNamed(nameA)).toBeVisible();
+        await expect(ownerNamed(nameB)).toHaveCount(0);
+    }
     await openMembers(a);
     if (mobile) {
         await expect(await memberOptions(a, nameB)).toBeVisible();
@@ -247,6 +254,11 @@ test("the only owner can't step down or leave, until they've made someone else a
             { timeout: 60_000 },
         )
         .toBe(MEMBER);
+    if (!mobile) {
+        await openGroup(a, groupId);
+        await expect(ownerNamed(nameB)).toBeVisible();
+        await expect(ownerNamed(nameA)).toHaveCount(0);
+    }
     // now an ordinary member, who can leave and can't delete the group
     await expect(async () => {
         await openGroup(a, groupId);

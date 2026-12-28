@@ -144,7 +144,8 @@ export const rows = [
             "components_mobile/home/communities/explore/Explore.svelte:389",
             "components_mobile/home/communities/explore/Filters.svelte:18",
         ],
-        ...both({ covered: "app/src/web/features/explore/exploreQuery.spec.ts" }),
+        desktop: { covered: "app/src/web/features/explore/exploreQuery.spec.ts" },
+        mobile: { covered: "app/src/native/features/explore/exploreFeed.spec.ts" },
     },
     {
         id: "explore-flags",
@@ -154,7 +155,7 @@ export const rows = [
             "components_mobile/home/communities/explore/CommunityCard.svelte:60",
         ],
         desktop: { covered: "app/src/web/features/explore/explore.adapter.spec.ts" },
-        mobile: { covered: "app/src/web/features/explore/explore.adapter.spec.ts" },
+        mobile: { covered: "app/src/native/features/explore/explore.adapter.spec.ts" },
     },
     {
         id: "explore-preview",
@@ -458,8 +459,8 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:138",
         ],
         desktop:
-            "a community a moderator freezes has its embedded channel's page taken away, until it's unfrozen",
-        mobile: "a community a moderator freezes has its embedded channel's page taken away, until it's unfrozen",
+            "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
+        mobile: "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
     },
 
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.

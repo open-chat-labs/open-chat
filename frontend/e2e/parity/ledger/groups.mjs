@@ -463,7 +463,8 @@ export const rows = [
         id: "group-details-owner",
         capability: "A group's details name its current owner",
         legacy: ["components_mobile/home/groupdetails/GroupDetails.svelte:224"],
-        desktop: "a group's details name its owner",
+        desktop:
+            "the only owner can't step down or leave, until they've made someone else an owner",
         mobile: {
             difference: "the details say who created the group, and Members lists owners first",
             decided: "Julian 2026-12-22",

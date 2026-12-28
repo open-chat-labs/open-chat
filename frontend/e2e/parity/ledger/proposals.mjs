@@ -12,15 +12,23 @@ export const rows = [
     {
         id: "proposal-make",
         capability:
-            "Make a proposal (a motion, an SNS funds transfer, a token, an achievement, a verification), seeing what it costs first",
+            "Make a proposal (a motion, a token, an achievement, a verification), seeing what it costs first",
         legacy: [
             "components/home/CurrentChatMenu.svelte:97",
             "components/home/proposal/MakeProposalModal.svelte:123",
             "components_mobile/home/CurrentChatMenu.svelte:45",
             "components_mobile/home/proposal/MakeProposalModal.svelte:99",
         ],
-        desktop: { covered: "app/src/logic/proposal/proposalForm.svelte.spec.ts" },
-        mobile: { covered: "app/src/logic/proposal/proposalForm.svelte.spec.ts" },
+        ...both({ covered: "app/src/logic/proposal/proposalForm.svelte.spec.ts" }),
+    },
+    {
+        id: "proposal-make-sns-transfer",
+        capability: "Propose a transfer of an SNS's funds, for exactly the amount typed",
+        legacy: [
+            "components/home/proposal/MakeProposalModal.svelte:123",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:99",
+        ],
+        ...both({ covered: "app/src/logic/proposal/transferSnsFunds.svelte.spec.ts" }),
     },
     {
         id: "proposal-make-offered",

@@ -1274,14 +1274,6 @@ test(
     },
 );
 
-test("a group's details name its owner", { tag: "@desktop-only" }, async ({ pair }) => {
-    const { a, b, idB, nameA } = pair;
-    await groupOfTwo(a, b, idB, unique("whose"));
-    await expect(
-        b.page.getByRole("complementary").getByRole("link", { name: nameA }),
-    ).toBeVisible();
-});
-
 test(
     "a photo picked while making a group is cropped first, and the group has it",
     { tag: "@mobile-only" },

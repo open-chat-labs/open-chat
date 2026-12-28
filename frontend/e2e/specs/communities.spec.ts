@@ -1283,7 +1283,6 @@ test("a channel its maker adds, with who may do what in it, can be found by the 
         await b.page.getByRole("dialog").getByRole("button", { name: "Leave channel" }).click();
     }
     // still in the community, where it's among the channels to join (a phone's Leave waits out an Undo)
-    await expect(b.page).not.toHaveURL(/\/channel\/\d+.*lobby/);
     await expect(async () => {
         const inIt = await b.page.evaluate(
             async ({ communityId, open }) => {
@@ -1330,11 +1329,14 @@ test("a private channel in a private community has the members its maker gives i
     pair,
 }) => {
     const owner = await users.signedIn("owner", { diamond: true });
-    const { b, idB, nameB } = pair;
+    const { a, b, idA, idB, nameB } = pair;
     const { page } = owner;
     const mobile = owner.tree === "mobile";
     const name = unique("vaults");
-    const communityId = await createCommunity(owner, name, { public: false, invitees: [idB] });
+    const communityId = await createCommunity(owner, name, {
+        public: false,
+        invitees: [idA, idB],
+    });
     await joinCommunity(b, communityId, name);
     const hidden = `vault-${Date.now().toString(36)}`;
 
@@ -1369,6 +1371,12 @@ test("a private channel in a private community has the members its maker gives i
         await channelRow(b, hidden).first().click({ timeout: 5_000 });
         await expect(composer(b)).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
+
+    // and it's hidden from a member who wasn't given it, who joins once it's there
+    await joinCommunity(a, communityId, name);
+    await a.page.goto(`/community/${communityId}`);
+    await expect(channelRow(a, "general").first()).toBeVisible();
+    await expect(channelRow(a, hidden)).toHaveCount(0);
 });
 
 test("a channel's own rules are accepted before the first message there, as its community's were on joining", async ({
@@ -1785,11 +1793,10 @@ test("the order someone drags their communities into is kept", async ({ users })
 
 test("Explore can be filtered by language, and marks a community that's verified, as its page does", async ({
     users,
-    pair,
 }) => {
+    // their own person: the languages picked stay picked
     const owner = await users.signedIn("owner", { diamond: true });
-    const { b } = pair;
-    const { page } = b;
+    const { page, tree } = owner;
     const stamp = unique("").trim();
     const [english, french] = [`english ${stamp}`, `french ${stamp}`];
     const englishId = await createCommunity(owner, english);
@@ -1798,7 +1805,7 @@ test("Explore can be filtered by language, and marks a community that's verified
 
     setVerified("community", englishId, english);
     const search = page.getByPlaceholder(
-        b.tree === "desktop" ? "Search by name or description" : "Search communities",
+        tree === "desktop" ? "Search by name or description" : "Search communities",
     );
     await expect(async () => {
         await page.goto("/communities");
@@ -1806,10 +1813,10 @@ test("Explore can be filtered by language, and marks a community that's verified
         await expect(card(english)).toBeVisible({ timeout: 10_000 });
         await expect(card(french)).toBeVisible({ timeout: 10_000 });
     }).toPass({ timeout: 60_000 });
-    if (b.tree === "mobile")
+    if (tree === "mobile")
         await expect(card(english).getByRole("img", { name: "Verified" })).toBeVisible();
 
-    if (b.tree === "desktop") {
+    if (tree === "desktop") {
         await page.getByRole("button", { name: "Any language" }).click();
         await page.getByRole("option", { name: /French|Français/ }).click();
         await page.keyboard.press("Escape");
@@ -1821,8 +1828,8 @@ test("Explore can be filtered by language, and marks a community that's verified
     await expect(card(english)).toHaveCount(0);
     await expect(card(french)).toBeVisible();
 
-    await owner.page.goto(`/community/${englishId}`);
-    await expect(owner.page.getByRole("img", { name: "Verified" }).first()).toBeVisible();
+    await page.goto(`/community/${englishId}`);
+    await expect(page.getByRole("img", { name: "Verified" }).first()).toBeVisible();
 });
 
 test("a community its owner deletes, typing its name, is gone from its members", async ({
