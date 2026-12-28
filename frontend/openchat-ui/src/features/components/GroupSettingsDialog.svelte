@@ -710,6 +710,7 @@
           <SegmentedTabs
             labels={TABS.map((x) => t(x, { noun }))}
             counts={[null, gateCount || null, ruleLines || null, permsChanged || null]}
+            countsAt="corner"
             selectedIndex={tab}
             dotIndexes={[(!nameOk || !urlOk) && submitted ? 0 : null, gatesBad && submitted ? 1 : null, rulesBad && submitted ? 2 : null].filter((i): i is number => i !== null)}
             onSelect={(i) => {
@@ -1085,6 +1086,7 @@
                 <SegmentedTabs
                   labels={[t('ui.groupSettingsDialog.permGeneral'), t('ui.groupSettingsDialog.permMessages'), t('ui.groupSettingsDialog.permThreads')]}
                   counts={[generalChanged || null, changed.messages || null, changed.threads || null]}
+                  countsAt="corner"
                   selectedIndex={permSub}
                   dotIndexes={[]}
                   onSelect={(i) => {

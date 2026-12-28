@@ -2311,5 +2311,6 @@
 ## 2026-12-28 — SegmentedTabs: counts at the tabs' corners, by hand
 - `SegmentedTabs`: `countsAt` (optional): `label` (the default, as before) or `corner`. At the corner a count floats over its tab's upper end corner and takes no width from the label. The tabs then have 6px at both ends, a bar too narrow for every label cuts the longest first, and a cut label is its tab's tooltip. `meta.json`.
 - `ChatListPanel`: the search tabs' counts are at the corner. In a narrow panel the labels and counts ran into the picked tab's edges.
+- `ActivityPanel`, `InviteDialog` and `GroupSettingsDialog` (its tabs, and the Permissions page's General / Messages / Threads): their counts are at the corner too. When each shows a count is as before.
 - `lib/tabsFit`: a tab's own padding counts (`padding`, optional).
-- Used by the app: the web's chat list search. The other bars, and v3 mobile's, are unchanged. Not in the design export: to take back to it.
+- Used by the app: the web's chat list search, Activity, and Manage's invite and permissions pages. The other bars, and v3 mobile's, are unchanged. Not in the design export: to take back to it.

@@ -328,7 +328,7 @@
 {/snippet}
 
 {#snippet tabs()}
-  <SegmentedTabs labels={tabLabels} counts={tabCounts} selectedIndex={tab} dotIndexes={[]} onSelect={(i) => (tab = i)} />
+  <SegmentedTabs labels={tabLabels} counts={tabCounts} countsAt="corner" selectedIndex={tab} dotIndexes={[]} onSelect={(i) => (tab = i)} />
 {/snippet}
 
 <div class="layer" class:embedded use:modal={embedded || flow.closing ? undefined : cancel}>
