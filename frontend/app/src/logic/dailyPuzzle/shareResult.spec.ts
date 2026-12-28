@@ -13,7 +13,11 @@ const card: DailyResultContent = {
     streak: 1,
     layout: "",
 };
-const shared = (text = ""): SharedToChat => ({ chatId, attachment: card, text });
+const shared = (text = ""): SharedToChat & { attachment: DailyResultContent } => ({
+    chatId,
+    attachment: card,
+    text,
+});
 
 describe("a share waiting for a chat (#10236)", () => {
     test("is taken by that chat's conversation, open already or opening", () => {
@@ -57,6 +61,14 @@ describe("taking a shared result into the draft (the user's decision of 2026-11-
         expect(applyShared(drafts, { chatId }, shared("  beat that  "))).toBe(true);
         expect(drafts.setAttachment).toHaveBeenCalledWith({ chatId }, card);
         expect(drafts.setTextContent).toHaveBeenCalledWith({ chatId }, "beat that");
+    });
+
+    /** #11476: text another app shared goes in as text alone, whatever is staged */
+    test("leaves the draft's attachment as it was with none shared", () => {
+        const drafts = { setAttachment: vi.fn(), setTextContent: vi.fn() };
+        expect(applyShared(drafts, { chatId }, { text: "a link" })).toBe(true);
+        expect(drafts.setTextContent).toHaveBeenCalledWith({ chatId }, "a link");
+        expect(drafts.setAttachment).not.toHaveBeenCalled();
     });
 
     test("leaves the draft's text as it was with no message", () => {

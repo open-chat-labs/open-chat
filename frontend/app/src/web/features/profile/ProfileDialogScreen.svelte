@@ -228,6 +228,9 @@
         return problem && translate(problem);
     }
 
+    // why the one being typed can't be used, once the backend has said (UsernameCheck)
+    const handleError = $derived(form.username.reason && translate(form.username.reason));
+
     // whether a username is free; a check that couldn't be made is a failure to save, and a name
     // the backend says can't be one says so, not "taken"
     async function checkHandle(handle: string): Promise<boolean> {
@@ -873,6 +876,8 @@
     fieldsReadOnly={readOnly}
     {checkHandle}
     {handleProblem}
+    onHandleInput={(handle) => form.username.set(handle)}
+    {handleError}
     onLogout={() => client.logout()}
     onChatSettings={changeChatSettings}
     onPreviewRingtone={previewRingtone}

@@ -347,6 +347,11 @@
     /** Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed,
      *  and nothing is saved until it can. Without it, the dialog's own check (3+ letters, numbers and underscores). */
     handleProblem?: (handle: string) => string | undefined;
+    /** The username being typed (trimmed), from when its editor opens: for the host to check whether it's free. */
+    onHandleInput?: (handle: string) => void;
+    /** Why the username being typed can't be used, once the host knows (resource key or literal text): shown under it.
+     *  Nothing while the host is finding out. */
+    handleError?: string;
     /** Log out; the dialog closes once it resolves. Hidden without it. */
     onLogout?: () => Promise<unknown> | void;
     /** Delete the account after the user typed their handle; the host re-authenticates. Hidden without it. */
@@ -457,6 +462,8 @@
     fieldsReadOnly = false,
     checkHandle,
     handleProblem,
+    onHandleInput,
+    handleError,
     onLogout,
     onDeleteAccount,
     onShareApp,
@@ -550,8 +557,14 @@
   function startEdit(key: string, value: string) {
     if (fieldBusy) return;
     editing = key;
+    typed(value);
+  }
+
+  // what's typed, whose last error (if any) was for something else
+  function typed(value: string) {
     draft = value;
     fieldError = null;
+    if (editing === 'handle') onHandleInput?.(value.trim());
   }
 
   function stopEdit() {
@@ -1261,6 +1274,7 @@
             {#each FIELDS as f, i}
               {@const value = values[f.key]}
               {@const err = editing === f.key ? validate(f.key, draft) : null}
+              {@const refused = (f.key === 'handle' && handleError) || fieldError}
               <div class="field" class:ruled={i > 0}>
                 {#if fieldsReadOnly || editing !== f.key}
                   <div class="kv-row" class:editable={!fieldsReadOnly} onclick={() => !fieldsReadOnly && startEdit(f.key, value)} role="button" tabindex={fieldsReadOnly ? -1 : 0} aria-disabled={fieldsReadOnly}>
@@ -1277,7 +1291,8 @@
                         class:invalid={!!err}
                         bind:this={field}
                         value={draft}
-                        oninput={(e) => (draft = e.currentTarget.value)}
+                        readonly={fieldBusy}
+                        oninput={(e) => typed(e.currentTarget.value)}
                         onkeydown={(e) => {
                           if (e.key === 'Escape') {
                             e.stopPropagation();
@@ -1291,14 +1306,15 @@
                         rows="3"
                       ></textarea>
                     {:else}
-                      <div class="line-input" class:invalid={!!err}>
+                      <div class="line-input" class:invalid={!!err || (f.key === 'handle' && !!handleError)}>
                         {#if f.mono}<span class="at">@</span>{/if}
                         <input
                           class:mono={f.mono}
                           class:roomy={!f.mono}
                           bind:this={field}
                           value={draft}
-                          oninput={(e) => (draft = e.currentTarget.value)}
+                          readonly={fieldBusy}
+                          oninput={(e) => typed(e.currentTarget.value)}
                           onkeydown={(e) => {
                             if (e.key === 'Escape') {
                               e.stopPropagation();
@@ -1314,7 +1330,7 @@
                       </div>
                     {/if}
                     <div class="editor-foot">
-                      <span class="editor-hint" class:invalid={!!err || !!fieldError} role={fieldError ? 'alert' : undefined}>{t(err || fieldError || f.hint)}</span>
+                      <span class="editor-hint" class:invalid={!!err || !!refused} role={refused ? 'alert' : undefined}>{t(err || refused || f.hint)}</span>
                       <span class="cancel" onclick={stopEdit} role="button" tabindex="0">{t('ui.common.cancel')}</span>
                       <span class="save" class:blocked={!!err || fieldBusy} onclick={saveField} role="button" tabindex="0" aria-disabled={!!err || fieldBusy}
                         >{t(fieldBusy ? 'ui.profileDialog.fields.saving' : 'ui.common.save')}</span
