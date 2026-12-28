@@ -51,11 +51,14 @@
         overlays,
         barShown,
         offlineStrip = 0,
+        updateRowHeight = "0px",
     }: {
         overlays: Overlays;
         barShown: boolean;
         /** The shell's offline strip's height while it's open, in CSS pixels (Shell). */
         offlineStrip?: number;
+        /** The height the shell's update row is at, or on its way to (Shell: --update-row). */
+        updateRowHeight?: string;
     } = $props();
 
     const client = getContext<OpenChat>("client");
@@ -164,8 +167,10 @@
     let safeBottom = $state(0);
     $effect(() => {
         if (!mini) return;
+        // --tab-bar-h counts in the update row, which may still be opening or closing: its height
+        // as it's going to be, in place of the one it's at now
         const bottom = barShown
-            ? "calc(var(--tab-bar-h) + 16px)"
+            ? `calc(var(--tab-bar-h) - var(--update-row, 0px) + ${updateRowHeight} + 16px)`
             : "calc(var(--safe-bottom) + 16px)";
         // below the offline strip too, while it's open: the headers move down under it
         const strip = offlineStrip;

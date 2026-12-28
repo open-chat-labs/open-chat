@@ -201,7 +201,7 @@ export const rows = [
             "utils/version.svelte.ts:65",
         ],
         desktop: APPS,
-        mobile: { covered: "app/src/native/shell/appUpdate.adapter.spec.ts" },
+        mobile: { covered: "app/src/logic/appUpdate/bundleUpdate.svelte.spec.ts" },
     },
     {
         id: "app-ota-incompatible",

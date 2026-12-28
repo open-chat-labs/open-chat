@@ -250,12 +250,6 @@ After everything else (decided 2026-11-07):
 | The Getting started card's recovery phrase step, and keeping the phrase's screen out of screenshots | Rest of [#11407](https://github.com/open-chat-labs/open-chat/issues/11407), which built the phrase itself |
 | Clear history in a conversation's menu (the prototype has it) | The backend can't clear a chat's history; dropped from N5b's menu until it can (decided 2026-11-07) |
 
-Waiting for design:
-
-| What | Why it waits |
-|---|---|
-| [#10566](https://github.com/open-chat-labs/open-chat/issues/10566): a progress bar for over-the-air updates of the web bundle (downloading, ready to restart, failed) | Needs the update mechanism (how updates are delivered and applied, what progress events the shell sends) and a design round |
-
 ## Invariants
 
 1. Logic the native tree needs is never copied from a legacy component or from `src/web`. It's

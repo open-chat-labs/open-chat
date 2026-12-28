@@ -27,6 +27,7 @@ iOS is designed first; Android differs only where listed in §2. Each locked dec
 - **Anchored menu:** surface-2, 16px radius, 48px rows with icon + label, scales in from the anchor corner, opens below (above near the bottom). Submenus replace the content in place with a back row.
 - **Long-press row menus:** screen dims and blurs, a copy of the row lifts in place (original hides), haptic, menu below or above.
 - **Toasts** sit above the tab bar and over the FAB. Destructive actions (leave, delete, archive, clear, block, remove) show Undo.
+- **Update row** (`OTA Update Options` 3a, 2026-12-23): while the app updates itself, a 48px row (`surface-1`, 1px `--line-1` on top) is part of the bottom chrome, right above the tab bar on all five tabs. Downloading: "Updating OpenChat" and the percent in mono, with a 2px accent line growing along the row's top edge. Ready: "Update ready" and a 32px accent Reload pill, which stays until it's pressed. It takes room rather than floating, so the screen, the FAB, the communities strip and toasts move up with it (320ms ease-out). It goes with the tab bar in a conversation or any pushed screen. A failed download just closes it.
 
 ### Spacing
 - **Scroll end padding:** the scrolling list itself gets the big end padding (48px above a tab bar; safe area + 48px on pushed screens) so its last row scrolls clear of the bottom. A pinned footer only needs the safe area.
@@ -138,7 +139,7 @@ Same screens and content, with our own components and font.
 - **You tab CHIT card** (`You CHIT Options` 1a): accent hero; 44px bolt tile, balance + "CHIT", streak pill; footer rows Daily claim (confetti inside the screen) and Daily puzzle (only when opted in).
 - **CHIT screen:** hero (balance, lifetime, streak, 7-day strip, 52px Claim, insurance row, puzzle row) → Streak milestones → Achievements (4 latest, View all → Achievements screen) → Claim history calendar (always six weeks; Local / UTC toggle on the card). Gear → CHIT settings screen.
 - **Streak insurance:** screen with 7-slot holding, stepper, price ladder, pinned "Buy N days · X CHAT".
-- **Daily puzzle:** its own screen (PuzzleDialog `layout="screen"`). Tutorial: dots centred, text Back / Next, inline Start on the last step. Play: board centred, Undo / Reset / Hint at the bottom. Solving plays the "Challenge solved" banner first (tap to skip), then the solved screen (160px trophy, time, next puzzle countdown, tiles, Share to chat + Done).
+- **Daily puzzle:** its own screen (PuzzleDialog `layout="screen"`). Play opens the tutorial the first time the user meets a game, and the board after that (skipped, gone through or a puzzle of it started, remembered by game; `Puzzle Entry Options` 1a, 2026-12-26). How to play is the header's info button, and a quiet link under Start. Tutorial: dots centred, text Back / Next, inline Start on the last step. Play: board centred, Undo / Reset / Hint at the bottom. Solving plays the "Challenge solved" banner first (tap to skip), then the solved screen (160px trophy, time, next puzzle countdown, tiles, Share to chat + Done).
 
 ### 3.11 You and settings
 - **You tab:** cover (Share, Edit), 88px avatar, name + Diamond pill, CHIT card, About (bio, copyable User ID, Member since), Account and Settings lists, Sign out.

@@ -55,3 +55,10 @@ export type GettingStartedCardStep = {
   sub: string;
   done: boolean;
 };
+
+/** An over-the-air update, as the row above the tab bar shows it (UpdateRow). */
+export type UpdateRowState =
+  /** On its way: how much of it is here, 0 to 100, whole. */
+  | { kind: 'downloading'; percent: number }
+  /** All here: it runs once the app reloads. */
+  | { kind: 'ready' };
