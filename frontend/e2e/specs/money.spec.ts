@@ -184,7 +184,22 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
     } else {
         await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
         const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        // a share of the balance, less the fees, instead of typing an amount
+        const offered = builder.getByRole("textbox", { name: "You offer" });
+        await builder.getByRole("button", { name: "Max", exact: true }).click();
+        const offeredE8s = async () => {
+            const [whole, fraction = ""] = (await offered.inputValue()).split(".");
+            return BigInt(whole + fraction.padEnd(8, "0"));
+        };
+        const most = before - 30_000n;
+        await expect.poll(offeredE8s).toBe(most);
+        for (const share of [25n, 50n, 75n]) {
+            await builder.getByRole("button", { name: `${share}%`, exact: true }).click();
+            // rounded down to the four decimals ICP is shown with
+            const exact = (most * share) / 100n;
+            await expect.poll(offeredE8s).toBe(exact - (exact % 10_000n));
+        }
+        await offered.fill("0.5");
         await builder.getByRole("textbox", { name: "You want" }).fill("10");
         await builder.getByRole("button", { name: "Attach offer" }).click();
         // it locks the tokens offered: asked first, in the builder's place
@@ -777,6 +792,14 @@ test("a swap offer cancelled while it's being accepted says so, and one accepted
     await expect(details).toContainText(b.username!);
     // the CHAT asked for, two deposit fees and the approval's
     await expect.poll(() => chatBalance(b)).toBe(before - 100_000_000n - 300_000n);
+
+    // and the offer's maker hears of it, whatever they're doing
+    await a.page.goto("/notifications");
+    await expect(
+        a.page.getByRole("button", {
+            name: new RegExp(`Your swap offer was accepted by ${b.username}`),
+        }),
+    ).toBeVisible();
 });
 
 // #11046

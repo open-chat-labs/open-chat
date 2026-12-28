@@ -7,6 +7,8 @@ import {
     expectConfirmed,
     expectMessage,
     messageAction,
+    messageRow,
+    pickFrom,
     sendText,
 } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
@@ -347,8 +349,13 @@ test("someone you've blocked can't reach you, and the setting hides them in grou
     await expectMessage(reader, own);
     await expect(reader.page.getByText(inGroup)).toHaveCount(0);
     // #11427 invariant 1: it says one's hidden, not deleted
-    await expect(
-        reader.page.getByRole("button", { name: "1 message hidden", exact: true }),
-    ).toBeVisible();
+    const hidden = reader.page.getByRole("button", { name: "1 message hidden", exact: true });
+    await expect(hidden).toBeVisible();
     await expect(reader.page.getByText(/message deleted/i)).toHaveCount(0);
+    // and it can be looked at all the same
+    await hidden.click();
+    await expect(messageRow(reader, "Message hidden")).toBeVisible();
+    await expect(reader.page.getByText(inGroup)).toHaveCount(0);
+    await pickFrom(reader, messageRow(reader, "Message hidden"), "Reveal message");
+    await expectMessage(reader, inGroup);
 });
