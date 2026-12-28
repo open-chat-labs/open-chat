@@ -3,7 +3,7 @@
      Rows are identified by `id` (titles repeat: two DMs with "Alex"). Search filters `rows` (and `people`) by title; with
      onSearch the host searches instead (users and groups not loaded yet) and supplies the rows. While a search is on, the
      filter tabs push out (sliding up and away) and the search tabs push in, All / Chats / People / Groups with a badge
-     of each one's results (web plan 04; Groups, the public groups found, the user's decision of 2026-11-12); clearing
+     of each one's results at its tab's corner (web plan 04; Groups, the public groups found, the user's decision of 2026-11-12); clearing
      the search pushes the filters back, their pick kept. All shows up to 5 chats, 3 people and 3 groups, each section
      ending in "+N more …" that switches to its tab (lib/searchTabs). TODO(design): Groups; web/04 has no groups. -->
 <script lang="ts">
@@ -327,7 +327,7 @@
 {/snippet}
 
 {#snippet searchBar()}
-  <SegmentedTabs labels={SEARCH_TAB_KEYS} counts={badges} selectedIndex={searchTab} dotIndexes={[]} onSelect={pickSearchTab} />
+  <SegmentedTabs labels={SEARCH_TAB_KEYS} counts={badges} countsAt="corner" selectedIndex={searchTab} dotIndexes={[]} onSelect={pickSearchTab} />
 {/snippet}
 
 {#snippet tabs()}

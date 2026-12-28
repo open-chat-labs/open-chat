@@ -6814,6 +6814,20 @@
         "doc": ""
       },
       {
+        "name": "countsAt",
+        "type": "'label' | 'corner'",
+        "default": "label",
+        "editor": "enum",
+        "options": [
+          "label",
+          "corner"
+        ],
+        "section": null,
+        "required": false,
+        "componentDefault": "'label'",
+        "doc": "Where the counts sit: beside their labels, or floating at their tabs' upper end corners, where they take no width (by hand, 2026-12-28)."
+      },
+      {
         "name": "selectedIndex",
         "type": "number",
         "default": 0,

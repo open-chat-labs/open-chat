@@ -2307,3 +2307,9 @@
 - `MediaViewer`, with a mouse: a click on an image or GIF, zoomed or not, hides all the chrome: the header, arrows and dots too, which stay when it fades by itself after 3s. It hides at once, over 0.15s (the fade after 3s keeps its 0.3s). Moving the mouse more than 12px from the click, clicking again, a wheel zoom, or a key other than ←/→ brings it back. A double click zooms and counts as one click for the chrome; a press that moves more than 4px is a drag, not a click (`lib/mediaPress.ts`). A press on the media no longer brings a faded bar back by itself.
 - A video's clicks stay its own: its play button, then its controls. `touch` is unchanged. No prop changes. `meta.json`.
 - Used by the app: the web conversation's viewer (`core/MediaViewer`). Not in the design export: to take back to it.
+
+## 2026-12-28 — SegmentedTabs: counts at the tabs' corners, by hand
+- `SegmentedTabs`: `countsAt` (optional): `label` (the default, as before) or `corner`. At the corner a count floats over its tab's upper end corner and takes no width from the label. The tabs then have 6px at both ends, a bar too narrow for every label cuts the longest first, and a cut label is its tab's tooltip. `meta.json`.
+- `ChatListPanel`: the search tabs' counts are at the corner. In a narrow panel the labels and counts ran into the picked tab's edges.
+- `lib/tabsFit`: a tab's own padding counts (`padding`, optional).
+- Used by the app: the web's chat list search. The other bars, and v3 mobile's, are unchanged. Not in the design export: to take back to it.

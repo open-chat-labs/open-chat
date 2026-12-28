@@ -14,6 +14,14 @@ describe('tabsNeed', () => {
     expect(tabsNeed(bar, tabs)).toBe(8 + 8 + 84 + 40 + 68);
   });
 
+  test("counts a tab's own padding", () => {
+    const tabs = [
+      { widths: [60], gap: 4, padding: 12 },
+      { widths: [40], gap: 4, padding: 12 },
+    ];
+    expect(tabsNeed(bar, tabs)).toBe(8 + 4 + 72 + 52);
+  });
+
   test('is just the padding with no tabs', () => {
     expect(tabsNeed(bar, [])).toBe(8);
   });
