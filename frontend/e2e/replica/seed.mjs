@@ -61,12 +61,13 @@ const wasmCommit =
     (await (await fetch("https://openchat-canister-wasms.s3.amazonaws.com/latest")).text()).trim();
 console.log(`Seeding the e2e replica with the wasms of ${wasmCommit}`);
 
-checkOutReplica(process.env.OC_E2E_SCRIPTS ?? wasmCommit);
+const scriptsCommit = process.env.OC_E2E_SCRIPTS ?? wasmCommit;
+checkOutReplica(scriptsCommit);
 const portScript = path.join(replicaDir, "scripts", "local-pocket-ic-port.sh");
 if (!existsSync(portScript) || !readFileSync(portScript, "utf8").includes("OC_POCKET_IC_PORT")) {
     console.error(
-        `The deploy scripts of ${wasmCommit} can't deploy to the suite's network: they're from ` +
-            "before it moved to ICP CLI's. Seed with the wasms of a later commit (OC_E2E_WASMS).",
+        `The deploy scripts of ${scriptsCommit} can't deploy to the suite's network: they're ` +
+            "from before it moved to ICP CLI's. Seed with the wasms of a later commit (OC_E2E_WASMS).",
     );
     process.exit(1);
 }
@@ -168,7 +169,11 @@ try {
     renameSync(next, seedSnapshot);
     console.log(`Saved the seed snapshot to ${seedSnapshot}`);
 } finally {
-    if (app) process.kill(-app.pid);
+    try {
+        if (app) process.kill(-app.pid);
+    } catch {
+        // the app had already gone: a build that failed
+    }
     stop();
 }
 

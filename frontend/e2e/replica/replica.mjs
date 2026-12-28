@@ -103,6 +103,7 @@ const networkDir = path.join(snapshotsDir, "run", "network");
 const stateDir = path.join(networkDir, "state");
 const statusDir = path.join(networkDir, "status");
 const pidFile = path.join(networkDir, "launcher.pid");
+const serverPidFile = path.join(networkDir, "pocket-ic.pid");
 /** What the launcher and its PocketIC server print, for when the network won't start. */
 export const networkLog = path.join(networkDir, "launcher.log");
 // where `dfx start` records the port of a project's replica, which dfx then follows
@@ -121,23 +122,26 @@ function launcherVersions() {
     for (const dataDir of dataDirs) {
         const dir = path.join(dataDir, "pkg", "network-launcher");
         if (!existsSync(dir)) continue;
+        // v16.10.0 is after v16.2.0, and both after v9.0.0
         const versions = readdirSync(dir)
             .filter((version) => existsSync(path.join(dir, version, LAUNCHER)))
-            .sort();
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
         if (versions.length > 0) return { dir, versions };
     }
     return undefined;
 }
 
 /**
- * The network launcher to run, and its version: ICP_CLI_NETWORK_LAUNCHER_PATH (which ICP CLI reads
- * too) if it's set, or the newest one ICP CLI has downloaded.
+ * The network launcher to run, and its version (as in "16.1.0-2026-11-13-03-18"):
+ * ICP_CLI_NETWORK_LAUNCHER_PATH (which ICP CLI reads too) if it's set, or the newest one ICP CLI
+ * has downloaded.
  */
 export function networkLauncher() {
     const given = process.env.ICP_CLI_NETWORK_LAUNCHER_PATH;
     if (given) {
+        // "icp-cli-network-launcher 16.1.0-2026-11-13-03-18"
         const version = execFileSync(given, ["--version"], { encoding: "utf8" }).trim();
-        return { file: given, version };
+        return { file: given, version: version.split(" ").pop() };
     }
     const found = launcherVersions();
     if (found === undefined) {
@@ -146,8 +150,9 @@ export function networkLauncher() {
                 "downloads it (then `icp network stop`), or point ICP_CLI_NETWORK_LAUNCHER_PATH at one.",
         );
     }
-    const version = found.versions[found.versions.length - 1];
-    return { file: path.join(found.dir, version, LAUNCHER), version };
+    // a directory per version, named as in "v16.1.0-2026-11-13-03-18"
+    const newest = found.versions[found.versions.length - 1];
+    return { file: path.join(found.dir, newest, LAUNCHER), version: newest.replace(/^v/, "") };
 }
 
 function commandOf(pid) {
@@ -159,26 +164,44 @@ function commandOf(pid) {
     }
 }
 
-/** The pid of the suite's network launcher, if that process is still it: started on this state. */
-function launcherPid() {
-    if (!existsSync(pidFile)) return undefined;
-    const pid = Number(readFileSync(pidFile, "utf8").trim());
+/** The pid in `file`, if that process is still the one that was recorded there. */
+function recordedPid(file, isIt) {
+    if (!existsSync(file)) return undefined;
+    const pid = Number(readFileSync(file, "utf8").trim());
     if (!Number.isInteger(pid) || pid <= 0) return undefined;
-    const command = commandOf(pid);
-    return command.includes(LAUNCHER) && command.includes(stateDir) ? pid : undefined;
+    return isIt(commandOf(pid)) ? pid : undefined;
 }
 
-/** The launcher's PocketIC server, which outlives a launcher that was killed. */
+// not the launcher, whose arguments name pocket-ic's log files
+const isPocketIc = (command) => /\/pocket-ic(\s|$)/.test(command);
+
+/** The pid of the suite's network launcher, if it's running: the one started on this state. */
+function launcherPid() {
+    return recordedPid(
+        pidFile,
+        (command) => command.includes(LAUNCHER) && command.includes(stateDir),
+    );
+}
+
+/** The launcher's PocketIC server, which is its child. */
 function pocketIcServerOf(launcher) {
     try {
         return execFileSync("pgrep", ["-P", String(launcher)], { encoding: "utf8" })
             .split("\n")
             .map(Number)
-            .find((pid) => pid > 0 && commandOf(pid).includes("pocket-ic"));
+            .find((pid) => pid > 0 && isPocketIc(commandOf(pid)));
     } catch {
         // pgrep found none
         return undefined;
     }
+}
+
+/**
+ * The PocketIC server recorded when the network started. It outlives a launcher that was killed,
+ * for the 30 days the launcher gives it, holding the network's port.
+ */
+function recordedServer() {
+    return recordedPid(serverPidFile, isPocketIc);
 }
 
 /**
@@ -207,20 +230,33 @@ function ended(pids, seconds) {
 }
 
 /**
- * Stops the network, if it's running: the launcher is interrupted, as Ctrl-C would, and it has its
- * PocketIC server write its state and end. Either that is still running after 30 seconds is killed.
+ * Stops the network, if it's running, and says how that went:
+ *
+ *   "stopped"      the launcher was interrupted, as Ctrl-C would, and had its PocketIC server
+ *                  write its state and end
+ *   "killed"       something had to be killed: either was still running a minute later, or the
+ *                  launcher had gone and left its server. The state may not load
+ *   "not_running"
  */
 export function stop() {
     rmSync(dfxPortFile, { force: true });
     const launcher = launcherPid();
-    if (launcher === undefined) return;
-    const processes = [launcher, pocketIcServerOf(launcher)].filter((pid) => pid !== undefined);
-    process.kill(launcher, "SIGINT");
-    if (!ended(processes, 30)) {
-        for (const pid of processes.filter(alive)) process.kill(pid, "SIGKILL");
-        ended(processes, 5);
+    const server =
+        (launcher === undefined ? undefined : pocketIcServerOf(launcher)) ?? recordedServer();
+    const processes = [launcher, server].filter((pid) => pid !== undefined);
+    let outcome = "not_running";
+    if (processes.length > 0) {
+        outcome = launcher === undefined ? "killed" : "stopped";
+        process.kill(launcher ?? server, launcher === undefined ? "SIGTERM" : "SIGINT");
+        if (!ended(processes, 60)) {
+            for (const pid of processes.filter(alive)) process.kill(pid, "SIGKILL");
+            ended(processes, 5);
+            outcome = "killed";
+        }
     }
     rmSync(pidFile, { force: true });
+    rmSync(serverPidFile, { force: true });
+    return outcome;
 }
 
 /** What the launcher says of the network it has started, or undefined until it has. */
@@ -252,8 +288,7 @@ export async function start() {
     if (await portInUse(replicaPort)) {
         throw new Error(
             `Port ${replicaPort} is in use, and not by the e2e network. Free it, or set ` +
-                "OC_E2E_REPLICA_PORT. An earlier version of the suite ran a dfx replica there: " +
-                `\`dfx stop\` in ${replicaDir} stops one that is still running.`,
+                "OC_E2E_REPLICA_PORT.",
         );
     }
     const launcher = networkLauncher();
@@ -289,25 +324,54 @@ export async function start() {
     child.unref();
     writeFileSync(pidFile, String(child.pid));
 
-    // a fresh network takes about 15s to install its canisters, a restored one about 2s
-    const deadline = Date.now() + 180_000;
+    // A fresh network takes about 15s to install its canisters, a restored one about 7s. The
+    // limit is well inside the time the run's setup has (playwright.config.ts), so that a network
+    // that hangs is reported as one
+    const deadline = Date.now() + 90_000;
+    let server;
+    const recordServer = () => {
+        if (server !== undefined) return;
+        server = pocketIcServerOf(child.pid);
+        // so that it can be stopped even if the launcher dies
+        if (server !== undefined) writeFileSync(serverPidFile, String(server));
+    };
     while (networkStatus() === undefined) {
+        recordServer();
         if (!alive(child.pid) || Date.now() > deadline) {
             stop();
             throw new Error(`The e2e network didn't start: see ${networkLog}`);
         }
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await new Promise((resolve) => setTimeout(resolve, 500));
     }
+    recordServer();
     mkdirSync(path.dirname(dfxPortFile), { recursive: true });
     writeFileSync(dfxPortFile, String(replicaPort));
     return launcher.version;
 }
 
+/**
+ * Stops the dfx replica an earlier version of the suite ran in the replica checkout, and left
+ * running between runs, while the files dfx finds it by are still there.
+ */
+function stopDfxReplica() {
+    const dir = path.join(replicaDir, ".dfx", "network", "local");
+    // dfx's own file: the suite's network writes only the port there
+    if (!existsSync(path.join(dir, "pid"))) return;
+    const server = recordedPid(path.join(dir, "pocket-ic-pid"), isPocketIc);
+    try {
+        execFileSync("dfx", ["stop"], { cwd: replicaDir, stdio: "ignore" });
+    } catch {
+        // nothing dfx could stop
+    }
+    // dfx leaves its PocketIC server running if dfx itself was killed
+    if (server !== undefined && alive(server)) process.kill(server, "SIGTERM");
+}
+
 /** Stops the network and removes its state and canister ids, so the next start is a fresh one. */
 export function reset() {
     stop();
+    stopDfxReplica();
     rmSync(stateDir, { recursive: true, force: true });
-    // whatever a dfx replica left here, before the suite moved to ICP CLI's network
     rmSync(path.join(replicaDir, ".dfx", "network", "local"), { recursive: true, force: true });
     rmSync(path.join(replicaDir, ".dfx", "local"), { recursive: true, force: true });
     mkdirSync(networkDir, { recursive: true });
@@ -323,7 +387,11 @@ export function restore(snapshot) {
 
 /** Stops the network and copies its state and canister ids to `snapshot`, which mustn't exist. */
 export function save(snapshot) {
-    stop();
+    if (stop() !== "stopped") {
+        throw new Error(
+            "The e2e network didn't stop cleanly, so its state may not load: no snapshot saved",
+        );
+    }
     mkdirSync(snapshot, { recursive: true });
     cloneDir(stateDir, path.join(snapshot, "network"));
     cloneDir(path.join(replicaDir, ".dfx", "local"), path.join(snapshot, "local"));
@@ -332,7 +400,8 @@ export function save(snapshot) {
 /** Makes the replica's checkout, at `commit`, or moves it there. */
 export function checkOutReplica(commit) {
     const git = (cwd, ...args) => execFileSync("git", args, { cwd, stdio: "inherit" });
-    if (existsSync(replicaDir)) {
+    // a checkout, not just a directory: git would act on a repository that encloses it
+    if (existsSync(path.join(replicaDir, ".git"))) {
         git(replicaDir, "fetch", "-q", "origin", "master");
         git(replicaDir, "checkout", "-q", "--detach", commit);
     } else {
