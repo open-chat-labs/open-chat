@@ -11,6 +11,14 @@ const UNREAD = "the feed's unread marker shows for a new event, and Mark all rea
 
 const OPEN_CHAT = "an event's chat name opens the chat, and closes the feed";
 
+const EVENTS =
+    "a reply, a tip, crypto and a poll vote each reach the feed, saying where, what and when, or that the message is gone";
+const MENTION_JUMP =
+    "an unread mention marks its chat with an @ in the list, and the chat's @ button goes to it";
+const SWAP =
+    "a swap offer cancelled while it's being accepted says so, and one accepted completes in its open details";
+const CHANNEL_REPLY =
+    "a quote reply in a community's channel reaches the feed, saying which channel";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -77,16 +85,13 @@ export const rows = [
             "components/home/activity/ActivityEvent.svelte:124",
             "components_mobile/home/activity/ActivityEvent.svelte:120",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(EVENTS),
     },
     {
         id: "activity-kind-icon",
         capability: "An icon on the event's picture says what kind of event it is",
         legacy: ["components/home/activity/ActivityEvent.svelte:114"],
-        desktop: {
-            untested:
-                "built: openchat-ui ActivityRow's `icon`, from logic/activity/activityItem.ts",
-        },
+        desktop: { covered: "app/src/logic/activity/activityItem.spec.ts" },
         mobile: { missing: "#11013" },
     },
     {
@@ -96,7 +101,7 @@ export const rows = [
             "components/home/activity/ActivityEvent.svelte:104",
             "components_mobile/home/activity/ActivityFeed.svelte:125",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(EVENTS),
     },
     {
         id: "activity-empty",
@@ -105,7 +110,7 @@ export const rows = [
             "components/home/nav/LeftNav.svelte:193",
             "components_mobile/home/activity/ActivityFeed.svelte:121",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(UNREAD),
     },
     {
         id: "activity-mention",
@@ -119,7 +124,7 @@ export const rows = [
     },
     {
         id: "activity-reaction",
-        capability: "Someone (and how many others) reacted to your message, with its reactions",
+        capability: "Someone reacted to your message, with its reactions",
         legacy: [
             "logic/activity/activitySummary.ts:30",
             "components/home/activity/ActivityEvent.svelte:129",
@@ -129,24 +134,34 @@ export const rows = [
     },
     {
         id: "activity-quote-reply",
-        capability: "Someone quote-replied to your message in a group or channel",
+        capability: "Someone quote-replied to your message in a group",
         legacy: [
             "logic/activity/activitySummary.ts:34",
             "components/home/activity/ActivityEvent.svelte:119",
             "components_mobile/home/activity/ActivityEvent.svelte:101",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(EVENTS),
+    },
+    {
+        id: "activity-quote-reply-channel",
+        capability: "Someone quote-replied to your message in a channel",
+        legacy: [
+            "logic/activity/activitySummary.ts:34",
+            "components/home/activity/ActivityEvent.svelte:119",
+            "components_mobile/home/activity/ActivityEvent.svelte:101",
+        ],
+        ...both(CHANNEL_REPLY),
     },
     {
         id: "activity-tip",
-        capability: "Someone (and how many others) tipped your message, with its tips",
+        capability: "Someone tipped your message, with its tips",
         legacy: [
             "logic/activity/activitySummary.ts:36",
             "components/home/activity/ActivityEvent.svelte:136",
             "components_mobile/home/activity/ActivityEvent.svelte:141",
         ],
         // the chips show each token's total, where the old ones counted the tippers
-        ...both({ untested: "not yet (each token's total, not the tippers' count)" }),
+        ...both(EVENTS),
     },
     {
         id: "activity-crypto",
@@ -156,17 +171,27 @@ export const rows = [
             "components/home/activity/ActivityEvent.svelte:119",
             "components_mobile/home/activity/ActivityEvent.svelte:101",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(EVENTS),
     },
     {
         id: "activity-poll-vote",
-        capability: "Someone (and how many others) voted in your poll",
+        capability: "Someone voted in your poll",
         legacy: [
             "logic/activity/activitySummary.ts:40",
             "components/home/activity/ActivityEvent.svelte:119",
             "components_mobile/home/activity/ActivityEvent.svelte:101",
         ],
-        ...both({ untested: "not yet (under All only, decided 2026-11-24)" }),
+        ...both(EVENTS),
+    },
+    {
+        id: "activity-others",
+        capability: "A reaction, a tip or a poll vote says how many others did the same",
+        legacy: [
+            "logic/activity/activitySummary.ts:30",
+            "logic/activity/activitySummary.ts:36",
+            "logic/activity/activitySummary.ts:40",
+        ],
+        ...both({ covered: "app/src/logic/activity/activitySummary.spec.ts" }),
     },
     {
         id: "activity-swap-accepted",
@@ -176,7 +201,7 @@ export const rows = [
             "components/home/activity/ActivityEvent.svelte:119",
             "components_mobile/home/activity/ActivityEvent.svelte:101",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(SWAP),
     },
     {
         id: "activity-mention-jump",
@@ -185,11 +210,7 @@ export const rows = [
             "components/home/ChatEventList.svelte:129",
             "components_mobile/home/ChatEventList.svelte:128",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/firstUnreadMention.ts)",
-        },
+        ...both({ missing: "#11505" }),
     },
     {
         id: "activity-chat-mentions",
@@ -198,11 +219,7 @@ export const rows = [
             "components/home/ChatSummary.svelte:375",
             "components_mobile/home/ChatSummary.svelte:487",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/chats/ChatsScreen.svelte (logic/chats/chatRow.ts mentions, ChatRow's @)",
-        },
+        ...both(MENTION_JUMP),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
