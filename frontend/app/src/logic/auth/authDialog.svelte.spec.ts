@@ -124,6 +124,47 @@ describe("a marketing page's own sign-ins", () => {
         expect(pageSignIns.left()).toBe(true);
     });
 
+    // As "/" does: Landing shows while a sign-in goes on in its dialog, and goes when that settles
+    // (or when the person leaves). Reports what `left` said as it went
+    function landing() {
+        const left = vi.fn<(leftBehind: boolean) => void>();
+        const stop = $effect.root(() => {
+            const shown = $derived(pageSignIns.signingIn);
+            $effect(() => {
+                if (shown) return () => left(pageSignIns.left());
+            });
+        });
+        flushSync();
+        return { left, stop };
+    }
+
+    test("Invariant 1 (#11452): a page that goes because its sign-in settled leaves nothing behind", async () => {
+        const signedIn = pageSignIns.track(Promise.resolve("registering"));
+        const page = landing();
+        await signedIn;
+        flushSync();
+        expect(page.left).toHaveBeenCalledExactlyOnceWith(false);
+        page.stop();
+
+        // an emailed link's too
+        await pageSignIns.trackEmail(Promise.resolve());
+        const emailPage = landing();
+        pageSignIns.emailDone();
+        flushSync();
+        expect(emailPage.left).toHaveBeenCalledExactlyOnceWith(false);
+        emailPage.stop();
+    });
+
+    test("Invariant 2 (#11452): a page left mid sign-in leaves it behind", async () => {
+        let settle!: () => void;
+        const going = pageSignIns.track(new Promise<void>((r) => (settle = r)));
+        const page = landing();
+        page.stop();
+        expect(page.left).toHaveBeenCalledExactlyOnceWith(true);
+        settle();
+        await going;
+    });
+
     test("don't count a sign-up that failed before its passkey, with nothing left behind", async () => {
         identityStateStore.set({ kind: "anon" });
         await expect(
