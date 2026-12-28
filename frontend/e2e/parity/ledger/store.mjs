@@ -47,7 +47,6 @@ export const rows = [
         mobile: COMPOSER,
     },
     {
-        // the native menu leaves Tip out in every build until it has a tip sheet (tips.mjs)
         id: "store-tip",
         capability: "In a store build no message offers Tip; tips received still show",
         legacy: [

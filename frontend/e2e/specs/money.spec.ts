@@ -154,19 +154,21 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
 
 test("Diamond paid in CHAT waits for the balance and the PIN, charges its price once, and works at once without renewing @desktop-only", async ({
     users,
+    pair,
 }) => {
     // their own person: they have a PIN, and Diamond, from here on
     const buyer = await users.signedIn("chatbuyer");
     const { page } = buyer;
     await setPin(buyer, "123456");
-    await openGroup(buyer, await createPrivateGroup(buyer, unique("at once"), []));
+    // a new group doesn't take swap offers by default; a DM does
+    await openDirectChat(buyer, pair.idB);
     await expect(composer(buyer)).toBeVisible();
 
     await page.getByRole("button", { name: new RegExp(`@${buyer.username}$`) }).click();
     await page.getByRole("button", { name: /^Diamond/ }).click();
     await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
     await page.getByRole("button", { name: /^ICP .*available/ }).click();
-    await page.getByRole("button", { name: /^CHAT OpenChat/ }).click();
+    await page.getByRole("button", { name: /^CHAT CHAT/ }).click();
 
     // with nothing in the wallet no plan can be picked: it says how much more it needs
     const month = page.getByRole("button", { name: /^One month/ });
@@ -215,6 +217,8 @@ test("the /diamond page compares Diamond with the free plan, and its Upgrade ope
     await page.goto("/diamond");
     await expect(page.getByText("Create communities")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    // the page takes them for a guest, who has to sign in first, until the app has their session
+    await expect(page.getByRole("link", { name: "Open OpenChat" })).toBeVisible();
     await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Upgrade to Diamond" }).click();
     await expect(page.getByRole("dialog").getByText("MEMBERSHIP DURATION")).toBeVisible();

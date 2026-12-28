@@ -1,11 +1,6 @@
 import { createCommunity } from "../fixtures/communities";
 import { paymentGate } from "../fixtures/gates";
-import {
-    createPrivateGroup,
-    createPublicGroup,
-    groupOfTwo,
-    openGroupDetails,
-} from "../fixtures/groups";
+import { createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageRow, openMessage, sendText } from "../fixtures/messages";
 import { fundIcp, icpBalance, ICP_LEDGER } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
@@ -129,8 +124,10 @@ test("a store build sells no Diamond and no streak insurance, and says neither c
     ).toHaveCount(0);
 
     // what needs Diamond leads there without saying it can be got
-    await openGroup(user, await createPrivateGroup(user, unique("ungated"), []));
-    await openGroupDetails(user);
+    await user.page.goto("/");
+    await user.page.getByRole("button", { name: "Chats options" }).click();
+    await user.page.getByRole("menuitem", { name: "New group" }).click();
+    await user.page.getByRole("button", { name: "Next" }).click();
     await user.page.getByRole("button", { name: /^Access gates/ }).click();
     await expect(user.page.getByRole("button", { name: "Explore Diamond" })).toBeVisible();
     await expect(user.page.getByRole("button", { name: "Get Diamond" })).toHaveCount(0);
@@ -151,7 +148,7 @@ test("a store build never shows an adult group or community, nor a switch for th
     const { page } = pair.b;
     // the search takes terms of 20 characters at most
     const term = unique("x").split(" ").pop()!;
-    const [fineGroup, adultGroup] = [`fine ${term}`, `adult ${term}`];
+    const [fineGroup, adultGroup] = [`fine g${term}`, `adult g${term}`];
     await createPublicGroup(owner, fineGroup);
     const groupId = await createPublicGroup(owner, adultGroup);
     await createCommunity(owner, `Fine ${term}`);

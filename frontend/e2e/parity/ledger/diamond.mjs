@@ -169,13 +169,13 @@ export const rows = [
         id: "diamond-store-build",
         capability: "No Diamond payments in an app store build",
         legacy: ["components_mobile/home/upgrade/Upgrade.svelte:103"],
-        // store-diamond-buy (store.mjs), whose tests run against a store build
+        // seen in a store build by store-diamond-buy (store.mjs)
         desktop: {
             difference:
                 "a store build never mounts the desktop tree (utils/layout.ts selectLayout)",
             decided: "epic #10363: store builds are the apps",
         },
-        mobile: { covered: "e2e/specs/store.spec.ts" },
+        mobile: { covered: "app/src/native/features/you/you.adapter.spec.ts" },
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
