@@ -28,11 +28,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { installBots, publishBot, registeredBotIds } from "./bots.mjs";
 import {
+    IDENTITY,
     addPlatformModerator,
     checkOutReplica,
+    icpEnv,
     internetIdentityEnv,
     networkLauncher,
+    newIdentity,
     pocketIcPort,
+    recordCanisterIds,
     replicaDir,
     replicaPort,
     reset,
@@ -63,29 +67,30 @@ console.log(`Seeding the e2e replica with the wasms of ${wasmCommit}`);
 
 const scriptsCommit = process.env.OC_E2E_SCRIPTS ?? wasmCommit;
 checkOutReplica(scriptsCommit);
-const portScript = path.join(replicaDir, "scripts", "local-pocket-ic-port.sh");
-if (!existsSync(portScript) || !readFileSync(portScript, "utf8").includes("OC_POCKET_IC_PORT")) {
+if (!existsSync(path.join(replicaDir, "scripts", "local-call.sh"))) {
     console.error(
         `The deploy scripts of ${scriptsCommit} can't deploy to the suite's network: they're ` +
-            "from before it moved to ICP CLI's. Seed with the wasms of a later commit (OC_E2E_WASMS).",
+            "from before they moved to ICP CLI. Seed with the wasms of a later commit (OC_E2E_WASMS).",
     );
     process.exit(1);
 }
 reset();
+newIdentity();
 // the NNS, the SNS canisters and Internet Identity come with it
 const launcher = await start();
 
 let app;
 try {
-    execFileSync("./scripts/deploy-local.sh", ["default", wasmCommit], {
+    execFileSync("./scripts/deploy-local.sh", [IDENTITY, wasmCommit], {
         cwd: replicaDir,
         env: {
-            ...process.env,
+            ...icpEnv,
             OC_REPLICA_PORT: String(replicaPort),
             OC_POCKET_IC_PORT: String(pocketIcPort()),
         },
         stdio: "inherit",
     });
+    const canisterIds = recordCanisterIds();
 
     const bots = await installBots();
 
@@ -99,7 +104,7 @@ try {
             OC_E2E: "true",
             OC_E2E_BUNDLE: "true",
             OC_REPLICA_PORT: String(replicaPort),
-            OC_CANISTER_IDS_PATH: path.join(replicaDir, ".dfx", "local", "canister_ids.json"),
+            OC_CANISTER_IDS_PATH: canisterIds,
             OC_VITE_CACHE_DIR: "node_modules/.vite-e2e",
             ...internetIdentityEnv,
         },

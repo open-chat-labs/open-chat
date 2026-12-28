@@ -1,8 +1,6 @@
-# The local network: `icp network start -d` (ICP CLI) runs it, and `icp network stop` stops it.
-#
-# dfx's own replica is too old to run a current Internet Identity. This one comes with the NNS, the SNS
-# canisters and Internet Identity (at http://id.ai.localhost:8080) already installed. The scripts still use
-# dfx to talk to it, through the `local` network in dfx.json, which must name the same port.
+# The local network: `icp network start -d` (ICP CLI) runs it, and `icp network stop` stops it. It comes with
+# the NNS, the SNS canisters and Internet Identity (at http://id.ai.localhost:8080) already installed, and it
+# doesn't keep its canisters once it's stopped.
 networks:
   - name: local
     mode: managed
@@ -10,3 +8,114 @@ networks:
       port: 8080
     nns: true
     ii: true
+
+# The canisters ./scripts/deploy-local.sh creates on it, which makes them known to ICP CLI by name:
+#   icp canister call user_index public_key '(record { })' --query
+# The script installs them itself, as it does on the other networks, so `icp deploy` isn't used: each is
+# declared with the wasm the script installs (./wasms, which it downloads or builds).
+canisters:
+  - name: openchat_installer
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/openchat_installer.wasm.gz
+  - name: user_index
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/user_index.wasm.gz
+  - name: group_index
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/group_index.wasm.gz
+  - name: notifications_index
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/notifications_index.wasm.gz
+  - name: local_user_index
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/local_user_index.wasm.gz
+  - name: identity
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/identity.wasm.gz
+  - name: online_users
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/online_users.wasm.gz
+  - name: proposals_bot
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/proposals_bot.wasm.gz
+  - name: storage_index
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/storage_index.wasm.gz
+  - name: cycles_dispenser
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/cycles_dispenser.wasm.gz
+  - name: daily_puzzle
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/daily_puzzle.wasm.gz
+  - name: registry
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/registry.wasm.gz
+  - name: neuron_controller
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/neuron_controller.wasm.gz
+  - name: escrow
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/escrow.wasm.gz
+  - name: translations
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/translations.wasm.gz
+  - name: event_relay
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/event_relay.wasm.gz
+  - name: event_store
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/event_store.wasm.gz
+  - name: sign_in_with_email
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/sign_in_with_email.wasm.gz
+  - name: sign_in_with_ethereum
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/sign_in_with_ethereum.wasm.gz
+  - name: sign_in_with_solana
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/sign_in_with_solana.wasm.gz
+  - name: test_chat_ledger
+    build:
+      steps:
+        - type: pre-built
+          path: wasms/icrc_ledger.wasm.gz

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Pass in the dfx identity name
+# Pass in the name of one of ICP CLI's identities
 # eg './upgrade-canister-local.sh openchat user_index 1.0.0'
 
 IDENTITY=$1

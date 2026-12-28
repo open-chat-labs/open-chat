@@ -1,4 +1,4 @@
-use canister_agent_utils::{CanisterIds, get_dfx_identity};
+use canister_agent_utils::{CanisterIds, IdentityStore, get_identity};
 use canister_installer::install_service_canisters;
 use clap::Parser;
 use types::CanisterId;
@@ -38,7 +38,7 @@ async fn main() {
         website: opts.website,
     };
 
-    let identity = get_dfx_identity(&opts.controller);
+    let identity = get_identity(opts.identity_store, &opts.controller);
 
     install_service_canisters(identity, opts.url, canister_ids, opts.test_mode).await;
 }
@@ -53,6 +53,10 @@ struct Opts {
 
     #[arg(long)]
     controller: String,
+
+    /// Where the controller's identity is held: `dfx` or `icp-cli`
+    #[arg(long, default_value = "dfx")]
+    identity_store: IdentityStore,
 
     #[arg(long)]
     openchat_installer: CanisterId,

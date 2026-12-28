@@ -61,32 +61,34 @@ export function initEnv() {
     const dfxNetwork = process.env.OC_DFX_NETWORK;
 
     if (dfxNetwork) {
-        const dfxJsonPath = path.join(__dirname, "../..", "dfx.json");
-        const dfxJson = JSON.parse(fs.readFileSync(dfxJsonPath));
-        // OC_CANISTER_IDS_PATH: another replica's canisters, such as the e2e suite's (frontend/e2e)
+        // The local canisters' ids are the ones ICP CLI keeps for the checkout, as `{ name: id }`
+        // (deploy-local.sh records them); the other networks' are in canister_ids.json, by network.
+        // OC_CANISTER_IDS_PATH: another local network's canisters, such as the e2e suite's
+        // (frontend/e2e)
+        const local = dfxNetwork === "local";
         const canisterPath =
             process.env.OC_CANISTER_IDS_PATH ??
-            (dfxJson["networks"][dfxNetwork]["type"] === "persistent"
-                ? path.join(__dirname, "../..", "canister_ids.json")
-                : path.join(__dirname, "../..", ".dfx", dfxNetwork, "canister_ids.json"));
+            (local
+                ? path.join(__dirname, "../..", ".icp", "cache", "mappings", "local.ids.json")
+                : path.join(__dirname, "../..", "canister_ids.json"));
 
         if (fs.existsSync(canisterPath)) {
-            const canisters = JSON.parse(fs.readFileSync(canisterPath));
-            process.env.OC_TRANSLATIONS_CANISTER = canisters.translations[dfxNetwork];
-            process.env.OC_USER_INDEX_CANISTER = canisters.user_index[dfxNetwork];
-            process.env.OC_GROUP_INDEX_CANISTER = canisters.group_index[dfxNetwork];
-            process.env.OC_NOTIFICATIONS_CANISTER = canisters.notifications_index[dfxNetwork];
-            process.env.OC_IDENTITY_CANISTER = canisters.identity[dfxNetwork];
-            process.env.OC_ONLINE_CANISTER = canisters.online_users[dfxNetwork];
-            process.env.OC_DAILY_PUZZLE_CANISTER = canisters.daily_puzzle?.[dfxNetwork] ?? "";
-            process.env.OC_PROPOSALS_BOT_CANISTER = canisters.proposals_bot[dfxNetwork];
-            process.env.OC_AIRDROP_BOT_CANISTER = canisters.airdrop_bot?.[dfxNetwork] ?? "";
-            process.env.OC_STORAGE_INDEX_CANISTER = canisters.storage_index[dfxNetwork];
-            process.env.OC_REGISTRY_CANISTER = canisters.registry[dfxNetwork];
-            process.env.OC_SIGN_IN_WITH_EMAIL_CANISTER = canisters.sign_in_with_email[dfxNetwork];
-            process.env.OC_SIGN_IN_WITH_ETHEREUM_CANISTER =
-                canisters.sign_in_with_ethereum[dfxNetwork];
-            process.env.OC_SIGN_IN_WITH_SOLANA_CANISTER = canisters.sign_in_with_solana[dfxNetwork];
+            const ids = JSON.parse(fs.readFileSync(canisterPath));
+            const idOf = (name) => (local ? ids[name] : ids[name]?.[dfxNetwork]);
+            process.env.OC_TRANSLATIONS_CANISTER = idOf("translations");
+            process.env.OC_USER_INDEX_CANISTER = idOf("user_index");
+            process.env.OC_GROUP_INDEX_CANISTER = idOf("group_index");
+            process.env.OC_NOTIFICATIONS_CANISTER = idOf("notifications_index");
+            process.env.OC_IDENTITY_CANISTER = idOf("identity");
+            process.env.OC_ONLINE_CANISTER = idOf("online_users");
+            process.env.OC_DAILY_PUZZLE_CANISTER = idOf("daily_puzzle") ?? "";
+            process.env.OC_PROPOSALS_BOT_CANISTER = idOf("proposals_bot");
+            process.env.OC_AIRDROP_BOT_CANISTER = idOf("airdrop_bot") ?? "";
+            process.env.OC_STORAGE_INDEX_CANISTER = idOf("storage_index");
+            process.env.OC_REGISTRY_CANISTER = idOf("registry");
+            process.env.OC_SIGN_IN_WITH_EMAIL_CANISTER = idOf("sign_in_with_email");
+            process.env.OC_SIGN_IN_WITH_ETHEREUM_CANISTER = idOf("sign_in_with_ethereum");
+            process.env.OC_SIGN_IN_WITH_SOLANA_CANISTER = idOf("sign_in_with_solana");
             process.env.OC_ONESEC_FORWARDER_CANISTER = "lsoct-pyaaa-aaaar-boahq-cai";
             process.env.OC_ONESEC_MINTER_CANISTER = "5okwm-giaaa-aaaar-qbn6a-cai";
 

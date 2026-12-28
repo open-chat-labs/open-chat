@@ -7,7 +7,6 @@ import path from "path";
 import execute from "rollup-plugin-shell";
 import { build, defineConfig, type Connect, type Plugin, type PluginOption } from "vite";
 import { createHtmlPlugin } from "vite-plugin-html";
-import dfxJson from "../../dfx.json";
 import {
     __dirname,
     APP_FONTS_URL,
@@ -231,9 +230,8 @@ export default defineConfig({
         proxy: isNativeApp
             ? undefined
             : {
-                  "/api": process.env.OC_REPLICA_PORT
-                      ? `http://127.0.0.1:${process.env.OC_REPLICA_PORT}`
-                      : `http://${dfxJson.networks.local.bind}`,
+                  // the local network: ICP CLI's, on the port in icp.yaml
+                  "/api": `http://127.0.0.1:${process.env.OC_REPLICA_PORT ?? 8080}`,
               },
         headers: {
             "Cache-Control": "no-store",

@@ -1,9 +1,11 @@
-DFX_IDENTITY=${1:-default}
+IDENTITY=${1:-default} # One of ICP CLI's identities
 
-export NOTIFICATIONS_INDEX_CANISTER_ID=$(dfx canister id notifications_index)
-export NOTIFICATIONS_CANISTER_ID=$(dfx canister id local_user_index)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+export NOTIFICATIONS_INDEX_CANISTER_ID=$("$SCRIPT_DIR/canister-id.sh" local notifications_index)
+export NOTIFICATIONS_CANISTER_ID=$("$SCRIPT_DIR/canister-id.sh" local local_user_index)
 export IC_URL="http://127.0.0.1:${OC_REPLICA_PORT:-8080}"
-export IC_IDENTITY_PEM=$(dfx identity export $DFX_IDENTITY)
+export IC_IDENTITY_PEM=$(icp identity export $IDENTITY)
 export VAPID_PRIVATE_PEM="-----BEGIN EC PRIVATE KEY-----
 MHcCAQEEIJdV6F+ZBM6sf74RwIrx8SmT7EjRhRfdYPpLN/6Az99EoAoGCCqGSM49
 AwEHoUQDQgAE7M8gHSA3XRsUiMyzXSOvHNY2VmtWdmaukrZIsQN3e4BCLRgdD+fz

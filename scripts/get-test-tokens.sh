@@ -2,14 +2,14 @@
 # Gives a local user test ICP and CHAT: looks up their user id (the account their wallet reads) by username
 # in the user_index, then sends to it.
 #
-# Usage: ./scripts/get-test-tokens.sh <username> [dfx identity, "default" if not given]
+# Usage: ./scripts/get-test-tokens.sh <username> [ICP CLI identity, "default" if not given]
 
 USERNAME=$1
 IDENTITY=${2:-default}
 
 if [ -z "$USERNAME" ]
 then
-  echo "Usage: ./scripts/get-test-tokens.sh <username> [dfx identity]"
+  echo "Usage: ./scripts/get-test-tokens.sh <username> [ICP CLI identity]"
   exit 1
 fi
 
@@ -17,7 +17,7 @@ SCRIPT=$(readlink -f "$0")
 SCRIPT_DIR=$(dirname "$SCRIPT")
 cd $SCRIPT_DIR/..
 
-USER_ID=$(dfx --identity $IDENTITY canister call --query user_index user "(record { user_id = null; username = opt \"$USERNAME\" })" \
+USER_ID=$(./scripts/local-call.sh $IDENTITY user_index user "(record { user_id = null; username = opt \"$USERNAME\" })" --query \
   | grep -o 'user_id = principal "[^"]*"' | head -n1 | cut -d'"' -f2)
 if [ -z "$USER_ID" ]
 then

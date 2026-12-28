@@ -1,4 +1,4 @@
-use canister_agent_utils::{CanisterName, get_dfx_identity};
+use canister_agent_utils::{CanisterName, IdentityStore, get_identity};
 use canister_upgrader::*;
 use clap::Parser;
 use types::{BuildVersion, CanisterId};
@@ -7,7 +7,7 @@ use types::{BuildVersion, CanisterId};
 async fn main() {
     let opts = Opts::parse();
 
-    let identity = get_dfx_identity(&opts.controller);
+    let identity = get_identity(opts.identity_store, &opts.controller);
 
     match opts.canister_to_upgrade {
         CanisterName::Community => upgrade_community_canister(identity, opts.url, opts.group_index, opts.version).await,
@@ -68,6 +68,10 @@ struct Opts {
 
     #[arg(long)]
     controller: String,
+
+    /// Where the controller's identity is held: `dfx` or `icp-cli`
+    #[arg(long, default_value = "dfx")]
+    identity_store: IdentityStore,
 
     #[arg(long)]
     openchat_installer: CanisterId,

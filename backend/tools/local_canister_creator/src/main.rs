@@ -1,18 +1,19 @@
 use base64::Engine;
-use canister_agent_utils::get_dfx_identity;
+use canister_agent_utils::get_icp_cli_identity;
 use clap::Parser;
 use ic_agent::agent::AgentBuilder;
 use ic_utils::interfaces::ManagementCanister;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::str::FromStr;
 use types::CanisterId;
 use url::Url;
 
 #[tokio::main]
 async fn main() {
     let args = Args::parse();
-    let identity = get_dfx_identity(&args.controller);
+    let identity = get_icp_cli_identity(&args.controller);
     let ic_agent = AgentBuilder::default()
         .with_boxed_identity(identity)
         .with_url(args.ic_url)
@@ -26,28 +27,29 @@ async fn main() {
     let management_canister = ManagementCanister::create(&ic_agent);
 
     let mut futures = Vec::new();
-    for canister_name in args.canister_names {
+    for canister in args.canisters {
         futures.push(create_canister(
             &management_canister,
-            canister_name,
+            canister,
             args.cycles,
             effective_canister_id,
         ));
     }
 
-    let map: BTreeMap<_, _> = futures::future::try_join_all(futures).await.unwrap().into_iter().collect();
+    // Canister ids by name, as ICP CLI keeps them for an environment
+    let map: BTreeMap<String, CanisterId> = futures::future::try_join_all(futures).await.unwrap().into_iter().collect();
 
     let json = serde_json::to_string_pretty(&map).unwrap();
 
-    std::fs::create_dir_all(&args.canister_ids_json_dir).unwrap();
-
-    let file_path = Path::new(&args.canister_ids_json_dir).join("canister_ids.json");
+    let file_path = Path::new(&args.canister_ids_file);
+    if let Some(dir) = file_path.parent() {
+        std::fs::create_dir_all(dir).unwrap();
+    }
     std::fs::write(file_path, json).unwrap();
 }
 
 // Reads just the field we need from the PocketIC instance's topology rather than going through the
-// `pocket-ic` crate, whose `Topology` requires fields which the older PocketIC server bundled with
-// dfx doesn't return
+// `pocket-ic` crate, whose `Topology` has to match the PocketIC server's version
 async fn default_effective_canister_id(pocket_ic_url: &str) -> CanisterId {
     #[derive(Deserialize)]
     struct Topology {
@@ -71,19 +73,45 @@ async fn default_effective_canister_id(pocket_ic_url: &str) -> CanisterId {
 
 async fn create_canister(
     management_canister: &ManagementCanister<'_>,
-    canister_name: String,
+    canister: CanisterToCreate,
     cycles: u128,
     effective_canister_id: CanisterId,
-) -> Result<(String, LocalWrapper), String> {
-    match management_canister
+) -> Result<(String, CanisterId), String> {
+    let builder = management_canister
         .create_canister()
-        .as_provisional_create_with_amount(Some(cycles))
-        .with_effective_canister_id(effective_canister_id)
-        .call_and_wait()
-        .await
-    {
-        Ok((canister_id,)) => Ok((canister_name, LocalWrapper { local: canister_id })),
-        Err(err) => Err(err.to_string()),
+        .as_provisional_create_with_amount(Some(cycles));
+    // A specified id names its own subnet
+    let builder = match canister.specified_id {
+        Some(id) => builder.as_provisional_create_with_specified_id(id),
+        None => builder.with_effective_canister_id(effective_canister_id),
+    };
+    match builder.call_and_wait().await {
+        Ok((canister_id,)) => Ok((canister.name, canister_id)),
+        Err(err) => Err(format!("Failed to create {}: {err}", canister.name)),
+    }
+}
+
+/// `name`, or `name=canister id` for a canister that has to have the id it has on mainnet
+#[derive(Clone)]
+struct CanisterToCreate {
+    name: String,
+    specified_id: Option<CanisterId>,
+}
+
+impl FromStr for CanisterToCreate {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.split_once('=') {
+            Some((name, id)) => Ok(CanisterToCreate {
+                name: name.to_string(),
+                specified_id: Some(CanisterId::from_text(id).map_err(|e| format!("{id}: {e}"))?),
+            }),
+            None => Ok(CanisterToCreate {
+                name: s.to_string(),
+                specified_id: None,
+            }),
+        }
     }
 }
 
@@ -95,20 +123,17 @@ struct Args {
     #[arg(long)]
     pocket_ic_url: String,
 
+    /// The ICP CLI identity which creates, and so controls, the canisters
     #[arg(long)]
     controller: String,
 
+    /// Where the ids are written, as `{ name: id }`
     #[arg(long)]
-    canister_ids_json_dir: String,
+    canister_ids_file: String,
 
     #[arg(long)]
     cycles: u128,
 
     #[arg(long = "canister")]
-    canister_names: Vec<String>,
-}
-
-#[derive(Serialize)]
-struct LocalWrapper {
-    local: CanisterId,
+    canisters: Vec<CanisterToCreate>,
 }
