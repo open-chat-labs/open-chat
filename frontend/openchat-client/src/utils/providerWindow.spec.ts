@@ -4,14 +4,22 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 // Internet Identity's window, as the signer library opens and talks to it: each test says how the
 // request for a session ends
 const signerLibrary = vi.hoisted(() => ({
-    transports: [] as { url: string; detectNonClickEstablishment?: boolean }[],
+    transports: [] as {
+        url: string;
+        detectNonClickEstablishment?: boolean;
+        disconnectTimeout?: number;
+    }[],
     signers: [] as { derivationOrigin?: string; closeChannel: () => Promise<void> }[],
     request: (_signer: unknown, _params: Promise<unknown>): Promise<unknown> =>
         new Promise(() => {}),
 }));
 vi.mock("@icp-sdk/signer/web", () => ({
     PostMessageTransport: class {
-        constructor(options: { url: string; detectNonClickEstablishment?: boolean }) {
+        constructor(options: {
+            url: string;
+            detectNonClickEstablishment?: boolean;
+            disconnectTimeout?: number;
+        }) {
             signerLibrary.transports.push(options);
         }
     },
@@ -102,7 +110,12 @@ describe("signing in with Internet Identity for a session", () => {
 
         expect(request).toHaveBeenCalledOnce();
         expect(signerLibrary.transports).toEqual([
-            { url: "https://id.ai/authorize", detectNonClickEstablishment: false },
+            {
+                url: "https://id.ai/authorize",
+                detectNonClickEstablishment: false,
+                // a window that is held up isn't taken for gone
+                disconnectTimeout: 5 * 60 * 1000,
+            },
         ]);
         expect(signerLibrary.signers[0].derivationOrigin).toBe("https://oc.app");
     });

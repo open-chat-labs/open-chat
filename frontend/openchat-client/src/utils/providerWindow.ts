@@ -30,6 +30,13 @@ export type ProviderWindowSignIn =
     | { kind: "closed"; error: unknown }
     | { kind: "failed"; error: unknown };
 
+// How long Internet Identity's window may go without answering the channel's heartbeat before the
+// sign-in gives up on it. The library's default is 10 seconds, which a window that is merely held
+// up outlasts: the local Internet Identity asks for its identity in a prompt, which stops its
+// window until it is answered, and a browser may pause a tab that is in the background. A window
+// that has been closed is still noticed straight away.
+const WINDOW_SILENCE_MS = 5 * 60 * 1000;
+
 // One sign-in window at a time: starting another gives up the one before it, whose window closes
 // and whose promise rejects. Left alone, an attempt the person had moved on from could still
 // complete later, and two NFID attempts would share one window and each other's answers.
@@ -66,6 +73,7 @@ export async function signInForInternetIdentitySession({
             url: authorizeUrl,
             // the browser's own popup blocker decides, as it did for the window this replaces
             detectNonClickEstablishment: false,
+            disconnectTimeout: WINDOW_SILENCE_MS,
         }),
         derivationOrigin,
     });
