@@ -5,6 +5,7 @@
 import type { UpdateRowState } from "@openchat/ui/src/native/types";
 import { VersionChecker, type VersionState } from "@src/utils/version.svelte";
 import { onDestroy } from "svelte";
+import { downloadedBundle } from "./downloadedBundle";
 
 // How long a download has to take before the row shows it, so a quick one goes straight to Reload
 // rather than flashing its progress
@@ -15,7 +16,7 @@ export const SHOW_DOWNLOAD_AFTER_MS = 1000;
  * Call it while the component initialises.
  */
 export function useBundleUpdate(): BundleUpdate {
-    const update = new BundleUpdate(new VersionChecker());
+    const update = new BundleUpdate(new VersionChecker(downloadedBundle));
     $effect.pre(() => update.stateChanged(update.state.kind));
     onDestroy(() => update.stop());
     return update;
