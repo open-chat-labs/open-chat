@@ -1072,9 +1072,10 @@
 
     // the details' Search tile goes back to here and opens it (N6). The route's chat is the
     // screen's for its life: another chat is another screen
-    // (the conversation's; a thread's screen over it has no search)
+    // (the conversation's; a thread's screen over it has no search). Once it's mounted, as a search
+    // waiting for it (searchOnceOpen) opens straight away
     if (!inThread) {
-        onDestroy(
+        onMount(() =>
             onSearchRequest(
                 untrack(() => chatIdentifierToString(screen.route.chatId)),
                 openSearch,
@@ -2146,6 +2147,7 @@
         />
     {:else if searchOpen}
         <SearchBar
+            showing={context.onTop()}
             {query}
             count={searchCount}
             none={searchCount !== "" && search.matches.length === 0}
