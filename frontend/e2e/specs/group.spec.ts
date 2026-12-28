@@ -531,8 +531,8 @@ test("Mark all as read clears what's unread in the Chats tab, then in Favourites
         await sendText(b, unique("unread"));
         // the row's name ends in how many are unread
         await expect(row).toHaveAccessibleName(/ 1$/, { timeout: 60_000 });
-        const saved = page.waitForRequest(
-            (r) => r.postDataBuffer()?.includes("mark_read") ?? false,
+        const saved = page.waitForResponse(
+            (r) => r.ok() && (r.request().postDataBuffer()?.includes("mark_read") ?? false),
             { timeout: 60_000 },
         );
         await page.getByRole("button", { name: "Chats options" }).filter({ visible: true }).click();
@@ -550,6 +550,7 @@ test("Mark all as read clears what's unread in the Chats tab, then in Favourites
     await page.reload();
     await expect(row).toBeVisible({ timeout: 60_000 });
     await expect(tab).toBeVisible();
+    await expect(row).not.toHaveAccessibleName(/ 1$/);
 
     const favourited = await page.evaluate(
         (groupId) => window.__ocTest!.client.addToFavourites({ kind: "group_chat", groupId }),

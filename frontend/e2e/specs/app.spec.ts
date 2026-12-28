@@ -38,14 +38,26 @@ test("someone on older terms accepts the new ones to go on, and is asked once", 
     users,
 }) => {
     const user = await users.signedIn("terms");
-    const { page } = user;
-    // the replica's terms are at their first version, so one load of this browser hears that its
-    // user has accepted none
-    await patchReplies(user, () => ({
-        getCurrentUser: (response) => {
-            if (sessionStorage.getItem("e2e_terms_accepted") === null) {
-                response.acceptedTermsVersion = 0;
+    const { page, context } = user;
+    // the replica's terms are at their first version, so this browser hears that its user has
+    // accepted none, until it has recorded an acceptance: from then on, the version it sent
+    await context.addInitScript(() => {
+        const post = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+            const message = args[0] as { kind?: string; version?: number };
+            if (message?.kind === "acceptTerms") {
+                sessionStorage.setItem("e2e_terms_sent", String(message.version));
             }
+            Reflect.apply(post, this, args);
+        } as typeof post;
+    });
+    await patchReplies(user, () => ({
+        acceptTerms: () => {
+            const sent = sessionStorage.getItem("e2e_terms_sent");
+            if (sent !== null) sessionStorage.setItem("e2e_terms_accepted", sent);
+        },
+        getCurrentUser: (response) => {
+            response.acceptedTermsVersion = Number(sessionStorage.getItem("e2e_terms_accepted"));
         },
     }));
     await page.goto("/");
@@ -75,7 +87,6 @@ test("someone on older terms accepts the new ones to go on, and is asked once", 
     await recorded;
     await expect(prompt).toHaveCount(0);
 
-    await page.evaluate(() => sessionStorage.setItem("e2e_terms_accepted", "true"));
     await page.reload();
     await expect(page.getByRole("button", { name: /^OpenChatBot \S/ })).toBeVisible({
         timeout: 60_000,

@@ -140,12 +140,24 @@ export const rows = [
     },
     {
         id: "chit-off",
-        capability: "Turn CHIT off, hiding it everywhere, and back on with the balance kept",
+        capability:
+            "Turn CHIT off, hiding its button and its screens, and back on with the balance kept",
         legacy: [
             "components/home/profile/ChitEvents.svelte:146",
             "components_mobile/home/user_profile/ChitRewards.svelte:123",
         ],
-        ...both("CHIT turned off is hidden everywhere, and back on has the balance it had"),
+        ...both(
+            "CHIT turned off hides its button and its screens, and back on has the balance it had",
+        ),
+    },
+    {
+        id: "chit-off-badges",
+        capability: "Nobody's streak or CHIT badge shows to someone who has turned CHIT off",
+        legacy: [
+            "components/home/profile/ChitEvents.svelte:146",
+            "components_mobile/home/user_profile/ChitRewards.svelte:123",
+        ],
+        ...both({ covered: "app/src/logic/profile/userBadges.spec.ts" }),
     },
     {
         id: "chit-hide-button",

@@ -78,7 +78,7 @@ declare global {
                     searchTerm: string | undefined,
                     pageIndex: number,
                     pageSize: number,
-                    location: GroupId,
+                    location: GroupId | undefined,
                     excludeInstalled: boolean,
                 ): Promise<{ kind: string; matches?: { id: string; name: string }[] }>;
                 installBot(
@@ -125,7 +125,7 @@ declare global {
                 ): Promise<boolean>;
                 removeMember(chatId: GroupId, userId: string): Promise<{ kind: string }>;
                 sendContent(
-                    context: { chatId: GroupId },
+                    context: { chatId: GroupId | { kind: "direct_chat"; userId: string } },
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 forwardMessageToChats(

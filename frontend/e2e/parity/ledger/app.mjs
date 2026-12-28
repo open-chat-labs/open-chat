@@ -187,7 +187,7 @@ export const rows = [
             "Arriving from outside (a notification tap, a deep link, an answered ring) leaves no sheet behind to take Android's next back",
         legacy: ["components_mobile/home/SlidingModals.svelte:232"],
         desktop: APPS,
-        mobile: "a browser that allows notifications is subscribed to push, and a notification clicked opens its chat",
+        mobile: { covered: "app/src/native/shell/overlays.svelte.spec.ts" },
     },
 
     // ── updates in the apps ── (a store build's own notice is store-update, store.mjs)
@@ -432,8 +432,8 @@ export const rows = [
             "components_mobile/home/Home.svelte:224",
             "components_mobile/ShareMessageModal.svelte:28",
         ],
-        desktop: "text shared to the installed web app goes to the chat picked, once",
-        mobile: "text shared to the installed web app goes to the chat picked, once",
+        desktop: "text shared to the installed web app goes to the chat picked",
+        mobile: "text shared to the installed web app goes to the chat picked",
     },
 
     // ── embedded in a partner's site ──

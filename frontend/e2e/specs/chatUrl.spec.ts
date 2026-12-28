@@ -51,7 +51,7 @@ test("an old whitepaper link with a #section opens at that section", async ({ us
 const shareUrl = (text: string, url: string) => `/share/?${new URLSearchParams({ text, url })}`;
 
 // #11207 invariants 1 and 2
-test("text shared to the installed web app goes to the chat picked, once", async ({ users }) => {
+test("text shared to the installed web app goes to the chat picked", async ({ users }) => {
     const user = await users.signedIn("sharer");
     const { page } = user;
     const name = `Shared ${Date.now().toString(36)}`;

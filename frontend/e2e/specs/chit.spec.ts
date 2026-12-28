@@ -7,6 +7,13 @@ import { patchReplies } from "../fixtures/worker";
 // CHIT (#10550): what's earned, where it shows, and turning it off. Claiming is profile.spec's.
 // Everyone here is a person of the test's own: what they earn and claim lasts the run.
 
+declare global {
+    interface Window {
+        /** The achievement popups seen, where a test records them */
+        __e2ePopups?: string[];
+    }
+}
+
 /** The user's CHIT as the open CHIT dialog or screen shows it: what they have, and all they've earned. */
 async function chitShown({ page, tree }: User): Promise<{ balance: number; earned: number }> {
     const chit =
@@ -51,8 +58,19 @@ test("an achievement pops up with the CHIT it paid, moves to those done, and add
         const count = page.getByText(/\d+ of \d+ done/).last();
         return Number(/(\d+) of \d+ done/.exec(await count.innerText())?.[1]);
     };
+    // how the photo's own row says it's done: "Earned" for what it pays, or a tick
+    const avatarRow = page
+        .locator("div")
+        .filter({ hasText: /^Upload your profile avatar/ })
+        .filter({ visible: true })
+        .last();
+    const avatarDone =
+        tree === "desktop"
+            ? avatarRow.getByText("Earned", { exact: true })
+            : avatarRow.getByLabel("Done", { exact: true });
     const doneBefore = await done();
-    await expect(page.getByText("Upload your profile avatar").last()).toBeVisible();
+    await expect(avatarRow).toContainText(/[\d,]+ CHIT/);
+    await expect(avatarDone).toHaveCount(0);
     if (tree === "desktop") await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
 
@@ -78,10 +96,12 @@ test("an achievement pops up with the CHIT it paid, moves to those done, and add
         .toEqual({ balance: before.balance + paid, earned: before.earned + paid });
     if (tree === "desktop") {
         await page.getByRole("button", { name: /^Ways to earn CHIT/ }).click();
+        await page.getByRole("button", { name: /^Profile & membership/ }).click();
     } else {
         await page.getByRole("button", { name: "View all", exact: true }).click();
     }
     await expect.poll(done).toBe(doneBefore + 1);
+    await expect(avatarDone).toHaveCount(1);
 });
 
 test("with achievement alerts off, an achievement counts without a popup", async ({ users }) => {
@@ -100,14 +120,34 @@ test("with achievement alerts off, an achievement counts without a popup", async
     await claimButton(user).click();
     await expect.poll(async () => (await chitShown(user)).earned).not.toBeNaN();
     const { earned } = await chitShown(user);
+    // every popup from here on, however short its stay
+    await page.evaluate(() => {
+        const popups: string[] = (window.__e2ePopups = []);
+        new MutationObserver(() => {
+            for (const status of document.querySelectorAll("[role=status]")) {
+                const label = status.getAttribute("aria-label") ?? "";
+                if (label.startsWith("Achievement unlocked")) popups.push(label);
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    });
     await addPhoto(user);
     // its CHIT and its popup come in the same update
     await expect
         .poll(async () => (await chitShown(user)).earned, { timeout: 60_000 })
         .toBeGreaterThan(earned);
-    // desktop's dialog would hold the popup back
-    if (tree === "desktop") await page.keyboard.press("Escape");
-    await expect(page.getByRole("status", { name: /^Achievement unlocked/ })).toHaveCount(0);
+    // desktop's dialog holds popups back till it's closed. A popup would play then, before the app
+    // has asked for updates twice more (it does every 5 seconds)
+    if (tree === "desktop") {
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    for (let i = 0; i < 2; i++) {
+        const asked = await page.waitForRequest(
+            (r) => r.postDataBuffer()?.includes("updates") ?? false,
+        );
+        await asked.response();
+    }
+    expect(await page.evaluate(() => window.__e2ePopups)).toEqual([]);
 });
 
 test("the claim calendar shows when a day was claimed, in local time or in UTC", async ({
@@ -140,7 +180,7 @@ test("the claim calendar shows when a day was claimed, in local time or in UTC",
     expect((local - (await time("UTC")) + 1440) % 1440).toBe(9 * 60);
 });
 
-test("CHIT turned off is hidden everywhere, and back on has the balance it had", async ({
+test("CHIT turned off hides its button and its screens, and back on has the balance it had", async ({
     users,
 }) => {
     const user = await users.signedIn("no-chit");
@@ -253,7 +293,21 @@ test(
     async ({ users }) => {
         const user = await users.signedIn("ranked");
         const { page } = user;
-        await claimChit(user);
+        // the suite's replica has no last month
+        await patchReplies(user, () => ({
+            chitLeaderboard: (response) => {
+                response.thisMonth = [
+                    { userId: "aaaaa-aa", username: "this_month_top", balance: 1111 },
+                ];
+                response.lastMonth = [
+                    { userId: "aaaaa-aa", username: "last_month_top", balance: 2222 },
+                ];
+                response.allTime = [
+                    { userId: "aaaaa-aa", username: "all_time_top", balance: 3333 },
+                ];
+            },
+        }));
+        await openChit(user);
         await page.getByRole("button", { name: /Leaderboard|You are \d+/ }).click();
         const board = page.locator('[role="dialog"][data-screen-label="Leaderboard"]');
         const month = (ago: number) => {
@@ -262,18 +316,22 @@ test(
                 Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - ago, 1),
             );
         };
-        // someone is on this month's board, with their CHIT
-        await board.getByRole("button", { name: new RegExp(month(0), "i") }).click();
-        await expect(board).toContainText(/1\s*\S+\s*[\d,]+/);
-        await board.getByRole("button", { name: new RegExp(month(1), "i") }).click();
-        await board.getByRole("button", { name: "All time" }).click();
-        await expect(board).toContainText(/1\s*\S+\s*[\d,]+/);
+        const boards = [
+            { tab: new RegExp(month(0), "i"), top: "this_month_top", score: "1111" },
+            { tab: new RegExp(month(1), "i"), top: "last_month_top", score: "2222" },
+            { tab: "All time", top: "all_time_top", score: "3333" },
+        ];
+        for (const { tab, top, score } of boards) {
+            await board.getByRole("button", { name: tab }).click();
+            await expect(board.getByText(top, { exact: true })).toBeVisible();
+            await expect(board.getByText(score, { exact: true })).toBeVisible();
+            await expect(board.getByText(/_top$/)).toHaveCount(1);
+        }
 
         await board.getByRole("button", { name: "Play Invaders" }).click();
-        // it starts by itself, and is played till it's lost
+        // it starts by itself: Start shows only while it isn't being played
         await expect(board.locator("canvas")).toBeVisible();
-        await board.getByRole("button", { name: "Try again" }).click({ timeout: 90_000 });
-        await expect(board.getByRole("button", { name: "Try again" })).toHaveCount(0);
+        await expect(board.getByRole("button", { name: /^(Start|Try again)$/ })).toHaveCount(0);
         await board.getByRole("button", { name: "Back to the high scores" }).click();
         await expect(board.getByRole("button", { name: "All time" })).toBeVisible();
     },
