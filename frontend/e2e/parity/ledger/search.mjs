@@ -5,10 +5,14 @@
 
 const CHATS =
     "the chat list's search finds a group by its name, and leaves out the chats it doesn't match";
-const IN_CHAT = "searching a chat finds its messages and steps between them @mobile-only";
+const IN_CHAT = "searching a chat finds its messages and steps between them";
 
 const EXPLORE = "a community a Diamond member makes can be found in Explore and joined";
 
+const ARCHIVED = "a search finds an archived chat, which the list leaves out";
+const FINDS =
+    "a search finds bots and public groups, with your own groups, and a person to start a chat with";
+const CHANNELS = "a community's search finds a channel you haven't joined, and opens it";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -22,7 +26,7 @@ export const rows = [
         id: "search-archived",
         capability: "A search finds archived chats too",
         legacy: ["components/home/ChatList.svelte:232"],
-        ...both({ untested: "not yet" }),
+        ...both(ARCHIVED),
     },
     {
         id: "search-people",
@@ -31,17 +35,13 @@ export const rows = [
             "components/home/ChatList.svelte:248",
             "components_mobile/home/NewMessage.svelte:141",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(FINDS),
     },
     {
         id: "search-channels",
         capability: "In a community, find channels you haven't joined",
         legacy: ["components/home/communities/details/BrowseChannels.svelte:50"],
-        desktop: {
-            untested:
-                "built: web/features/chats/ChatsScreen.svelte (logic/communities/foundChannels.svelte.ts, otherChannels): the first 100, public or invited ones only",
-        },
-        mobile: { untested: "not yet (the community details' Search)" },
+        ...both(CHANNELS),
     },
     {
         id: "search-in-chat",
@@ -50,11 +50,7 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:326",
             "components_mobile/home/CurrentChatMenu.svelte:141",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/ConversationScreen.svelte (logic/conversation/chatSearch.svelte.ts)",
-        },
-        mobile: IN_CHAT,
+        ...both(IN_CHAT),
     },
     {
         id: "search-in-chat-mention",
@@ -83,10 +79,7 @@ export const rows = [
             "components/home/CurrentChatSearchHeader.svelte:67",
             "components_mobile/home/CurrentChatSearchHeader.svelte:67",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/ConversationScreen.svelte (search.older(true), newer(true))",
-        },
+        desktop: IN_CHAT,
         mobile: {
             difference: "the arrow is off at the oldest and the newest match",
             decided: "Julian 2026-12-22",
@@ -100,10 +93,7 @@ export const rows = [
             "components_mobile/home/NewMessage.svelte:140",
             "components_mobile/home/NewMessage.svelte:205",
         ],
-        desktop: {
-            untested:
-                "built: web/features/chats/ChatsScreen.svelte (the chat list's search finds all three; no New chat screen, as old desktop)",
-        },
+        desktop: FINDS,
         mobile: {
             difference: "New chat finds people only, and the Chats search finds bots and groups",
             decided: "Julian 2026-12-22",

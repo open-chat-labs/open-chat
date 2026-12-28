@@ -6,6 +6,10 @@ const PIN = "a pinned message is in the other person's pinned messages, until it
 const PIN_LINK =
     "a tap on a link in a pinned message goes to the message, and doesn't follow the link";
 
+const LIST = "the pinned list shows a pin as the chat does, goes to its message, and unpins it";
+const NEWEST = "the pinned messages open at the newest one";
+const KINDS =
+    "the pinned list draws a photo and its reply quote, a video, a file, a poll and a transfer as the chat does";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -46,7 +50,7 @@ export const rows = [
             "components/home/pinned/PinnedMessage.svelte:115",
             "components_mobile/home/pinned/PinnedMessage.svelte:92",
         ],
-        desktop: { untested: "not yet" },
+        desktop: LIST,
         mobile: PIN_LINK,
     },
     {
@@ -56,16 +60,13 @@ export const rows = [
             "components/home/pinned/PinnedMessage.svelte:172",
             "components_mobile/home/pinned/PinnedMessage.svelte:147",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(LIST),
     },
     {
         id: "pin-unread",
         capability: "New pins marked on the header's pin icon until they're seen",
         legacy: ["components/home/CurrentChatMenu.svelte:334"],
-        desktop: {
-            untested:
-                "built: web/features/conversation/ConversationScreen.svelte (unreadPinned dot)",
-        },
+        desktop: { missing: "#11500" },
         mobile: { missing: "#11013" },
     },
     {
@@ -109,10 +110,7 @@ export const rows = [
             difference: "each pin is a line of text that jumps to the message",
             decided: "Julian 2026-12-22",
         },
-        mobile: {
-            untested:
-                "built: native/features/conversation/PinnedMessagesScreen.svelte (logic/conversation/messageRow)",
-        },
+        mobile: KINDS,
     },
     {
         id: "pin-list-newest",
@@ -122,10 +120,7 @@ export const rows = [
             "components_mobile/home/pinned/PinnedMessages.svelte:46",
         ],
         desktop: "the pinned messages open at the newest one",
-        mobile: {
-            untested:
-                "built: native/features/conversation/PinnedMessagesScreen.svelte (the list starts at the bottom)",
-        },
+        mobile: NEWEST,
     },
     {
         id: "pin-list-sender-profile",
