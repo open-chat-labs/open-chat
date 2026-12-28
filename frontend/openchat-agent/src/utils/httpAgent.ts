@@ -7,6 +7,7 @@ import {
 import { Principal } from "@icp-sdk/core/principal";
 import { isMainnet, offline } from "@shared";
 import { queryOutcomes, SLOW_QUERY_MS, type QueryOutcomes } from "./connectionHealth";
+import { updatePolling } from "./updatePolling";
 
 // How long a query may wait for its response to start arriving. Queries normally answer well
 // within a second, so a query still waiting after this is almost always stuck on a connection
@@ -287,6 +288,16 @@ export class ResyncingHttpAgent extends HttpAgent {
             }
             throw err;
         }
+    }
+
+    // The update calls made through an Actor (the candid ones) come through here, and are polled
+    // for at the pace the msgpack ones are, which poll for themselves
+    override update(...args: Parameters<HttpAgent["update"]>): ReturnType<HttpAgent["update"]> {
+        const [canisterId, fields, pollingOptions] = args;
+        return super.update(canisterId, fields, {
+            ...pollingOptions,
+            strategy: pollingOptions?.strategy ?? updatePolling(),
+        });
     }
 
     // Resolves to whether the clock's offset differs from `offset`, the one in use when a rejected

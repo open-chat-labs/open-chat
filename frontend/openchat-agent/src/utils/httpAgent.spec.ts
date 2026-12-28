@@ -552,6 +552,38 @@ describe("ResyncingHttpAgent", () => {
         expect(replica.callsAccepted).toBe(1);
     });
 
+    // Calls made through an Actor: the SDK's own strategy leaves 2 s before it asks a second time
+    test("an update call is polled for at our own pace, each with waits of its own", async () => {
+        const update = vi
+            .spyOn(HttpAgent.prototype, "update")
+            .mockResolvedValue({} as Awaited<ReturnType<HttpAgent["update"]>>);
+        const fields = { methodName: "m", arg: new Uint8Array(), effectiveCanisterId: CANISTER_ID };
+
+        await agent.update(CANISTER_ID, fields);
+        await agent.update(CANISTER_ID, fields, { preSignReadStateRequest: true });
+
+        const [first, second] = update.mock.calls.map(([, , pollingOptions]) => pollingOptions);
+        expect(first?.strategy).toBeTypeOf("function");
+        expect(second?.strategy).toBeTypeOf("function");
+        expect(second?.strategy).not.toBe(first?.strategy);
+        expect(second?.preSignReadStateRequest).toBe(true);
+    });
+
+    test("an update call given a strategy keeps it", async () => {
+        const update = vi
+            .spyOn(HttpAgent.prototype, "update")
+            .mockResolvedValue({} as Awaited<ReturnType<HttpAgent["update"]>>);
+        const strategy = vi.fn();
+
+        await agent.update(
+            CANISTER_ID,
+            { methodName: "m", arg: new Uint8Array(), effectiveCanisterId: CANISTER_ID },
+            { strategy },
+        );
+
+        expect(update.mock.calls[0][2]?.strategy).toBe(strategy);
+    });
+
     test("queries rejected together share one resync", async () => {
         await syncWithReplicaWhichIsBehind();
 
