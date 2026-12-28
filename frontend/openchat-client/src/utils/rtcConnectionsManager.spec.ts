@@ -13,6 +13,7 @@ class FakeConn {
     send(m: unknown) {
         this.sent.push(m);
     }
+    peerConnection = { connectionState: "connected" };
     closed = false;
     close() {
         this.open = false;
@@ -260,6 +261,23 @@ describe("RtcConnectionsManager", () => {
         mgr.create("me", "them", "api-key");
         await vi.waitFor(() => expect(peer.connections.length).toBe(3));
         expect(peer.connections[2].peer).toBe("m_them");
+    });
+
+    // #11497: PeerJS doesn't close a connection that's been lost
+    it("connects again to a device whose connection failed, and leaves a disconnected one", async () => {
+        const { mgr, peer } = await setup();
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(2));
+        const [mobile, desktop] = peer.connections;
+        mobile.emit("open");
+        desktop.emit("open");
+        mobile.peerConnection.connectionState = "failed";
+        desktop.peerConnection.connectionState = "disconnected";
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(3));
+        expect(peer.connections[2].peer).toBe("m_them");
+        expect(mobile.closed).toBe(true);
+        expect(desktop.closed).toBe(false);
     });
 
     // #11497
