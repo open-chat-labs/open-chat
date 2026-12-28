@@ -1036,13 +1036,13 @@
       "inProgress": "W toku",
       "nextIn": "Następna łamigłówka za {countdown}",
       "options": "Opcje łamigłówki",
+      "play": "Graj",
       "remind": "Przypominaj codziennie",
       "reminderOn": "Codzienne przypomnienie włączone",
       "solved": "Rozwiązana",
       "teaser": "5-minutowa łamigłówka logiczna",
       "title": "Dzisiejsza łamigłówka · Mosty",
       "titleToday": "Dzisiejsza łamigłówka",
-      "tryIt": "Spróbuj",
       "unavailable": "Dziś nie ma łamigłówki. Zajrzyj jutro.",
       "view": "Zobacz"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Usuń"
+      },
+      "updateRow": {
+        "updating": "Aktualizowanie OpenChat",
+        "ready": "Aktualizacja gotowa",
+        "reload": "Odśwież"
       }
     },
     "navRail": {

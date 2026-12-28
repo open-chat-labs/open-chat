@@ -1036,13 +1036,13 @@
       "inProgress": "قيد التقدم",
       "nextIn": "اللغز التالي بعد {countdown}",
       "options": "خيارات اللغز",
+      "play": "العب",
       "remind": "ذكّرني يوميًا",
       "reminderOn": "التذكير اليومي مفعّل",
       "solved": "تم الحل",
       "teaser": "لغز منطقي مدته 5 دقائق",
       "title": "لغز اليوم · الجسور",
       "titleToday": "لغز اليوم",
-      "tryIt": "جرّبه",
       "unavailable": "لا لغز اليوم. عد غدًا.",
       "view": "عرض"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "رمز PIN",
         "delete": "حذف"
+      },
+      "updateRow": {
+        "updating": "جارٍ تحديث OpenChat",
+        "ready": "التحديث جاهز",
+        "reload": "إعادة التحميل"
       }
     },
     "navRail": {
