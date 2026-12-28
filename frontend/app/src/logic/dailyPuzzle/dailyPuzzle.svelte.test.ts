@@ -881,6 +881,290 @@ describe("reset (#9361)", () => {
 });
 
 // #9370: Bridges hint keys are cells, its marks are edges, and the key spaces overlap
+describe("undo (the web's puzzle dialog)", () => {
+    test("takes back one move at a time, and saves the board it leaves", () => {
+        const client = fakeClient();
+        const g = build(userState(), client);
+        expect(g.canUndo).toBe(false);
+        g.tap(0);
+        g.tap(4);
+        g.undo();
+        expect(g.board.filled()).toEqual([[0, 1]]);
+        // the device's copy is the board as it now is
+        expect(build(userState(), client).board.filled()).toEqual([[0, 1]]);
+        g.flushSave();
+        expect(client.dailyPuzzleSaveGrid).toHaveBeenLastCalledWith("light_up", g.board.toBytes());
+        g.undo();
+        expect(g.board.filled()).toEqual([]);
+        expect(g.canUndo).toBe(false);
+        g.undo();
+        expect(g.board.filled()).toEqual([]);
+    });
+
+    test("brings back a board that was reset", () => {
+        const g = build(userState());
+        g.tap(0);
+        g.tap(4);
+        const before = g.board.filled();
+        g.reset();
+        g.reset();
+        expect(g.board.filled()).toEqual([]);
+        g.undo();
+        expect(g.board.filled()).toEqual(before);
+    });
+
+    test("a reset taken back shows the mistake these marks were answered with, not a new question", async () => {
+        const mistake: ServedHint = {
+            hint: { technique: 0, focus: [0], target: [], conclusions: [] },
+            level: 1,
+            mistake: true,
+        };
+        const client = hintClient(mistake);
+        const g = build(userState(), client);
+        g.tap(0);
+        await g.hint();
+        expect(g.hintButton.kind).toBe("mistake");
+        g.reset();
+        g.reset();
+        expect(g.mistakes.size).toBe(0);
+        g.undo();
+        expect([...g.mistakes]).toEqual([0]);
+        expect(g.hintButton.kind).toBe("mistake");
+        await g.hint();
+        expect(client.dailyPuzzleHint).toHaveBeenCalledTimes(1);
+        // and not on any other marks
+        g.undo();
+        expect(g.mistakes.size).toBe(0);
+    });
+
+    test("a tap that changes nothing is not a move, and undo disarms a reset", () => {
+        const g = build(userState());
+        g.tap(99);
+        expect(g.canUndo).toBe(false);
+        g.tap(0);
+        g.tap(4);
+        g.reset();
+        g.undo();
+        expect(g.resetArmed).toBe(false);
+        expect(g.board.filled()).toEqual([[0, 1]]);
+    });
+
+    test("nothing to undo while a call is under way, or on a puzzle that took this one's place", () => {
+        const g = build(userState());
+        g.tap(0);
+        g.busy = true;
+        g.undo();
+        expect(g.board.filled()).toEqual([[0, 1]]);
+        g.busy = false;
+        expect(g.canUndo).toBe(true);
+        dailyPuzzleStore.set({
+            puzzles: [{ ...puzzle, number: NUMBER + 1 }],
+            states: [userState({ number: NUMBER + 1 })],
+        });
+        expect(g.replaced).toBe(true);
+        expect(g.canUndo).toBe(false);
+    });
+});
+
+describe("a complete board whose check failed", () => {
+    test("can be sent again, unchanged", async () => {
+        const client = fakeClient({
+            dailyPuzzleSubmit: vi.fn(async () => ({ kind: "error", code: 0 })),
+        });
+        const g = build(userState(), client);
+        g.tap(0);
+        g.tap(4);
+        expect(g.canCheckAgain).toBe(false);
+        g.tap(8);
+        // being checked
+        expect(g.canCheckAgain).toBe(false);
+        await vi.waitFor(() => expect(g.canCheckAgain).toBe(true));
+        await g.submit();
+        expect(client.dailyPuzzleSubmit).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("whether the solve was made here", () => {
+    const solved = {
+        solvedAt: 1n,
+        solveTimeMs: 60_000n,
+        reward: 250,
+        hintsUsed: 0,
+        streak: 1,
+    };
+    // the client's own order: the solve goes to the store, then the call answers
+    function acceptingClient() {
+        return fakeClient({
+            dailyPuzzleSubmit: vi.fn(async () => {
+                dailyPuzzleStore.set({ puzzles: [puzzle], states: [userState({ solved })] });
+                return { kind: "success", solved };
+            }),
+        });
+    }
+
+    test("it was once this session's check is accepted, by the time the solve shows", async () => {
+        const g = build(userState(), acceptingClient());
+        g.tap(0);
+        g.tap(4);
+        expect(g.solvedHere).toBe(false);
+        g.tap(8);
+        await vi.waitFor(() => expect(g.solved).toBeDefined());
+        expect(g.solvedHere).toBe(true);
+    });
+
+    test("not for one solved before it opened, or on another device while it's open", () => {
+        expect(build(userState({ solved })).solvedHere).toBe(false);
+        const g = build(userState());
+        dailyPuzzleStore.set({ puzzles: [puzzle], states: [userState({ solved })] });
+        expect(g.solved).toBeDefined();
+        expect(g.solvedHere).toBe(false);
+    });
+
+    test("not after a check that failed", async () => {
+        const failing = fakeClient({
+            dailyPuzzleSubmit: vi.fn(async () => ({ kind: "error", code: 0 })),
+        });
+        const failed = build(userState(), failing);
+        [0, 4, 8].forEach((k) => failed.tap(k));
+        await vi.waitFor(() => expect(failed.canCheckAgain).toBe(true));
+        expect(failed.solvedHere).toBe(false);
+    });
+
+    test("not on the puzzle that takes this one's place", async () => {
+        const g = build(userState(), acceptingClient());
+        [0, 4, 8].forEach((k) => g.tap(k));
+        await vi.waitFor(() => expect(g.solvedHere).toBe(true));
+        dailyPuzzleStore.set({
+            puzzles: [{ ...puzzle, number: NUMBER + 1 }],
+            states: [userState({ number: NUMBER + 1 })],
+        });
+        expect(g.solvedHere).toBe(false);
+    });
+});
+
+// The client writes an accepted check to the store with the grid of the last fetch, then fetches
+describe("a solve made here, till the server's copy of it is back", () => {
+    const solved = { solvedAt: 2n, solveTimeMs: 1n, reward: 250, hintsUsed: 0, streak: 1 };
+    const older = game.toBytes(model, game.apply(model, game.empty(model), 0, 1));
+    const finished = [0, 4, 8];
+
+    // as the client does it, on whatever state the store holds; the fetch after it is the test's
+    function accepting(overrides: Partial<Fake> = {}) {
+        return fakeClient({
+            dailyPuzzleSubmit: vi.fn(async () => {
+                const state = dailyPuzzleStore.value.states[0];
+                dailyPuzzleStore.set({ puzzles: [puzzle], states: [{ ...state, solved }] });
+                return { kind: "success", solved };
+            }),
+            ...overrides,
+        });
+    }
+
+    function open(state: Partial<DailyPuzzleUserState>, client = accepting(), holds = true) {
+        dailyPuzzleStore.set({ puzzles: [puzzle], states: [userState(state)] });
+        return new DailyPuzzleGame(client, puzzle, USER, lightUpDef, false, {
+            ...host,
+            holdsOwnSolve: holds,
+        });
+    }
+
+    async function accepted(g: DailyPuzzleGame) {
+        await vi.waitFor(() => expect(g.solvedHere).toBe(true));
+        await vi.waitFor(() => expect(g.submitting).toBe(false));
+    }
+
+    const marked = (g: DailyPuzzleGame) => [...g.board.marks.keys()].sort((a, b) => a - b);
+
+    test("a resumed puzzle keeps the board submitted, over the older grid fetched", async () => {
+        const g = open({ grid: older, gridSavedAt: 5n });
+        expect(marked(g)).toEqual([0]);
+        g.tap(4);
+        g.tap(8);
+        await accepted(g);
+        // the fetch that follows failed: nothing else comes
+        expect(marked(g)).toEqual(finished);
+        expect(g.board.solved).toBe(true);
+    });
+
+    test("so does one the poll fetched part way", async () => {
+        const g = open({});
+        g.tap(0);
+        dailyPuzzleStore.set({
+            puzzles: [puzzle],
+            states: [userState({ grid: older, gridSavedAt: 5n })],
+        });
+        g.tap(4);
+        g.tap(8);
+        await accepted(g);
+        expect(marked(g)).toEqual(finished);
+    });
+
+    test("and one with a hint bought, whose answer brought the grid of then", async () => {
+        const hint = served([4]);
+        const client = accepting({
+            dailyPuzzleHint: vi.fn(async () => {
+                const state = userState({ grid: older, gridSavedAt: 5n, hints: [hint] });
+                dailyPuzzleStore.set({ puzzles: [puzzle], states: [state] });
+                return { kind: "success", hint, hintsUsed: 1, state };
+            }),
+        });
+        const g = open({}, client);
+        g.tap(0);
+        await g.hint();
+        expect(g.hintsUsed).toBe(1);
+        g.tap(4);
+        g.tap(8);
+        await accepted(g);
+        expect(marked(g)).toEqual(finished);
+    });
+
+    test("a fetch sent before the solve and answered after it doesn't unsolve it", async () => {
+        const g = open({ grid: older, gridSavedAt: 5n });
+        g.tap(4);
+        g.tap(8);
+        await accepted(g);
+        dailyPuzzleStore.set({
+            puzzles: [puzzle],
+            states: [userState({ grid: older, gridSavedAt: 5n })],
+        });
+        expect(g.solved).toEqual(solved);
+        expect(g.hintDisabled).toBe(true);
+        expect(marked(g)).toEqual(finished);
+    });
+
+    test("the next day's puzzle isn't solved by it", async () => {
+        const g = open({ grid: older, gridSavedAt: 5n });
+        g.tap(4);
+        g.tap(8);
+        await accepted(g);
+        dailyPuzzleStore.set({
+            puzzles: [{ ...puzzle, number: NUMBER + 1 }],
+            states: [userState({ number: NUMBER + 1 })],
+        });
+        expect(g.solved).toBeUndefined();
+    });
+
+    test("one solved on another device still shows its saved grid", () => {
+        const g = open({});
+        g.tap(0);
+        const grid = game.toBytes(
+            model,
+            finished.reduce((s, k) => game.apply(model, s, k, 1), game.empty(model)),
+        );
+        dailyPuzzleStore.set({ puzzles: [puzzle], states: [userState({ grid, solved })] });
+        expect(g.solvedHere).toBe(false);
+        expect(marked(g)).toEqual(finished);
+    });
+
+    test("a host that doesn't hold it (the old UIs) shows what the store holds, as before", async () => {
+        const g = open({ grid: older, gridSavedAt: 5n }, accepting(), false);
+        g.tap(4);
+        g.tap(8);
+        await accepted(g);
+        expect(marked(g)).toEqual([0]);
+    });
+});
+
 describe("a Bridges hint clears in its own key space (#9370)", () => {
     // 0 . 2 / . . . / 6 . 8: the edge 0 -> 2 (key 0) runs over cell 1; the edge 0 -> 6 (key 1)
     // runs over cell 3, so a hint naming cell 1 collides with that edge's key
@@ -1232,7 +1516,7 @@ describe("the hint button's label", () => {
     });
 });
 
-describe("the native hint button's parts", () => {
+describe("the hint button's parts (native's screen, the web's dialog)", () => {
     const text = ({ key, params }: { key: string; params?: object }) =>
         params === undefined ? key : `${key}${JSON.stringify(params)}`;
 

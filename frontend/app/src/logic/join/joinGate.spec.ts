@@ -3,11 +3,14 @@ import {
     type AccessGate,
     type EnhancedAccessGate,
     type LeafGate,
+    type NervousSystemDetails,
+    type NeuronGate,
     type PaymentGate,
 } from "@client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { GateEvaluation } from "../access/gateEvaluation.svelte";
 import {
+    neuronRequirement,
     otherRequirement,
     recheckNotice,
     recordGateChoice,
@@ -42,6 +45,55 @@ function indexOf(evaluation: GateEvaluation, amount: bigint): number {
     return leaf.originalIndex;
 }
 
+// not 8 decimals, so a stake read as if every token had 8 comes out wrong
+const nervousSystems = new Map([
+    ["gov", { token: { name: "OpenChat", symbol: "CHAT", decimals: 6 } } as NervousSystemDetails],
+]);
+
+// #11205, #11235: the app can't check a neuron, so the words are all the user has to go on
+describe("a neuron requirement's words", () => {
+    const words = (gate: Partial<NeuronGate>, governanceCanister = "gov") => {
+        const { label, limits, confirm } = neuronRequirement(
+            { kind: "neuron_gate", governanceCanister, ...gate },
+            nervousSystems,
+        );
+        return { label, limits: limits.map((l) => l.key), confirm };
+    };
+    const stake = { minStakeE8s: 20_500000 };
+    const delay = { minDissolveDelay: 100 * 24 * 60 * 60 * 1000 };
+
+    test("name the nervous system, the stake and the dissolve delay, and what confirming means", () => {
+        expect(words({ ...stake, ...delay })).toMatchObject({
+            label: { key: "access.tokenNeuronHolder", params: { token: "OpenChat" } },
+            limits: [
+                "native.groupSettings.gates.stakeEntry",
+                "native.groupSettings.gates.delayEntry",
+            ],
+            confirm: {
+                key: "access.confirmNeuron.stakeAndDelay",
+                params: { name: "OpenChat", amount: "20.50", symbol: "CHAT", count: 100 },
+            },
+        });
+    });
+
+    test("ask for no stake or delay the gate doesn't set", () => {
+        expect(words(stake).confirm?.key).toBe("access.confirmNeuron.stake");
+        expect(words(delay).confirm?.key).toBe("access.confirmNeuron.delay");
+        expect(words({})).toMatchObject({
+            limits: [],
+            confirm: { key: "access.confirmNeuron.any" },
+        });
+    });
+
+    test("claim nothing about a nervous system the registry doesn't carry", () => {
+        expect(words({ ...stake, ...delay }, "unknown")).toMatchObject({
+            label: { key: "access.neuronHolder" },
+            limits: ["native.groupSettings.gates.delayEntry"],
+            confirm: undefined,
+        });
+    });
+});
+
 describe("recording the join gate dialog's choice", () => {
     // a wallet that covers every payment below, unless a test says otherwise
     beforeEach(() => {
@@ -62,7 +114,7 @@ describe("recording the join gate dialog's choice", () => {
 
         const result = recordGateChoice(
             evaluation,
-            { paid: [indexOf(evaluation, amount)], neuronConfirmed: false },
+            { paid: [indexOf(evaluation, amount)], neurons: [] },
             fee,
         );
 
@@ -81,19 +133,19 @@ describe("recording the join gate dialog's choice", () => {
             enhanced(payment(50n), "channel"),
         ]);
 
-        expect(recordGateChoice(evaluation, { paid: [], neuronConfirmed: false }, fee)).toEqual({
+        expect(recordGateChoice(evaluation, { paid: [], neurons: [] }, fee)).toEqual({
             kind: "incomplete",
             balanceShort: false,
             paymentsShort: false,
         });
-        expect(recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee)).toEqual({
+        expect(recordGateChoice(evaluation, { paid: [0], neurons: [] }, fee)).toEqual({
             kind: "next_level",
         });
         // the community's payment doesn't carry over to the channel's
         expect(evaluation.gate?.level).toBe("channel");
         expect(evaluation.leaves[0].satisfied).toBe(false);
 
-        const last = recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee);
+        const last = recordGateChoice(evaluation, { paid: [0], neurons: [] }, fee);
         expect(last).toMatchObject({ kind: "ready" });
         if (last.kind !== "ready") return;
         expect(last.gateCheck.paymentApprovals.get(icp)).toEqual({
@@ -110,14 +162,14 @@ describe("recording the join gate dialog's choice", () => {
         ]);
         const putBack = evaluation.checkpoint();
 
-        const neuronOnly = recordGateChoice(evaluation, { paid: [], neuronConfirmed: true }, fee);
+        const neuronOnly = recordGateChoice(evaluation, { paid: [], neurons: [1] }, fee);
         expect(neuronOnly).toMatchObject({ kind: "ready" });
         expect(evaluation.gate).toBeUndefined();
 
         putBack();
         expect(evaluation.gate?.kind).toBe("composite_gate");
         expect(evaluation.satisfiedCount).toBe(0);
-        const paying = recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee);
+        const paying = recordGateChoice(evaluation, { paid: [0], neurons: [] }, fee);
         expect(paying).toMatchObject({ kind: "ready" });
         if (paying.kind !== "ready") return;
         expect(paying.gateCheck.compositeGateIndex).toBe(0);
@@ -136,7 +188,7 @@ describe("recording the join gate dialog's choice", () => {
 
         const result = recordGateChoice(
             evaluation,
-            { paid: [indexOf(evaluation, 200n), indexOf(evaluation, 100n)], neuronConfirmed: true },
+            { paid: [indexOf(evaluation, 200n), indexOf(evaluation, 100n)], neurons: [] },
             fee,
         );
 
@@ -151,7 +203,7 @@ describe("recording the join gate dialog's choice", () => {
             enhanced({ kind: "composite_gate", operator: "or", gates: [payment(100n), neuron] }),
         ]);
 
-        const result = recordGateChoice(evaluation, { paid: [], neuronConfirmed: true }, fee);
+        const result = recordGateChoice(evaluation, { paid: [], neurons: [1] }, fee);
 
         expect(result).toMatchObject({ kind: "ready" });
         if (result.kind !== "ready") return;
@@ -159,11 +211,55 @@ describe("recording the join gate dialog's choice", () => {
         expect(result.gateCheck.compositeGateIndex).toBe(1);
     });
 
+    // v3 desktop sends both when a neuron was confirmed before the payment was picked
+    test("an 'any' gate the user chose to pay is paid, whatever neuron they confirmed", () => {
+        const evaluation = new GateEvaluation(client, [
+            enhanced({ kind: "composite_gate", operator: "or", gates: [neuron, payment(100n)] }),
+        ]);
+
+        const result = recordGateChoice(evaluation, { paid: [1], neurons: [0] }, fee);
+
+        expect(result).toMatchObject({ kind: "ready", gateCheck: { compositeGateIndex: 1 } });
+        if (result.kind !== "ready") return;
+        expect(result.gateCheck.paymentApprovals.get(icp)?.amount).toBe(100n);
+    });
+
+    // two nervous systems' neurons, behind a hidden requirement so a row's place isn't its index
+    const neurons = (operator: "and" | "or") =>
+        new GateEvaluation(client, [
+            enhanced({
+                kind: "composite_gate",
+                operator,
+                gates: [
+                    { kind: "unique_person_gate" },
+                    neuron,
+                    { kind: "neuron_gate", governanceCanister: "other" },
+                ],
+            }),
+        ]);
+
+    test("#11348 invariant 1: an 'any' gate sends the neuron requirement the user confirmed", () => {
+        expect(recordGateChoice(neurons("or"), { paid: [], neurons: [2] }, fee)).toMatchObject({
+            kind: "ready",
+            gateCheck: { compositeGateIndex: 2 },
+        });
+    });
+
+    test("#11348 invariant 2: an 'all' gate needs each neuron requirement confirmed", () => {
+        const evaluation = neurons("and");
+        expect(recordGateChoice(evaluation, { paid: [], neurons: [1] }, fee)).toMatchObject({
+            kind: "incomplete",
+        });
+        expect(recordGateChoice(evaluation, { paid: [], neurons: [1, 2] }, fee)).toMatchObject({
+            kind: "ready",
+        });
+    });
+
     // a payment gate on a ledger the registry doesn't carry offers no payment
     test("a payment on a ledger the registry doesn't carry is never approved", () => {
         const evaluation = new GateEvaluation(client, [enhanced(payment(100n, unknown))]);
 
-        expect(recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee)).toEqual({
+        expect(recordGateChoice(evaluation, { paid: [0], neurons: [] }, fee)).toEqual({
             kind: "incomplete",
             balanceShort: false,
             paymentsShort: false,
@@ -186,7 +282,7 @@ describe("recording the join gate dialog's choice", () => {
             ]);
             const paid = [indexOf(evaluation, 10n)];
 
-            expect(recordGateChoice(evaluation, { paid, neuronConfirmed: false }, fee)).toEqual({
+            expect(recordGateChoice(evaluation, { paid, neurons: [] }, fee)).toEqual({
                 kind: "incomplete",
                 balanceShort: true,
                 paymentsShort: false,
@@ -197,7 +293,7 @@ describe("recording the join gate dialog's choice", () => {
 
             // topped up, the same choice goes through, with the one payment approved
             cryptoBalanceStore.setBalance(chat, 60n);
-            const result = recordGateChoice(evaluation, { paid, neuronConfirmed: false }, fee);
+            const result = recordGateChoice(evaluation, { paid, neurons: [] }, fee);
             expect(result).toMatchObject({ kind: "ready" });
             if (result.kind !== "ready") return;
             expect(result.gateCheck.paymentApprovals.get(chat)).toEqual({
@@ -255,7 +351,7 @@ describe("payments on one ledger", () => {
             enhanced(payment(100n)),
             enhanced(payment(50n), "channel"),
         ]);
-        expect(recordGateChoice(evaluation, { paid: [0], neuronConfirmed: false }, fee)).toEqual({
+        expect(recordGateChoice(evaluation, { paid: [0], neurons: [] }, fee)).toEqual({
             kind: "next_level",
         });
         expect(evaluation.paymentShortfalls).toEqual(new Map([[0, 1n]]));
@@ -267,15 +363,17 @@ describe("payments on one ledger", () => {
         cryptoBalanceStore.setBalance(icp, 149n);
         const evaluation = both();
 
-        expect(recordGateChoice(evaluation, { paid: [0, 1], neuronConfirmed: false }, fee)).toEqual(
-            { kind: "incomplete", balanceShort: false, paymentsShort: true },
-        );
+        expect(recordGateChoice(evaluation, { paid: [0, 1], neurons: [] }, fee)).toEqual({
+            kind: "incomplete",
+            balanceShort: false,
+            paymentsShort: true,
+        });
         expect(evaluation.balanceAfterCurrentCommitments(icp, 149n)).toBe(149n);
 
         cryptoBalanceStore.setBalance(icp, 150n);
-        expect(
-            recordGateChoice(evaluation, { paid: [0, 1], neuronConfirmed: false }, fee),
-        ).toMatchObject({ kind: "ready" });
+        expect(recordGateChoice(evaluation, { paid: [0, 1], neurons: [] }, fee)).toMatchObject({
+            kind: "ready",
+        });
     });
 });
 
@@ -290,7 +388,7 @@ describe("a credential the join asks for (#11024)", () => {
             credentialType: "t",
         },
     };
-    const choice = { paid: [], neuronConfirmed: true };
+    const choice = { paid: [], neurons: [1] };
 
     test("invariant 1: can't be met, says so, and no join is sent for it", () => {
         const evaluation = new GateEvaluation(client, [enhanced(credential)]);

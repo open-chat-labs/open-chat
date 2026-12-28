@@ -1,6 +1,7 @@
 import { onBackButtonPress } from "@tauri-apps/api/app";
 import type { PluginListener } from "@tauri-apps/api/core";
 import { expectBackPress } from "@utils/native/notification_channels";
+import type { NativeOs } from "../platform";
 
 // Android's system back, as it reaches the native tree. Two callbacks on the activity's back
 // dispatcher can take the press, and the last one added wins:
@@ -15,8 +16,16 @@ import { expectBackPress } from "@utils/native/notification_channels";
 // Which of the two comes last depends on when the plugins load, so the shell listens to both:
 // whichever takes the press sends one event, never both.
 
-/** Listens for Android's system back; returns what stops listening. */
-export async function listenForSystemBack(handler: () => void): Promise<() => void> {
+/**
+ * Listens for Android's system back; returns what stops listening. Only the Android app has one:
+ * the iOS app's shell has no back button command, so asking it fails (#11202), and a browser's
+ * back is its history.
+ */
+export async function listenForSystemBack(
+    app: NativeOs | undefined,
+    handler: () => void,
+): Promise<() => void> {
+    if (app !== "android") return () => {};
     const settled = await Promise.allSettled([
         onBackButtonPress(() => handler()),
         expectBackPress(handler),

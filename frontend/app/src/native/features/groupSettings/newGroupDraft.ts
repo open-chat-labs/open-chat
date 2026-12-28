@@ -7,6 +7,7 @@ import {
 } from "@client";
 import type { UpdateCommunityState } from "@src/logic/groupOrCommunity/community.svelte";
 import type { UpdateGroupState } from "@src/logic/groupOrCommunity/group.svelte";
+import { newChatPermissions } from "@src/logic/groupOrCommunity/newChatPermissions";
 
 // Create group's draft, held while its screen is open, for the pages it pushes over itself (its
 // gates, rules and permissions: `new_group_settings`), which edit the same group. A local screen
@@ -46,6 +47,13 @@ export const holdNewCommunity = communities.hold;
 /** The draft of the newest Create community open, if one is. */
 export const newCommunityDraft = communities.newest;
 
+/** A new group's blank: the client's, with the permissions v3 starts one with (`newChatPermissions`). */
+export function newGroupCandidate(
+    blank: CandidateGroupChat | undefined,
+): CandidateGroupChat | undefined {
+    return blank && { ...blank, permissions: newChatPermissions() };
+}
+
 /**
  * A new channel's blank in `community`, made from the client's blank group (`blank`). The client's
  * own blank channel is in the community the chat list shows, but New channel can be pushed from
@@ -59,9 +67,10 @@ export function newChannelCandidate(
     community: CommunityIdentifier,
     isPublic: boolean,
 ): CandidateGroupChat | undefined {
-    if (blank === undefined) return undefined;
+    const group = newGroupCandidate(blank);
+    if (group === undefined) return undefined;
     return {
-        ...blank,
+        ...group,
         id: { kind: "channel", communityId: community.communityId, channelId: 0 },
         level: "channel",
         rules: { ...defaultChatRules("channel"), newVersion: false },

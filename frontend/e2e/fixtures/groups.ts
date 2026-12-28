@@ -17,28 +17,13 @@ async function createGroup(
     const outcome = await owner.page.evaluate(
         async ({ name, invitees, settings }) => {
             const client = window.__ocTest!.client;
-            // a gate's amounts come as strings of e8s, its expiry as one of milliseconds: bigints back
-            const e8s = (value: unknown): unknown =>
-                Array.isArray(value)
-                    ? value.map(e8s)
-                    : value !== null && typeof value === "object"
-                      ? Object.fromEntries(
-                            Object.entries(value).map(([k, v]) => [
-                                k,
-                                ["amount", "fee", "minBalance", "expiry"].includes(k) &&
-                                typeof v === "string"
-                                    ? BigInt(v)
-                                    : e8s(v),
-                            ]),
-                        )
-                      : value;
             const blank = client.createCandidateGroup("group", false);
             const candidate = {
                 ...blank,
                 name,
                 public: settings.public ?? false,
                 messagesVisibleToNonMembers: settings.messagesVisibleToNonMembers ?? false,
-                ...(settings.gateConfig ? { gateConfig: e8s(settings.gateConfig) } : {}),
+                ...(settings.gateConfig ? { gateConfig: settings.gateConfig } : {}),
                 permissions: { ...(blank.permissions as object), ...settings.permissions },
                 ...(settings.rules === undefined
                     ? {}
@@ -96,11 +81,49 @@ export async function setGroupRules(
     expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
 }
 
+/** Sets the group's description, through the client of `admin`, one of its admins. */
+export async function setGroupDescription(
+    admin: User,
+    groupId: string,
+    description: string,
+): Promise<void> {
+    const outcome = await admin.page.evaluate(
+        ({ groupId, description }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent
+            const original = {
+                ...client.createCandidateGroup("group", false),
+                id: { kind: "group_chat", groupId },
+            };
+            return client.updateGroup(original, { ...original, description });
+        },
+        { groupId, description },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
+/** Has the group's messages disappear after `ms`, through the client of `admin`, one of its admins. */
+export async function setGroupDisappearing(admin: User, groupId: string, ms: number) {
+    const outcome = await admin.page.evaluate(
+        ({ groupId, ms }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent
+            const original = {
+                ...client.createCandidateGroup("group", false),
+                id: { kind: "group_chat", groupId },
+            };
+            return client.updateGroup(original, { ...original, eventsTTL: BigInt(ms) });
+        },
+        { groupId, ms },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
 /**
  * Creates a public group owned by `owner`, a Diamond member, through the owner's client, gated by
- * `gate` if given (its amounts as strings of e8s, since a bigint can't cross into the page: see
- * `gates.ts`). Only its members see its messages, unless `messagesVisibleToNonMembers`. The gate is
- * checked again every `recheckDays`, if given.
+ * `gate` if given (see `gates.ts`). Only its members see its messages, unless
+ * `messagesVisibleToNonMembers`. The gate is checked again every `recheckDays`, if given. `invitees`
+ * (user ids) are invited.
  */
 export function createPublicGroup(
     owner: User,
@@ -108,9 +131,11 @@ export function createPublicGroup(
     gate?: Record<string, unknown>,
     messagesVisibleToNonMembers = false,
     recheckDays?: number,
+    invitees: string[] = [],
 ): Promise<string> {
-    const expiry = recheckDays === undefined ? undefined : String(recheckDays * 86_400_000);
-    return createGroup(owner, name, [], {
+    const expiry =
+        recheckDays === undefined ? undefined : BigInt(Math.round(recheckDays * 86_400_000));
+    return createGroup(owner, name, invitees, {
         public: true,
         messagesVisibleToNonMembers,
         gateConfig: gate && { gate, expiry },

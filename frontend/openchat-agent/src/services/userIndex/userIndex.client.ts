@@ -1301,7 +1301,7 @@ export class UserIndexClient extends SingleCanisterMsgpackAgent {
             },
             (resp) => {
                 console.log("UserIndex update bot response: ", resp);
-                return true;
+                return resp === "Success";
             },
             UserIndexUpdateBotArgs,
             UserIndexUpdateBotResponse,

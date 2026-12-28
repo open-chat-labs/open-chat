@@ -16,6 +16,16 @@ const SEND_SOL = "SOL to a Solana address asks for that address and amount (with
 const SEND_EVM =
     "USDC to an EVM address asks for that address, amount and the chain picked (withdrawal stubbed)";
 
+const SEND_ADDRESS =
+    "ICP sent to an address charges the amount and one fee, and a wrong address or too much is refused";
+const SEND_PIN = "a send from the wallet needs the PIN, and a wrong one sends nothing";
+const SEND_USER =
+    "ICP sent from the wallet to a person reaches their wallet and your chat, for two fees and no less than ten";
+const SEND_SAVED =
+    "Send offers only the saved addresses its token can go to, and pays the one picked";
+const HIDE = "a token hidden from the wallet is still held, and comes back with its balance";
+const RECEIVE = "what's sent to the address Receive shows arrives, for ICP and for CHAT";
+
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -84,7 +94,18 @@ export const rows = [
     {
         id: "wallet-receive",
         capability:
-            "Receive a token: its address and QR code (an account id for ICP, an ICRC account for the rest)",
+            "Receive a token at the address shown: an account id for ICP, an ICRC account for the rest",
+        legacy: [
+            "components/home/profile/Accounts.svelte:197",
+            "components/home/AccountInfo.svelte:77",
+            "components_mobile/home/wallet/BalanceActions.svelte:111",
+            "components_mobile/home/AccountInfo.svelte:92",
+        ],
+        ...both(RECEIVE),
+    },
+    {
+        id: "wallet-receive-qr",
+        capability: "Receive a token by its address's QR code",
         legacy: [
             "components/home/profile/Accounts.svelte:197",
             "components/home/AccountInfo.svelte:77",
@@ -113,14 +134,13 @@ export const rows = [
     {
         id: "wallet-send-address",
         capability:
-            "Send a token to an IC address (an ICRC account, or an account id for ICP), never your own wallet or a user id's account",
+            "Send a token to an IC address, never your own wallet, nor more than you hold after the fee",
         legacy: [
             "components/home/profile/SendCrypto.svelte:174",
             "components/home/profile/SendCrypto.svelte:186",
             "components_mobile/home/wallet/SendToAddress.svelte:111",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "built: native/features/wallet/SendFlow.svelte" },
+        ...both(SEND_ADDRESS),
     },
     {
         id: "wallet-send-btc",
@@ -168,12 +188,7 @@ export const rows = [
             "components_mobile/home/wallet/SendToUser.svelte:81",
             "components_mobile/home/wallet/SendToUser.svelte:92",
         ],
-        desktop: {
-            untested: "not yet",
-        },
-        mobile: {
-            untested: "built: native/features/wallet/SendFlow.svelte (flows.adapter's sendCheck)",
-        },
+        ...both(SEND_USER),
     },
     {
         id: "wallet-send-scan",
@@ -192,8 +207,7 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:196",
             "components_mobile/home/wallet/SendToAddress.svelte:153",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "built: native/features/wallet/RecipientSheet.svelte" },
+        ...both(SEND_SAVED),
     },
     {
         id: "wallet-send-save-address",
@@ -225,11 +239,7 @@ export const rows = [
             "components/home/profile/Accounts.svelte:246",
             "components_mobile/home/wallet/WalletToken.svelte:116",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/wallet/WalletScreen.svelte (long press, Hide, in a manual wallet)",
-        },
+        ...both(HIDE),
     },
     {
         id: "wallet-settings",
@@ -262,16 +272,12 @@ export const rows = [
     {
         id: "wallet-pin-prompt",
         capability:
-            "With a PIN set, every payment asks for it first; a wrong one is refused, saying why",
+            "With a PIN set, a send from the wallet asks for it first, and a wrong one says so and sends nothing",
         legacy: [
             "components/home/PinNumberModal.svelte:28",
             "components_mobile/home/PinNumberModal.svelte:27",
         ],
-        desktop: { untested: "not yet (Send; a swap's wrong PIN is wallet-pin-swap-wrong)" },
-        mobile: {
-            untested:
-                "built: native/shell/PinSheet.svelte; a wrong PIN shows on the screen that asked (SendFlow)",
-        },
+        ...both(SEND_PIN),
     },
     {
         id: "wallet-pin-forgot",
@@ -292,8 +298,9 @@ export const rows = [
             "components/home/profile/SwapCrypto.svelte:73",
             "components_mobile/home/wallet/SwapCrypto.svelte:60",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop:
+            "a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only",
+        mobile: "a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only",
     },
     {
         id: "wallet-pin-paste",
@@ -303,7 +310,10 @@ export const rows = [
             "components_mobile/pincode/Pincode.svelte:95",
         ],
         desktop: { untested: "built: openchat-ui/src/lib/components/PinBoxes.svelte" },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the PIN is typed on the keypad",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-history-purpose",
@@ -314,8 +324,11 @@ export const rows = [
             "components_mobile/home/wallet/Transactions.svelte:70",
             "logic/wallet/accountTransactions.ts:99",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop: {
+            untested:
+                "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/transactionPurpose)",
+        },
+        mobile: { untested: "built: native/features/wallet/TokenScreen.svelte" },
     },
     {
         id: "wallet-send-user-id-refused",
@@ -325,8 +338,11 @@ export const rows = [
             "components/home/profile/SendCrypto.svelte:187",
             "components_mobile/home/wallet/SendToAddress.svelte:133",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop: "a user's id is refused as an address to send to, saying why @desktop-only",
+        mobile: {
+            difference: "it is refused as an address the token can't be sent to, with no reason",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-send-saved-network",
@@ -339,7 +355,10 @@ export const rows = [
             untested:
                 "built: web/features/wallet/SavedAddressPicker.svelte (the network's name, not its icon)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the name and a shortened address show, without the network",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-token-search",
@@ -351,7 +370,10 @@ export const rows = [
         desktop: {
             untested: "built: openchat-ui/src/lib/components/TokenPicker.svelte (Swap's pickers)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "the lists of held tokens to send or pay with have no search",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "wallet-disabled-tokens",
@@ -361,8 +383,11 @@ export const rows = [
             "components/home/CryptoSelector.svelte:23",
             "components_mobile/home/wallet/TokenSelector.svelte:36",
         ],
-        desktop: { missing: "#11237" },
-        mobile: { missing: "#11216" },
+        desktop: {
+            untested:
+                "built: web/features/wallet/WalletMainScreen.svelte (logic/wallet/disabledTokens)",
+        },
+        mobile: { untested: "built: logic/wallet/disabledTokens.ts" },
     },
     {
         id: "wallet-hide-balances-pickers",
@@ -376,6 +401,9 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11216" },
+        mobile: {
+            difference: "payment forms and pickers still show balances",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

@@ -1,12 +1,17 @@
-import { Version } from "@client";
+import { Version, type ChatSummary } from "@client";
+import { activeVideoCall, incomingVideoCall } from "@stores/video";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
     FAILED_CHECKS_TO_REPORT,
+    newVersionConfig,
     NewVersionNotice,
     RELOAD_COUNTDOWN_SECONDS,
     VERSION_CHECK_INTERVAL_MS,
     type NewVersionConfig,
 } from "./newVersionNotice.svelte";
+
+// a test run has no version of its own
+vi.mock("@utils/openchatClient", () => ({ productionBuild: true, websiteVersion: "2.0.100" }));
 
 const BUILD = "2.0.100";
 const RELEASED = "2.0.101";
@@ -117,6 +122,53 @@ describe("the new version notice", () => {
         expect(dev.fetch).not.toHaveBeenCalled();
         expect(app.notice.offer).toBeUndefined();
         expect(app.reload).not.toHaveBeenCalled();
+    });
+
+    test("#11279 invariant 1: stopped while a check is in flight, it never counts down or reloads", async () => {
+        let answer: (res: Response) => void = () => {};
+        const fetch = vi.fn(() => new Promise<Response>((resolve) => (answer = resolve)));
+        const { notice, reload } = openTab({ fetch });
+        await minutes(1);
+        expect(fetch).toHaveBeenCalledTimes(1);
+
+        notice.stop();
+        answer(new Response(JSON.stringify({ version: RELEASED })));
+        await seconds(RELOAD_COUNTDOWN_SECONDS + 1);
+        expect(notice.offer).toBeUndefined();
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    test("#11279 invariant 1: stopped while it counts down, it never reloads", async () => {
+        const { notice, server, reload } = openTab();
+        server.version = RELEASED;
+        await minutes(1);
+        expect(notice.offer).toBeDefined();
+        notice.stop();
+        await seconds(RELOAD_COUNTDOWN_SECONDS + 1);
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    test("#11279 invariant 2: a call holds it off while it rings, as long as its chat is there", () => {
+        const chatId = { kind: "group_chat", groupId: "g1" } as const;
+        let chat: ChatSummary | undefined = { id: chatId } as ChatSummary;
+        const { inCall } = newVersionConfig({
+            isNativeApp: () => false,
+            lookupChatSummary: () => chat,
+            logMessage: vi.fn(),
+            logError: vi.fn(),
+        });
+        expect(inCall()).toBe(false);
+
+        incomingVideoCall.set({ chatId, userId: "u1", messageId: 20n, callType: "default" });
+        expect(inCall()).toBe(true);
+        chat = undefined;
+        expect(inCall()).toBe(false);
+        incomingVideoCall.set(undefined);
+
+        activeVideoCall.joining(chatId, "default");
+        expect(inCall()).toBe(true);
+        activeVideoCall.endCall();
+        expect(inCall()).toBe(false);
     });
 
     test("failed checks are reported once, at the tenth in a row", async () => {

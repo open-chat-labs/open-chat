@@ -7,6 +7,7 @@
         publish,
         stripSuspendedGate,
     } from "@client";
+    import { canMakePublic } from "@src/logic/groupOrCommunity/visibility";
     import { getContext } from "svelte";
     import { i18nKey } from "../../i18n/i18n";
     import Button from "../Button.svelte";
@@ -42,7 +43,7 @@
         candidate.kind === "candidate_group_chat" && candidate.eventsTTL !== undefined,
     );
 
-    let requiresUpgrade = $derived(!editing && !$isDiamondStore && candidate.level !== "channel");
+    let requiresUpgrade = $derived(!canMakePublic($isDiamondStore, !editing, candidate.level));
     let canChangeVisibility = $derived(!editing ? client.canChangeVisibility(candidate) : true);
 
     function gateUpdated() {

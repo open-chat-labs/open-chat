@@ -57,6 +57,8 @@ export type DailyPuzzleGameDef = PuzzleGameDef & {
     demo?: DemoSpec;
     /** Per-device display options, shown beside the time, hints and streak. */
     Settings?: Component;
+    /** What the board's `progress` counts (a resource key), for a game that counts it. */
+    progressLabel?: string;
 };
 
 // The game's model and state types are in scope here and nowhere else: every board it makes
@@ -67,12 +69,14 @@ function defineGame<M, S>(def: {
     Pictogram: Component<PictogramProps<M>>;
     demo?: DemoSpec;
     Settings?: Component;
+    progressLabel?: string;
 }): DailyPuzzleGameDef {
     return {
         id: def.game.id,
         i18nPrefix: gameI18nPrefix(def.game.id),
         demo: def.demo,
         Settings: def.Settings,
+        progressLabel: def.progressLabel,
         newBoard: (description, filled) =>
             bindBoard(def.game, def.Board, def.Pictogram, description, filled),
     };
@@ -102,6 +106,7 @@ export const dailyPuzzleGames: Record<string, DailyPuzzleGameDef> = {
         Board: BridgesBoard,
         Pictogram: BridgesPictogram,
         demo: bridgesDemo,
+        progressLabel: "ui.puzzleDialog.islandsComplete",
     }),
     [loopy.id]: defineGame({
         game: loopy,

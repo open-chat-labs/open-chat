@@ -21,6 +21,25 @@ describe("externalContentView", () => {
                 referrerpolicy: "no-referrer",
             },
             origin: ORIGIN,
+            host: "dapp.example.com",
+        });
+    });
+
+    // #11248: the address over the frame is the site it opens, whatever the URL dresses it up as
+    test("the host shown is the framed site's own", () => {
+        const url = "https://openchat.com@evil.example.org/openchat.com?at=openchat.com";
+        const view = externalContentView(
+            { ...channel(url), name: "openchat.com" } as ChatSummary,
+            false,
+        );
+        expect(view).toMatchObject({ kind: "frame", host: "evil.example.org" });
+    });
+
+    // #11236: a frame would resolve this against the page's own site
+    test("a URL missing a slash frames the site it names", () => {
+        expect(externalContentView(channel("https:/evil.example.org/x"), false)).toMatchObject({
+            host: "evil.example.org",
+            frame: { src: "https://evil.example.org/x" },
         });
     });
 

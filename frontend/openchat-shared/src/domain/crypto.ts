@@ -52,12 +52,14 @@ export type Withdrawal = {
 
 /**
  * How a withdrawal went. `cancelled` means the user dismissed the PIN prompt, so nothing was sent.
+ * `pin_failed` means the PIN was refused, and `pinNumberFailureStore` says how.
  * `sent` carries the ledger block it went in when the route says (a withdrawal on the token's own
  * ledger); Bitcoin's and Solana's minters and OneSec don't.
  */
 export type WithdrawOutcome =
     | { kind: "sent"; blockIndex?: bigint }
     | { kind: "cancelled" }
+    | { kind: "pin_failed" }
     | { kind: "failed"; message: ResourceKey };
 
 export const LEDGER_CANISTER_ICP = "ryjl3-tyaaa-aaaaa-aaaba-cai";

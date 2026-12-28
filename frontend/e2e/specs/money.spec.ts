@@ -1,12 +1,13 @@
 import { failAddressBook } from "../fixtures/addressBook";
-import { groupOfTwo } from "../fixtures/groups";
-import { expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
+import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
+import { composer, expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
 import {
     askedWithdrawals,
     CKSOL_LEDGER,
     expectAddress,
     expectNetwork,
     openWalletSend,
+    PIN_INCORRECT,
     pickChain,
     sendToAddress,
     sendWithNoTime,
@@ -16,14 +17,17 @@ import {
 import {
     attachTransfer,
     chatBalance,
+    enterPin,
     fundChat,
     fundIcp,
     icpBalance,
     ICP_LEDGER,
     openSendCrypto,
     sendCrypto,
+    setPin,
 } from "../fixtures/money";
 import { expect, test } from "../fixtures/pair";
+import { sendPrize } from "../fixtures/prizes";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 import { postSwapOffer } from "../fixtures/swaps";
 import { userIdOf, type User } from "../fixtures/users";
@@ -259,6 +263,46 @@ test("ICP sent to a group member from a thread reaches their wallet, in the thre
     ).toBeVisible();
 });
 
+// #11232 invariant 1: the builder reads the balance as it opens, and again on its Refresh. The app
+// last knew of none
+test(
+    "ICP that arrives while the app is open can be used in Send crypto",
+    { tag: "@desktop-only" },
+    async ({ pair, users }) => {
+        const user = await users.signedIn("just funded");
+        const { idA } = pair;
+        await openDirectChat(user, idA);
+        await user.page.getByRole("button", { name: "Add to message" }).last().click();
+        await user.page.getByRole("menuitem", { name: "Send crypto" }).click();
+        const refresh = user.page.getByRole("button", { name: "Refresh balances" });
+        await expect(refresh).toBeVisible();
+
+        await fundIcp(user, 3);
+        // the empty state takes no Refresh while the last one is still on the other tokens
+        await expect(async () => {
+            await refresh.click({ timeout: 5_000 });
+            await expect(
+                sendCrypto(user)
+                    .getByText(/\b3(\.0+)? ICP/)
+                    .first(),
+            ).toBeVisible({
+                timeout: 5_000,
+            });
+        }).toPass({ timeout: 60_000 });
+
+        // and what arrives next is there on opening it again, without Refresh
+        await sendCrypto(user).getByRole("button", { name: "Close" }).click();
+        await expect(sendCrypto(user)).toBeHidden();
+        await fundIcp(user, 2);
+        await openSendCrypto(user);
+        await expect(
+            sendCrypto(user)
+                .getByText(/\b5(\.0+)? ICP/)
+                .first(),
+        ).toBeVisible();
+    },
+);
+
 test("ICP sent to someone's wallet shows in it", async ({ users }) => {
     // their own person, so the balance is just what's sent here
     const user = await users.signedIn("holder");
@@ -424,11 +468,10 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /^Send 50\.01/ })).toBeHidden();
 
-    // the web's field takes USDC's two decimals, mobile's all six: either way the button and the
-    // receipt say all of what's typed, which is what's sent (#11073)
-    const [typed, units] = tree === "mobile" ? ["12.345678", 12_345_678n] : ["12.34", 12_340_000n];
-    const said = new RegExp(`\\b${typed.replace(".", "\\.")} USDC`);
-    await amount.fill(typed);
+    // the field takes all six of USDC's decimals, and the button and the receipt say all of what's
+    // typed, which is what's sent (#11073, #11423)
+    const said = /\b12\.345678 USDC/;
+    await amount.fill("12.345678");
     await expectNetwork(user, "Ethereum", "3.02 USDC");
     await pickChain(user, "Base", "Ethereum");
     await expectNetwork(user, "Base", "1.02 USDC");
@@ -450,7 +493,7 @@ test("USDC to an EVM address asks for that address, amount and the chain picked 
             tokenSymbol: "USDC",
             chain: "Base",
             address,
-            amount: units,
+            amount: 12_345_678n,
             pin: undefined,
         },
     ]);
@@ -466,8 +509,8 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     await openWalletSend(user, "SOL");
     await sendToAddress(user, "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg");
     const max = page.getByRole("button", { name: "Max", exact: true });
-    // 100.12346 SOL less the ledger's fee twice (the approval and the transfer)
-    const said = /\b100\.12345 SOL/;
+    // 100.123456789 SOL less the ledger's fee twice (the approval and the transfer)
+    const said = /\b100\.123446789 SOL/;
     await max.click();
     await expect(page.getByRole("button", { name: said })).toBeVisible();
 
@@ -481,15 +524,14 @@ test("Max in the wallet's Send says exactly what it sends (withdrawal stubbed)",
     await expect(page.getByText(said).first()).toBeVisible();
 
     expect(await askedWithdrawals(page)).toMatchObject([
-        { kind: "withdrawSol", amount: 100_123_450_000n },
+        { kind: "withdrawSol", amount: 100_123_446_789n },
     ]);
 });
 
-// #11082: the button and the result say all of what's paid, which is what's swapped
-test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users }) => {
-    const user = await users.signedIn("swapper");
+/** Opens mobile's Swap on SOL for USDC (stubbed), and gets a quote for `amount`, its warning confirmed. */
+async function quoteSolSwap(user: User, amount: string, swaps?: unknown[][]) {
     const { page } = user;
-    await stubMinters(user);
+    await stubMinters(user, swaps);
     // where the user is decides whether they can swap
     await user.context.route("https://api.ip.sb/geoip", (route) =>
         route.fulfill({ json: { country_code: "CH" } }),
@@ -500,15 +542,101 @@ test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users
         .getByRole("dialog", { name: "You get" })
         .getByRole("button", { name: /USDC/ })
         .click();
-    await page.getByRole("textbox", { name: "Amount to pay" }).fill("1.23456789");
+    await page.getByRole("textbox", { name: "Amount to pay" }).fill(amount);
+    await requoteSolSwap(user);
+}
+
+async function requoteSolSwap({ page }: User) {
     await page.getByRole("button", { name: "Get quote" }).click();
     // the stand-ins have no dollar price, which is asked about first
     await page.getByRole("checkbox", { name: "I understand, swap anyway" }).check();
+}
+
+// #11082: the button and the result say all of what's paid, which is what's swapped
+test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users }) => {
+    const user = await users.signedIn("swapper");
+    const { page } = user;
+    await quoteSolSwap(user, "1.23456789");
     await page.getByRole("button", { name: /^Swap 1\.23456789 SOL for 50(\.00)? USDC$/ }).click();
     await expect(page.getByText("Swap complete")).toBeVisible();
     await expect(page.getByText(/^1\.23456789 SOL → /)).toBeVisible();
 
     expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
+});
+
+// the backend's error code (ErrorCode)
+const SWAP_FAILED = 325;
+
+// #11216 invariants 1 and 2
+test("a swap that fails says why, and on which step, until it's closed (swap stubbed) @mobile-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("failed-swapper");
+    const { page } = user;
+    await quoteSolSwap(user, "1", [
+        // the PIN is checked before the first step
+        [{ kind: "error", code: PIN_INCORRECT }],
+        [
+            { kind: "swap_step", step: "approve" },
+            { kind: "swap_step", step: "swap" },
+            { kind: "error", code: SWAP_FAILED },
+        ],
+    ]);
+    const swap = page.getByRole("button", { name: /^Swap 1(\.0+)? SOL for 50(\.00)? USDC$/ });
+    const failedStep = page.getByRole("img", { name: "Failed" });
+
+    await swap.click();
+    await expect(page.getByText("Pin incorrect - please try again")).toBeVisible();
+    await expect(failedStep).toHaveCount(0);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+
+    // the form again, its quote dropped
+    await requoteSolSwap(user);
+    await swap.click();
+    await expect(page.getByText("Swap failed - the exchange rate has changed")).toBeVisible();
+    await expect(failedStep).toHaveCount(1);
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Get quote" })).toBeVisible();
+});
+
+// #11237: nothing is sent, the exchange's refusal is a stand-in's
+test("a swap refused for a wrong PIN says so beside the step it stopped at, until it's left (swap stubbed) @desktop-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("refused");
+    const { page } = user;
+    await stubMinters(user, [[{ kind: "error", code: PIN_INCORRECT }]]);
+    await user.context.route("https://api.ip.sb/geoip", (route) =>
+        route.fulfill({ json: { country_code: "CH" } }),
+    );
+    await openWalletSend(user, "SOL", "Swap");
+    const amount = page.getByRole("textbox", { name: /you pay/i });
+    await amount.fill("1.5");
+    await page.getByRole("button", { name: "Get quote" }).click();
+    // the stand-ins have no dollar price, which is asked about first
+    await page.getByRole("switch", { name: "I understand, swap anyway" }).click();
+    // the form's, after the wallet panel's own Swap
+    await page.getByRole("button", { name: "Swap", exact: true }).last().click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "Pin incorrect" })).toBeVisible();
+    await expect(page.getByText("Stopped at step 1 of 3")).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).last().click();
+    await expect(amount).toHaveValue("1.5");
+    await expect(page.getByRole("button", { name: "Get quote" })).toBeVisible();
+});
+
+// #11237: what's sent to a user's id is lost
+test("a user's id is refused as an address to send to, saying why @desktop-only", async ({
+    users,
+}) => {
+    const user = await users.signedIn("sender");
+    const other = await users.signedIn("not a wallet");
+    await stubMinters(user);
+    await openWalletSend(user, "USDC");
+    await sendToAddress(user, (await userIdOf(other))!);
+    await expect(user.page.getByRole("alert")).toContainText(
+        "This address is an OpenChat user's ID rather than their wallet",
+    );
 });
 
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
@@ -662,15 +790,6 @@ test("a swap offer left to run out stops offering Accept", async ({ users }) => 
     await expect(b.page.getByText("Expired", { exact: true }).last()).toBeVisible();
 });
 
-async function enterPin(user: User, pin: string) {
-    // v3 web's says "Enter your pin number"
-    const prompt = user.page.getByRole("dialog", { name: /^Enter your pin/i });
-    await expect(prompt).toBeVisible();
-    if (user.tree === "desktop") await prompt.locator("input").first().click();
-    await user.page.keyboard.type(pin, { delay: 50 });
-    await expect(prompt).toBeHidden();
-}
-
 // #11026: the payment shows in the chat before the backend answers, so one it refused was taken away
 // again without a word, and the composer had let go of it
 test("a transfer refused for a wrong PIN says so, and stays in the composer to send again", async ({
@@ -682,10 +801,7 @@ test("a transfer refused for a wrong PIN says so, and stays in the composer to s
     await fundIcp(payer, 1);
     await openDirectChat(payer, (await userIdOf(payee))!);
     await expect.poll(() => icpBalance(payer)).toBeGreaterThan(0n);
-    const set = await payer.page.evaluate(() =>
-        window.__ocTest!.client.setPinNumber({ kind: "no_verification" }, "123456"),
-    );
-    expect(set.kind).toBe("success");
+    await setPin(payer, "123456");
     const before = await icpBalance(payee);
 
     await openSendCrypto(payer);
@@ -703,4 +819,226 @@ test("a transfer refused for a wrong PIN says so, and stays in the composer to s
     await enterPin(payer, "123456");
     await expect(staged).toBeHidden();
     await expect.poll(() => icpBalance(payee)).toBe(before + 10_000_000n);
+});
+
+// The tip's own path through the PIN: the transfer above asks for it on the composer's Send
+test("a tip needs the money and the PIN, and pays exactly what was typed once it has both", async ({
+    users,
+    pair,
+}) => {
+    const { b } = pair;
+    // their own person: the PIN would be asked for in the other tests
+    const tipper = await users.signedIn("tipper");
+    const { page } = tipper;
+    await fundIcp(tipper, 1);
+    const groupId = await groupOfTwo(b, tipper, (await userIdOf(tipper))!, unique("pin tips"));
+    const text = unique("worth a tip");
+    await openGroup(b, groupId);
+    await sendText(b, text);
+    await expectMessage(tipper, text);
+    await expect.poll(() => icpBalance(tipper)).toBe(100_000_000n);
+    await setPin(tipper, "123456");
+    const before = await icpBalance(b);
+
+    await messageAction(tipper, text, "tip");
+    const dialog = page.getByRole("dialog", { name: "Tip" });
+    const amount = dialog.getByRole("textbox", { name: "Amount" });
+    const send = dialog.getByRole("button", { name: "Send" });
+    // Send is off while the balance loads too, so it's on first
+    await amount.fill("0.12345678");
+    await expect(send).toBeEnabled();
+    // two fees of 0.0001, as for Send crypto: 0.9998 is the most there is to tip
+    await amount.fill("0.99980001");
+    await expect(dialog.getByText("Not enough ICP for this tip and its fee")).toBeVisible();
+    await expect(send).toBeDisabled();
+
+    await amount.fill("0.12345678");
+    await send.click();
+    // given up, it sends nothing, and the tip is still there to send
+    const prompt = page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(send).toBeEnabled();
+    expect(await icpBalance(b)).toBe(before);
+
+    await send.click();
+    await enterPin(tipper, "654321");
+    await expect(page.getByText(/Pin incorrect/i).first()).toBeVisible();
+    expect(await icpBalance(b)).toBe(before);
+
+    // nor does a wrong one lose it
+    await send.click();
+    await enterPin(tipper, "123456");
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => icpBalance(b)).toBe(before + 12_345_678n);
+});
+
+test("Send crypto won't attach more than the wallet holds after the fees, and Max is all of that", async ({
+    users,
+    pair,
+}) => {
+    const { idB, b } = pair;
+    // their own person, so the balance is just what's sent here
+    const sender = await users.signedIn("all in");
+    await fundIcp(sender, 1);
+    await openDirectChat(sender, idB);
+    await expect.poll(() => icpBalance(sender)).toBe(100_000_000n);
+    const before = await icpBalance(b);
+
+    await openSendCrypto(sender);
+    const form = sendCrypto(sender);
+    // two fees of 0.0001: the wallet approves the payment, then it's transferred
+    await form.getByRole("textbox", { name: "Amount" }).fill("0.99980001");
+    const attach = form.getByRole("button", {
+        name: sender.tree === "mobile" ? "Not enough ICP" : "Attach",
+        exact: true,
+    });
+    if (sender.tree === "mobile") await expect(attach).toBeDisabled();
+    else await expect(attach).toHaveAttribute("aria-disabled", "true");
+
+    await form.getByRole("button", { name: "Max", exact: true }).click();
+    await expect(form.getByRole("textbox", { name: "Amount" })).toHaveValue("0.9998");
+    await attachTransfer(sender, "0.9998");
+    await sender.page.getByRole("button", { name: "Send message" }).click();
+    await expect.poll(() => icpBalance(b)).toBe(before + 99_980_000n);
+    await expect.poll(() => icpBalance(sender)).toBe(0n);
+});
+
+test("a prize split equally pays each winner their share, once each", async ({ users, pair }) => {
+    const { a, b, idA, idB } = pair;
+    // their own person: a builder starts from the settings last used
+    const host = await users.signedIn("host");
+    await fundIcp(host, 2);
+    const groupId = await createPrivateGroup(host, unique("shared prize"), [idA, idB]);
+    for (const winner of [a, b]) {
+        await openGroup(winner, groupId);
+        await winner.page.getByRole("button", { name: /^Join/ }).first().click();
+        await expect(composer(winner)).toBeVisible();
+    }
+    await openGroup(host, groupId);
+    // a third share stays unclaimed, so a claim left on offer is one that could be pressed
+    await sendPrize(host, { icp: "0.6", winners: 3 });
+
+    for (const winner of [a, b]) {
+        const { page } = winner;
+        const before = await icpBalance(winner);
+        const claim = page.getByRole("button", { name: "Claim prize" });
+        await expect(claim).toBeVisible({ timeout: 60_000 });
+        await claim.click();
+        await expect(page.getByText("You won").first()).toBeVisible();
+        await expect.poll(() => icpBalance(winner)).toBe(before + 20_000_000n);
+        // nor is it offered again once the app starts afresh
+        await openGroup(winner, groupId);
+        await expect(page.getByText("You won").first()).toBeVisible();
+        await expect(claim).toHaveCount(0);
+    }
+    await expect(host.page.getByText("1 of 3 left")).toBeVisible();
+});
+
+test("a prize for Diamond members refuses someone who isn't one, and someone its host excluded", async ({
+    users,
+    pair,
+}) => {
+    const { a, b, idA, idB, nameA } = pair; // a is a Diamond member, b isn't
+    // their own person: a builder starts from the settings last used
+    const host = await users.signedIn("choosy");
+    await fundIcp(host, 2);
+    const groupId = await createPrivateGroup(host, unique("choosy prize"), [idA, idB]);
+    for (const member of [a, b]) {
+        await openGroup(member, groupId);
+        await member.page.getByRole("button", { name: /^Join/ }).first().click();
+        await expect(composer(member)).toBeVisible();
+    }
+    await openGroup(host, groupId);
+    await sendPrize(host, { icp: "0.6", winners: 2, diamondOnly: true, exclude: nameA });
+
+    // a group just joined can take a while to hear of what's sent in it
+    await expect(b.page.getByText("Requirements not met")).toBeVisible({ timeout: 60_000 });
+    // any Diamond, not the lifetime kind: its own words are "Lifetime diamond membership"
+    await expect(b.page.getByText("Diamond membership", { exact: true })).toBeVisible();
+    await expect(b.page.getByRole("button", { name: "Claim prize" })).toHaveCount(0);
+
+    // only told once they try: nobody can see who's excluded
+    const before = await icpBalance(a);
+    await a.page.getByRole("button", { name: "Claim prize" }).click();
+    await expect(
+        a.page.getByText("Sorry you don't meet the requirements to claim this prize.").first(),
+    ).toBeVisible();
+    expect(await icpBalance(a)).toBe(before);
+    await expect(host.page.getByText("2 of 2 left")).toBeVisible();
+});
+
+test("someone without Diamond who picks a swap offer is offered Diamond instead", async ({
+    pair,
+}) => {
+    const { idA, b } = pair; // b isn't a Diamond member
+    await openDirectChat(b, idA);
+    await b.page.getByRole("button", { name: "Add to message" }).click();
+    if (b.tree === "mobile") {
+        await b.page
+            .getByRole("group", { name: "Attach" })
+            .getByRole("button", { name: "Swap" })
+            .click();
+        await expect(b.page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+        await expect(b.page.getByRole("region", { name: "Swap offer" })).toHaveCount(0);
+    } else {
+        await b.page.getByRole("menuitem", { name: "Swap crypto" }).click();
+        await expect(b.page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+        await expect(b.page.getByRole("dialog", { name: "Create swap offer" })).toHaveCount(0);
+    }
+});
+
+/** When `user`'s Diamond ends, in ms: undefined until the app has started, or with no end. */
+function diamondEnds({ page }: User): Promise<number | undefined> {
+    return page.evaluate(async () => {
+        // the client has nobody signed in as it starts
+        const user = await window.__ocTest?.client.getCurrentUser().catch(() => undefined);
+        const ends = user?.diamondStatus?.expiresAt;
+        return ends === undefined ? undefined : Number(ends);
+    });
+}
+
+test("extending a month of Diamond charges for one month, and moves its end by one month @desktop-only", async ({
+    users,
+}) => {
+    // their own person: a purchase can't be undone
+    const member = await users.signedIn("extender");
+    const { page } = member;
+    await fundIcp(member, 100);
+    await expect.poll(() => icpBalance(member)).toBe(10_000_000_000n);
+    // the first month, through their client: buying it in the dialog is its own test
+    const price = BigInt(
+        await page.evaluate(async (ledger) => {
+            const client = window.__ocTest!.client;
+            const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
+            const bought = await client.payForDiamondMembership(
+                ledger,
+                "one_month",
+                false,
+                fees.oneMonth,
+            );
+            if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
+            return fees.oneMonth.toString();
+        }, ICP_LEDGER),
+    );
+    await page.goto("/");
+    await expect.poll(() => diamondEnds(member)).toBeDefined();
+    const [ended, before] = [(await diamondEnds(member))!, await icpBalance(member)];
+
+    await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
+    await page.getByRole("button", { name: /^Diamond/ }).click();
+    await page.getByRole("button", { name: /^1 month extension Extend to/ }).click();
+    await page.getByRole("button", { name: "Confirm 1 month extension" }).click();
+    await expect(page.getByText(/^Diamond until/).first()).toBeVisible();
+
+    // the price, and the fee for approving it
+    await expect.poll(() => icpBalance(member)).toBe(before - price - 10_000n);
+    await page.goto("/");
+    // a page just loaded can start with the end it had cached
+    await expect.poll(() => diamondEnds(member)).toBeGreaterThan(ended);
+    const days = ((await diamondEnds(member))! - ended) / 86_400_000;
+    expect(days).toBeGreaterThan(28);
+    expect(days).toBeLessThan(32);
 });

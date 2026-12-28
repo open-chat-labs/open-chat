@@ -60,6 +60,8 @@
     edited?: boolean;
     deleted?: boolean;
     deletedText?: string;
+    /** The placeholder as the host renders it (links), in `deletedText`'s place: who deleted it and when are in it, so there's no popover. */
+    deletedBody?: Snippet;
     /** Who deleted it, the popover's first line as the host words it in its language ("Deleted by Alice"). */
     deletedBy?: string;
     /** When it was deleted ("Today at 14:32"), the popover's second line. */
@@ -122,6 +124,7 @@
     edited = false,
     deleted = false,
     deletedText = 'ui.chatBubble.deleted',
+    deletedBody,
     deletedBy = '',
     deletedAt = '',
     revealed = false,
@@ -168,9 +171,9 @@
   {#if typing}
     <TypingIndicator variant="bubble" names={[]} label={text} />
   {:else if deleted}
-    <DeletedPopover variant="placeholder" {deletedBy} {deletedAt} {mirror}>
+    <DeletedPopover variant="placeholder" deletedBy={deletedBody ? '' : deletedBy} deletedAt={deletedBody ? '' : deletedAt} {mirror}>
       <span class="trash"></span>
-      <span class="deleted-text">{t(deletedText)}</span>
+      {#if deletedBody}<div class="deleted-text">{@render deletedBody()}</div>{:else}<span class="deleted-text">{t(deletedText)}</span>{/if}
       <span class="deleted-time">{time}</span>
     </DeletedPopover>
   {:else}
@@ -271,6 +274,14 @@
     font: var(--weight-regular) var(--text-base) / 1.4 var(--font-sans);
     font-style: italic;
     color: var(--ink-4);
+
+    :global(p) {
+      margin: 0;
+    }
+
+    :global(a) {
+      @include message-link(var(--accent-bright));
+    }
   }
 
   .deleted-time {

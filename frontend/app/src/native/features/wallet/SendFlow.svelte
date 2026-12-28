@@ -320,9 +320,6 @@
         };
         busy = true;
         step = "sending";
-        // a withdrawal refused for its PIN fails like any other (the client's withdrawResult), but
-        // the client records why: a new PIN failure says so
-        const pinFailureBefore = pinNumberFailureStore.value;
         const chip = {
             text: person
                 ? $_("native.walletFlows.pinSend", { values: { amount, name: recipient.name } })
@@ -370,14 +367,7 @@
                 return;
             case "failed":
                 step = "form";
-                context.toast(
-                    failure(
-                        pinNumberFailureStore.value !== undefined &&
-                            pinNumberFailureStore.value !== pinFailureBefore
-                            ? "pin"
-                            : outcome.reason,
-                    ),
-                );
+                context.toast(failure(outcome.reason));
                 return;
         }
     }

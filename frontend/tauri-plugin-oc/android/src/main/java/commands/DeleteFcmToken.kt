@@ -16,7 +16,7 @@ class DeleteFcmToken {
     fun handler(invoke: Invoke) {
         FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { task ->
             // Clear the cache either way — a stale token must not be re-registered.
-            OCPluginCompanion.fcmToken = null
+            OCPluginCompanion.fcmTokens.clear()
 
             if (task.isSuccessful) {
                 invoke.resolve(null)

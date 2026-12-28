@@ -275,10 +275,66 @@ export function replaceEveryone(text: string): string {
     return text.replace(/(^|\W)(@everyone)($|\W)/gm, "$1**[$2](?everyone)**$3");
 }
 
-// Builds the pre-sanitise string and sanitises it. `text` must already have
-// had datetimes and the link-disabled marker handled by the caller. DOMPurify
-// runs on every call; nothing here is cached.
+// The html of text rendered before, least recently used first. The same text is rendered again
+// each time its row is mounted, on scrolling back to it or on coming back to its chat, and each
+// render runs marked and then DOMPurify, which builds a DOM.
+const rendered = new Map<string, string>();
+let renderedChars = 0;
+// Of keys and html together: a few megabytes of strings at most, and room for thousands of
+// messages of the usual length
+const MAX_RENDERED_CHARS = 1_000_000;
+
+// What the html of this input is kept under, if it is kept. Text rendered with a user, a user
+// group or a token to fill in isn't: its html changes with a name or a price, and Markdown.svelte
+// already re-renders it only when one does. Text that mentions someone the app hasn't got yet is
+// kept as it is rendered then, with nobody to fill in; once they've come it's rendered with them,
+// and so not from here.
+function renderedKey(input: RenderMarkdownInput): string | undefined {
+    if (input.users.length + input.userGroups.length + input.tokens.length > 0) return undefined;
+    // One digit, so a key can't be read as another's text. suppressLinks only changes the html of
+    // a mention or a cashtag today, which kept text hasn't got; it's in the key all the same, so
+    // that html it comes to change is never given for the other setting.
+    const flags = (input.inline ? 1 : 0) + (input.oneLine ? 2 : 0) + (input.suppressLinks ? 4 : 0);
+    return `${flags}${input.text}`;
+}
+
+function keepRendered(key: string, html: string): void {
+    rendered.set(key, html);
+    renderedChars += key.length + html.length;
+    for (const [oldestKey, oldestHtml] of rendered) {
+        if (renderedChars <= MAX_RENDERED_CHARS) break;
+        rendered.delete(oldestKey);
+        renderedChars -= oldestKey.length + oldestHtml.length;
+    }
+}
+
+// The sanitised html of markdown. `text` must already have had datetimes and the link-disabled
+// marker handled by the caller.
 export function renderMarkdown(
+    input: RenderMarkdownInput,
+    logError: (msg: string, err: unknown) => void,
+): string {
+    const key = renderedKey(input);
+    const kept = key !== undefined ? rendered.get(key) : undefined;
+    if (key !== undefined && kept !== undefined) {
+        // now the most recently used
+        rendered.delete(key);
+        rendered.set(key, kept);
+        return kept;
+    }
+
+    let failed = false;
+    const html = parseAndSanitise(input, (msg, err) => {
+        failed = true;
+        logError(msg, err);
+    });
+    // a failure isn't kept, so the text is tried again, and logged again, the next time
+    if (key !== undefined && !failed) keepRendered(key, html);
+    return html;
+}
+
+// Builds the pre-sanitise string and sanitises it
+function parseAndSanitise(
     { text, inline, oneLine, suppressLinks, users, userGroups, tokens }: RenderMarkdownInput,
     logError: (msg: string, err: unknown) => void,
 ): string {

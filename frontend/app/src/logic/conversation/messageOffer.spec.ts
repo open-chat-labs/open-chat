@@ -94,6 +94,26 @@ describe("a message in a preview", () => {
     });
 });
 
+// #11212: a proposal can be collapsed by hand from its menu; collapsed, it opens with a tap
+describe("collapsing a proposal", () => {
+    test("is offered on an open one, and a collapsed one has no menu", () => {
+        const proposal = {
+            ...theirs,
+            event: {
+                ...theirs.event,
+                content: { kind: "proposal_content", proposal: { summary: "" } },
+            },
+        } as typeof theirs;
+        const open = messageOffer(previewer, group, proposal, state(true));
+        expect(open.actions).toContain("collapse_proposal");
+        const folded = messageOffer(previewer, group, proposal, {
+            ...state(true),
+            collapsed: true,
+        });
+        expect(folded.menu).toBe(false);
+    });
+});
+
 describe("tipping a message", () => {
     // a member who may do everything, tipping included
     const member = {

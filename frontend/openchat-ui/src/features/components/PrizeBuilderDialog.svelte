@@ -91,11 +91,16 @@
      *  amount, the least the amount can be, and the most the balance pays for with the fees that amount has, in
      *  the same units. Without it a fee per winner plus one for the fund, and `minPer` a winner. */
     pricing?: (token: PrizeToken, amount: bigint, winners: number) => { fees: bigint; min: bigint; max: bigint };
+    /** Reads the balances again (the host updates `tokens`), given the picked token's id. Without it there is no
+     *  refresh button. */
+    onRefresh?: (id: string) => void;
+    /** The balances are being read: the refresh button's icon turns. */
+    refreshing?: boolean;
     onAttach?: (prize: Prize) => void;
     onClose?: () => void;
   }
 
-  let { tokens, z = 80, initial = null, defaults, restrictions, exclusions, pricing, onAttach, onClose }: Props = $props();
+  let { tokens, z = 80, initial = null, defaults, restrictions, exclusions, pricing, onRefresh, refreshing = false, onAttach, onClose }: Props = $props();
   // closing plays the shared exit before the host unmounts it
   const flow = new DialogFlow();
   onDestroy(() => flow.destroy());
@@ -286,6 +291,7 @@
   <div class="dialog" class:wide data-oc-managed="" tabindex="-1" role="dialog" aria-modal="true" aria-label={t(initial ? K + 'editTitle' : K + 'title')} onkeydown={onKey}>
     <div class="head">
       <span class="title">{t(initial ? K + 'editTitle' : K + 'title')}</span>
+      {#if onRefresh}<IconButton variant="ghost" icon="refresh" label="ui.balanceCard.refresh" spinning={refreshing} onClick={() => onRefresh(idOf(T))} />{/if}
       <IconButton variant="ghost" icon="close" label="ui.common.close" onClick={() => close()} />
     </div>
     <div class="body">

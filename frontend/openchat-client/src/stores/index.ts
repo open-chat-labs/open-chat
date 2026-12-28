@@ -1,3 +1,4 @@
+export * from "./deletedChannels";
 export * from "./diamond";
 export * from "./disappearingLengths";
 export * from "./draftRestored";

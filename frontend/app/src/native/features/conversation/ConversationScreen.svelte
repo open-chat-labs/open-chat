@@ -32,6 +32,7 @@
         chatIdentifiersEqual,
         publish,
         chatIdentifierToString,
+        chatsCaughtUpStore,
         chatsInitialisedStore,
         chitStateStore,
         currentUserStore,
@@ -43,6 +44,9 @@
         eventsStore,
         exchangeRatesLookupStore,
         failedMessagesStore,
+        filteredProposalsStore,
+        groupProposals,
+        isCollapsedProposal,
         queuedMessagesStore,
         favouritesStore,
         formatClock,
@@ -62,6 +66,7 @@
         selectedChatPinnedMessageDetailsStore,
         selectedChatSummaryStore,
         selectedChatWebhooksStore,
+        selectedCommunityMembersStore,
         selectedCommunitySummaryStore,
         userGroupSummariesStore,
         selectedServerChatStore,
@@ -110,9 +115,11 @@
     import DailyResultBoard from "@src/core/dailyPuzzle/DailyResultBoard.svelte";
     import { dailyPuzzleGame, drawsResultGrid } from "@src/core/dailyPuzzle/registry";
     import { DailyResultVerifier } from "@src/logic/dailyPuzzle/dailyResultVerifier.svelte";
-    import { chatHeaderAvatar, userLoading } from "@src/logic/chats/chatRow";
+    import { chatHeaderAvatar, favouriteCommunity, underCommunity, userLoading } from "@src/logic/chats/chatRow";
     import Avatar, { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/components/Avatar.svelte";
+    import Badge from "@openchat/ui/src/lib/components/Badge.svelte";
     import CallEvent from "@openchat/ui/src/lib/components/CallEvent.svelte";
+    import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import MessageGroup from "@openchat/ui/src/lib/components/MessageGroup.svelte";
     import UserBadges from "@openchat/ui/src/lib/components/UserBadges.svelte";
@@ -130,6 +137,11 @@
         threadReplyEvents,
     } from "@src/logic/conversation/threadTimeline";
     import { threadOpenPath } from "@src/logic/threads/threadUrl";
+    import {
+        deepLinkedThreadRoot,
+        rootChat,
+        threadRootGone,
+    } from "@src/logic/threads/threadRoot";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { threadSummaryProps } from "@src/logic/threads/threadRows";
     import ChatEventList, { type ChatEventListArgs } from "@src/core/ChatEventList.svelte";
@@ -137,6 +149,7 @@
     import Markdown from "@src/core/Markdown.svelte";
     import { interpolateNewUi } from "@i18n/i18n";
     import MediaViewer from "@src/core/MediaViewer.svelte";
+    import QRCode from "@src/core/QRCode.svelte";
     import { observeRead } from "@src/core/observeRead";
     import { stickyDateTop } from "@src/core/stickyDateTop";
     import {
@@ -144,6 +157,7 @@
         ChatDisappearing,
         setChatDisappearing,
     } from "@src/logic/chats/chatDisappearing.svelte";
+    import { makeProposalTo } from "@src/logic/proposal/makeProposalOffer";
     import { chatMenuActions } from "@src/logic/chats/chatMenu";
     import {
         DirectBotInstallPrompt,
@@ -153,17 +167,19 @@
     } from "@src/logic/bots/directBotInstall";
     import { removeDirectBotWithUndo } from "../botsSettings/bots.adapter";
     import {
-        callEventProps,
         callLength,
         callRequest,
         callMedia,
-        callState,
         isLiveCall,
+        overCallProps,
+        timelineCallState,
     } from "@src/logic/conversation/callItem";
     import { ChatSearch } from "@src/logic/conversation/chatSearch.svelte";
     import { editMessage, replyToMessage } from "@src/logic/conversation/draftActions";
     import {
         bodyMarkdown,
+        captionMarkdown,
+        linkedFor,
         quoteFor,
         quoteTarget,
         retryFor,
@@ -172,21 +188,26 @@
         type MessageHandlers,
         type QuoteTarget,
     } from "@src/logic/conversation/messageHandlers";
+    import { measureVideo, videoToMeasure } from "@src/logic/conversation/videoLength.svelte";
     import { LastOnline } from "@src/logic/conversation/lastOnline.svelte";
     import {
         firstUnreadMention as findFirstUnreadMention,
     } from "@src/logic/conversation/firstUnreadMention";
     import { canRemovePreviews, previewLink } from "@src/logic/conversation/linkPreview";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
+    import { UnexpiredPins } from "@src/logic/pinned/unexpiredPins.svelte";
     import { messageOffer, type MessageOffer } from "@src/logic/conversation/messageOffer";
     import {
         conversationContext,
+        hasProposals,
         isMedia,
         mediaHeld,
         messageStatus,
+        platformRemovalText,
         queuedMessage,
+        screenDrawn,
         senderColor,
-        sentByBot,
+        senderMark,
         untilNextDay,
         withFields,
         type ConversationContext,
@@ -194,6 +215,8 @@
     } from "@src/logic/conversation/messageRow";
     import type { GalleryActions } from "@src/logic/conversation/mediaGallery";
     import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
+    import { unexpired } from "@src/logic/conversation/disappearing";
+    import { closeExpiredThread } from "@src/logic/conversation/threadExpiry.svelte";
     import { revealedDeletion } from "@src/logic/conversation/revealedDeletion";
     import {
         proposalPage,
@@ -272,6 +295,7 @@
         type HeaderMenuAction,
     } from "./conversation.adapter";
     import { durationLabel } from "../details/details.adapter";
+    import { disappearingLabel } from "@src/logic/chats/disappearingMessages";
     import { HeldWhileLeaving } from "./heldWhileLeaving";
     import MessageActions from "./MessageActions.svelte";
     import { nativeMessageOffer } from "./messageMenu.adapter";
@@ -284,6 +308,8 @@
     import ProfileSheet, { type ProfilePerson } from "../details/ProfileSheet.svelte";
     import SuspendSheet from "../details/SuspendSheet.svelte";
     import FreezeSheet, { type FreezeRequest } from "../moderation/FreezeSheet.svelte";
+    import PriceChartCard from "../cashtag/PriceChartCard.svelte";
+    import MiniAppCard from "../miniApp/MiniAppCard.svelte";
     import ModerationReportCard from "../moderation/ModerationReportCard.svelte";
     import NcaFilingSheet from "../moderation/NcaFilingSheet.svelte";
     import ReportedMessageCard from "../moderation/ReportedMessageCard.svelte";
@@ -313,7 +339,7 @@
     import ConversationComposer from "./ConversationComposer.svelte";
     import { KeyboardSlot } from "./keyboardSlot.svelte";
     import { softKeyboard } from "../../aboveKeyboard.svelte";
-    import { isTauriApp } from "@client";
+    import { isIosTauriApp, isTauriApp } from "@client";
     import { reportsKeyboard, tauriApp } from "../../systemBars";
     import { activeVideoCall } from "@src/stores/video";
     import {
@@ -370,6 +396,24 @@
         );
         return heldRoot.of(onScreen && live !== undefined, live);
     });
+    // a thread whose first message is deleted with no replies, or not found, closes and leaves the
+    // user in the chat (#11362, as the web's right column does, #10774); one still loading stays
+    // open. Decided from the chat's loaded events only (deepLinkedThreadRoot)
+    const rootGone = $derived.by(() => {
+        if (rootIndex === undefined || !onScreen || chat === undefined) return false;
+        if (root !== undefined && root.event.content.kind !== "deleted_content") return false;
+        const state = deepLinkedThreadRoot(
+            rootIndex,
+            screen.route.threadMessageIndex !== undefined,
+            $eventsStore,
+            $eventIndexesLoadedStore,
+            rootChat(chat, $chatsCaughtUpStore),
+        );
+        return threadRootGone(state);
+    });
+    $effect(() => {
+        if (rootGone && context.onTop()) untrack(() => context.back?.());
+    });
     // where the messages are: the chat itself, or the thread in it
     const where = $derived<MessageContext>(
         chat === undefined
@@ -405,8 +449,14 @@
     // its rows' context is made again on the clock's ticks, and the rows key on the time left
     const clock = new ConversationClock(() => ({
         chat,
-        events: inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
+        events: allEvents,
     }));
+
+    // a thread goes with the disappearing message it's on, once nothing is over it
+    closeExpiredThread(
+        () => (inThread && onScreen && context.onTop() ? root : undefined),
+        () => context.back?.(),
+    );
 
     // ---- the rows' context, as the web's conversation makes it (logic/conversation/messageRow)
 
@@ -457,6 +507,7 @@
             formatter: $_,
             users: $allUsersStore,
             userGroups: $userGroupSummariesStore,
+            communityMembers: $selectedCommunityMembersStore,
             webhooks: $selectedChatWebhooksStore,
             webhookIds: $webhookUserIdsStore,
             detailsLoaded: $selectedServerChatStore !== undefined,
@@ -483,6 +534,9 @@
             proposalTopics: $proposalTopicsStore,
             proposalVotes: $proposalVotesStore,
             bridgedUsers: $bridgedUsersStore,
+            // read here, so collapsing or expanding a proposal (the same filters, changed) redoes
+            // the rows it concerns, as the web's
+            proposalFilters: $filteredProposalsStore,
             bridgeAvatarsUrl,
             // a daily puzzle result's card, with Play for today's puzzle of its game while the
             // reader hasn't solved it and CHIT is on (N11, as the web's)
@@ -543,6 +597,8 @@
         return (userId: string) => keepBadges(userId, badgeData(users.get(userId), chitOff));
     });
 
+    const verified = $derived(chat?.kind === "group_chat" && chat.verified);
+
     // a DM: when they were last online (a suspended account says so; a bot, nothing)
     const dmLine = new LastOnline(client, {
         userId: () => (chat?.kind === "direct_chat" ? chat.them.userId : undefined),
@@ -554,12 +610,18 @@
     const sub = $derived.by(() => {
         if (chat === undefined) return "";
         if (chat.kind !== "direct_chat") {
-            return $_("native.conversation.members", {
+            const members = $_("native.conversation.members", {
                 values: {
                     visibility: $_(chat.public ? "access.public" : "access.private"),
                     count: chat.memberCount,
                 },
             });
+            return underCommunity(
+                favouriteCommunity(chat, screen.route.scope, {
+                    get: (id) => $communitiesStore.get(id),
+                }),
+                members,
+            );
         }
         return dmLine.text;
     });
@@ -593,6 +655,8 @@
                   isPublic: !client.isChatPrivate(chat),
                   chatCall: chat.videoCallInProgress?.callType,
                   ownCall: ownCall?.callType,
+                  // iOS can watch a broadcast but not start one yet (#10445)
+                  canStartBroadcast: !isIosTauriApp(),
               }),
     );
     const headerActions = $derived(
@@ -738,6 +802,8 @@
                           isBot,
                       }),
                       disappearing,
+                      proposals: hasProposals(chat),
+                      makeProposal: makeProposalTo(client, chat) !== undefined,
                   },
                   menuLabel,
                   {
@@ -778,6 +844,10 @@
                 });
             case "disappearing":
                 return $_("native.details.disappearing");
+            case "proposal_filters":
+                return $_("proposal.filter");
+            case "make_proposal":
+                return $_("proposal.makeProposal");
             case "bot_permissions":
                 return $_("bots.manage.review");
             case "remove_bot":
@@ -805,6 +875,9 @@
                 break;
             case "details":
                 openDetails();
+                break;
+            case "proposal_filters":
+                void context.push({ kind: "proposal_filters" });
                 break;
             case "mute":
             case "unmute": {
@@ -853,6 +926,13 @@
                     );
                 }
                 break;
+            case "make_proposal": {
+                const nervousSystem = makeProposalTo(client, current);
+                if (current.kind !== "direct_chat" && nervousSystem !== undefined) {
+                    context.push({ kind: "make_proposal", chat: current, nervousSystem });
+                }
+                break;
+            }
             case "bot_permissions":
                 if (installedBot !== undefined) void openBot(installedBot);
                 break;
@@ -1043,6 +1123,8 @@
     });
     const pinHidden = (messageIndex: number) =>
         chatKey !== undefined && context.removals.has(unpinKey(chatKey, messageIndex));
+    // a disappearing message goes from the strip as its time comes
+    const unexpiredPins = new UnexpiredPins(pinnedLoader);
     // held while the screen slides out, as the chat is, so the strip doesn't go from under the header
     const heldPins = new HeldWhileLeaving<number[]>([]);
     const pinOrder = $derived(
@@ -1052,18 +1134,14 @@
                 ? []
                 : stripOrder(
                       $selectedChatPinnedMessagesStore,
-                      pinHidden,
+                      (index) => pinHidden(index) || unexpiredPins.gone(index),
                       $selectedChatPinnedMessageDetailsStore,
                   ),
         ),
     );
     // the pinned messages loaded, by index
     const pinnedEvents = $derived(
-        new Map(
-            pinnedLoader.messages.kind === "success"
-                ? pinnedLoader.messages.data.flat().map((evt) => [evt.event.messageIndex, evt])
-                : [],
-        ),
+        new Map((pinnedLoader.found ?? []).flat().map((evt) => [evt.event.messageIndex, evt])),
     );
     // the pin the strip shows: the newest, until a tap moves it on
     let pinShown = $state<number>();
@@ -1147,9 +1225,7 @@
     const typingNames = $derived(
         chat === undefined
             ? []
-            : othersTyping($typersByContext.get(where), me, (userId) =>
-                  client.displayName($allUsersStore.get(userId)),
-              ),
+            : othersTyping($typersByContext.get(where), me, ctx.userName),
     );
     let stripNames = $state<string[]>([]);
     $effect(() => {
@@ -1216,7 +1292,7 @@
             }
             const user = $allUsersStore.get(userId);
             if (!profileCardShows(user)) return;
-            profile = { userId, name: client.displayName(user), isMe: userId === me };
+            profile = { userId, name: ctx.userName(userId), isMe: userId === me };
         };
         el.addEventListener("profile-clicked", opened);
         return () => el.removeEventListener("profile-clicked", opened);
@@ -1332,9 +1408,24 @@
     const flattener = new TimelineFlattener();
     const heldItems = new HeldWhileLeaving<FlatChatItem[]>([]);
     // a thread's: its replies alone, under the panel's card of its root
-    const events = $derived(
+    const allEvents = $derived(
         inThread ? threadReplyEvents(root, $threadEventsStore) : $eventsStore,
     );
+    // a disappearing message goes as its time comes, a tick of the clock, unless it was never sent
+    // (the failed and unconfirmed messages are inputs of the events' stores)
+    const events = $derived(
+        unexpired(
+            allEvents,
+            clock.now,
+            (id) => localUpdates.isFailed(where, id) || localUpdates.isPendingAcceptance(where, id),
+        ),
+    );
+    // a proposals chat's collapsed proposals run together, and each open one stands alone, as the
+    // web's: grouped again as its filters change
+    const groupInner = $derived.by(() => {
+        const filters = $filteredProposalsStore;
+        return !inThread && hasProposals(chat) ? groupProposals(filters) : undefined;
+    });
     const items = $derived.by((): FlatChatItem[] => {
         if (!onScreen || chat === undefined) return heldItems.of(false, []);
         const timeline = grouper.group(
@@ -1342,7 +1433,7 @@
             me,
             chat.kind === "channel" && chat.public,
             $selectedChatExpandedDeletedMessageStore,
-            undefined,
+            groupInner,
             true,
         );
         return heldItems.of(true, flattener.flatten(timeline));
@@ -1520,6 +1611,7 @@
             readonly,
             // the native tree has no guest pass yet (10a is the web's)
             guest: false,
+            collapsed: isCollapsedProposal(evt.event, $filteredProposalsStore),
             // a pin waiting out its unpin's Undo offers Pin again (rather than an Unpin twice)
             pinned: { has: (index) => $selectedChatPinnedMessagesStore.has(index) && !pinHidden(index) },
             translated: $translationsStore,
@@ -1570,6 +1662,8 @@
         evt: EventWrapper<Message>,
         offers: RowOffers,
         preview: import("svelte").Snippet,
+        caption: import("svelte").Snippet,
+        removal: import("svelte").Snippet | undefined,
     ): GroupMessage[] {
         const key = `${offers.menu}|${offers.swipes.left}|${offers.retry !== undefined}`;
         const kept = groupMessages.get(row);
@@ -1593,6 +1687,19 @@
                 ...retryFor(row.message, offers.retry),
                 ...threadLink(evt),
                 ...quoteFor(quoted, goToQuote),
+                ...(captionMarkdown(evt.event.content) === undefined
+                    ? {}
+                    : { captionBody: caption }),
+                ...(removal === undefined ? {} : { deletedBody: removal }),
+                ...(chat === undefined
+                    ? {}
+                    : linkedFor(
+                          evt.event,
+                          chat.id,
+                          $chatListScopeStore.kind,
+                          rootIndex,
+                          goToQuote,
+                      )),
                 menu: offers.menu,
                 swipeLeft: offers.swipes.left,
             }),
@@ -1669,7 +1776,8 @@
         quotedTimer = setTimeout(() => (quotedIndex = undefined), markMs);
     }
 
-    // a reply's quote, tapped: its message in this chat, or the chat or thread it's quoted from
+    // a reply's quote or a linked message, tapped: its message in this chat, or the chat or thread
+    // it's from, as a link to it would go there
     async function goToQuote(target: QuoteTarget) {
         if (target.kind === "elsewhere") {
             navigate(target.url);
@@ -1893,6 +2001,7 @@
         voteOnProposal: voteProposal,
         openProposal: (content) => window.open(proposalPage(client, content), "_blank", "noopener"),
         proposalSummary: (content) => (proposalSummary = content),
+        expandProposal: (msg) => client.toggleProposalFilterMessageExpansion(msg.messageId, true),
         // a result card's Play: today's puzzle of its game, pushed over the conversation (N11)
         playPuzzle: (gameId) => context.push({ kind: "daily_puzzle", gameId }),
     };
@@ -2039,8 +2148,9 @@
         <NativePageHeader
             {title}
             {titleLoading}
-            titleMarks={themBadges === null ? undefined : headerBadges}
+            titleMarks={themBadges === null && !verified ? undefined : headerBadges}
             {sub}
+            disappearing={chat === undefined ? undefined : disappearingLabel(chat, $_)}
             onBack={context.back}
             onTitleClick={chat === undefined ? undefined : openDetails}
             titleLabel={chat === undefined ? "" : menuLabel("details")}
@@ -2064,6 +2174,7 @@
     <!-- plain marks: the title is the button to the details -->
     {#snippet headerBadges()}
         {#if themBadges}<UserBadges {...themBadges} size="xs" popovers={false} />{/if}
+        {#if verified}<Badge variant="verified" label="ui.exploreCommunities.verified" />{/if}
     {/snippet}
     {#snippet pinLine()}
         <Markdown oneLine suppressLinks text={pinStrip?.line ?? ""} />
@@ -2169,6 +2280,7 @@
                     loadedRange={loaded}
                     maintainScroll={!inThread}
                     visible
+                    followOwnMessages
                     bind:initialised
                     stickyDateElTop={stickyTop}
                     bind:stickyDateTimestamp={stickyDate}
@@ -2185,7 +2297,11 @@
                                 {@const msg = evt.event}
                                 {@const failed = args.isFailed($failedMessagesStore, evt)}
                                 {#if isCall(msg)}
-                                    {@const call = callState(msg.content, me)}
+                                    {@const call = timelineCallState(
+                                        msg.content,
+                                        me,
+                                        isLiveCall(liveCall, msg.messageIndex),
+                                    )}
                                     {@const media = callMedia(msg.content)}
                                     <div
                                         class="call"
@@ -2196,7 +2312,7 @@
                                             read: readByMe(evt, args),
                                         }}
                                     >
-                                        {#if call === "live" && isLiveCall(liveCall, msg.messageIndex)}
+                                        {#if call === "live"}
                                             <div class="live-pill">
                                                 <span
                                                     class="live-icon"
@@ -2234,21 +2350,18 @@
                                                     </button>
                                                 {/if}
                                             </div>
-                                        {:else if call !== "live"}
+                                        {:else}
                                             <CallEvent
-                                                {...callEventProps(
-                                                    call,
-                                                    media,
+                                                {...overCallProps(
+                                                    msg.content,
+                                                    me,
                                                     msg.sender === me
                                                         ? { mine: true }
                                                         : {
                                                               mine: false,
                                                               name: ctx.userName(msg.sender),
                                                           },
-                                                    formatClock(
-                                                        (callLength(msg.content, evt.timestamp, 0) ??
-                                                            0) / 1000,
-                                                    ),
+                                                    evt.timestamp,
                                                     ctx.time(evt.timestamp),
                                                 )}
                                                 onCallBack={() => pressCall("call_back", msg.content)}
@@ -2271,6 +2384,12 @@
                                         searchOpen && args.focusIndex === msg.messageIndex && !failed}
                                     {@const quoted = quotedIndex === msg.messageIndex && !failed}
                                     {@const markdown = bodyMarkdown(content, row.message)}
+                                    <!-- the website's page, which the app opens in the browser -->
+                                    {@const removed = platformRemovalText(
+                                        msg,
+                                        "https://oc.app/guidelines?section=3",
+                                        ctx,
+                                    )}
                                     <!-- a text message's text as the old UI renders it: markdown, mentions,
                                          links, custom emoji (a lone emoji is the bubble's own, large); a
                                          kind without a bubble of its own, its words (a reminder's notes,
@@ -2284,14 +2403,40 @@
                                                     : false}
                                             />
                                         {/if}
+                                        {#if content.kind === "user_referral_card"}
+                                            <!-- the referral card's link to copy, and its QR code,
+                                                 as the web's -->
+                                            <div class="referral">
+                                                <CopyButton
+                                                    value={ctx.referralLink}
+                                                    variant="text"
+                                                    label={$_("native.invite.copyLink")}
+                                                />
+                                                <div class="referral-qr">
+                                                    <QRCode text={ctx.referralLink} />
+                                                </div>
+                                            </div>
+                                        {/if}
+                                    {/snippet}
+                                    {#snippet caption()}
+                                        <Markdown
+                                            text={captionMarkdown(content) ?? ""}
+                                            inline={!msg.blockLevelMarkdown}
+                                        />
+                                    {/snippet}
+                                    <!-- removed by the platform's moderators: the old words, with
+                                         their link to the rules, as the web's -->
+                                    {#snippet removal()}
+                                        <Markdown text={removed ?? ""} />
                                     {/snippet}
                                     {#snippet preview()}
                                         {#if content.kind === "daily_result"}
                                             <DailyResultBoard {content} />
                                         {/if}
                                     {/snippet}
-                                    <!-- the moderation channel's report cards, which the library
-                                         leaves to the app (MessageGroup's customContent, #11014) -->
+                                    <!-- the moderation channel's report cards, a bot's price chart
+                                         and its game, which the library leaves to the app
+                                         (MessageGroup's customContent, #11014, #11201) -->
                                     {#snippet customCard(_: number)}
                                         {#if content.kind === "moderation_report_content"}
                                             <ModerationReportCard
@@ -2300,6 +2445,20 @@
                                             />
                                         {:else if content.kind === "reported_message_content"}
                                             <ReportedMessageCard {content} />
+                                        {:else if content.kind === "price_chart_content"}
+                                            <PriceChartCard {content} />
+                                        {:else if content.kind === "mini_app_content"}
+                                            <!-- its game is fixed for the card's life -->
+                                            {#key msg.messageId}
+                                                <MiniAppCard
+                                                    {content}
+                                                    {overlays}
+                                                    messageContext={rowWhere(evt)}
+                                                    messageId={msg.messageId}
+                                                    senderId={msg.sender}
+                                                    blockLevelMarkdown={msg.blockLevelMarkdown}
+                                                />
+                                            {/key}
                                         {/if}
                                     {/snippet}
                                     <div
@@ -2314,6 +2473,7 @@
                                             observer: args.messageObserver,
                                             read: readByMe(evt, args),
                                         }}
+                                        use:measureVideo={videoToMeasure(content, $lowBandwidth)}
                                     >
                                         {#if firstUnread === msg.messageIndex && msg.sender !== me}
                                             <div class="unread" class:fading={dividerFading}>
@@ -2338,7 +2498,7 @@
                                                           msg.sender,
                                                   )
                                                 : null}
-                                            botBadge={sentByBot(msg) ? $_("bots.badge") : undefined}
+                                            {...senderMark(msg, $_)}
                                             avatarSpace={!direct && received}
                                             avatarSize={28}
                                             endsRun={item.last}
@@ -2394,12 +2554,11 @@
                                                 evt,
                                                 offers,
                                                 preview,
+                                                caption,
+                                                removed === undefined ? undefined : removal,
                                             )}
                                             customContent={row.message.kind === "custom"
-                                                ? {
-                                                      moderation_report_content: customCard,
-                                                      reported_message_content: customCard,
-                                                  }
+                                                ? screenDrawn(customCard)
                                                 : undefined}
                                         />
                                     </div>
@@ -2504,6 +2663,11 @@
         {@render composerArea()}
     {:else if external?.kind === "frame"}
         <div class="external">
+            <!-- the web design's address bar, without its Open in new tab -->
+            <div class="address">
+                <span class="address-icon"></span>
+                <span class="address-host">{external.host}</span>
+            </div>
             <iframe
                 {...external.frame}
                 use:externalContentHost={{
@@ -2630,16 +2794,19 @@
 />
 
 {#if viewing !== undefined}
-    <MediaViewer
-        {events}
-        {ctx}
-        opened={viewing}
-        actions={viewerActions}
-        onClose={() => (viewing = undefined)}
-        touch
-        topInset="var(--safe-top)"
-        onSave={save}
-    />
+    <!-- a mention in its caption opens the profile sheet too -->
+    <div {@attach profileClicks}>
+        <MediaViewer
+            {events}
+            {ctx}
+            opened={viewing}
+            actions={viewerActions}
+            onClose={() => (viewing = undefined)}
+            touch
+            topInset="var(--safe-top)"
+            onSave={save}
+        />
+    </div>
 {/if}
 
 <style lang="scss">
@@ -2690,6 +2857,26 @@
         }
     }
 
+    .address {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: var(--space-10);
+        height: 40px;
+        padding: 0 var(--space-16);
+        border-block-end: 1px solid var(--line-1);
+    }
+
+    .address-icon {
+        @include icon(embed, 14px, var(--ink-3));
+    }
+
+    .address-host {
+        min-width: 0;
+        font: var(--weight-medium) text-size(12px) / 1.2 var(--font-mono);
+        color: var(--ink-3);
+        @include truncate;
+    }
 
     .messages {
         position: relative;
@@ -2771,6 +2958,24 @@
     .date,
     .call {
         padding-block-start: var(--space-16);
+    }
+
+    .referral {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-12);
+        margin-block: var(--space-12) var(--space-4);
+    }
+
+    // on a white tile, whatever the theme, so cameras read it (as the You tab's)
+    .referral-qr {
+        width: 184px;
+        height: 184px;
+        box-sizing: border-box;
+        padding: var(--space-10);
+        border-radius: 14px;
+        background: #fff;
     }
 
     /* the old UI's markdown, inside the bubble's own text: no outer spacing */

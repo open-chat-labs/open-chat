@@ -16,7 +16,6 @@ import {
     type UserLookup,
     type UserSummary,
     type WebhookDetails,
-    type ExternalBotLike,
 } from "@client";
 import type { MemberRole as PanelRole } from "@openchat/ui/src/features/components/GroupPanel.svelte";
 import type { InvitePerson } from "@openchat/ui/src/features/components/InviteDialog.svelte";
@@ -128,18 +127,6 @@ export function userGroupRow(group: UserGroupDetails, users: UserLookup) {
     };
 }
 
-/** A bot as GroupPanel lists it, installed or one to add. */
-export function botRow(bot: ExternalBotLike) {
-    return {
-        id: bot.id,
-        variant: "bot" as const,
-        title: bot.name,
-        subtitle: bot.definition.description,
-        color: swatchFor(bot.id),
-        image: bot.avatarUrl,
-    };
-}
-
 /** A webhook as GroupPanel lists it. */
 export function webhookRow(webhook: WebhookDetails) {
     return {
@@ -202,6 +189,8 @@ export function panelHeader(
         title: summary.name,
         about,
         avatar: avatarUrl ?? "",
+        // a community's only: a group's or channel's isn't marked (#11235)
+        verified: summary.kind === "community" && summary.verified,
         isPublic: summary.public,
         memberTotal: summary.memberCount,
         viewerRole: panelRole(summary.membership.role),

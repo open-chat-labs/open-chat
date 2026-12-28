@@ -1,7 +1,14 @@
 import { Version } from "@client";
+import { ANDROID_PLAY_STORE_URL, openChatFriendlyUrl } from "@src/utils/urls";
 import type { VersionState } from "@src/utils/version.svelte";
 import { describe, expect, it } from "vitest";
-import { closable, failureStaysClosed, updateView, type UpdateInputs } from "./appUpdate.adapter";
+import {
+    closable,
+    failureStaysClosed,
+    requiredWayOut,
+    updateView,
+    type UpdateInputs,
+} from "./appUpdate.adapter";
 
 const available = Version.parse("2.0.101");
 
@@ -90,5 +97,18 @@ describe("updateView", () => {
         expect(view(storeUpdate)).toEqual({ kind: "none" });
         expect(view({ kind: "up_to_date" })).toEqual({ kind: "none" });
         expect(view({ kind: "unknown" })).toEqual({ kind: "none" });
+    });
+});
+
+describe("requiredWayOut", () => {
+    it("#11277: update required on iOS opens the website, never the Play Store", () => {
+        expect(requiredWayOut(false, true).url).toBe(openChatFriendlyUrl);
+    });
+
+    it("#11277 invariant 2: update required in Android's store build opens the Play Store", () => {
+        expect(requiredWayOut(true, true)).toEqual({
+            url: ANDROID_PLAY_STORE_URL,
+            label: "nativeUpdate.fromPlayStore",
+        });
     });
 });

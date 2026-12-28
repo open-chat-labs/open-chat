@@ -7,7 +7,11 @@ import type { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
 import type { Component } from "svelte";
 import type { LocalScreen, NativeScreen } from "../../router/locations";
 import type { Overlays } from "../../shell/overlays.svelte";
-import { disableStreakInsuranceFeature, disableWalletFeature } from "@src/utils/features";
+import {
+    disableMakeProposalFeature,
+    disableStreakInsuranceFeature,
+    disableWalletFeature,
+} from "@src/utils/features";
 import { ScreenModules } from "./screenModules";
 
 // Which screen shows for each kind of native screen (router/locations.ts), a tab's root or one
@@ -185,11 +189,20 @@ export const screens: Screens = {
     // fighter (N9)
     builder: () => import("../builders/BuilderScreen.svelte"),
 
+    // making a proposal, from a proposals chat's menu (#11199); none in an app store build (the
+    // proposal's fee is paid in tokens)
+    make_proposal: disableMakeProposalFeature
+        ? undefined
+        : () => import("../builders/MakeProposalScreen.svelte"),
+
     // a message's info, from its long-press menu (N5d)
     message_info: () => import("../conversation/MessageInfoScreen.svelte"),
 
     // a group's or channel's pinned messages, from the conversation's pinned strip (plan 04)
     pinned_messages: () => import("../conversation/PinnedMessagesScreen.svelte"),
+
+    // a proposals group's filters, from the conversation's menu
+    proposal_filters: () => import("../conversation/ProposalFiltersScreen.svelte"),
 
     // a community's details, from its page's header and Manage (N8a)
     community_details: () => import("../communities/CommunityDetailsScreen.svelte"),

@@ -52,7 +52,7 @@ export const rows = [
         id: "auth-passkey-no-account",
         capability: "Signing in with a passkey that has no account goes on to making the account",
         legacy: [
-            "components/home/Home.svelte:694",
+            "components/home/Home.svelte:689",
             "components_mobile/onboard/OnboardModal.svelte:60",
         ],
         ...both(NOT_YET),
@@ -99,8 +99,14 @@ export const rows = [
             "components/onboard/SignUp.svelte:137",
             "components_mobile/onboard/SignUp.svelte:126",
         ],
-        desktop: { missing: "#11238" },
-        mobile: { missing: "#11217" },
+        desktop: {
+            difference: "sign-up says why, and the next try goes ahead without the code",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "sign-up says why, drops the code and lets you continue",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "auth-signup-terms",
@@ -109,8 +115,15 @@ export const rows = [
             "components/onboard/SignUp.svelte:186",
             "components_mobile/onboard/SignUp.svelte:176",
         ],
-        desktop: { missing: "#11238" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "a line says that creating an account means agreeing",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference:
+                "a line says that continuing means agreeing, and the terms open in the browser",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "auth-signup-walk-away",
@@ -178,7 +191,7 @@ export const rows = [
         id: "auth-external-signup",
         capability:
             "Someone new who signs in another way (Internet Identity, a wallet, an emailed link) then makes the account: username, recovery email, referrer",
-        legacy: ["components/home/Home.svelte:694", "components/onboard/OnboardModal.svelte:84"],
+        legacy: ["components/home/Home.svelte:689", "components/onboard/OnboardModal.svelte:84"],
         desktop: II,
         mobile: { missing: "#11015" },
     },
@@ -231,7 +244,7 @@ export const rows = [
         capability:
             "Look around as a guest, and be asked to sign in when something needs an account, carrying on once signed in",
         legacy: [
-            "components/home/Home.svelte:350",
+            "components/home/Home.svelte:345",
             "components_mobile/onboard/OnboardModal.svelte:91",
         ],
         desktop: NOT_YET,
@@ -248,7 +261,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11217" },
+        mobile: {
+            difference: "a dismissed prompt stays on Welcome back, where linking is its own choice",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "auth-signup-lands",
@@ -258,7 +274,10 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11217" },
+        mobile: {
+            difference: "a new account lands on Chats, or on a chat with its referrer",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "auth-passkey-explained",
@@ -269,14 +288,20 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: { missing: "#11217" },
+        mobile: {
+            difference: "the sign-in screens name passkeys and have no link about them",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "auth-returning-signin-first",
         capability:
             "The sign-in dialog leads with Sign in in a browser that has had an account, and with Create account otherwise",
         legacy: ["components/onboard/ModeSelection.svelte:17"],
-        desktop: { missing: "#11238" },
+        desktop: {
+            difference: "the dialog always opens on Sign in, with a link to create an account",
+            decided: "Julian 2026-12-22",
+        },
         mobile: {
             difference: "the old mobile UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -290,7 +315,10 @@ export const rows = [
             "components/home/communities/GroupChatsMenu.svelte:23",
             "components_mobile/home/communities/GroupChatsMenu.svelte:20",
         ],
-        desktop: { missing: "#11238" },
+        desktop: {
+            difference: "signing in leaves the guest where they were",
+            decided: "Julian 2026-12-22",
+        },
         mobile: { missing: "#11015" },
     },
 ];

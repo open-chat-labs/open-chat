@@ -156,6 +156,10 @@ pub(crate) fn join_community_impl(
             let member = state.data.members.get_by_user_id(&args.user_id).unwrap();
             if !member.lapsed().value {
                 let summary = state.summary(Some(&member), None);
+                // They joined, or are no longer lapsed, since their payment was started
+                for payment in payments {
+                    state.queue_access_gate_payments(payment);
+                }
                 return Err(AlreadyInCommunity(Box::new(summary)));
             }
         }

@@ -1,4 +1,5 @@
 import {
+    emptyUnreadCounts,
     type ChannelMatch,
     type CombinedUnreadCounts,
     type CommunityIdentifier,
@@ -8,7 +9,8 @@ import {
 import type { NativeMenuItem } from "@openchat/ui/src/native/types";
 import type { CommunitySettingsPage } from "../../router/locations";
 import type { MuteAllAction } from "@src/logic/communities/muteAll";
-import { canReadChannel, otherChannels } from "@src/logic/communities/otherChannels";
+import { unreadLit } from "@src/logic/chats/unreadMark";
+import { canReadChannel } from "@src/logic/communities/otherChannels";
 import { swatchFor, type Swatch } from "@src/logic/swatch";
 
 // A community's page in the Communities tab (native plan 12, Design Notes §3.8): its header's
@@ -148,25 +150,16 @@ export function communityManageRows(label: (key: string) => string): CommunityMa
 
 // ---- the channels
 
-/**
- * The channels of the community the user isn't in that they can read (open to read with the join
- * bar: logic/communities' otherChannels and canReadChannel), in the order found. A private one
- * they aren't invited to can't be opened, so it isn't listed.
- */
-export function channelsNotJoined(
-    found: readonly ChannelMatch[],
-    joined: { has: (id: ChannelMatch["id"]) => boolean },
-): ChannelMatch[] {
-    return otherChannels(found, joined).filter(canReadChannel);
-}
-
-/** A channel not joined as its row shows it ("Not joined · tap to read"). */
+/** A channel not joined (logic/communities' otherChannels) as its row shows it. */
 export type NotJoinedRow = {
     key: string;
     title: string;
     color: Swatch;
     avatarUrl: string | undefined;
     locked: boolean;
+    members: number;
+    /** It opens ("Not joined · tap to read"); one that doesn't is an owner's, only to delete. */
+    readable: boolean;
 };
 
 /** Its picture is its own, else its community's (`communityAvatarUrl`), as a joined channel's row. */
@@ -181,6 +174,8 @@ export function notJoinedRow(
         color: swatchFor(key),
         avatarUrl: channel.avatar.blobUrl ?? communityAvatarUrl,
         locked: !channel.public,
+        members: channel.memberCount,
+        readable: canReadChannel(channel),
     };
 }
 
@@ -193,8 +188,8 @@ export type SwitcherCommunity = {
     name: string;
     avatarUrl: string | undefined;
     color: Swatch;
-    /** Its channels' unread messages, not muted ones' (none shows no badge). */
-    unread: number;
+    /** Something in it to see, by the Communities tab's own rule: an unread channel that isn't muted, or a mention. */
+    dot: boolean;
     /** "Public · 1,284 members" (`members`, in the app's words). */
     sub: string;
     current: boolean;
@@ -220,7 +215,7 @@ export function switcherCommunities(
             name: c.name,
             avatarUrl: c.avatar.blobUrl,
             color: swatchFor(c.id.communityId),
-            unread: unread.get(c.id)?.chats.unmuted ?? 0,
+            dot: unreadLit(unread.get(c.id)?.chats ?? emptyUnreadCounts()),
             sub: members(c),
             current: c.id.communityId === current.communityId,
         }));

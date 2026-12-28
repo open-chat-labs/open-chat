@@ -423,6 +423,14 @@ describe("how a swap ended", () => {
     });
 });
 
+// #11237 invariant 1: a swap refused for its PIN is known as that, and nothing else is
+test("a swap refused for its PIN ends as a PIN failure", () => {
+    const refused = (code: number) => swapResult({ kind: "error", code, message: undefined }).kind;
+    expect(refused(ErrorCode.PinIncorrect)).toBe("pin_failed");
+    expect(refused(ErrorCode.TooManyFailedPinAttempts)).toBe("pin_failed");
+    expect(refused(ErrorCode.Unknown)).toBe("failed");
+});
+
 describe("who may open swap", () => {
     let client: OpenChat;
 

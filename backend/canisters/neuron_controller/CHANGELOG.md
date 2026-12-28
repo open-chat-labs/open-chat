@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Run the repeating jobs on `PerRoundTimer` rather than `set_timer_interval` ([#9772](https://github.com/open-chat-labs/open-chat/pull/9772))
 - Await work inside timers rather than spawning a task from them ([#9971](https://github.com/open-chat-labs/open-chat/pull/9971))
 
+### Fixed
+
+- Only spawn from dissolving neurons which no longer earn maturity ([#11315](https://github.com/open-chat-labs/open-chat/pull/11315))
+
 ## [[2.0.1924](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.1924-neuron_controller)] - 2025-11-26
 
 ### Changed

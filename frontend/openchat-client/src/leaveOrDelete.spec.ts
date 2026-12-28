@@ -28,6 +28,7 @@ import {
     ErrorCode,
     ROLE_MEMBER,
     anonymousUser,
+    chatIdentifierToString,
     subscribe,
     type CommunitySummary,
     type GroupChatSummary,
@@ -43,6 +44,7 @@ import {
     serverGroupChatsStore,
 } from "./state";
 import { messagesRead } from "./state/unread/markRead";
+import { deletedChannelsStore } from "./stores/deletedChannels";
 import { WorkerAgent } from "./workerAgent";
 
 class FakeWorker {
@@ -112,6 +114,7 @@ describe("leaving, deleting and archiving", () => {
             sent.push(req);
             return req.kind === "leaveGroup" ||
                 req.kind === "leaveCommunity" ||
+                req.kind === "deleteGroup" ||
                 req.kind === "archiveChat"
                 ? Promise.resolve(response)
                 : new Promise(() => {});
@@ -126,6 +129,26 @@ describe("leaving, deleting and archiving", () => {
         serverGroupChatsStore.set(new ChatMap());
         serverCommunitiesStore.set(new CommunityMap());
         rightPanelHistory.set([]);
+    });
+
+    // #11235: the lists of channels found keep what the community sent before the delete
+    test("invariant: a deleted channel is out of the channels found at once, and back if the delete fails", async () => {
+        const channel = {
+            kind: "channel" as const,
+            communityId: community.communityId,
+            channelId: 7,
+        };
+        const gone = () => deletedChannelsStore.value.has(chatIdentifierToString(channel));
+
+        response = { kind: "failure" };
+        const failing = client.leaveOrDelete({ kind: "delete", chatId: channel }, false);
+        expect(gone()).toBe(true);
+        await failing;
+        expect(gone()).toBe(false);
+
+        response = { kind: "success" };
+        await client.leaveOrDelete({ kind: "delete", chatId: channel }, false);
+        expect(gone()).toBe(true);
     });
 
     // 4b invariant 2: leaving or deleting a chat the user isn't viewing never changes the route

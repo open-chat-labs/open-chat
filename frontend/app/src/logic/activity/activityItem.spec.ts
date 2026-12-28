@@ -187,7 +187,7 @@ describe("a tip's tips", () => {
             symbol: "CHAT",
             logo: 'url("chat.svg") center / cover',
             mine: true,
-            label: "Alice, Bob, you",
+            label: expect.stringMatching(/^Alice \S+, Bob \S+, you \S+$/),
         });
     });
 

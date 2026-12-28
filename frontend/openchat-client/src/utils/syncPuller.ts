@@ -28,6 +28,8 @@ export type SyncPullerDeps = {
 export class SyncPuller {
     #cursor: SyncHead | undefined = undefined;
     #pendingHead: number | undefined = undefined;
+    // The latest version announced to this generation, pulled or not
+    #announced = 0;
     #inFlight = false;
     #generation = 0;
     // Folds run one at a time so a snapshot and a pulled answer can never interleave
@@ -97,18 +99,21 @@ export class SyncPuller {
     clear(): void {
         this.#cursor = undefined;
         this.#pendingHead = undefined;
+        this.#announced = 0;
         this.#generation++;
     }
 
     /**
      * Resolves once every head announced so far has been pulled and folded, or its pull has
-     * failed or timed out: what the UI holds has caught up with what the worker announced.
+     * failed or timed out. Whether they all were: what the UI holds has caught up with what the
+     * worker announced.
      */
-    async settled(): Promise<void> {
+    async settled(): Promise<boolean> {
         await this.#folding;
         while (this.#inFlight) {
             await this.#pulling;
         }
+        return this.#announced <= (this.#cursor?.version ?? 0);
     }
 
     onHead({ userId, version }: SyncHead): void {
@@ -119,6 +124,7 @@ export class SyncPuller {
         ) {
             return;
         }
+        this.#announced = Math.max(this.#announced, version);
         this.#pendingHead = Math.max(this.#pendingHead ?? 0, version);
         this.#maybePull();
     }

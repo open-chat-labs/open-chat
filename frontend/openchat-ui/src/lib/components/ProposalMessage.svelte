@@ -9,13 +9,14 @@
      By hand (2026-12-11): `onSummary` adds Read summary just above Proposal details, styled as it is but with a chevron,
      so the reader can read what they're voting on without leaving the app.
      By hand (#11204): voting follows the host's `canVote`, not the state, so a proposal decided before its deadline can
-     still be voted on. A decided one you voted on says which way in a pill beside its outcome (`lib/proposalCard.ts`). -->
+     still be voted on. A decided one you voted on says which way in a pill beside its outcome (`lib/proposalCard.ts`).
+     By hand (#11278): no Adopt and Reject for a host that passes `myVote` but no `onVote`: they wouldn't vote. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import MessageStamp from './MessageStamp.svelte';
   import Translate from './Translate.svelte';
   import ThresholdBar from './ThresholdBar.svelte';
-  import { offersVote, voteShownIn, type ProposalVote as Vote } from '../proposalCard';
+  import { offersVote, takesVotes, voteShownIn, type ProposalVote as Vote } from '../proposalCard';
 
   interface Props {
     title: string;
@@ -87,7 +88,7 @@
 
   const open = $derived(status === 'open');
   const mine = $derived(myVote ?? castHere);
-  const votable = $derived(offersVote(status, mine, canVote));
+  const votable = $derived(offersVote(status, mine, canVote, takesVotes(myVote, onVote)));
   const voteIn = $derived(voteShownIn(status, mine));
   const voteTone = $derived(mine === 'adopt' ? 'good' : 'bad');
   const voteLabel = $derived(mine === 'adopt' ? 'ui.proposalMessage.votedAdopt' : 'ui.proposalMessage.votedReject');

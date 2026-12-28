@@ -1352,7 +1352,10 @@ export type AggregateCommonEvents = {
     usersJoined: Set<string>;
     usersLeft: Set<string>;
     rolesChanged: Map<string, Map<MemberRole, Set<string>>>;
+    /** The messages deleted, and those hidden as their sender is blocked (`anyBlocked`). */
     messagesDeleted: number[];
+    /** Some of `messagesDeleted` are hidden, not deleted. */
+    anyBlocked?: boolean;
 };
 
 export type MemberJoined = {

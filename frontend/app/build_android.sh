@@ -1,5 +1,7 @@
 export NODE_ENV=production
 
+export NODE_OPTIONS="--max-old-space-size=8192"
+
 # pull in the .env file first
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/../.env"
@@ -54,9 +56,8 @@ export OC_ONESEC_MINTER_CANISTER="${OC_ONESEC_MINTER_CANISTER:-this-is-a-fake-ca
 export OC_BASE_ORIGIN=https://oc.app
 
 # OC_APP_STORE and OC_OTA_UPDATES come from android_release.yaml, per channel.
-# No workflow builds v3 mobile for Android yet, but OC_NATIVE_LAYOUT=v4 set by
-# hand does, and such a build takes no web code over the air: the OTA zips are
-# cut from the website build (build_prod.sh), which has no v3 mobile in it, and
+# A v3 mobile build (OC_NATIVE_LAYOUT=v4, a layout=v3-mobile dispatch of
+# android_release.yaml) takes no web code over the air: the OTA zips are cut from the website build (build_prod.sh), which has no v3 mobile in it, and
 # they set OC_MOBILE_LAYOUT=v2 (rollup-plugin-android-bundle.mjs), so the app
 # would restart into the old mobile UI. Remove this at the cutover (#10383),
 # once the website build ships v3 mobile.

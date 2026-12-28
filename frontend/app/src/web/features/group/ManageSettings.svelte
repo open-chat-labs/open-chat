@@ -53,7 +53,7 @@
         showsAddMembers,
         type ManageAccess,
     } from "@src/logic/groupOrCommunity/detailsPermissions";
-    import { visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
+    import { canMakePublic, visibilityLabel } from "@src/logic/groupOrCommunity/visibility";
     import {
         MAX_NAME_LENGTH,
         MIN_NAME_LENGTH,
@@ -77,6 +77,7 @@
     import ConfirmDialog from "../conversation/ConfirmDialog.svelte";
     import { exploreLanguageOptions } from "../explore/explore.adapter";
     import ImageCropDialog from "../profile/ImageCropDialog.svelte";
+    import FormattedText from "./FormattedText.svelte";
     import {
         candidateCommunityFromSettings,
         candidateFromSettings,
@@ -398,6 +399,10 @@
     {/if}
 {/snippet}
 
+{#snippet formatted(text: string)}
+    <FormattedText {text} />
+{/snippet}
+
 {#if access.kind === "edit"}
     <GroupSettingsDialog
         {value}
@@ -405,6 +410,7 @@
         embedded
         {section}
         isDiamond={$isDiamondStore}
+        canGoPublic={canMakePublic($isDiamondStore, false, target.level)}
         canEditGates={canAddGates($isDiamondStore, false, target.level)}
         onUpgrade={() => publish("upgrade")}
         {...assets}
@@ -418,6 +424,7 @@
         {onDirtyChange}
         {onClose}
         {rulesPending}
+        {formatted}
     />
 {:else}
     <GroupSettingsDialog
@@ -437,6 +444,7 @@
         {onOpenRules}
         {onClose}
         {rulesPending}
+        {formatted}
     />
 {/if}
 

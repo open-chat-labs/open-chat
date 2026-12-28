@@ -8,6 +8,8 @@
         achievementList,
         achievements,
         achievementsStore,
+        currentUserIdStore,
+        currentUserStore,
         type ExternalAchievement,
         type OpenChat,
     } from "@client";
@@ -39,6 +41,8 @@
                 external?.at ?? Date.now(),
             ),
             (id) => $_(`learnToEarn.${id}`),
+            { userId: $currentUserIdStore, username: $currentUserStore.username },
+            (id) => client.achievementLogo(id),
         ),
     );
     const groups = $derived(
@@ -59,7 +63,15 @@
         {#each groups as group (group.key)}
             <SettingsGroup label={$_(group.label)}>
                 {#each group.items as a (a.id)}
-                    <div class="settings-row item" class:done={a.done}>
+                    <!-- a partner's opens their page, where it's earned (#11245) -->
+                    <svelte:element
+                        this={a.href === undefined ? "div" : "a"}
+                        class="settings-row item"
+                        class:done={a.done}
+                        href={a.href}
+                        target={a.href === undefined ? undefined : "_blank"}
+                        rel={a.href === undefined ? undefined : "noreferrer"}>
+                        {#if a.logo !== undefined}<img class="logo" src={a.logo} alt="" />{/if}
                         <span class="text">{a.label}</span>
                         <span class="reward">
                             {$_("native.you.chit.pays", {
@@ -67,7 +79,7 @@
                             })}
                         </span>
                         <span class="tick" aria-label={a.done ? $_("native.chit.achievementDone") : undefined}></span>
-                    </div>
+                    </svelte:element>
                 {/each}
             </SettingsGroup>
         {/each}
@@ -102,6 +114,20 @@
         min-height: 52px;
         padding: 8px 16px;
         box-sizing: border-box;
+        color: inherit;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    a.item:active {
+        background: var(--overlay-1);
+    }
+
+    .logo {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
     }
 
     .text {

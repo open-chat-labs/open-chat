@@ -361,6 +361,25 @@ describe("groupEvents", () => {
         expect(timeline).toMatchSnapshot();
     });
 
+    // #11427 invariant 1
+    test("marks a run with a message hidden for its blocked sender, and not one only deleted", () => {
+        const hidden = (kind: "blocked_content" | "deleted_content") => {
+            const content =
+                kind === "blocked_content"
+                    ? ({ kind } as const)
+                    : ({ kind, deletedBy: "u1", timestamp: 0n } as const);
+            const [group] = groupEvents(
+                [ev(1, { ...msg(1, "u1"), content })],
+                "me",
+                false,
+                new Set(),
+            );
+            return group.kind === "timeline_event_group" ? group.group[0][0].event : undefined;
+        };
+        expect(hidden("blocked_content")).toMatchObject({ messagesDeleted: [1], anyBlocked: true });
+        expect(hidden("deleted_content")).not.toHaveProperty("anyBlocked");
+    });
+
     test("does not mutate the input array", () => {
         const events: EventWrapper<ChatEvent>[] = [
             msgEv(1, "u1", BASE),

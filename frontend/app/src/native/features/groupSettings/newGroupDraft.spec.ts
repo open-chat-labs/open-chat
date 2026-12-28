@@ -18,6 +18,7 @@ import {
     holdNewGroup,
     newChannelCandidate,
     newChannelVisibility,
+    newGroupCandidate,
     newCommunityDraft,
     newGroupDraft,
 } from "./newGroupDraft";
@@ -74,7 +75,7 @@ describe("Create group's draft", () => {
     });
 });
 
-describe("a new channel's blank", () => {
+describe("a new group's or channel's blank", () => {
     const community = { kind: "community" as const, communityId: "c1" };
     const group: CandidateGroupChat = {
         kind: "candidate_group_chat",
@@ -104,6 +105,13 @@ describe("a new channel's blank", () => {
         expect(channel?.name).toBe("");
         expect(channel?.public).toBe(false);
         expect(newChannelCandidate(group, community, true)?.public).toBe(true);
+    });
+
+    // #11235: the client's blank, which the old UIs create with, lets every member use it
+    test("a new group and a new channel keep @everyone to admins", () => {
+        const permissions = { ...group.permissions, mentionAllMembers: ROLE_ADMIN };
+        expect(newGroupCandidate(group)).toEqual({ ...group, permissions });
+        expect(newChannelCandidate(group, community, true)?.permissions).toEqual(permissions);
     });
 
     test("none without a blank", () => {

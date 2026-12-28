@@ -1,6 +1,5 @@
 import { IDL } from "@icp-sdk/core/candid";
 import { Principal } from "@icp-sdk/core/principal";
-import { type ExternalBot } from "@client";
 
 export const OC_GOVERNANCE_CANISTER_ID = "2jvtu-yqaaa-aaaaq-aaama-cai";
 
@@ -69,7 +68,8 @@ export function createUpdateTokenPayload(
     );
 }
 
-export function createPublishExternalBotPayload(bot: ExternalBot): Uint8Array {
+// What both publishing a bot and removing one take
+export function createBotPayload(botId: string): Uint8Array {
     return new Uint8Array(
         IDL.encode(
             [
@@ -79,7 +79,7 @@ export function createPublishExternalBotPayload(bot: ExternalBot): Uint8Array {
             ],
             [
                 {
-                    bot_id: Principal.fromText(bot.id),
+                    bot_id: Principal.fromText(botId),
                 },
             ],
         ),
@@ -125,6 +125,45 @@ export function createRegisterExternalAchievementPayload(
                     max_awards: maxAwards,
                 },
             ],
+        ),
+    );
+}
+
+export function createSetCommunityVerificationPayload(
+    communityId: string,
+    name: string,
+): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ community_id: IDL.Principal, name: IDL.Text })],
+            [{ community_id: Principal.fromText(communityId), name }],
+        ),
+    );
+}
+
+export function createRevokeCommunityVerificationPayload(communityId: string): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ community_id: IDL.Principal })],
+            [{ community_id: Principal.fromText(communityId) }],
+        ),
+    );
+}
+
+export function createSetGroupVerificationPayload(groupId: string, name: string): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ group_id: IDL.Principal, name: IDL.Text })],
+            [{ group_id: Principal.fromText(groupId), name }],
+        ),
+    );
+}
+
+export function createRevokeGroupVerificationPayload(groupId: string): Uint8Array {
+    return new Uint8Array(
+        IDL.encode(
+            [IDL.Record({ group_id: IDL.Principal })],
+            [{ group_id: Principal.fromText(groupId) }],
         ),
     );
 }

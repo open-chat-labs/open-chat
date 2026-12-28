@@ -401,7 +401,7 @@ impl RuntimeState {
             {
                 next_event_expiry = Some(expiry);
             }
-            files_to_delete.extend(result.files);
+            files_to_delete.extend(result.files.into_iter().map(|(file, _)| file));
             final_prize_payments.extend(result.final_prize_payments);
             threads_to_delete.insert(channel.id, result.threads);
         }
@@ -433,7 +433,7 @@ impl RuntimeState {
         loop {
             let result = channel.chat.remove_old_events_batch(before, now, BATCH_SIZE as u16);
 
-            files_to_delete.extend(result.files);
+            files_to_delete.extend(result.files.into_iter().map(|(file, _)| file));
             final_prize_payments.extend(result.final_prize_payments);
             threads_to_delete
                 .entry(channel.id)

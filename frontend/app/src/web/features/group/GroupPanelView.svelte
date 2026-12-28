@@ -47,6 +47,7 @@
         type ToastPanel,
     } from "@client";
     import { membersLoading, pinnedLoading } from "./membersLoading";
+    import FormattedText from "./FormattedText.svelte";
     import GroupPanelLoading from "./GroupPanelLoading.svelte";
     import type { GroupPanelScope } from "../app/regionSkeleton";
     import Skeleton from "@openchat/ui/src/lib/components/Skeleton.svelte";
@@ -59,6 +60,7 @@
         type MemberActionOutcome,
     } from "@src/logic/members/memberManagement.svelte";
     import { PinnedMessages } from "@src/logic/pinned/pinnedMessages.svelte";
+    import { UnexpiredPins } from "@src/logic/pinned/unexpiredPins.svelte";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
     import { textAsMarkdown } from "@src/logic/conversation/messageHandlers";
     import Markdown from "@src/core/Markdown.svelte";
@@ -94,6 +96,7 @@
     import type { LocalDialog } from "../app/dialogs";
     import type { MenuItem } from "@openchat/ui/src/lib/types";
     import { gateAssets, gatesState } from "../access/gates.adapter";
+    import { botRow } from "@src/logic/bots/botRow";
     import { swatchFor } from "@src/logic/swatch";
     import {
         appRole,
@@ -103,7 +106,6 @@
         pinRow,
         userGroupRow,
         webhookRow,
-        botRow,
         userPerson,
     } from "./group.adapter";
     import { leaveOrDeleteFor } from "./manage.adapter";
@@ -326,9 +328,8 @@
             void pinned.sync();
         }
     });
-    const pinnedEvents = $derived(
-        pinned.messages.kind === "success" ? pinned.messages.data.flat() : [],
-    );
+    const unexpiredPins = new UnexpiredPins(pinned);
+    const pinnedEvents = $derived(unexpiredPins.days.flat());
     // a text pin's markdown, as the conversation renders it (mentions, links), by message id; none
     // for a lone emoji or another kind, which show the panel's plain text
     const pinMarkdown = $derived(
@@ -602,6 +603,10 @@
     {/if}
 {/snippet}
 
+{#snippet aboutContent()}
+    <FormattedText text={header?.about ?? ""} />
+{/snippet}
+
 {#if collection !== undefined && header !== undefined && members !== undefined}
     <GroupPanel
         scope={collection.kind === "community"
@@ -610,6 +615,7 @@
               ? "channel"
               : "group"}
         {...header}
+        {aboutContent}
         color={swatchFor(
             collection.kind === "community"
                 ? collection.id.communityId

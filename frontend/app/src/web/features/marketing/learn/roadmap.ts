@@ -9,71 +9,10 @@ function x(id: string): string {
 }
 
 export const roadmap: RoadmapItem[] = [
-    {
-        title: "NFTs, contacts, personas and more",
-        status: "next",
-        detail: {
-            paras: [
-                "**NFTs**",
-                "It is expected the ICRC NFT proposals [ICRC-7](https://github.com/dfinity/ICRC/blob/icrc_7_and_37/ICRCs/ICRC-7/ICRC-7.md) and [ICRC-37](https://github.com/dfinity/ICRC/blob/icrc_7_and_37/ICRCs/ICRC-37/ICRC-37.md) will [soon be approved](https://forum.dfinity.org/t/nft-standards-icrc-7-and-icrc-37-ready-for-nns-vote/29618) at which point we can start to bring NFT functionality to OpenChat.",
-                "**Contacts/friends**",
-                "Each user would have a list of contacts.",
-                "**Personas**",
-                "Create multiple personas on OpenChat each with their own canister but tied to the same account. Easily swap between personas without signing up/in again. This helps you remain anonymous where you want to be or explore different sides of your personality!",
-                "**More**",
-            ],
-            points: [
-                { label: "Hold NFTs in your wallet" },
-                { label: "Send/receive NFTs as messages" },
-                { label: "Verified NFT avatars" },
-                { label: "Gate group/community/channel membership by NFT collection" },
-                { label: "Display NFTs in your profile" },
-                { label: "Buy/sell NFTs" },
-                { label: "Bitcoin Rune integration(?)" },
-                { label: "import contacts from phone or google etc" },
-                { label: "invite contacts to become OpenChat users" },
-                { label: "invite users to become contacts" },
-                {
-                    label: "optionally various profile/contact information made available only to contacts",
-                },
-                { label: "optionally only allow DMs from contacts" },
-                { label: "verifiable contact information (using verified credentials)" },
-                { label: "build a social graph to help spot mercenary/farming behaviour" },
-                { label: "OpenChat on Utopia (aka the _Intranet_ Computer)" },
-                { label: "Tag groups and communities and search/filter by tag" },
-                { label: "Gallery view for chats showing all images" },
-                { label: "Events calendar for a community" },
-                { label: "Custom emojis, stickers" },
-            ],
-        },
-    },
-    {
-        title: "Native apps",
-        status: "next",
-        detail: {
-            paras: [
-                "Currently OpenChat is delivered as a responsive progressive web app. This means that it performs well on any device via the platform's browser. It can also be saved or \"installed\" to your device's home screen for an even more app-like experience. There are great advantages to this approach. We can deliver for all platforms using a single codebase which allows us to deliver features faster and without preference to any one particular platform.",
-                "However, the native web apis available to us are a work in progress and not all platforms develop at the same speed. Furthermore, some people simply prefer to get their apps in their chosen app store and there is an undeniable stickiness in this approach.",
-                "In the medium term, the team will explore options to preserve the single codebase benefits and combine it with a platform specific native app shell which will provide full access to the native platform apis that we need.",
-                "In the longer term, it may be possible to develop fully native mobile apps for each platform.",
-            ],
-        },
-    },
-    {
-        title: "Blue sky thinking",
-        status: "next",
-        detail: {
-            paras: [
-                "The list of ways OpenChat could be extended and enhanced is virtually endless. Here are a few more ideas.",
-                "**Like/dislike messages**",
-                "Chat is chronologically ordered. If we were to introduce the ability to like/dislike posts we could start offering alternative ways to view messages such as by popularity and/or in a tree view. Think Reddit.",
-                "**Following**",
-                "We could further expand OpenChat by allowing users to follow each other and subscribe to feeds. Think Twitter/X.",
-                "**Job boards**",
-                'A DAO member recently [floated the idea](/community/dgegb-daaaa-aaaar-arlhq-cai/channel/309853277321768416862922950227002295881/150) that OpenChat could host a "world beating Web3 version of Upwork or Fiverr".',
-            ],
-        },
-    },
+    // only their titles show
+    { title: "NFTs, contacts, personas and more", status: "next" },
+    { title: "Native apps", status: "next" },
+    { title: "Blue sky thinking", status: "next" },
     {
         title: "Bots and e2e encryption",
         status: "done",

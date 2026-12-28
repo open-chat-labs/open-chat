@@ -1,6 +1,7 @@
 import {
     ErrorCode,
     i18nKey,
+    pinNumberFailureFromError,
     type CryptocurrencyDetails,
     type DexId,
     type DexQuote,
@@ -116,6 +117,9 @@ export function swapResult(resp: SwapTokensResponse): SwapOutcome {
         case "success":
             return { kind: "swapped", amountOut: resp.amountOut };
         case "error":
+            if (pinNumberFailureFromError(resp) !== undefined) {
+                return { kind: "pin_failed", message: swapError };
+            }
             switch (resp.code) {
                 case ErrorCode.InsufficientFunds:
                     return { kind: "insufficient_funds", message: swapInsufficientFunds };

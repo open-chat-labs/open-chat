@@ -1,7 +1,8 @@
 <!-- In-place Swap for the wallet main column, in two steps: Details (amount, slippage, then a quote fetched with "Get quote"
      and shown inline until its expiresAt) → Swap (what you pay and get, then the three on-chain steps: approve, swap,
      withdraw). One column at most 700px wide. The host does the work: onQuote returns the quote (DEX, output, fees, impact,
-     expiry) and onSwap runs it, reporting each step through onStep; either rejecting keeps the amount and shows an error.
+     expiry) and onSwap runs it, reporting each step through onStep; either rejecting keeps the amount and shows an error
+     (a swap that says why, with a SwapFailed, keeps its steps on screen, the one it stopped at marked, until left).
      Editing amount/tokens drops a live quote; slippage doesn't (min. received recomputes). A host that fixes the slippage
      (`slippagePct`) gets no picker. Pay offers only held tokens; Get offers anything swappable, yours first.
      The amount is everything that leaves the wallet: the host takes the swap's ledger fees out of it (2 × WalletToken.fee,
@@ -48,6 +49,7 @@
   import { getI18n, useT } from '../../lib/i18n';
   import { amountText, cleanAmount, floorTo, parseAmount, toUnits } from '../../lib/amount';
   import { onDestroy, untrack } from 'svelte';
+  import { swapStepState } from '../../lib/swapSteps';
   import type { WalletToken } from '../../lib/types';
   import AmountCard from '../../lib/components/AmountCard.svelte';
   import Banner from '../../lib/components/Banner.svelte';
@@ -77,7 +79,7 @@
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   };
 
-  type Stage = 'form' | 'quoting' | 'quoted' | 'progress' | 'done';
+  type Stage = 'form' | 'quoting' | 'quoted' | 'progress' | 'failed' | 'done';
 
   interface Props {
     tokens: WalletToken[];
@@ -89,7 +91,8 @@
     /** Run the swap; call onStep(i) as each of the 3 on-chain steps (0 approve, 1 swap, 2 withdraw) starts.
      *  `warningConfirmed`: the user confirmed the quote's `warning`. Resolve (optionally with the actual output) when
      *  it's in the wallet; resolve `false` when nothing was sent and there's nothing to say (the host's PIN prompt was
-     *  dismissed): back to the quote; reject to show an error (a SwapFailed's message, text, else Swap's own). */
+     *  dismissed): back to the quote; reject to show an error: a SwapFailed's message (text) with the steps, the one it
+     *  stopped at marked, until the user leaves them, else Swap's own over the form. */
     onSwap?: (r: { request: SwapRequest; quote: SwapQuote; onStep: (step: number) => void; warningConfirmed: boolean }) => Promise<{ out?: number } | void | false>;
     /** The tokens that can be paid with (ids): held ones among them. Without it, any held token with a price. */
     payable?: string[];
@@ -189,7 +192,8 @@
   const quoting = $derived(stage === 'quoting');
   const quoted = $derived(stage === 'quoted');
   const done = $derived(stage === 'done');
-  const busy = $derived(stage === 'progress' || done);
+  const failed = $derived(stage === 'failed');
+  const busy = $derived(stage === 'progress' || failed || done);
   const showOut = $derived(quoted || busy);
   // a quote without an expiry stays live until it's dropped
   const expires = $derived(quote?.expiresAt !== undefined);
@@ -235,14 +239,17 @@
       [tr('ui.walletSwap.timeline.withdraw', { amount: amtOut }), tr('ui.walletSwap.timeline.withdrawHint', { dex: dexName, symbol: t?.symbol })],
     ];
     return rows.map(([label, hint], k) => {
-      const state = done || k < prog ? 'done' : k === prog ? 'active' : 'todo';
+      const state = swapStepState(k, prog, done ? 'done' : failed ? 'failed' : 'running');
       const took = times[k] != null && times[k + 1] != null ? clock(times[k + 1] - times[k]) : undefined;
-      return { label, hint, state, meta: took };
+      return { label, hint: failed ? undefined : hint, state, meta: took };
     });
   });
   // where the money is: ICPSwap pulls it from the wallet as the swap runs, then pays the output back
-  const funds = $derived<TimelineFunds>(
-    done
+  // (a failed swap's reason says what's known of it, so nothing is claimed here)
+  const funds = $derived<TimelineFunds | null>(
+    failed
+      ? null
+      : done
       ? { text: tr('ui.walletSwap.funds.done', { amount: amtOut }), tone: 'done' }
       : prog === 0
         ? { text: tr('ui.walletSwap.funds.wallet', { amount: amtIn }), tone: 'active' }
@@ -375,10 +382,15 @@
       stage = 'done';
     } catch (e) {
       if (mine !== run) return;
-      // the quote is spent either way; the amount stays for a fresh quote
-      quote = null;
       error = 'swap';
       errorText = reasonOf(e);
+      // the reason stays with the step it stopped at, until the user leaves it
+      if (errorText) {
+        stage = 'failed';
+        return;
+      }
+      // the quote is spent either way; the amount stays for a fresh quote
+      quote = null;
       stage = 'form';
     } finally {
       if (mine === run) clearInterval(ticker);
@@ -428,6 +440,17 @@
     prog = 0;
     times = [];
     amt = '';
+    error = '';
+    errorText = '';
+    stage = 'form';
+  }
+
+  // after a failed swap: back to the form, the amount kept, the quote spent
+  function leaveFailed() {
+    if (!failed) return;
+    quote = null;
+    prog = 0;
+    times = [];
     error = '';
     errorText = '';
     stage = 'form';
@@ -528,7 +551,7 @@
           </div>
         {:else}
           <div class="progress">
-            <div class="kicker" class:done><span>{tr(done ? 'ui.walletSwap.completeLabel' : 'ui.walletSwap.swappingLabel')}</span><span class="kicker-rule"></span></div>
+            {#if !failed}<div class="kicker" class:done><span>{tr(done ? 'ui.walletSwap.completeLabel' : 'ui.walletSwap.swappingLabel')}</span><span class="kicker-rule"></span></div>{/if}
             <div class="legs">
               {#each [{ label: 'ui.walletSwap.youPay', amount: amtIn, value: usd(usdIn), tk: f }, { label: 'ui.walletSwap.youGet', amount: amtOut, value: usd(out * t.price), tk: t }] as leg}
                 <div class="leg">
@@ -542,7 +565,21 @@
               </div>
             </div>
             <ProgressTimeline steps={timeline} {funds} {elapsed} />
-            {#if done}
+            {#if failed}
+              <span class="swap-error" role="alert">{errorText}</span>
+              <div class="done-actions">
+                <span class="cta secondary" onclick={leaveFailed} role="button" tabindex="0">{tr('ui.common.back')}</span>
+                <span
+                  class="cta"
+                  onclick={() => {
+                    leaveFailed();
+                    getQuote();
+                  }}
+                  role="button"
+                  tabindex="0">{tr('ui.walletSwap.getNewQuote')}</span
+                >
+              </div>
+            {:else if done}
               <div class="done-actions">
                 <span class="cta secondary" onclick={again} role="button" tabindex="0">{tr('ui.walletSwap.swapAgain')}</span>
                 <span class="cta" onclick={finish} role="button" tabindex="0">{tr('ui.common.done')}</span>

@@ -80,6 +80,8 @@ export function allowsVoteChange(
 export type PollView = {
     cannotVote: boolean;
     showVotes: boolean;
+    /** Its results are hidden from everyone until it ends, voter and sender included. */
+    resultsAtEnd: boolean;
 };
 
 /**
@@ -89,16 +91,18 @@ export type PollView = {
  */
 export function pollView(content: PollContent, reader: PollReader): PollView {
     const voted = content.votes.user.length > 0;
+    const resultsAtEnd =
+        !content.ended &&
+        content.config.endDate !== undefined &&
+        !content.config.showVotesBeforeEndDate;
     return {
         cannotVote:
             reader.direct ||
             reader.readonly ||
             content.ended ||
             (voted && !allowsVoteChange(content.config)),
-        showVotes:
-            content.ended ||
-            ((voted || reader.sender === reader.me) &&
-                (content.config.showVotesBeforeEndDate || content.config.endDate === undefined)),
+        showVotes: content.ended || ((voted || reader.sender === reader.me) && !resultsAtEnd),
+        resultsAtEnd,
     };
 }
 

@@ -20,7 +20,7 @@ export const rows = [
         legacy: [
             "components/home/nav/LeftNav.svelte:193",
             "components/home/activity/ActivityFeed.svelte:74",
-            "components_mobile/home/bottom_bar/BottomBar.svelte:206",
+            "components_mobile/home/bottom_bar/BottomBar.svelte:202",
         ],
         ...both(REACTION),
     },
@@ -212,7 +212,13 @@ export const rows = [
             "components/home/activity/ActivityFeed.svelte:36",
             "components_mobile/home/activity/ActivityFeed.svelte:68",
         ],
-        desktop: { missing: "#11239" },
-        mobile: { missing: "#11218" },
+        desktop: {
+            difference: "items stay unread until opened or Mark all read",
+            decided: "Julian 2026-12-22",
+        },
+        mobile: {
+            difference: "items stay unread until opened or Mark all read",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

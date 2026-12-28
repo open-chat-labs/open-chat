@@ -8,13 +8,16 @@
      unmet starts the requirements again, with the one it named not met (`refusal`) until "Check again" or Diamond.
      Closing drops the join.
      "Get Diamond" hands over to the Diamond dialog, whose back arrow hands back to this one, the evaluation as it
-     was and the Diamond row re-evaluated. For a join that asks for lifetime Diamond it offers the lifetime plan only. -->
+     was and the Diamond row re-evaluated. For a join that asks for lifetime Diamond it offers the lifetime plan only;
+     in an "any" gate that also takes any Diamond, the row pressed decides. Where the channel after it takes lifetime
+     Diamond or something else, it offers every plan, with a note saying so. -->
 <script lang="ts">
     import {
         currentUserIdStore,
         enhancedCryptoLookup,
         isDiamondStore,
         isLifetimeDiamondStore,
+        nervousSystemLookup,
         PAYMENT_GATE_OWNER_PERCENT,
         i18nKey,
         type OpenChat,
@@ -65,6 +68,7 @@
             evaluation.gate,
             evaluation.leaves,
             $enhancedCryptoLookup,
+            $nervousSystemLookup,
             text,
             evaluation.shortfalls,
         );
@@ -90,12 +94,12 @@
     // met; one it named that isn't shown leaves the dialog as it was, with a toast
     async function join(result: {
         paid: { id?: string }[];
-        neuronConfirmed: boolean;
+        neurons?: string[];
     }): Promise<void> {
         const putBack = evaluation.checkpoint();
         const recorded = recordGateChoice(
             evaluation,
-            { paid: paidLeaves(result.paid), neuronConfirmed: result.neuronConfirmed },
+            { paid: paidLeaves(result.paid), neurons: (result.neurons ?? []).map(Number) },
             (ledger) => $enhancedCryptoLookup.get(ledger)?.transferFee,
         );
         switch (recorded.kind) {
@@ -150,15 +154,15 @@
         return refreshed;
     }
 
-    // Diamond in this dialog's place; its back arrow hands back to this evaluation. A join that
-    // asks for lifetime Diamond offers that plan only (#11226)
-    function getDiamond() {
+    // Diamond in this dialog's place, for the requirement `row`; its back arrow hands back to this
+    // evaluation. It offers the plans that suit the join (#11226, #11264)
+    function getDiamond(row: { id?: string }) {
         dialogs.handOff(
             dialog,
             {
                 kind: "join_diamond",
                 back: { ...dialog, evaluation },
-                lifetimeOnly: evaluation.lifetimeDiamondNeeded,
+                offer: evaluation.diamondOffer(Number(row.id)),
             },
             "scrim",
         );

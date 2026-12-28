@@ -1,3 +1,4 @@
+import type { MessageFormatter } from "@client";
 import { describe, expect, test } from "vitest";
 import {
     DISAPPEARING_DURATIONS,
@@ -6,6 +7,7 @@ import {
     disappearingChoicesWith,
     durationMs,
     durationParts,
+    disappearingLabel,
     ttlDurationId,
 } from "./disappearingMessages";
 
@@ -94,5 +96,25 @@ describe("durationParts", () => {
         for (const id of DISAPPEARING_DURATIONS) {
             expect(durationParts(id)).toBeDefined();
         }
+    });
+});
+
+describe("disappearingLabel", () => {
+    // a phrase as its key and values, the length already in words
+    const formatter: MessageFormatter = (key, options) =>
+        `${key}(${Object.values(options?.values ?? {}).join()})`;
+
+    test("#11209 invariant 1: a chat's header says its messages disappear and after how long, and nothing while they're off", () => {
+        expect(disappearingLabel({ eventsTTL: 86_400_000n }, formatter)).toEqual({
+            label: "native.details.duration.day(1)",
+            hint: "disappearingMessages.summary(native.details.duration.day(1))",
+        });
+        expect(disappearingLabel({ eventsTTL: undefined }, formatter)).toBeUndefined();
+    });
+
+    test("#11209 invariant 2: a length the settings don't offer is named as it is", () => {
+        expect(disappearingLabel({ eventsTTL: 10n * 60_000n }, formatter)?.label).toBe(
+            "native.details.duration.minute(10)",
+        );
     });
 });

@@ -70,6 +70,8 @@ export type SyncTouched = {
     updatedEvents: ChatMap<UpdatedEvent[]>;
     chitEvents: ChitEvent[];
     suspensionChanged: boolean;
+    // the groups and communities the user's canister says the user is no longer in
+    removed: Pick<RemovedChats, "groupChats" | "communities">;
 };
 
 /** The chat state minus the chats, which live one per row */
@@ -122,7 +124,8 @@ function touchedIds(touched: SyncTouched, kind: ChatRowKind): Set<string> {
  * The rows a write of `state` has to touch, given the keys already cached. A chat the writer
  * touched, or one with no row yet, is written; every other row is left as it is, which is what
  * keeps a pass that changed one chat from rewriting them all. A cached row whose chat is not in
- * `state` is removed and leaves a tombstone.
+ * `state` is removed and leaves a tombstone. So does a chat reported removed which has no row:
+ * the UI may hold one joined since the last pass (#11308).
  *
  * `rewriteAll` is for a write with no cached globals (first write, or the cache was found
  * unusable): the rows still there are not to be trusted, so every chat is written.
@@ -163,6 +166,14 @@ export function chatRowsToWrite(
             });
         }
     }
+    const addReported = (kind: ChatRowKind, ids: string[]) => {
+        for (const id of ids) {
+            const key = chatRowKey(kind, id);
+            if (!present.has(key) && !cachedKeys.has(key)) removed.push({ key, kind, id });
+        }
+    };
+    addReported("group_chat", touched.removed.groupChats);
+    addReported("community", touched.removed.communities);
     return { put, removed };
 }
 
@@ -251,6 +262,7 @@ export function emptyTouched(): SyncTouched {
         updatedEvents: new ChatMap(),
         chitEvents: [],
         suspensionChanged: false,
+        removed: { groupChats: [], communities: [] },
     };
 }
 

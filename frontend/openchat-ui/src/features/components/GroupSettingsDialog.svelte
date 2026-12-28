@@ -121,8 +121,9 @@
   interface Props {
     value?: Partial<GroupSettings> | null;
     initialTab?: Section;
-    /** false (the default) stops a private group being made public; making a public group private is always allowed. */
     isDiamond?: boolean;
+    /** Whether a private one can be made public (default: isDiamond); making a public one private is always allowed. */
+    canGoPublic?: boolean;
     onUpgrade?: () => void;
     /** Tokens (ledger canisters) and nervous systems (governance canisters) the gate editor offers. */
     gateTokens?: GateAsset[];
@@ -179,6 +180,9 @@
     cropImage?: (file: File, kind: 'avatar' | 'cover') => Promise<File | null>;
     /** The Rules page while `value.rules` is null: the host's loading or failed state. */
     rulesPending?: Snippet;
+    /** Draws the description on the About page, and rules that can only be read (the host's formatted text). Without
+     *  it they are plain text. Text being edited is always as typed. */
+    formatted?: Snippet<[string]>;
   }
 
   let {
@@ -190,6 +194,7 @@
     gateBalanceTokens,
     gateTypes,
     gateMax,
+    canGoPublic,
     canEditGates,
     onUpgrade,
     noun = 'group',
@@ -215,6 +220,7 @@
     languages,
     cropImage,
     rulesPending,
+    formatted,
   }: Props = $props();
   const t = useT();
 
@@ -592,16 +598,17 @@
 
   const ringOf = (on: boolean) => (on ? '0 0 0 2px var(--surface-1), 0 0 0 4px var(--accent)' : 'inset 0 0 0 1px var(--line-2)');
 
+  const mayGoPublic = $derived(canGoPublic ?? isDiamond);
   const switches = $derived([
     {
       title: t('ui.groupSettingsDialog.publicGroup', { noun }),
       hint: t(isPublic ? 'ui.groupSettingsDialog.publicHintOn' : 'ui.groupSettingsDialog.publicHintOff', { noun }),
       on: isPublic,
-      // going public needs Diamond; going private never does
-      locked: !isDiamond && !isPublic && !lockedSection('visibility'),
+      // going public can need Diamond (canGoPublic); going private never does
+      locked: !mayGoPublic && !isPublic && !lockedSection('visibility'),
       fixed: lockedSection('visibility'),
       set: (v: boolean) => {
-        if ((v && !isDiamond) || lockedSection('visibility')) return;
+        if ((v && !mayGoPublic) || lockedSection('visibility')) return;
         isPublic = v;
       },
       timed: false,
@@ -716,7 +723,7 @@
 
     <div class="body" onscroll={() => permMenu && (permMenu = null)}>
       <!-- a read-only Permissions page keeps its General / Messages / Threads tabs: its own controls are left out instead -->
-      <div class="body-inner" inert={statusOnly && tabIdx !== 3 ? true : undefined}>
+      <div class="body-inner" inert={statusOnly && tabIdx !== 3 && !(tabIdx === 2 && formatted) ? true : undefined}>
         {#if tabIdx === 0 && !viewOnly}
           <div class="group-page">
             <div class="cover" style:height={isCommunity ? '150px' : '112px'} style:background={coverShown ? `${cssUrl(coverShown)} center/cover no-repeat` : `var(--cover-${COVERS[coverKey] ? coverKey : 'plum'})`}>
@@ -736,24 +743,32 @@
                     />
                     <span class="cover-upload" onclick={() => coverInput?.click()} role="button" tabindex="0"><span class="cover-camera" style:mask={mask('camera')}></span>{t(coverShown ? 'ui.groupSettingsDialog.changeCover' : 'ui.groupSettingsDialog.uploadCover')}</span>
                   {/if}
-                  <div class="swatches">
-                    {#each Object.entries(COVERS) as [key, label]}
-                      <span
-                        class="swatch"
-                        style:background="var(--cover-{key})"
-                        style:box-shadow={ringOf(key === coverKey)}
-                        onclick={() => {
-                          coverKey = key;
-                          coverUrl = null;
-                          setCoverFile(null);
-                        }}
-                        role="button"
-                        tabindex="0"
-                        aria-label={t(label)}
-                        title={t(label)}
-                      ></span>
-                    {/each}
-                  </div>
+                  <!-- a colour doesn't replace a picture, so the swatches are only offered without one -->
+                  {#if coverShown}
+                    <span
+                      class="cover-upload"
+                      onclick={() => {
+                        coverUrl = null;
+                        setCoverFile(null);
+                      }}
+                      role="button"
+                      tabindex="0">{t('ui.groupSettingsDialog.removeCover')}</span>
+                  {:else}
+                    <div class="swatches">
+                      {#each Object.entries(COVERS) as [key, label]}
+                        <span
+                          class="swatch"
+                          style:background="var(--cover-{key})"
+                          style:box-shadow={ringOf(key === coverKey)}
+                          onclick={() => (coverKey = key)}
+                          role="button"
+                          tabindex="0"
+                          aria-label={t(label)}
+                          title={t(label)}
+                        ></span>
+                      {/each}
+                    </div>
+                  {/if}
                 </div>
               </div>
             </div>
@@ -943,7 +958,7 @@
               </div>
               {#if aboutFailed}<span class="about-error" role="alert">{t('ui.groupSettingsDialog.aboutFailed')}</span>{/if}
               {#if about.trim()}
-                <p class="about-text">{about}</p>
+                {#if formatted}<div class="about-text formatted">{@render formatted(about)}</div>{:else}<p class="about-text">{about}</p>{/if}
               {/if}
               <div class="list-block stretch">
                 {@render sectionLabel(t('ui.groupSettingsDialog.howItWorks', { noun }))}
@@ -1029,6 +1044,9 @@
                       >
                     {/if}
                   </div>
+                  {#if statusOnly && formatted}
+                    <div class="rules-text">{@render formatted(rulesText)}</div>
+                  {:else}
                   <div class="cell">
                     <TextArea
                       value={rulesText}
@@ -1041,6 +1059,7 @@
                       errorText={t('ui.groupSettingsDialog.rulesError')}
                     />
                   </div>
+                  {/if}
                   {#if rulesChanged && !statusOnly}
                     <!-- new rules, or a real change (not a typo fix), can ask everyone to accept them -->
                     <div class="cell">
@@ -1973,6 +1992,21 @@
     text-align: center;
     text-wrap: pretty;
     white-space: pre-line;
+  }
+
+  /* the formatted text makes its own line breaks */
+  .about-text.formatted {
+    align-self: stretch;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .rules-text {
+    min-width: 0;
+    font: var(--weight-regular) var(--text-base) / 1.6 var(--font-sans);
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
   }
 
   .gates-page {

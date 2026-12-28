@@ -662,6 +662,22 @@ export class GlobalLocalState {
         }, this.chats);
     }
 
+    // The user has been removed from a community: one they joined a moment ago is still held here
+    undoAddCommunity({ communityId }: CommunityIdentifier): void {
+        modifyWritable(
+            (map) => map.undoAdds((id) => id.communityId === communityId),
+            this.communities,
+            undefined,
+            "never",
+        );
+        modifyWritable(
+            (map) => map.undoAdds((id) => id.kind === "channel" && id.communityId === communityId),
+            this.chats,
+            undefined,
+            "never",
+        );
+    }
+
     get messageActivityFeedReadUpTo() {
         return this.#messageActivityFeedReadUpTo;
     }

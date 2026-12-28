@@ -28,12 +28,14 @@
 
     onMount(() => {
         if (only === undefined) flow.loadProviders();
+        flow.loadPhrase();
     });
 
     // the ways to sign in again, the last one used first: `only`, or those linked to the account,
     // when this platform offers them. Otherwise all it does (the client still refuses another
     // account), not none
     const methods = $derived.by(() => {
+        if (flow.phrase === "only") return [];
         const platform = {
             webAuthn: "PublicKeyCredential" in window,
             native: client.isNativeApp(),
@@ -51,12 +53,14 @@
     <!-- TODO(design): signing in again has no design; the sign-in dialog, with why it's asked -->
     <AuthDialog
         kind="login"
+        confirming
         reason={flow.linkFailure ?? reason}
         {methods}
         passkeySignup={false}
         email={flow.lastEmail()}
         wallets={AUTH_WALLETS}
         onMethod={flow.onMethod}
+        onRecoveryPhrase={flow.phrase === "none" ? undefined : flow.onRecoveryPhrase}
         onRequestEmailLink={flow.onRequestEmailLink}
         onCancelEmailLink={flow.dispose}
         {onClose} />

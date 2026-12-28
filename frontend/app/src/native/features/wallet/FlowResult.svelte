@@ -1,17 +1,25 @@
 <!-- A flow's outcome heading (the prototype's receipt and swap progress): an 88px badge with a
-     spinner while it's on its way and a tick once it's done, the title and a line under it. -->
+     spinner while it's on its way, a tick once it's done and a warning if it didn't go through, the
+     title and a line under it. -->
 <script lang="ts">
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
 
-    type Props = { done: boolean; title: string; sub: string; busyLabel: string };
+    type Props = {
+        done: boolean;
+        /** It didn't go through, or may not have: `sub` says why. */
+        failed?: boolean;
+        title: string;
+        sub: string;
+        busyLabel: string;
+    };
 
-    let { done, title, sub, busyLabel }: Props = $props();
+    let { done, failed = false, title, sub, busyLabel }: Props = $props();
 </script>
 
 <div class="result">
-    <span class="badge" class:done>
-        {#if done}
-            <span class="tick" aria-hidden="true"></span>
+    <span class="badge" class:done class:failed>
+        {#if done || failed}
+            <span class="icon" aria-hidden="true"></span>
         {:else}
             <Spinner size={34} tone="accent" label={busyLabel} />
         {/if}
@@ -43,13 +51,22 @@
         &.done {
             background: color-mix(in oklch, var(--status-online) 14%, transparent);
         }
+
+        &.failed {
+            background: color-mix(in oklch, var(--status-danger) 14%, transparent);
+        }
     }
 
-    .tick {
+    .icon {
         width: 40px;
         height: 40px;
         background: var(--status-online);
         mask: var(--icon-check) center / contain no-repeat;
+
+        .failed & {
+            background: var(--status-danger);
+            mask-image: var(--icon-warning);
+        }
     }
 
     .words {

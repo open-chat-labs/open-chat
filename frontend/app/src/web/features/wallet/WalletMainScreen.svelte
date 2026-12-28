@@ -37,6 +37,8 @@
         walletTokensSorted,
         type EnhancedTokenDetails,
         type NamedAccount,
+        pinNumberFailureStore,
+        type AccountTransaction,
         type OpenChat,
         type ResourceKey,
     } from "@client";
@@ -113,6 +115,10 @@
         type SwapQuote as SwapQuoteView,
         type SwapRequest,
     } from "@openchat/ui/src/features/components/WalletSwap.svelte";
+    import { offeredSwapTargets, offeredTokens } from "@src/logic/wallet/disabledTokens";
+    import { swapPinMessage } from "@src/logic/wallet/swapPin";
+    import { transactionPurpose } from "@src/logic/wallet/transactionPurpose";
+    import { userIdAddressRefusal } from "@src/logic/wallet/userIdAddress";
     import { canPayWith, SWAP_MIN_FEES, SwapForm } from "@src/logic/wallet/swapForm.svelte";
     import { TokenState } from "@src/logic/wallet/walletState.svelte";
     import { amountUnits } from "@src/logic/wallet/walletSend";
@@ -248,6 +254,8 @@
             users: $allUsersStore,
             saved: $namedAccountsStore,
             unknown: $_("unknownUser"),
+            purpose: (tx: AccountTransaction) =>
+                transactionPurpose(tx, (key) => interpolateNewUi($_, key)),
         };
         return region.view === "all"
             ? ledgerActivity(allPage.transactions, $cryptoLookup, $exchangeRatesLookupStore, ctx)
@@ -396,6 +404,11 @@
     // picks and all of them searched (sendPeople); the client asks for the PIN
     const sending = $derived(region.view === "send");
     const people = $derived(sendPeople(directChatUsers($serverDirectChatsStore, $allUsersStore)));
+    // a new function as the people change, so what's typed is searched again
+    const searchPeople = $derived.by(() => {
+        const { search } = people;
+        return async (query: string) => search(query);
+    });
 
     // a Bitcoin send's minter fee and minimum, asked each time Send opens while BTC is held (Send
     // may pick BTC itself when opened without a token), and again 10 s after a failure; only the
@@ -524,6 +537,12 @@
         const token = $cryptoLookup.get(ledger);
         if (token === undefined) return false;
         return addressCheck(address, token);
+    }
+
+    // a user's id isn't their wallet: Send says so, and what to do instead
+    function refusal(address: string): string | undefined {
+        const key = userIdAddressRefusal(address, isUserIdAccount);
+        return key === undefined ? undefined : interpolateNewUi($_, key);
     }
 
     // One send per confirm (WalletSend can't confirm again while this runs): to a person a
@@ -709,7 +728,7 @@
 
     // pay with a held, swappable token; buy one a DEX has a pool for with it (null while loading)
     const swapPayable = $derived(
-        [...$enhancedCryptoLookup.values()]
+        offeredTokens($enhancedCryptoLookup.values())
             .filter((t) => canPayWith(t, $swappableTokensStore, undefined))
             .map((t) => t.ledger),
     );
@@ -717,7 +736,7 @@
         const form = swapForm;
         if (form === undefined || form.swapsFor !== form.inToken.ledger) return null;
         // never the input itself (6c invariant 5)
-        return Object.keys(form.swaps).filter((ledger) => ledger !== form.inToken.ledger);
+        return offeredSwapTargets(form.swaps, form.inToken.ledger, $cryptoLookup);
     });
 
     // the amount as the user typed it, in the input's units exactly (6c invariant 4), quoted by
@@ -748,7 +767,7 @@
     }
 
     // the swap at the fixed slippage, each step passed on; a dismissed PIN prompt goes
-    // back to the quote, a refusal says why (in Swap's error line)
+    // back to the quote, a refusal says why (under Swap's steps, the one it stopped at marked)
     async function runSwap({
         request,
         onStep,
@@ -771,7 +790,9 @@
             case "not_sent":
                 return false;
             case "failed":
-                throw swapFailure(answer.message);
+                throw swapFailure(
+                    swapPinMessage(form.outcome, pinNumberFailureStore.value) ?? answer.message,
+                );
         }
     }
 
@@ -814,6 +835,7 @@
     btcRoutes={["btc"]}
     sendHostPin
     {checkAddress}
+    addressRefusal={refusal}
     chainRoutes={sendRoutes}
     sendMinimum={(x) => sendLeast(x) ?? 0}
     sendMaximum={sendMost}
@@ -821,7 +843,7 @@
     sendAddressMemo={false}
     onSent={send}
     onMessage={openDm}
-    onSearchUsers={async (query) => people.search(query)}
+    onSearchUsers={searchPeople}
     onPickSaved={pickSaved}
     onScanQr={scanQr}
     recipients={walletRecipients($namedAccountsStore, recipientLedgers)}

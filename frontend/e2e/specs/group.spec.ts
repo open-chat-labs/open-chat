@@ -7,6 +7,7 @@ import {
     groupMemberRow,
     groupOfTwo,
     openGroupDetails,
+    setGroupDescription,
     setGroupRules,
 } from "../fixtures/groups";
 import { followLink, openGroup } from "../fixtures/routes";
@@ -247,7 +248,8 @@ test(
         const owner = await users.signedIn("owner");
         const { page } = owner;
         const name = unique("photo");
-        const groupId = await createPrivateGroup(owner, name, []);
+        // with the permissions the app's own Create starts with
+        const groupId = await createPrivateGroup(owner, name, [], { mentionAllMembers: ADMIN });
         const dialog = page.getByRole("dialog");
         const about = dialog.getByPlaceholder("Tell people what your group is about");
         const removePhoto = dialog.getByRole("button", { name: "Remove photo", exact: true });
@@ -318,6 +320,24 @@ test("someone who leaves a group is gone from it, and from its members", async (
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toBeVisible();
     await expect(chatRow(b, name)).toHaveCount(0);
+});
+
+// #11206 invariant 2
+// #11308 invariant 1: B is removed within seconds of joining, before a sync has the group
+test("someone removed from the group they have open is taken out of it", async ({ pair }) => {
+    const { a, b, idB } = pair;
+    const groupId = await groupOfTwo(a, b, idB, unique("removing"));
+    await expect(b.page).toHaveURL(new RegExp(groupId));
+
+    const outcome = await a.page.evaluate(
+        ({ groupId, userId }) =>
+            window.__ocTest!.client.removeMember({ kind: "group_chat", groupId }, userId),
+        { groupId, userId: idB },
+    );
+    expect(outcome.kind).toBe("success");
+
+    await expect(b.page).not.toHaveURL(new RegExp(groupId), { timeout: 60_000 });
+    await expect(b.page.getByRole("textbox", { name: /message/i })).toHaveCount(0);
 });
 
 // #11223 invariant 1: a member's row opens their profile card
@@ -405,6 +425,39 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
     // an invite comes as OpenChatBot's message, naming the group
     await b.page.goto("/");
     await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
+
+    // #11235: only admins can use @everyone in it. Found by its name: desktop opens another chat at
+    // "/", which can be an older group, until this one is made
+    await expect
+        .poll(() =>
+            a.page.evaluate(() => {
+                const groupId = /\/group\/([^/?]+)/.exec(window.location.pathname)?.[1];
+                if (groupId === undefined) return undefined;
+                const chat = window.__ocTest!.client.lookupChatSummary({
+                    kind: "group_chat",
+                    groupId,
+                });
+                return { name: chat?.name, everyone: chat?.permissions?.mentionAllMembers };
+            }),
+        )
+        .toEqual({ name, everyone: ADMIN });
+});
+
+// #11235 and #11215: the backend converts a group for a Diamond member only, so nobody else is
+// asked to confirm a conversion that can't happen
+test("someone without Diamond who asks to convert a group to a community is offered Diamond", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner");
+    const { page } = owner;
+    const groupId = await createPrivateGroup(owner, unique("to convert"), []);
+    await openGroup(owner, groupId);
+    await openGroupDetails(owner);
+    await page.getByRole("button", { name: "Convert to community" }).click();
+
+    await expect(page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+    // neither tree's confirm step is there
+    await expect(page.getByText(/This is irreversible|This can't be undone/)).toHaveCount(0);
 });
 
 // #11222 invariants 1 to 3: the chat list's own menu marks its chats read, in Chats and in
@@ -663,5 +716,34 @@ test(
         failing = false;
         await retry.click();
         await expect(page.getByRole("textbox", { name: "Rules" })).toHaveValue("Be kind.");
+    },
+);
+
+// #11235 invariant 1: links in a description and in rules someone can only read are links to follow
+test(
+    "a member can follow links in the group's description and rules",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { a: owner, b: member, idB } = pair;
+        const groupId = await groupOfTwo(owner, member, idB, unique("linked details"));
+        await setGroupDescription(owner, groupId, "Read [our guide](https://example.com/guide).");
+        await setGroupRules(owner, groupId, "Keep to https://example.com/rules");
+
+        const dialog = member.page.getByRole("dialog");
+        const guide = dialog.getByRole("link", { name: "our guide" });
+        // a page just loaded can open on what it had cached, from before the changes
+        await expect(async () => {
+            await openGroup(member, groupId);
+            await openGroupDetails(member);
+            await expect(guide).toHaveAttribute("href", "https://example.com/guide", {
+                timeout: 5_000,
+            });
+            await dialog.getByRole("button", { name: /^1 rule\b/ }).click({ timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+
+        // the page takes no other input, but its link does
+        const rules = dialog.getByRole("link", { name: "https://example.com/rules" });
+        await expect(rules).toHaveAttribute("href", /^https:\/\/example\.com\/rules/);
+        await rules.click({ trial: true });
     },
 );

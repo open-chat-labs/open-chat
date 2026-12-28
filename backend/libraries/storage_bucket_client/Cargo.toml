@@ -6,6 +6,7 @@ edition.workspace = true
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
+candid = { workspace = true }
 futures = { workspace = true }
 storage_bucket_canister = { path = "../../canisters/storage_bucket/api" }
 storage_bucket_canister_c2c_client = { path = "../../canisters/storage_bucket/c2c_client" }

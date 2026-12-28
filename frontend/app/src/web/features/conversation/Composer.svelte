@@ -61,7 +61,7 @@
         type EntryBlock,
     } from "@src/logic/composer/composer";
     import { GifFeed } from "@src/logic/composer/gifFeed.svelte";
-    import { gifContent } from "@src/logic/composer/gifs";
+    import { gifContent, POWERED_BY_KLIPY } from "@src/logic/composer/gifs";
     import { composerGifs } from "@src/logic/composer/composerProps";
     import { fileFromDataTransferItems } from "@src/utils/datatransfer";
     import { klipyApiKey } from "@src/utils/features";
@@ -208,7 +208,13 @@
     const gifs = $derived(
         feed === undefined || onGif === undefined
             ? undefined
-            : composerGifs(feed, $_("ui.messageComposer.gif")),
+            : {
+                  ...composerGifs(feed, $_("ui.messageComposer.gif")),
+                  credit: {
+                      ...POWERED_BY_KLIPY,
+                      searchPlaceholder: $_("native.composer.gif.searchKlipy"),
+                  },
+              },
     );
 
     function pickGif(picked: ComposerGif) {

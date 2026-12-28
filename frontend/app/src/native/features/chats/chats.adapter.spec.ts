@@ -15,6 +15,7 @@ import {
 const row: ChatListRow = {
     id: "g1",
     title: "Hikers",
+    community: undefined,
     preview: "Lucy: see you there",
     previewAuthorLoading: false,
     previewIcon: "forward",
@@ -72,6 +73,13 @@ describe("a native chat row", () => {
             userBadges: null,
             userBadgesPopovers: false,
         });
+    });
+
+    test("names a favourited channel's community, in the list and in its search", () => {
+        const channel: ChatListRow = { ...row, kind: "channel", community: "Town hall" };
+        expect(nativeChatRow(channel, true, undefined).community).toBe("Town hall");
+        const chat = { kind: "channel" } as ChatSummary;
+        expect(chatResult(chat, channel, "hik", () => undefined).community).toBe("Town hall");
     });
 
     test("carries a DM's badges, without popovers, which would take the tap that opens the chat", () => {

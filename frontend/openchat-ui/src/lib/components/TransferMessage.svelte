@@ -3,6 +3,7 @@
      (sent = you sent it). Optional caption sits under the card. By hand (2026-12-03, #10803): the stamp is MessageStamp,
      with your own's `status` tick and a revealed deleted message's bin (`revealed`, `deletedBy`, `deletedAt`). -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import MessageStamp, { type MessageStatus } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
@@ -21,6 +22,8 @@
     /** Who it went to, shown after the USD value ("to Bob"). */
     recipient?: string;
     caption?: string;
+    /** The caption as the host renders it (markdown, mentions, links), shown in its place, as ChatBubble's `body`. */
+    captionBody?: Snippet;
     time: string;
     /** Your own's tick (MessageStamp); sent messages default to delivered. */
     status?: MessageStatus | null;
@@ -51,6 +54,7 @@
     direction,
     recipient = '',
     caption = '',
+    captionBody,
     time,
     status,
     revealed = false,
@@ -84,7 +88,7 @@
     <span class="open" onclick={onOpen} role="button" tabindex="0">{t('ui.transferMessage.viewTransaction')}<span class="chevron"></span></span>
   </div>
   {#if caption}
-    <p class="caption">{caption}<span class="time spacer" aria-hidden="true"><MessageStamp {time} {sent} {status} {revealed} live={false} /></span><span class="time stamp"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></span></p>
+    <div class="caption" class:body={!!captionBody}>{#if captionBody}{@render captionBody()}{:else}{caption}{/if}<span class="time spacer" aria-hidden="true"><MessageStamp {time} {sent} {status} {revealed} live={false} /></span><span class="time stamp"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></span></div>
   {:else}
     <div class="time footer"><MessageStamp {time} {sent} {status} {revealed} {deletedBy} {deletedAt} /></div>
   {/if}
@@ -189,12 +193,14 @@
   }
 
   .caption {
+    @include caption-body;
     position: relative;
     margin: 0;
     padding: 10px 10px 8px;
     font: var(--weight-regular) var(--text-base) / 1.45 var(--font-sans);
     color: var(--msg-ink);
     text-wrap: pretty;
+    overflow-wrap: anywhere;
   }
 
   .time {

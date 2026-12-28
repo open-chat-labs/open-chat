@@ -27,6 +27,7 @@ import {
     APPROVAL_VALIDITY_MS,
     type CandidateProposal,
     type NervousSystemDetails,
+    type SubmitProposalResponse,
     type WorkerRequest,
 } from "@shared";
 import type { OpenChatConfig } from "./config";
@@ -79,6 +80,7 @@ describe("making a proposal", () => {
     let client: OpenChat;
     let sent: WorkerRequest[];
     let approved: boolean;
+    let submit: () => Promise<SubmitProposalResponse>;
 
     beforeEach(() => {
         vi.stubGlobal("Worker", FakeWorker);
@@ -87,6 +89,7 @@ describe("making a proposal", () => {
         client = new OpenChat(config());
         sent = [];
         approved = true;
+        submit = () => Promise.resolve({ kind: "success" });
         vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
             sent.push(req);
             switch (req.kind) {
@@ -97,7 +100,7 @@ describe("making a proposal", () => {
                             : { kind: "error", code: 0, message: undefined },
                     );
                 case "submitProposal":
-                    return Promise.resolve({ kind: "success" });
+                    return submit();
                 default:
                     return new Promise(() => {});
             }
@@ -169,7 +172,38 @@ describe("making a proposal", () => {
         ]);
     });
 
-    // Invariant: nothing is submitted unless every approval succeeded
+    const unconfirmed = {
+        kind: "unconfirmed",
+        message: expect.objectContaining({ key: "proposal.maker.unconfirmed" }),
+    };
+
+    // #11294 invariant 1: when the submit call throws, the proposal may have been made, so it isn't
+    // reported as a failure
+    test("a submit call that throws is reported as one that may have made the proposal", async () => {
+        submit = () => Promise.reject(new Error("Request timed out"));
+
+        expect(await client.makeProposal(GOVERNANCE, proposal)).toEqual(unconfirmed);
+        expect(submissions()).toHaveLength(1);
+    });
+
+    // #11294 invariant 3: an error the ProposalsBot reports is a failure to try again only when the
+    // proposal can't have been made. The texts are the ones submit_proposal.rs gives.
+    test.each<[SubmitProposalResponse, "failed" | "unconfirmed"]>([
+        [{ kind: "transfer_failed", error: "Transfer failed. InsufficientFunds" }, "failed"],
+        [{ kind: "internal_error", error: "GovernanceError { error_type: 5 }" }, "failed"],
+        [{ kind: "internal_error", error: "Failed to lookup user: C2CError" }, "failed"],
+        // the call to the ledger failed, so it may have taken the fee
+        [{ kind: "internal_error", error: "C2CError { canister_id: ledger }" }, "unconfirmed"],
+        // the fee was taken, and isn't refunded
+        [{ kind: "internal_error", error: "Empty response from `manage_neuron`" }, "unconfirmed"],
+        [{ kind: "transfer_failed", error: "Transfer failed. Duplicate { }" }, "unconfirmed"],
+    ])("the bot answering %j is %s", async (resp, kind) => {
+        submit = () => Promise.resolve(resp);
+
+        expect((await client.makeProposal(GOVERNANCE, proposal)).kind).toBe(kind);
+    });
+
+    // #11294 invariant 2. Invariant: nothing is submitted unless every approval succeeded
     test("a failed approval submits nothing and says why", async () => {
         approved = false;
 
@@ -180,7 +214,7 @@ describe("making a proposal", () => {
         expect(submissions()).toEqual([]);
     });
 
-    // Invariant: a user who dismisses the PIN prompt approves and submits nothing. Both trees were
+    // #11294 invariant 2. Invariant: a user who dismisses the PIN prompt approves and submits nothing. Both trees were
     // left busy for good.
     test("dismissing the PIN prompt sends nothing and reports the proposal as cancelled", async () => {
         pinNumberRequiredStore.set(true);

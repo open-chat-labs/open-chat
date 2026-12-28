@@ -47,8 +47,8 @@ export const rows = [
         id: "search-in-chat",
         capability: "Search a chat's messages and step through the matches",
         legacy: [
-            "components/home/CurrentChatMenu.svelte:333",
-            "components_mobile/home/CurrentChatMenu.svelte:151",
+            "components/home/CurrentChatMenu.svelte:326",
+            "components_mobile/home/CurrentChatMenu.svelte:141",
         ],
         desktop: {
             untested:
@@ -87,7 +87,10 @@ export const rows = [
             untested:
                 "built: web/features/conversation/ConversationScreen.svelte (search.older(true), newer(true))",
         },
-        mobile: { missing: "#11210" },
+        mobile: {
+            difference: "the arrow is off at the oldest and the newest match",
+            decided: "Julian 2026-12-22",
+        },
     },
     {
         id: "search-new-chat",
@@ -101,6 +104,9 @@ export const rows = [
             untested:
                 "built: web/features/chats/ChatsScreen.svelte (the chat list's search finds all three; no New chat screen, as old desktop)",
         },
-        mobile: { missing: "#11248" },
+        mobile: {
+            difference: "New chat finds people only, and the Chats search finds bots and groups",
+            decided: "Julian 2026-12-22",
+        },
     },
 ];

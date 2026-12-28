@@ -9,9 +9,11 @@ import {
     type MemberRole,
 } from "@client";
 import type { NativeMenuItem } from "@openchat/ui/src/native/types";
-import { durationParts, ttlDurationId } from "@src/logic/chats/disappearingMessages";
+import { durationLabel, durationParts, ttlDurationId } from "@src/logic/chats/disappearingMessages";
 import type { ManageAccess } from "@src/logic/groupOrCommunity/detailsPermissions";
 import type { GroupSettingsPage } from "../../router/locations";
+
+export { durationLabel };
 
 // A chat's details as the native screens show them (native plan 10, Design Notes §3.6): the tiles
 // under the name, a group's Manage list, the values its rows show, and a member's ⋯ as menu items.
@@ -107,14 +109,6 @@ export function manageRows(t: Translate, embedded = false): ManageRow[] {
         ...(embedded ? [] : [{ page: "bots" as const, icon: "bot", label: t("native.details.manage.bots") }]),
         { page: "stats", icon: "chart", label: t("native.details.manage.stats") },
     ];
-}
-
-/** A duration id ("8 hours") in the app's language. */
-export function durationLabel(id: string, t: Translate): string {
-    const parts = durationParts(id);
-    return parts === undefined
-        ? id
-        : t(`native.details.duration.${parts.unit}`, { count: parts.count });
 }
 
 /**

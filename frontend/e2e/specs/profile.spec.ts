@@ -1,3 +1,4 @@
+import jsQR from "jsqr-es6";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, sendText } from "../fixtures/messages";
 import { chatBalance, fundChat } from "../fixtures/money";
@@ -8,7 +9,7 @@ import {
 } from "../fixtures/notifications";
 import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
-import { openDirectChat, openGroup } from "../fixtures/routes";
+import { followLink, openDirectChat, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
 
 // Profile and CHIT (#10550 phase 3): what someone changes about themselves is what others see,
@@ -66,6 +67,46 @@ async function claimChit({ page, tree }: User) {
 test("claiming today's CHIT starts a streak", async ({ users }) => {
     // their own person: a claim can't be made twice in a day
     await claimChit(await users.signedIn("chit"));
+});
+
+// #11245 invariants 1 and 2
+test("a partner achievement opens the partner's page, told who the user is", async ({ users }) => {
+    const user = await users.signedIn("partner");
+    const { page, tree } = user;
+    const id = await userIdOf(user);
+    await page.goto("/");
+    // the CHIT button, which each tree shows once it's signed in
+    const chit = page.getByRole("button", {
+        name: tree === "desktop" ? /^Claim today's CHIT/ : /^CHIT/,
+    });
+    await expect(chit).toBeVisible();
+    // only a platform operator can add one, so this client is given one before anything asks for them
+    await page.evaluate(() => {
+        window.__ocTest!.client.getExternalAchievements = async () => [
+            {
+                id: 1,
+                url: "https://partner.example/quest",
+                name: "Partner quest",
+                chitReward: 5000,
+                expires: BigInt(Date.now() + 24 * 60 * 60 * 1000),
+                budgetExhausted: false,
+            },
+        ];
+    });
+    if (tree === "desktop") {
+        await followLink(user, "/chats?chit=earn");
+        await page.getByRole("button", { name: /From partners/ }).click();
+    } else {
+        await chit.click();
+        await page.getByRole("button", { name: "View all", exact: true }).click();
+    }
+    // desktop's "next up" can offer it as well as the list
+    const link = page.getByRole("link", { name: /Partner quest/ }).first();
+    await expect(link).toHaveAttribute(
+        "href",
+        `https://partner.example/quest?oc_userid=${id}&oc_username=${user.username}`,
+    );
+    await expect(link).toHaveAttribute("target", "_blank");
 });
 
 /** Streak insurance, from the app's root. */
@@ -287,6 +328,38 @@ test("a browser that hasn't been asked is offered notifications, and a no is rem
     // the offer comes before the chats do, so once they're in it isn't coming
     await expect(chats).toBeVisible({ timeout: 60_000 });
     await expect(notificationsOffer(a)).toBeHidden();
+});
+
+// #11386 invariant 2: speaker view is offered where the call screen has it (v3 desktop), and not in
+// v3 mobile, whose call screen doesn't
+test("speaker view for calls is offered only where calls have it, and is kept", async ({
+    users,
+}) => {
+    // their own person: the setting is kept in their browser
+    const { page, tree, username } = await users.signedIn("a");
+    const openCallSettings = async () => {
+        await page.goto("/");
+        if (tree === "desktop") {
+            await page.getByRole("button", { name: new RegExp(`@${username}$`) }).click();
+            await page.getByRole("button", { name: "Chats & calls", exact: true }).click();
+        } else {
+            await page.getByRole("tab", { name: "You" }).click();
+            await page.getByRole("button", { name: "Chats", exact: true }).click();
+        }
+        await expect(page.getByRole("switch", { name: /camera on$/ })).toBeVisible();
+    };
+    const speakerView = page.getByRole("switch", { name: /speaker view$/i });
+
+    await openCallSettings();
+    if (tree === "mobile") {
+        await expect(speakerView).toHaveCount(0);
+        return;
+    }
+    await expect(speakerView).toHaveAttribute("aria-checked", "false");
+    await speakerView.click();
+    await expect(speakerView).toHaveAttribute("aria-checked", "true");
+    await openCallSettings();
+    await expect(speakerView).toHaveAttribute("aria-checked", "true");
 });
 
 /** Sets the largest font size in Appearance. */
@@ -533,6 +606,78 @@ test(
         // in a browser the page loads in the tab, as Learn's
         await a.page.getByRole("button", { name: "Whitepaper" }).click();
         await expect(a.page).toHaveURL(/\/whitepaper$/);
+    },
+);
+
+// #11239
+test(
+    "inviting friends says what CHIT each referral earns",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("a");
+        await page.goto("/chats?profile");
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: /^Invite friends/ }).click();
+        await expect(dialog.getByText("Becomes a Diamond member").locator("..")).toContainText(
+            "5,000",
+        );
+        await expect(dialog.getByText("Gets lifetime Diamond").locator("..")).toContainText(
+            "15,000",
+        );
+    },
+);
+
+// #11239: the link only, as the page is another site's
+test(
+    "the profile's About links to OpenChat's metrics, in a new tab",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const { page } = await users.signedIn("a");
+        await page.goto("/chats?profile");
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "About", exact: true }).click();
+        const metrics = dialog.getByRole("link", { name: "Metrics" });
+        await expect(metrics).toHaveAttribute("href", /tokenterminal\.com\/.*openchat/);
+        await expect(metrics).toHaveAttribute("target", "_blank");
+    },
+);
+
+// #11218: scanning the code brings someone in as invited by you, as opening the shared link does
+test(
+    "your invite link's QR code on the You tab says the link Share sends",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const a = await users.signedIn("a");
+        const { page } = a;
+        await page.addInitScript(() => {
+            Object.defineProperty(navigator, "share", {
+                value: async ({ url }: ShareData) => {
+                    document.documentElement.dataset.shared = url;
+                },
+            });
+        });
+        await page.goto("/");
+        await page.getByRole("tab", { name: "You" }).click();
+        await page.getByRole("button", { name: "Share profile" }).click();
+        const root = page.locator("html");
+        await expect(root).toHaveAttribute("data-shared", /./);
+        const shared = (await root.getAttribute("data-shared")) ?? "";
+        expect(shared).toContain(await userIdOf(a));
+
+        await page.getByRole("button", { name: "QR code for your invite link" }).click();
+        const code = page
+            .getByRole("dialog", { name: "Your invite link" })
+            .getByRole("img", { name: "QR Code" });
+        await expect(code).toBeVisible();
+        const image = await code.evaluate(async (img: HTMLImageElement) => {
+            await img.decode();
+            const { naturalWidth: width, naturalHeight: height } = img;
+            const context = new OffscreenCanvas(width, height).getContext("2d")!;
+            context.drawImage(img, 0, 0);
+            return { width, height, data: [...context.getImageData(0, 0, width, height).data] };
+        });
+        const scanned = jsQR(Uint8ClampedArray.from(image.data), image.width, image.height);
+        expect(scanned?.data).toBe(shared);
     },
 );
 

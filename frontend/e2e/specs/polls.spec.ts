@@ -100,6 +100,26 @@ test("a vote reaches the poll's author, and so does changing it", async ({ pair 
     await expect(pollAnswer(a, question, "Friday")).toHaveAccessibleName(/\b0%/);
 });
 
+// #11249 invariants 2 and 3
+test("a poll says a vote is final and its results wait for its end, before and after a vote", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const question = unique("which month");
+    const groupId = await groupOfTwo(a, b, idB, unique("polls"));
+    await postPoll(a, groupId, question, ["March", "June"], true);
+    await openGroup(b, groupId);
+    const card = poll(b, question);
+    await expect(card).toContainText("Can't change vote");
+    await expect(card).toContainText("Results hidden until it ends");
+    await expect(card).toContainText("0 votes");
+
+    await pollAnswer(b, question, "June").click();
+    await expect(card).toContainText("1 vote ·");
+    await expect(card).toContainText("Results hidden until it ends");
+    await expect(card).not.toContainText("Vote to see results");
+});
+
 test("the builder holds a poll back until it has a question and two different answers", async ({
     pair,
 }) => {

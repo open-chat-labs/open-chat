@@ -5,10 +5,11 @@
      starting at a day). All of it edits the draft (`editor`, the shared UpdateGroupState) until it's
      saved. Editing, who sees the history is a fact (it's set when the group is made: the client
      has no change for it), and Public and Disappearing messages are the owner's (`readOnly`, from
-     chatManageAccess), read only for the rest; making a group public is Diamond's
-     (`publicNeedsDiamond`). `settings` adds rows to the card (Create group's links to its gates,
-     rules and permissions). -->
+     chatManageAccess), read only for the rest; making a public group is Diamond's, only while
+     creating it (`canMakePublic`). `settings` adds rows to the card (Create group's links to its
+     gates, rules and permissions). -->
 <script lang="ts">
+    import { isDiamondStore } from "@client";
     import TimedToggle from "@openchat/ui/src/lib/components/TimedToggle.svelte";
     import ListSectionLabel from "@openchat/ui/src/lib/components/ListSectionLabel.svelte";
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
@@ -21,6 +22,7 @@
         ttlDurationId,
     } from "@src/logic/chats/disappearingMessages";
     import type { ReadOnlySetting } from "@src/logic/groupOrCommunity/detailsPermissions";
+    import { canMakePublic } from "@src/logic/groupOrCommunity/visibility";
     import {
         MAX_DESC_LENGTH,
         MAX_NAME_LENGTH,
@@ -46,8 +48,6 @@
         editor: UpdateGroupState;
         /** Creating it: who sees the history is a switch, not a fact. */
         creating: boolean;
-        /** A public group is Diamond's to make (as the web and the old pages have it). */
-        publicNeedsDiamond?: boolean;
         readOnly: ReadOnlySetting[];
         /** The swatch behind the photo while it has none. */
         color: "violet" | "blue" | "teal" | "amber" | "plum";
@@ -59,7 +59,6 @@
     let {
         editor,
         creating,
-        publicNeedsDiamond = false,
         readOnly,
         color,
         context,
@@ -70,6 +69,7 @@
     const overlays = untrack(() => context.overlays);
     const group = $derived(editor.candidateGroup);
     const channel = $derived(group.level === "channel");
+    const publicNeedsDiamond = $derived(!canMakePublic($isDiamondStore, creating, group.level));
 
     // ---- the photo, cropped in a sheet and kept in the draft until it's saved
 

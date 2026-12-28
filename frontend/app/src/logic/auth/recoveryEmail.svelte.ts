@@ -5,10 +5,21 @@
 // straight after, without holding the sign-up up; until then it's remembered on this device only,
 // to offer again.
 
-import { AuthProvider, configKeys, type OpenChat, type ResourceKey } from "@client";
+import {
+    AuthProvider,
+    configKeys,
+    selectedAuthProviderStore,
+    type OpenChat,
+    type ResourceKey,
+} from "@client";
 import { i18nKey } from "@src/i18n/i18n";
 import EmailValidator from "email-validator";
-import { IdentityLinking, type LinkingIdentity, type LinkStage } from "./identityLinking.svelte";
+import {
+    IdentityLinking,
+    sessionProvider,
+    type LinkingIdentity,
+    type LinkStage,
+} from "./identityLinking.svelte";
 
 /** Where the address is remembered: localStorage, which may be missing or throw. */
 export type RecoveryEmailStorage = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -100,8 +111,9 @@ export type RecoveryEmailStage =
     | { kind: "sent"; code: string }
     // the link was followed, and this session's passkey sign-in is confirming it
     | { kind: "linking" }
-    // the link was followed: the account's own sign-in has to be made again to confirm it
-    | { kind: "confirm" }
+    // the link was followed: the account's own sign-in has to be made again to confirm it, with
+    // this session's passkey if it signed in with one (`passkey`), else some other way
+    | { kind: "confirm"; passkey: boolean }
     // linked: `initiator` is the address's sign-in, to find it among the account's by
     | { kind: "linked"; initiator: LinkingIdentity }
     // the address already signs in to an account, so it can't be added: `error` says so
@@ -180,7 +192,7 @@ export class RecoveryEmailLinking {
             // refused in a way that needs a new link, or can't be linked at all
             if ((this.stage as RecoveryEmailStage).kind !== "linking") return;
         }
-        this.stage = { kind: "confirm" };
+        this.stage = { kind: "confirm", passkey: own !== undefined };
     }
 
     async #sessionPasskey(): Promise<LinkingIdentity | undefined> {
@@ -189,6 +201,23 @@ export class RecoveryEmailLinking {
             return own && { ...own, provider: AuthProvider.PASSKEY };
         } catch (err) {
             console.warn("Unable to read this session's passkey sign-in", err);
+            return undefined;
+        }
+    }
+
+    /**
+     * The way this session signed in, to sign in again with to confirm the address. Undefined when
+     * the account's sign-ins can't be looked up (`error` says so): asking for another way than the
+     * session's would only be refused.
+     */
+    async confirmingProvider(): Promise<AuthProvider | undefined> {
+        this.error = undefined;
+        try {
+            const linked = await this.#client.getAuthenticationPrincipals();
+            return sessionProvider(linked, selectedAuthProviderStore.value);
+        } catch (err) {
+            console.warn("Unable to look up how this session signed in", err);
+            this.error = i18nKey("identity.failure.loginApprover");
             return undefined;
         }
     }
