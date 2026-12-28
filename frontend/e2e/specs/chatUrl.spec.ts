@@ -57,29 +57,41 @@ test("text shared to the installed web app goes to the chat picked", async ({ us
     const name = `Shared ${Date.now().toString(36)}`;
     const groupId = await createPrivateGroup(user, name, []);
     if (user.tree === "desktop") {
-        // desktop opens the chat last opened: one that isn't being shared to (#11476)
-        const lastOpened = `Opened ${Date.now().toString(36)}`;
-        await openGroup(user, await createPrivateGroup(user, lastOpened, []));
-        await expect(page.getByRole("button", { name: "Manage group" })).toContainText(lastOpened);
+        // desktop opens the chat last opened: the very one that's shared to (#11476)
+        await openGroup(user, groupId);
+        await expect(page.getByRole("button", { name: "Manage group" })).toContainText(name);
     }
     const link = "https://example.com/?a=1&b=2";
 
-    await page.goto(shareUrl("Look at this", link));
     const picker = page.getByRole("dialog", { name: "Share to chat" });
-    await expect(picker).toBeVisible();
-    // desktop's picker has what's shared in its URL while it's open
-    if (user.tree === "mobile") await expect(page).toHaveURL(/\/(chats|favourite)$/);
-    await picker.getByRole("option", { name }).click();
-    // desktop offers to add a message first
-    if (user.tree === "desktop") await picker.getByRole("button", { name: "Continue" }).click();
-    await expect(page).toHaveURL(new RegExp(groupId));
-    await expect.poll(() => composerText(user)).toContain("Look at this");
-    expect(await composerText(user)).toContain(link);
+    const shareTo = async (name: string, groupId: string) => {
+        await page.goto(shareUrl("Look at this", link));
+        await expect(picker).toBeVisible();
+        // desktop's picker has what's shared in its URL while it's open
+        if (user.tree === "mobile") await expect(page).toHaveURL(/\/(chats|favourite)$/);
+        await picker.getByRole("option", { name }).click();
+        // desktop offers to add a message first
+        if (user.tree === "desktop") await picker.getByRole("button", { name: "Continue" }).click();
+        await expect(page).toHaveURL(new RegExp(`${groupId}$`));
+        await expect.poll(() => composerText(user)).toContain("Look at this");
+        expect(await composerText(user)).toContain(link);
+    };
+    await shareTo(name, groupId);
 
-    // a phone doesn't ask again. Desktop's half goes in with #11459
-    if (user.tree === "desktop") return;
-    await page.goBack();
-    const row = page.getByRole("button", { name: new RegExp(`^Private ${name}`) });
+    // going back doesn't ask again
+    if (user.tree === "desktop") {
+        // there's only something to go back to from a chat that wasn't the open one
+        const other = `Other ${Date.now().toString(36)}`;
+        await shareTo(other, await createPrivateGroup(user, other, []));
+        await page.goBack();
+        await expect(page).toHaveURL(new RegExp(`${groupId}$`));
+    } else {
+        await page.goBack();
+    }
+    const row =
+        user.tree === "desktop"
+            ? page.getByRole("button", { name: "Manage group" }).filter({ hasText: name })
+            : page.getByRole("button", { name: new RegExp(`^Private ${name}`) });
     await expect(row).toBeVisible();
     await expect(picker).toHaveCount(0);
     await page.reload();
