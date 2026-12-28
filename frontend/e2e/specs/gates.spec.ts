@@ -598,8 +598,8 @@ test("the gates set in a group's settings are the ones the backend holds, and jo
         : [/an active diamond membership/, /a lifetime diamond membership/]) {
         await expect(b.page.getByText(diamond).first()).toBeVisible();
     }
-    // v3 desktop has the ledger's id where ICP should be
-    await expect(b.page.getByText(mobile ? /1\.50? ICP/ : /min 1\.50?/).first()).toBeVisible();
+    // by its name, not its ledger's id (#11490)
+    await expect(b.page.getByText(/1\.50? ICP/).first()).toBeVisible();
     await expect(b.page.getByText(mobile ? /^\s*500\s*$/ : /500 CHIT/).first()).toBeVisible();
 });
 

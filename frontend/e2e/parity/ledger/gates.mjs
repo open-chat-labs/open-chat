@@ -198,8 +198,7 @@ export const rows = [
             "components/home/groupdetails/GroupDetailsBody.svelte:154",
             "components_mobile/home/groupdetails/GroupDetails.svelte:312",
         ],
-        desktop: { missing: "#11490" },
-        mobile: SETTINGS,
+        ...both(SETTINGS),
     },
 
     // ── meeting gates ──
