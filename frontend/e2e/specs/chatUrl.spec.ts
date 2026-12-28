@@ -57,7 +57,7 @@ test("text shared to the installed web app goes to the chat picked, once", async
     const name = `Shared ${Date.now().toString(36)}`;
     const groupId = await createPrivateGroup(user, name, []);
     if (user.tree === "desktop") {
-        // desktop opens the chat last opened, and its picker leaves the open one out
+        // desktop opens the chat last opened: one that isn't being shared to (#11476)
         const lastOpened = `Opened ${Date.now().toString(36)}`;
         await openGroup(user, await createPrivateGroup(user, lastOpened, []));
         await expect(page.getByRole("button", { name: "Manage group" })).toContainText(lastOpened);
@@ -76,7 +76,7 @@ test("text shared to the installed web app goes to the chat picked, once", async
     await expect.poll(() => composerText(user)).toContain("Look at this");
     expect(await composerText(user)).toContain(link);
 
-    // a phone doesn't ask again. Desktop does, on going back: the picker is in its URL
+    // a phone doesn't ask again. Desktop's half goes in with #11459
     if (user.tree === "desktop") return;
     await page.goBack();
     const row = page.getByRole("button", { name: new RegExp(`^Private ${name}`) });
