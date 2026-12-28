@@ -57,11 +57,10 @@ test("text shared to the installed web app goes to the chat picked, once", async
     const name = `Shared ${Date.now().toString(36)}`;
     const groupId = await createPrivateGroup(user, name, []);
     if (user.tree === "desktop") {
-        // desktop opens the latest chat, and its picker leaves the open one out
-        const latest = `Latest ${Date.now().toString(36)}`;
-        await createPrivateGroup(user, latest, []);
-        await page.goto("/");
-        await expect(page.getByRole("button", { name: "Manage group" })).toContainText(latest);
+        // desktop opens the chat last opened, and its picker leaves the open one out
+        const lastOpened = `Opened ${Date.now().toString(36)}`;
+        await openGroup(user, await createPrivateGroup(user, lastOpened, []));
+        await expect(page.getByRole("button", { name: "Manage group" })).toContainText(lastOpened);
     }
     const link = "https://example.com/?a=1&b=2";
 

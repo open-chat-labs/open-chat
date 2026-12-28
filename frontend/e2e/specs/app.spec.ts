@@ -150,7 +150,8 @@ test("a poll that can't be sent says so", async ({ users }) => {
     const user = await users.signedIn("unsent");
     const groupId = await createPrivateGroup(user, unique("unsent"), []);
     await openGroup(user, groupId);
-    await expect(composer(user)).toBeVisible();
+    // one that arrives first: the client has the group by then
+    await sendText(user, unique("before"));
     await refuse(user, "send_message");
     const question = unique("does this arrive?");
     await postPoll(user, groupId, question, ["yes", "no"]).catch(() => undefined);
