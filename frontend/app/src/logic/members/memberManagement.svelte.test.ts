@@ -19,6 +19,8 @@ import {
 } from "@client";
 import { ChatDetailsState } from "@client/state/chat/serverDetails";
 import { currentChatVisit, startChatVisit } from "@client/state/selectedChat";
+import { Optimistic } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
+import { i18nKey } from "@src/i18n/i18n";
 import { flushSync, tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { InviteWay } from "./invitePeople";
@@ -357,6 +359,76 @@ test("an invite link that fails to load is marked failed, and loads when asked a
 
 // Invite people's search: one that rejects (a member lookup that throws) finds nobody, rather than
 // leaving its "searching" up for good
+// #11474 invariant 1: once nothing is in flight, the switch shows whether the link works
+describe("the invite link's switch, pressed again before the first change is in", () => {
+    // each change waits to be answered, by whether it succeeds
+    async function setup(on: boolean) {
+        let working = on;
+        const answers: ((ok: boolean) => void)[] = [];
+        const link = () => ({ kind: working ? "enabled" : "disabled", code: "abc" });
+        const setInviteLinkEnabled = vi.fn(async (_: unknown, enabled: boolean) => {
+            if (!(await new Promise<boolean>((resolve) => answers.push(resolve)))) {
+                return { kind: "failed", message: i18nKey("failed") };
+            }
+            working = enabled;
+            return link();
+        });
+        const members = new MemberManagement(
+            { getInviteLink: async () => link(), setInviteLinkEnabled } as never,
+            { kind: "group_chat", id: { kind: "group_chat", groupId: "g" } } as MultiUserChat,
+        );
+        await members.initialiseSharing();
+        const shown = new Optimistic(() => members.inviteLink?.kind === "enabled");
+        const press = (value: boolean) =>
+            shown.set(value, async (value) => {
+                const outcome = await members.toggleInviteLink(value);
+                if (outcome.kind === "failed") throw new Error("not changed");
+            });
+        const answer = async (ok: boolean) => {
+            await vi.waitFor(() => expect(answers.length).toBeGreaterThan(0));
+            answers.shift()!(ok);
+        };
+        return { press, answer, shown, works: () => working, members, setInviteLinkEnabled };
+    }
+
+    test.each([true, false])("ends as last pressed (starting %s)", async (start) => {
+        const s = await setup(start);
+        const presses = [s.press(!start), s.press(start)];
+        await s.answer(true);
+        await s.answer(true);
+        expect(await Promise.all(presses)).toEqual([true, true]);
+        expect(s.works()).toBe(start);
+        expect(s.shown.current).toBe(start);
+        expect(s.members.togglingSharingLink).toBe(false);
+
+        // settled, it can be pressed again
+        const again = s.press(!start);
+        await s.answer(true);
+        expect(await again).toBe(true);
+        expect(s.works()).toBe(!start);
+        expect(s.shown.current).toBe(!start);
+    });
+
+    test("the second change refused: it shows, and says, that the first stands", async () => {
+        const s = await setup(true);
+        const presses = [s.press(false), s.press(true)];
+        await s.answer(true);
+        await s.answer(false);
+        expect((await Promise.all(presses))[1]).toBe(false);
+        expect(s.works()).toBe(false);
+        expect(s.shown.current).toBe(false);
+    });
+
+    test("the first change refused, with the link as last pressed: nothing more to send", async () => {
+        const s = await setup(true);
+        const presses = [s.press(false), s.press(true)];
+        await s.answer(false);
+        expect((await Promise.all(presses))[1]).toBe(true);
+        expect(s.shown.current).toBe(true);
+        expect(s.setInviteLinkEnabled).toHaveBeenCalledTimes(1);
+    });
+});
+
 test("a search for people to invite that fails finds nobody", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const client = {
