@@ -163,6 +163,7 @@ declare global {
                 getAuthenticationPrincipals(): Promise<unknown[]>;
                 /** A platform moderator's: whether the user was suspended */
                 suspendUser(userId: string, reason: string): Promise<boolean>;
+                openThread(...args: unknown[]): void;
                 markAllReadForCurrentScope(): void;
             };
         };
