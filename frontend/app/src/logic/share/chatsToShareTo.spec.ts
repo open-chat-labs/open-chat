@@ -7,7 +7,7 @@ import type {
 } from "@client";
 import { ChatSet, ModerationFlags } from "@shared";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { chatsToShareTo } from "./chatsToShareTo";
+import { chatsToShareTo, chatToLeaveOut } from "./chatsToShareTo";
 
 const dm = (userId: string) =>
     ({
@@ -41,6 +41,33 @@ describe("the chats to share to", () => {
             ["adam", "adam"],
             ["Zoe", "zoe"],
         ]);
+    });
+});
+
+describe("the open chat (#11476)", () => {
+    const offered = (purpose: "share" | "forward") =>
+        chatsToShareTo(
+            { canSendMessage: ({ kind }) => kind === "direct_chat" },
+            {
+                directChats: [dm("open"), dm("other")],
+                groupChats: [],
+                communities: [],
+                favourites: new Set(),
+                users: new Map([
+                    ["open", user("open", "open")],
+                    ["other", user("other", "other")],
+                ]),
+            },
+            chatToLeaveOut(purpose, dm("open").id),
+            "",
+        ).directChats.map((t) => t.name);
+
+    test("sharing in from another app offers it", () => {
+        expect(offered("share")).toEqual(["open", "other"]);
+    });
+
+    test("forwarding leaves it out: the message comes from it", () => {
+        expect(offered("forward")).toEqual(["other"]);
     });
 });
 

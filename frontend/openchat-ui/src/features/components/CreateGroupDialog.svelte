@@ -153,6 +153,9 @@
     people?: Person[];
     /** Channels: anyone on OpenChat, for the "Invite people" mode. */
     invitePeople?: Person[];
+    /** Channels: false when the community's members can't be added directly (a public community's): they're invited
+     *  like anyone else, with no choice between the two. */
+    canAddMembers?: boolean;
     /** User ids already picked when the dialog opens. */
     preselected?: string[];
     /** false: every tab shows from the start, with no "More options" step. */
@@ -193,6 +196,7 @@
     communityName = 'ui.createGroupDialog.theCommunity',
     people = [],
     invitePeople = [],
+    canAddMembers = true,
     preselected = [],
     advanced = true,
     isDiamond: isDiamondProp = false,
@@ -383,7 +387,7 @@
   const channelsTab = $derived(K.keys.indexOf('Channels'));
 
   // channels: mode 0 adds community members directly, mode 1 invites anyone (they must accept)
-  const inviting = $derived(isChan && memberMode === 1);
+  const inviting = $derived(isChan && (!canAddMembers || memberMode === 1));
   const active = $derived(inviting ? invited : picked);
   // someone already added can't also be invited, and vice versa
   const other = $derived(isChan ? (inviting ? picked : invited) : []);
@@ -713,7 +717,7 @@
       <div class="tabs-row" class:busy={flow.busy} inert={flow.busy || undefined}>
         <div class="cell grow">
           <SegmentedTabs
-            labels={K.labels.slice(0, visibleKeys.length)}
+            labels={visibleKeys.map((k, i) => (k === 'Invite' && isChan && !canAddMembers ? CG + 'tabs.invite' : K.labels[i]))}
             counts={visibleKeys.map((k) =>
               // the invite count sits on its tab so the total is visible from any section; nothing yet means no badge
               k === 'Invite' && picked.length + (isChan ? invited.length : 0)
@@ -943,18 +947,20 @@
           <div class="column mid-gap">
             {#if isChan}
               <div class="list-block small-gap">
-                <div class="cell">
-                  <SegmentedTabs
-                    labels={[CG + 'addFromCommunity', CG + 'invitePeople']}
-                    counts={[picked.length || null, invited.length || null]}
-                    selectedIndex={memberMode}
-                    dotIndexes={[]}
-                    onSelect={(i) => {
-                      memberMode = i;
-                      query = '';
-                    }}
-                  />
-                </div>
+                {#if canAddMembers}
+                  <div class="cell">
+                    <SegmentedTabs
+                      labels={[CG + 'addFromCommunity', CG + 'invitePeople']}
+                      counts={[picked.length || null, invited.length || null]}
+                      selectedIndex={memberMode}
+                      dotIndexes={[]}
+                      onSelect={(i) => {
+                        memberMode = i;
+                        query = '';
+                      }}
+                    />
+                  </div>
+                {/if}
                 <span class="mode-hint">{inviting ? t(CG + 'inviteHint') : t(CG + 'addHint', { community })}</span>
               </div>
             {/if}

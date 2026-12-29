@@ -12723,6 +12723,17 @@
         "doc": "Channels: people to invite from outside the community (or use onSearchPeople)."
       },
       {
+        "name": "canAddMembers",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Channels: false when the community's members can't be added directly (a public community's): they're invited like anyone else, with no choice between the two."
+      },
+      {
         "name": "preselected",
         "type": "string[]",
         "default": null,
@@ -21395,6 +21406,28 @@
         "required": false,
         "componentDefault": null,
         "doc": "Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed, and nothing is saved until it can. Without it, the dialog's own check (3+ letters, numbers and underscores)."
+      },
+      {
+        "name": "onHandleInput",
+        "type": "(handle: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The username being typed (trimmed), from when its editor opens: for the host to check whether it's free."
+      },
+      {
+        "name": "handleError",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why the username being typed can't be used, once the host knows (resource key or literal text): shown under it. Nothing while the host is finding out."
       },
       {
         "name": "onPreviewRingtone",

@@ -109,6 +109,32 @@ export async function searchToInvite(
     }
 }
 
+/**
+ * Whether a community's members can be added straight to its channels: only a private one's. The
+ * backend refuses it for a public community, whose members are invited like anyone else.
+ */
+export function addsMembersDirectly(community: Pick<CommunitySummary, "public">): boolean {
+    return !community.public;
+}
+
+/**
+ * People for a new channel in the community: its members, to add (`members`), or people to invite.
+ * Those to invite are from outside it when its members can be added, else its members too.
+ */
+export async function searchForNewChannel(
+    client: OpenChat,
+    community: Pick<CommunitySummary, "public">,
+    scope: "members" | "invite",
+    term: string,
+): Promise<UserSummary[]> {
+    if (scope === "members") {
+        const [matches] = await client.searchCommunityMembersToAdd(term, 20);
+        return matches;
+    }
+    const [inCommunity, everyone] = await searchToInvite(client, "channel", term);
+    return addsMembersDirectly(community) ? everyone : [...inCommunity, ...everyone];
+}
+
 export class MemberManagement {
     #usersToAddOrInvite = $state<UserSummary[]>([]);
     #inviting = $state(false);
@@ -465,7 +491,7 @@ export class MemberManagement {
         const community = selectedCommunitySummaryStore.value;
         return (
             community !== undefined &&
-            !community.public &&
+            addsMembersDirectly(community) &&
             this.collection.kind === "channel" &&
             this.client.canAddMembers(this.collection.id)
         );

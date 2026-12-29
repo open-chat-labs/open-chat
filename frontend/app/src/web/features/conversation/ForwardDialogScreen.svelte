@@ -14,6 +14,7 @@
     import { getPendingToastHost } from "@openchat/ui/src/lib/toasts.svelte";
     import { forwardOnce } from "@src/logic/conversation/forwardToChats";
     import { typedMentions } from "@src/logic/conversation/typedMentions";
+    import { chatToLeaveOut } from "@src/logic/share/chatsToShareTo";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import { runInPendingToast } from "../../shell/pendingToast";
@@ -24,7 +25,9 @@
 
     const client = getContext<OpenChat>("client");
     // svelte-ignore state_referenced_locally
-    const picker = new SharePicker(client, $_, () => selectedChatIdStore.value);
+    const picker = new SharePicker(client, $_, () =>
+        chatToLeaveOut("forward", selectedChatIdStore.value),
+    );
     // the app's pending toast, which outlasts the picker
     const pendingToasts = getPendingToastHost();
 
