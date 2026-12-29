@@ -19,7 +19,7 @@ export const rows = [
         capability: "The iOS app offers no Start broadcast, which it can watch but not host",
         legacy: ["components_mobile/home/video/CallButton.svelte:45"],
         desktop: IOS_APP,
-        mobile: { untested: "built: native/features/call/call.adapter.ts (canStartBroadcast)" },
+        mobile: { covered: "app/src/native/features/call/call.adapter.spec.ts" },
     },
     {
         id: "call-broadcast-demote",
@@ -28,14 +28,8 @@ export const rows = [
             "components/home/video/ActiveCallParticipant.svelte:19",
             "components_mobile/home/video/ActiveCallParticipant.svelte:17",
         ],
-        desktop: {
-            untested:
-                "built: web/features/call/CallView.svelte (Demote on a speaker's tile, logic/video/callPeople.ts canDemote)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/call/CallScreen.svelte (Demote on a speaker's tile, logic/video/callPeople.ts canDemote)",
-        },
+        desktop: { byHand: "a live call needs Daily's servers, and several people in it" },
+        mobile: { byHand: "a live call needs Daily's servers, and several people in it" },
     },
     {
         id: "call-participants",
@@ -111,9 +105,7 @@ export const rows = [
             "components/home/video/ActiveCall.svelte:57",
             "components_mobile/home/video/ActiveCall.svelte:52",
         ],
-        desktop: {
-            untested: "built: web/features/call/CallView.svelte (logic/video/speakerView.ts)",
-        },
+        desktop: { byHand: "a live call needs Daily's servers, and several people in it" },
         mobile: {
             difference: "calls show a grid, and the setting isn't offered (#11386 would build it)",
             decided: "Julian 2026-12-23",
@@ -126,10 +118,7 @@ export const rows = [
             "components/home/profile/VideoCallRingtone.svelte:71",
             "components_mobile/home/profile/VideoCallRingtone.svelte:76",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui ProfileDialog's play button (web/features/profile/ProfileDialogScreen.svelte previewRingtone)",
-        },
+        desktop: "a ringtone plays without being chosen, until it's stopped",
         mobile: { difference: "a ringtone plays as you choose it", decided: "Julian 2026-12-22" },
     },
     {
@@ -141,7 +130,7 @@ export const rows = [
             "components_mobile/home/CurrentChat.svelte:355",
             "components_mobile/home/LeftPanel.svelte:102",
         ],
-        desktop: { untested: "built: web/features/call/MiniCallHost.svelte (MiniCall)" },
+        desktop: { byHand: "a live call needs Daily's servers" },
         mobile: {
             difference: "a floating call and a green call button in the header, with no strip",
             decided: "Julian 2026-12-22",

@@ -5,12 +5,10 @@
 // group's own moderators deleting messages is in permissions. Legacy refs are under
 // frontend/app/src.
 
-const NOT_YET = { untested: "not yet" };
-
 const REPORT = "a reported message reaches the platform moderators";
 const SUSPEND =
     "someone a moderator suspends can't send, is told why, and can ask for a human review";
-const FREEZE = "a group a moderator freezes is frozen for its members";
+const FREEZE = "a group a moderator freezes is frozen for its members, until it's unfrozen";
 
 const CSAM =
     "a message reported as child sexual content is gone for everyone at once, and the form says so first";
@@ -66,30 +64,36 @@ export const rows = [
     {
         id: "mod-report-card",
         capability:
-            "See a report in the moderation channel: sender, reporters, categories, excerpt, hash matches and a link",
+            "See a report in the moderation channel: sender, reporters, categories, excerpt and a link",
         legacy: [
             "components/home/ChatMessageContent.svelte:175",
             "components/home/ModerationReportContent.svelte:88",
             "components_mobile/home/ModerationReportContent.svelte:77",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/moderation/ModerationReportCard.svelte (in ConversationScreen's customContent)",
-        },
+        desktop:
+            "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+        mobile: "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+    },
+    {
+        id: "mod-report-hash-matches",
+        capability: "See the hash lists a report's media matched, on its card",
+        legacy: [
+            "components/home/ModerationReportContent.svelte:88",
+            "components_mobile/home/ModerationReportContent.svelte:77",
+        ],
+        ...both({ covered: "app/src/logic/moderation/moderationReport.spec.ts" }),
     },
     {
         id: "mod-report-verdict",
-        capability: "Uphold a report, uphold it as CSAM (urgent or not), or dismiss it",
+        capability:
+            "Uphold a report, uphold it as CSAM with its imminent threat noted, or dismiss it",
         legacy: [
             "components/home/ModerationReportContent.svelte:311",
             "components_mobile/home/ModerationReportContent.svelte:338",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/moderation/ModerationReportCard.svelte (logic/moderation/moderationReportCard.svelte.ts)",
-        },
+        desktop:
+            "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+        mobile: "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
     },
     {
         id: "mod-report-media",
@@ -99,35 +103,49 @@ export const rows = [
             "components/home/ModerationReportContent.svelte:206",
             "components_mobile/home/ModerationReportContent.svelte:295",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/moderation/VaultMediaSheet.svelte, VaultAccessLogSheet.svelte",
-        },
+        desktop:
+            "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+        mobile: "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
     },
     {
         id: "mod-report-nca",
-        capability: "File a report with the NCA from its card, or record one filed by hand",
+        capability: "Record a report filed with the NCA by hand, from its card",
         legacy: [
-            "components/home/ModerationReportContent.svelte:384",
             "components/home/ModerationReportContent.svelte:394",
             "components_mobile/home/ModerationReportContent.svelte:171",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/moderation/NcaFilingSheet.svelte (logic/moderation/ncaFilingForm.svelte.ts)",
-        },
+        desktop:
+            "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+        mobile: "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+    },
+    {
+        id: "mod-report-nca-auto",
+        capability: "File a report with the NCA from its card, through the reporter service",
+        legacy: [
+            "components/home/ModerationReportContent.svelte:384",
+            "components_mobile/home/ModerationReportContent.svelte:171",
+        ],
+        ...both({ covered: "app/src/logic/moderation/ncaFilingForm.svelte.spec.ts" }),
     },
     {
         id: "mod-reported-message",
-        capability: "See an older reported-message card's reports, one at a time",
+        capability: "See who made a report on an older reported-message card, when and why",
         legacy: [
             "components/home/ReportedMessageContent.svelte:42",
             "components_mobile/home/ChatMessageContent.svelte:214",
         ],
-        desktop: NOT_YET,
-        mobile: { untested: "built: native/features/moderation/ReportedMessageCard.svelte" },
+        ...both({ covered: "app/src/logic/moderation/reportedMessage.spec.ts" }),
+    },
+    {
+        id: "mod-reported-message-steps",
+        capability: "Step through an older reported-message card's reports, one at a time",
+        legacy: [
+            "components/home/ReportedMessageContent.svelte:42",
+            "components_mobile/home/ChatMessageContent.svelte:214",
+        ],
+        ...both({
+            byHand: "the backend no longer makes these cards, so only a chat with old ones has any",
+        }),
     },
     {
         id: "mod-csea-checklist",
@@ -137,11 +155,9 @@ export const rows = [
             "components/Router.svelte:96",
             "components/landingpages/CseaReportingPage.svelte:42",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: the website's page, from native/features/moderation/ModerationReportCard.svelte's checklist link (shell/onWeb in the apps)",
-        },
+        desktop:
+            "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+        mobile: "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
     },
     {
         id: "mod-suspend-dm",
@@ -222,7 +238,9 @@ export const rows = [
             "components/home/profile/UserProfileCard.svelte:217",
             "components_mobile/home/ChatSubtext.svelte:22",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "nobody can message someone who's suspended, who can send again once a moderator lifts it",
+        ),
     },
     {
         id: "mod-recipient-suspended",
@@ -235,8 +253,7 @@ export const rows = [
     },
     {
         id: "mod-frozen-composer",
-        capability:
-            "Members of a frozen group, or a frozen community's channel, can't send: it says it's frozen",
+        capability: "Members of a frozen group can't send: it says it's frozen",
         legacy: [
             "components/home/MessageEntry.svelte:465",
             "components_mobile/home/MessageEntry.svelte:712",
@@ -245,13 +262,25 @@ export const rows = [
         mobile: FREEZE,
     },
     {
+        id: "mod-frozen-community-composer",
+        capability:
+            "Members of a frozen community can't send in its channels: they say they're frozen",
+        legacy: [
+            "components/home/MessageEntry.svelte:465",
+            "components_mobile/home/MessageEntry.svelte:712",
+        ],
+        ...both(
+            "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
+        ),
+    },
+    {
         id: "mod-frozen-timeline",
         capability: "A group's timeline shows who froze or unfroze it, and why",
         legacy: [
             "components/home/ChatEvent.svelte:203",
             "components_mobile/home/ChatEvent.svelte:201",
         ],
-        ...both(NOT_YET),
+        ...both("a group a moderator freezes is frozen for its members, until it's unfrozen"),
     },
     {
         id: "mod-frozen-external",
@@ -260,14 +289,9 @@ export const rows = [
             "components/home/ExternalContent.svelte:105",
             "components_mobile/home/ExternalContent.svelte:105",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/externalContent.ts)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/externalContent.ts)",
-        },
+        desktop:
+            "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
+        mobile: "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
     },
     {
         id: "mod-freeze-preview",
@@ -278,10 +302,19 @@ export const rows = [
     },
     {
         id: "mod-console-hooks",
-        capability:
-            "Moderators' console hooks: delete a frozen group or any message, flags, filters, the reports",
+        capability: "Moderators' console hook to delete a frozen group",
         legacy: ["components/App.svelte:127"],
-        desktop: NOT_YET,
+        desktop: "a moderator can delete a frozen group from the browser's console",
+        mobile: {
+            difference: "the hooks are developer-console functions, and a phone has no console",
+            decided: "Julian 2026-12-15",
+        },
+    },
+    {
+        id: "mod-console-hooks-other",
+        capability: "Moderators' console hooks for any message, flags, filters and the reports",
+        legacy: ["components/App.svelte:127"],
+        desktop: { covered: "app/src/logic/moderation/consoleHooks.spec.ts" },
         mobile: {
             difference: "the hooks are developer-console functions, and a phone has no console",
             decided: "Julian 2026-12-15",
@@ -289,12 +322,23 @@ export const rows = [
     },
     {
         id: "mod-authority-register",
-        capability: "See the register of NCA filings, overdue and due soon first (operators)",
+        capability: "See the register of NCA filings, due and filed (operators)",
         legacy: [
             "components/home/admin/Admin.svelte:95",
             "components/home/admin/AuthorityReports.svelte:51",
         ],
-        desktop: NOT_YET,
+        desktop:
+            "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
+        mobile: {
+            difference: "the operator console is desktop only (decided 2026-11-26)",
+            decided: "Julian 2026-12-15",
+        },
+    },
+    {
+        id: "mod-authority-register-order",
+        capability: "The register of NCA filings has overdue and due soon first",
+        legacy: ["components/home/admin/AuthorityReports.svelte:51"],
+        desktop: { covered: "app/src/logic/admin/authorityReports.svelte.spec.ts" },
         mobile: {
             difference: "the operator console is desktop only (decided 2026-11-26)",
             decided: "Julian 2026-12-15",
@@ -308,7 +352,8 @@ export const rows = [
             "components/home/admin/OperatorFunctions.svelte:282",
             "components/home/admin/OperatorFunctions.svelte:308",
         ],
-        desktop: NOT_YET,
+        desktop:
+            "moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA",
         mobile: {
             difference: "the operator console is desktop only (decided 2026-11-26)",
             decided: "Julian 2026-12-15",

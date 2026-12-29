@@ -11,8 +11,9 @@ const HANDOVER =
 const DELETE = "a member can't delete someone else's message, and a moderator can";
 const KEPT =
     "reacting, polls and thread replies kept for admins aren't offered to a member, and are once they're one";
-const CHANNELS =
-    "a community's member can make a channel only where the community lets members";
+const CHANNELS = "a community's member can make a channel only where the community lets members";
+const CHANNEL =
+    "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -45,11 +46,8 @@ export const rows = [
             "components/home/groupdetails/Members.svelte:272",
             "components_mobile/home/membership/MemberList.svelte:29",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/details/Members.svelte (memberMenu: a peer's row, and your own to step down)",
-        },
+        desktop: "an owner can take the owner's role off another owner, or remove them",
+        mobile: "an owner can take the owner's role off another owner, or remove them",
     },
     {
         id: "perm-step-down",
@@ -69,7 +67,9 @@ export const rows = [
             "components/home/groupdetails/Members.svelte:100",
             "components_mobile/home/membership/LapsedList.svelte:34",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "what someone may manage in a group grows with their role: members, then settings, and never permissions",
+        ),
     },
     {
         id: "perm-edit-details",
@@ -78,27 +78,30 @@ export const rows = [
             "components/home/groupdetails/GroupDetails.svelte:18",
             "components_mobile/home/groupdetails/GroupDetails.svelte:97",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet" },
+        desktop:
+            "what someone may manage in a group grows with their role: members, then settings, and never permissions",
+        mobile: "what someone may manage in a group grows with their role: members, then settings, and never permissions",
     },
     {
         id: "perm-view",
-        capability: "Every member can see the group's, channel's or community's permissions",
+        capability: "Every member can see the group's permissions",
         legacy: [
             "components/home/groupdetails/GroupDetailsBody.svelte:181",
-            "components/home/communities/details/CommunityDetails.svelte:124",
             "components_mobile/home/groupdetails/GroupDetails.svelte:305",
-            "components_mobile/home/communities/details/CommunitySummary.svelte:221",
         ],
-        desktop: {
-            untested:
-                "built: Manage's Permissions page, read only for someone who can't edit (logic/groupOrCommunity/manage.svelte.ts manageNav)",
-        },
+        desktop:
+            "what someone may manage in a group grows with their role: members, then settings, and never permissions",
         // a community's, which v3 mobile shows only to those who can edit it, is perm-view-community
-        mobile: {
-            untested:
-                "built: native/features/details/GroupDetails.svelte (Permissions, read only), a group's and a channel's",
-        },
+        mobile: "what someone may manage in a group grows with their role: members, then settings, and never permissions",
+    },
+    {
+        id: "perm-view-channel",
+        capability: "Every member can see a channel's permissions",
+        legacy: [
+            "components/home/groupdetails/GroupDetailsBody.svelte:181",
+            "components_mobile/home/groupdetails/GroupDetails.svelte:305",
+        ],
+        ...both(CHANNEL),
     },
     {
         id: "perm-owner-only",
@@ -107,7 +110,9 @@ export const rows = [
             "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:132",
             "components/home/communities/edit/Edit.svelte:122",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "what someone may manage in a group grows with their role: members, then settings, and never permissions",
+        ),
     },
     {
         id: "perm-set-general",
@@ -129,14 +134,9 @@ export const rows = [
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:208",
             "components_mobile/home/createOrUpdateGroup/Permissions.svelte:246",
         ],
-        desktop: {
-            untested:
-                "built: web/features/group/ManageSettings.svelte (settings.adapter.ts tipMessages; addMembers where showsAddMembers)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/groupSettings/PermissionsPage.svelte (settings.adapter.ts generalRows)",
-        },
+        desktop:
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        mobile: "a community made in the app has the settings it's given, which its members see, and they can be changed",
     },
     {
         id: "perm-set-message-types",
@@ -163,7 +163,9 @@ export const rows = [
             "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:216",
             "components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:349",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a group made in the app has the settings it's given, which its member sees, and can be opened up later",
+        ),
     },
     {
         id: "perm-community-set",
@@ -173,18 +175,26 @@ export const rows = [
             "components/home/communities/edit/PermissionsEditor.svelte:18",
             "components_mobile/home/communities/createOrUpdate/Permissions.svelte:34",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        ),
     },
     {
         id: "perm-community-at-creation",
-        capability: "Set a community's or channel's permissions while creating it",
+        capability: "Set a community's permissions while creating it",
         legacy: [
             "components/home/communities/edit/Edit.svelte:122",
-            "components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:132",
             "components_mobile/home/communities/createOrUpdate/Permissions.svelte:34",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet" },
+        desktop:
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        mobile: "a community made in the app has the settings it's given, which its members see, and they can be changed",
+    },
+    {
+        id: "perm-channel-at-creation",
+        capability: "Set a channel's permissions while creating it",
+        legacy: ["components/home/createOrUpdateGroup/CreateOrUpdateGroup.svelte:132"],
+        ...both(CHANNEL),
     },
     {
         id: "perm-community-create",
@@ -269,8 +279,9 @@ export const rows = [
             "components/home/CurrentChat.svelte:370",
             "components_mobile/home/CurrentChat.svelte:316",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet" },
+        desktop:
+            "tips, calls, pinning, @everyone and polls kept for admins aren't offered to a member, and are once they're one",
+        mobile: "tips, calls, pinning, @everyone and polls kept for admins aren't offered to a member, and are once they're one",
     },
     {
         // messaging.mjs msg-mention-groups (@everyone)
@@ -280,7 +291,9 @@ export const rows = [
             "components/home/MessageEntry.svelte:513",
             "components_mobile/home/MessageEntry.svelte:834",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "tips, calls, pinning, @everyone and polls kept for admins aren't offered to a member, and are once they're one",
+        ),
     },
     {
         id: "perm-video-call",
@@ -289,7 +302,9 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:114",
             "components_mobile/home/CurrentChatHeader.svelte:57",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "tips, calls, pinning, @everyone and polls kept for admins aren't offered to a member, and are once they're one",
+        ),
     },
 
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
@@ -300,10 +315,8 @@ export const rows = [
             "components/home/communities/details/CommunityDetails.svelte:124",
             "components_mobile/home/communities/details/CommunitySummary.svelte:221",
         ],
-        desktop: {
-            untested:
-                "built: Manage's Permissions page, read only for someone who can't edit (logic/groupOrCommunity/manage.svelte.ts manageNav)",
-        },
+        desktop:
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
         mobile: {
             difference: "a member's details show channels, rules and access gates, not permissions",
             decided: "Julian 2026-12-22",

@@ -77,6 +77,19 @@ describe("the platform moderator's hooks", () => {
         expect(log).toHaveBeenCalledWith("Group frozen", "g1");
     });
 
+    test("flags and message filters go to the client as given", async () => {
+        const client = fakeClient();
+        const hooks = platformModeratorHooks(client);
+        await hooks.setGroupModerationFlags("g1", 1);
+        expect(client.setGroupModerationFlags).toHaveBeenCalledWith("g1", 1);
+        await hooks.setCommunityModerationFlags("c1", 4);
+        expect(client.setCommunityModerationFlags).toHaveBeenCalledWith("c1", 4);
+        await hooks.addMessageFilter("spam.*");
+        expect(client.addMessageFilter).toHaveBeenCalledWith("spam.*");
+        await hooks.removeMessageFilter(7n);
+        expect(client.removeMessageFilter).toHaveBeenCalledWith(7n);
+    });
+
     test("a failure says so in the console", async () => {
         const client = fakeClient(false);
         await platformModeratorHooks(client).unsuspendUser("u1");

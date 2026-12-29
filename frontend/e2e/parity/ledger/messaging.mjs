@@ -17,6 +17,30 @@ const DISAPPEARING = "a chat whose messages disappear says after how long in its
 const EXPIRY =
     "a disappearing message counts down, then leaves the open chat and closes its thread";
 
+const UNDELETE =
+    "a deleted message can be revealed and undeleted by its author, and a run of them expanded by others";
+const REPLY_PRIVATELY =
+    "Reply privately answers a group's message in a direct chat with its sender, quoting it";
+const DOUBLE_CLICK = "a double-click edits your own message and replies to someone else's";
+const PICKER = "any emoji can be picked to react with, past the menu's quick reactions";
+const COPY =
+    "a message's text and its link can be copied, and only a public group's message shared";
+const TRANSLATE =
+    "a Diamond member can translate someone's message and back, and anyone else is offered Diamond";
+const RETRY = "a message that couldn't be sent says so, and Retry sends it once";
+const SAYS_WHEN = "a line in the chat saying what changed says when";
+const DRAFT =
+    "formatting shows while it's written, and an unsent draft is kept while in another chat";
+const GIF =
+    "an emoji and a GIF picked in the composer reach the other person, the GIF with KLIPY's credit and a caption where it takes one";
+const PASTE = "a photo pasted into the composer is sent as one";
+const DROP = "a photo dropped on the conversation is sent as one";
+const VOICE = "a voice message recorded in the composer reaches the other person, who can play it";
+const PREVIEW = "a link's preview reaches the other person, until its sender removes it";
+const BUILDER =
+    "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
+const BLOCKED = "someone you've blocked can't reach you, and the setting hides them in groups too";
+const INFO = "Message info says a message is sent, then read once the other person has seen it";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -58,12 +82,30 @@ export const rows = [
     },
     {
         id: "msg-reveal",
-        capability: "Reveal a deleted message (your own for 5 minutes) or blocked content",
+        capability: "Reveal a message you deleted",
         legacy: [
             "components/home/ChatMessageMenu.svelte:581",
             "components_mobile/home/ChatMessageOptions.svelte:720",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(UNDELETE),
+    },
+    {
+        id: "msg-reveal-window",
+        capability: "Your own deleted message can be revealed for 5 minutes",
+        legacy: [
+            "components/home/ChatMessageMenu.svelte:581",
+            "components_mobile/home/ChatMessageOptions.svelte:720",
+        ],
+        ...both({ covered: "openchat-client/src/utils/messageMenu.spec.ts" }),
+    },
+    {
+        id: "msg-reveal-blocked",
+        capability: "Reveal a blocked person's message",
+        legacy: [
+            "components/home/ChatMessageMenu.svelte:581",
+            "components_mobile/home/ChatMessageOptions.svelte:720",
+        ],
+        ...both(BLOCKED),
     },
     {
         id: "msg-undelete",
@@ -72,7 +114,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:593",
             "components_mobile/home/ChatMessageOptions.svelte:725",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(UNDELETE),
     },
     {
         id: "msg-reply",
@@ -90,13 +132,13 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:485",
             "components_mobile/home/ChatMessageOptions.svelte:681",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(REPLY_PRIVATELY),
     },
     {
         id: "msg-dblclick",
         capability: "Double-click a message: edit your own, reply to someone else's",
         legacy: ["components/home/ChatMessage.svelte:293"],
-        desktop: { untested: "not yet" },
+        desktop: DOUBLE_CLICK,
         mobile: { missing: "#11013" },
     },
     {
@@ -115,7 +157,7 @@ export const rows = [
             "components/home/ChatMessage.svelte:512",
             "components_mobile/home/ChatMessage.svelte:554",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(PICKER),
     },
     {
         id: "msg-forward",
@@ -133,7 +175,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:390",
             "components_mobile/home/ChatMessageOptions.svelte:637",
         ],
-        ...both({ untested: "not yet (needs clipboard permission)" }),
+        ...both(COPY),
     },
     {
         id: "msg-copy-link",
@@ -142,7 +184,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:378",
             "components_mobile/home/ChatMessageOptions.svelte:642",
         ],
-        ...both({ untested: "not yet (needs clipboard permission)" }),
+        ...both(COPY),
     },
     {
         id: "msg-share",
@@ -151,7 +193,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:368",
             "components_mobile/home/ChatMessageOptions.svelte:647",
         ],
-        ...both({ untested: "the browser has no share sheet to drive" }),
+        ...both(COPY),
     },
     {
         id: "msg-translate",
@@ -160,7 +202,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:497",
             "components_mobile/home/ChatMessageOptions.svelte:686",
         ],
-        ...both({ untested: "the Diamond area" }),
+        ...both(TRANSLATE),
     },
     {
         id: "msg-auto-translate",
@@ -175,7 +217,7 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:605",
             "components_mobile/home/ChatMessageOptions.svelte:703",
         ],
-        ...both({ untested: "not yet (needs a send made to fail)" }),
+        ...both(RETRY),
     },
     {
         id: "msg-mention",
@@ -188,12 +230,25 @@ export const rows = [
     },
     {
         id: "msg-mention-groups",
-        capability: "Mention a user group or @everyone",
+        capability: "Mention a user group",
         legacy: [
             "components/home/MessageEntry.svelte:513",
             "components_mobile/home/MessageEntry.svelte:834",
         ],
-        ...both({ untested: "the communities area (user groups) and roles (@everyone)" }),
+        ...both(
+            "a community's user group can be made, mentioned in its channels, renamed and deleted",
+        ),
+    },
+    {
+        id: "msg-mention-everyone",
+        capability: "Mention @everyone",
+        legacy: [
+            "components/home/MessageEntry.svelte:513",
+            "components_mobile/home/MessageEntry.svelte:834",
+        ],
+        ...both(
+            "tips, calls, pinning, @everyone and polls kept for admins aren't offered to a member, and are once they're one",
+        ),
     },
     {
         id: "msg-markdown",
@@ -205,7 +260,7 @@ export const rows = [
         id: "msg-rich-composer",
         capability: "Formatting shown live while writing (rich-text composer)",
         legacy: ["core/richText/RichTextEditor.svelte"],
-        ...both({ untested: "built (#10576); no spec yet" }),
+        ...both(DRAFT),
     },
     {
         id: "msg-emoji-insert",
@@ -214,7 +269,7 @@ export const rows = [
             "components/home/MessageActions.svelte:190",
             "components_mobile/home/EmojiOrGif.svelte:81",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(GIF),
     },
     {
         id: "msg-emoji-autocomplete",
@@ -232,7 +287,7 @@ export const rows = [
             "components/home/MessageActions.svelte:243",
             "components_mobile/home/EmojiOrGif.svelte:88",
         ],
-        ...both({ untested: "needs a Klipy key locally" }),
+        ...both(GIF),
     },
     {
         id: "msg-attach",
@@ -247,19 +302,19 @@ export const rows = [
         id: "msg-attach-limits",
         capability: "Attachment size limits (larger with Diamond)",
         legacy: ["../../openchat-client/src/utils/media.ts:18"],
-        ...both({ untested: "not yet" }),
+        ...both({ covered: "openchat-client/src/utils/media.spec.ts" }),
     },
     {
         id: "msg-attach-paste",
         capability: "Paste a file into the composer",
         legacy: ["components/home/Footer.svelte:140", "components_mobile/home/Footer.svelte:123"],
-        ...both({ untested: "not yet" }),
+        ...both(PASTE),
     },
     {
         id: "msg-attach-drop",
         capability: "Drop a file on the conversation",
         legacy: ["components/home/DropTarget.svelte"],
-        desktop: { untested: "not yet" },
+        desktop: DROP,
         mobile: { missing: "#11013" },
     },
     {
@@ -269,7 +324,7 @@ export const rows = [
             "components/home/AudioAttacher.svelte",
             "components_mobile/home/MessageEntry.svelte:905",
         ],
-        ...both({ untested: "needs a fake microphone" }),
+        ...both(VOICE),
     },
     {
         id: "msg-link-preview",
@@ -278,13 +333,13 @@ export const rows = [
             "components/home/TextContent.svelte:53",
             "components_mobile/home/TextContent.svelte:57",
         ],
-        ...both({ untested: "needs a page to preview locally" }),
+        ...both(PREVIEW),
     },
     {
         id: "msg-draft",
         capability: "An unsent draft is kept per chat while moving between chats",
         legacy: ["components/home/MessageEntry.svelte:212"],
-        ...both({ untested: "not yet" }),
+        ...both(DRAFT),
     },
     {
         id: "msg-receipts",
@@ -293,14 +348,16 @@ export const rows = [
             "components/home/TimeAndTicks.svelte:78",
             "components_mobile/home/message/MessageMetadata.svelte:50",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet" },
+        // what the ticks are drawn from: they have no name a test can find (#11500)
+        desktop: { covered: "app/src/logic/conversation/messageRow.spec.ts" },
+        // Message info says the same in words
+        mobile: INFO,
     },
     {
         id: "msg-expand-deleted",
         capability: "Expand a run of deleted messages",
         legacy: ["components/home/AggregateCommonEvents.svelte"],
-        ...both({ untested: "not yet" }),
+        ...both(UNDELETE),
     },
     {
         id: "msg-download",
@@ -316,7 +373,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:489",
             "components_mobile/home/MessageEntry.svelte:738",
         ],
-        ...both({ untested: "not yet" }),
+        ...both({ covered: "openchat-client/src/stores/throttling.spec.ts" }),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
@@ -400,34 +457,22 @@ export const rows = [
             "components_mobile/home/message/MessageBubble.svelte:294",
             "components_mobile/home/UnresolvedReply.svelte:18",
         ],
-        desktop: { untested: "built: logic/conversation/messageRow.ts replyQuote" },
-        mobile: {
-            untested: "built: logic/conversation/messageRow.ts replyQuote, shared with desktop",
-        },
+        ...both({ covered: "app/src/logic/conversation/messageRow.spec.ts" }),
     },
     {
         id: "msg-video-length",
         capability: "A video message shows how long it runs",
         legacy: ["components_mobile/home/VideoContent.svelte:170"],
-        desktop: { untested: "built: logic/conversation/videoLength.svelte.ts" },
-        mobile: {
-            untested: "built: logic/conversation/videoLength.svelte.ts, shared with desktop",
-        },
+        ...both({ covered: "app/src/logic/conversation/videoLength.svelte.spec.ts" }),
     },
     {
         id: "msg-photo-fallback",
-        capability: "A photo that fails to load falls back to its blurred thumbnail",
+        capability: "A photo carries its blurred thumbnail, to show if it fails to load",
         legacy: [
             "components/home/ImageContent.svelte:118",
             "components_mobile/home/ImageContent.svelte:90",
         ],
-        desktop: {
-            untested:
-                "built: logic/conversation/messageRow.ts mediaTile, openchat-ui MediaMessage.svelte",
-        },
-        mobile: {
-            untested: "built: logic/conversation/messageRow.ts mediaTile, shared with desktop",
-        },
+        ...both({ covered: "app/src/logic/conversation/messageRow.spec.ts" }),
     },
     {
         id: "msg-voice-next",
@@ -449,23 +494,16 @@ export const rows = [
             "components/home/DeletedContent.svelte:39",
             "components_mobile/home/DeletedContent.svelte:46",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts platformRemovalText)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/messageRow.ts platformRemovalText)",
-        },
+        ...both({ covered: "app/src/logic/conversation/messageRow.spec.ts" }),
     },
     {
         id: "msg-event-time",
-        capability: "Timeline events (joined, left, renamed) show when they happened",
+        capability: "Timeline events (a group made, or renamed) show when they happened",
         legacy: [
             "components/home/NonMessageEvent.svelte:17",
             "components_mobile/home/NonMessageEvent.svelte:20",
         ],
-        desktop: { untested: "built: web/features/conversation/MessageArea.svelte (event-time)" },
+        desktop: SAYS_WHEN,
         mobile: {
             difference: "timeline events show no time, only the day headings do",
             decided: "Julian 2026-12-22",
@@ -489,7 +527,7 @@ export const rows = [
             "components/home/VideoCallContent.svelte",
             "components_mobile/home/VideoCallContent.svelte:56",
         ],
-        ...both({ untested: "built: logic/conversation/callItem.ts (timelineCallState)" }),
+        ...both({ covered: "app/src/logic/conversation/callItem.spec.ts" }),
     },
     {
         id: "msg-price-chart",
@@ -502,14 +540,30 @@ export const rows = [
     },
     {
         id: "msg-mini-app",
-        capability: "A game message shows its card, and opens the game",
+        capability: "A game message is drawn as its card",
         legacy: [
             "components/home/MiniAppContent.svelte",
             "components_mobile/home/MiniAppContent.svelte",
+        ],
+        ...both({ covered: "app/src/logic/conversation/messageRow.spec.ts" }),
+    },
+    {
+        id: "msg-mini-app-card",
+        capability: "A game's card says who's playing, whose turn it is and how it ended",
+        legacy: [
+            "components/home/MiniAppContent.svelte",
+            "components_mobile/home/MiniAppContent.svelte",
+        ],
+        ...both({ covered: "openchat-client/src/utils/miniApp.spec.ts" }),
+    },
+    {
+        id: "msg-mini-app-open",
+        capability: "A game's card opens the game",
+        legacy: [
+            "components/home/MiniAppContent.svelte",
             "components_mobile/home/MiniAppFrame.svelte",
         ],
-        desktop: { untested: "built: web/features/miniApp/MiniAppCard.svelte" },
-        mobile: { untested: "built: native/features/miniApp/MiniAppCard.svelte" },
+        ...both({ covered: "app/src/logic/miniApp/miniAppHost.svelte.spec.ts" }),
     },
     {
         id: "msg-gif-attribution",
@@ -521,14 +575,7 @@ export const rows = [
             "components_mobile/home/GiphyAttached.svelte:29",
             "components_mobile/home/GiphySelector.svelte:140",
         ],
-        desktop: {
-            untested:
-                "built: logic/composer/gifs.ts gifCredit, web/features/conversation/Composer.svelte",
-        },
-        mobile: {
-            untested:
-                "built: logic/composer/gifs.ts gifCredit, native/features/conversation/EmojiPanel.svelte",
-        },
+        ...both(GIF),
     },
     {
         id: "msg-low-bandwidth-memes",
@@ -538,10 +585,7 @@ export const rows = [
             "components/home/ChatMessageContent.svelte:178",
             "components_mobile/home/ImageContent.svelte:70",
         ],
-        desktop: { untested: "built: logic/conversation/messageRow.ts mediaHeld" },
-        mobile: {
-            untested: "built: logic/conversation/messageRow.ts mediaHeld, shared with desktop",
-        },
+        ...both({ covered: "app/src/logic/conversation/messageRow.spec.ts" }),
     },
     {
         id: "msg-jump-latest-count",
@@ -619,10 +663,7 @@ export const rows = [
             difference: "three recent reactions; a thread is started from the menu",
             decided: "Julian 2026-12-22",
         },
-        mobile: {
-            untested:
-                "built: native/features/conversation/MessageActions.svelte (the long-press menu's quick reactions and Reply in thread; a phone has no hover)",
-        },
+        mobile: PICKER,
     },
     {
         id: "msg-revealed-menu",
@@ -706,10 +747,7 @@ export const rows = [
             "components_mobile/home/EmojiOrGif.svelte:39",
             "components_mobile/home/GiphyAttached.svelte:17",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/Composer.svelte (a picked GIF is the draft's attachment, sent with its text)",
-        },
+        desktop: GIF,
         mobile: { difference: "tapping a GIF sends it at once", decided: "Julian 2026-12-22" },
     },
     {
@@ -742,14 +780,12 @@ export const rows = [
     },
     {
         id: "msg-command-only-bot",
-        capability:
-            "Plain text sent to a command-only bot is refused with a dialog saying to use its commands",
+        capability: "Plain text sent to a command-only bot is refused, saying to use its commands",
         legacy: [
             "components/home/MessageEntry.svelte:239",
             "components_mobile/home/MessageEntry.svelte:454",
         ],
-        desktop: { untested: "built: logic/composer/composer.ts sendComposed" },
-        mobile: { untested: "built: logic/composer/composer.ts sendComposed" },
+        ...both({ covered: "app/src/logic/composer/composer.spec.ts" }),
     },
     {
         id: "msg-snow",
@@ -808,8 +844,7 @@ export const rows = [
             "components/home/ReplyingTo.svelte:37",
             "components_mobile/home/ReplyingTo.svelte:36",
         ],
-        desktop: { untested: "built: logic/composer/composerProps.ts composerContext" },
-        mobile: { untested: "built: logic/composer/composerProps.ts composerContext" },
+        ...both({ covered: "app/src/logic/composer/composerProps.spec.ts" }),
     },
     {
         id: "msg-links-note",
@@ -832,10 +867,7 @@ export const rows = [
             "components_mobile/home/P2PSwapContentBuilder.svelte:216",
             "components_mobile/home/TokenInput.svelte:105",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui/src/features/components/SwapOfferDialog.svelte (onQuickSelect)",
-        },
+        desktop: BUILDER,
         mobile: {
             difference: "the swap offer builder has price shortcuts and no amount shortcuts",
             decided: "Julian 2026-12-22",

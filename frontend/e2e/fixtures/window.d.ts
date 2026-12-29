@@ -1,17 +1,20 @@
 // What the suite uses of the app's OC_E2E hook (app/src/utils/openchatClient.ts): the user's own
 // OpenChat client. Only the members the suite calls are declared, in the shapes it relies on.
 type GroupId = { kind: "group_chat"; groupId: string };
+type DirectChatId = { kind: "direct_chat"; userId: string };
 type ChannelId = { kind: "channel"; communityId: string; channelId: number };
 
 declare global {
     interface Window {
+        /** The user's referrals in the community open, as gates.spec.ts reads them */
+        __e2eReferrals?: string[];
         __ocTest?: {
             client: {
                 getCurrentUser(): Promise<{
                     kind: string;
                     userId?: string;
                     cryptoAccount?: string;
-                    diamondStatus?: { kind: string; expiresAt?: bigint };
+                    diamondStatus?: { kind: string; expiresAt?: bigint; subscription?: string };
                 }>;
                 /** Who the user's own wallet belongs to */
                 OcIdentityPrincipal: string;
@@ -32,6 +35,7 @@ declare global {
                 diamondMembershipFees(): Promise<
                     { token: string; oneMonth: bigint; lifetime: bigint }[]
                 >;
+                claimDailyChit(): Promise<{ kind: string }>;
                 payForDiamondMembership(
                     ledger: string,
                     duration: "one_month" | "lifetime",
@@ -50,23 +54,46 @@ declare global {
                     candidate: Record<string, unknown>,
                     invitees: string[],
                 ): Promise<{ kind: string; chatId?: GroupId }>;
+                inviteUsers(id: GroupId, userIds: string[]): Promise<boolean>;
                 updateGroup(
                     original: Record<string, unknown>,
                     candidate: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 pinMessage(chatId: GroupId, messageIndex: number): Promise<boolean>;
                 setSelectedChat(chatId: GroupId, ...rest: unknown[]): Promise<void>;
+                archiveChat(chatId: GroupId, narrow: boolean): Promise<boolean>;
                 addToFavourites(chatId: GroupId | ChannelId): Promise<boolean>;
                 isPreviewing(chatId: GroupId): boolean;
                 joinGroup(chat: object): Promise<{ kind: string; reason?: string }>;
-                lookupChatSummary(chatId: GroupId):
+                lookupChatSummary(chatId: GroupId | ChannelId):
                     | {
                           name?: string;
-                          membership?: { role: number; latestThreads?: { readUpTo?: number }[] };
+                          blobReference?: unknown;
+                          membership?: {
+                              role: number;
+                              readByMeUpTo?: number;
+                              latestThreads?: { readUpTo?: number }[];
+                          };
                           permissions?: { mentionAllMembers: number };
-                          latestMessage?: { event: { messageIndex: number } };
+                          latestMessage?: { event: { messageIndex: number; messageId: bigint } };
+                          gateConfig?: {
+                              gate: { kind: string; operator?: string; gates?: object[] };
+                              expiry?: bigint;
+                          };
                       }
                     | undefined;
+                tipMessage(
+                    context: { chatId: GroupId },
+                    message: { messageId: bigint },
+                    transfer: Record<string, unknown>,
+                ): Promise<{ kind: string }>;
+                /** A platform moderator's: whether the flags (ModerationFlags) were set */
+                setGroupModerationFlags(groupId: string, flags: number): Promise<boolean>;
+                setCommunityModerationFlags(communityId: string, flags: number): Promise<boolean>;
+                /** Which restricted content to show (ModerationFlags): gives what's then shown */
+                setModerationFlags(flags: number): Promise<number>;
+                /** A platform operator's: what a premium item (PremiumItem) costs in CHIT */
+                setPremiumItemCost(item: number, chitCost: number): Promise<unknown>;
                 reportedMessages(userId: string | undefined): Promise<string>;
                 registerWebhook(
                     chatId: GroupId,
@@ -77,7 +104,7 @@ declare global {
                     searchTerm: string | undefined,
                     pageIndex: number,
                     pageSize: number,
-                    location: GroupId,
+                    location: GroupId | DirectChatId | undefined,
                     excludeInstalled: boolean,
                 ): Promise<{ kind: string; matches?: { id: string; name: string }[] }>;
                 installBot(
@@ -91,10 +118,7 @@ declare global {
                 uninstallBot(id: GroupId, botId: string): Promise<boolean>;
                 getBotDefinition(endpoint: string): Promise<{ kind: string }>;
                 registerBot(principal: string, bot: Record<string, unknown>): Promise<boolean>;
-                setPinNumber(
-                    verification: { kind: "no_verification" },
-                    newPin: string,
-                ): Promise<{ kind: string }>;
+                removeBot(botId: string): Promise<boolean>;
                 refreshAccountBalance(
                     ledger: string,
                     allowCached?: boolean,
@@ -107,10 +131,16 @@ declare global {
                     defaultChannels: string[],
                     invitees: string[],
                 ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
-                getCommunitySummary(id: {
-                    kind: "community";
-                    communityId: string;
-                }): Promise<{ channels: { id: ChannelId }[] } | undefined>;
+                getCommunitySummary(id: { kind: "community"; communityId: string }): Promise<
+                    | {
+                          channels: { id: ChannelId; name: string; blobReference?: unknown }[];
+                          avatar: { blobReference?: { blobId: bigint } };
+                          banner: { blobReference?: { blobId: bigint } };
+                          primaryLanguage: string;
+                          gateConfig?: { gate: Record<string, unknown> };
+                      }
+                    | undefined
+                >;
                 setMemberDisplayName(
                     id: { kind: "community"; communityId: string },
                     displayName: string | undefined,
@@ -124,11 +154,11 @@ declare global {
                 ): Promise<boolean>;
                 removeMember(chatId: GroupId, userId: string): Promise<{ kind: string }>;
                 sendContent(
-                    context: { chatId: GroupId },
+                    context: { chatId: GroupId | DirectChatId },
                     content: Record<string, unknown>,
                 ): Promise<{ kind: string }>;
                 forwardMessageToChats(
-                    chatIds: GroupId[],
+                    chatIds: (GroupId | DirectChatId)[],
                     msg: {
                         content: Record<string, unknown>;
                         blockLevelMarkdown: boolean;
@@ -144,8 +174,19 @@ declare global {
                 suspendUser(userId: string, reason: string): Promise<boolean>;
                 openThread(...args: unknown[]): void;
                 markAllReadForCurrentScope(): void;
+                /** A platform operator's, done once `confirmProtectedAction` is another one's */
+                proposeSetInternalModerationChannel(channel: {
+                    communityId: string;
+                    channelId: number;
+                }): Promise<{ actionId: bigint } | undefined>;
+                proposeSetVaultReviewers(
+                    userIds: string[],
+                ): Promise<{ actionId: bigint } | undefined>;
+                confirmProtectedAction(actionId: bigint): Promise<{ kind: string }>;
             };
         };
+        /** A platform moderator's console hooks (app/src/logic/moderation/consoleHooks.ts) */
+        platformModerator?: { deleteFrozenGroup(chatId: string): Promise<void> };
         /** The app's last call to `setSelectedChat`, where a spec records it */
         __ocSelecting?: Promise<void>;
     }

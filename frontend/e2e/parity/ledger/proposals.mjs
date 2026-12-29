@@ -12,21 +12,36 @@ export const rows = [
     {
         id: "proposal-make",
         capability:
-            "Make a proposal from a proposals group's menu where its nervous system takes them (a motion, an SNS funds transfer, a token, an achievement, a verification), seeing what it costs first",
+            "Make a proposal (a motion, a token, an achievement, a verification), seeing what it costs first",
         legacy: [
             "components/home/CurrentChatMenu.svelte:97",
             "components/home/proposal/MakeProposalModal.svelte:123",
             "components_mobile/home/CurrentChatMenu.svelte:45",
             "components_mobile/home/proposal/MakeProposalModal.svelte:99",
         ],
-        desktop: {
-            untested:
-                "built: web/features/builders/MakeProposalDialogScreen.svelte (logic/proposal/proposalForm.svelte.ts)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/builders/MakeProposalScreen.svelte (logic/proposal/proposalForm.svelte.ts)",
-        },
+        ...both({ covered: "app/src/logic/proposal/proposalForm.svelte.spec.ts" }),
+    },
+    {
+        id: "proposal-make-sns-transfer",
+        capability: "Propose a transfer of an SNS's funds, for exactly the amount typed",
+        legacy: [
+            "components/home/proposal/MakeProposalModal.svelte:123",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:99",
+        ],
+        ...both({ covered: "app/src/logic/proposal/transferSnsFunds.svelte.spec.ts" }),
+    },
+    {
+        id: "proposal-make-offered",
+        capability:
+            "Make proposal is in a proposals group's menu only where its nervous system takes them",
+        legacy: [
+            "components/home/CurrentChatMenu.svelte:97",
+            "components/home/proposal/MakeProposalModal.svelte:123",
+            "components_mobile/home/CurrentChatMenu.svelte:45",
+            "components_mobile/home/proposal/MakeProposalModal.svelte:99",
+        ],
+        desktop: { covered: "app/src/logic/proposal/makeProposalOffer.spec.ts" },
+        mobile: { covered: "app/src/logic/proposal/makeProposalOffer.spec.ts" },
     },
     {
         id: "proposal-filters",
@@ -38,30 +53,28 @@ export const rows = [
             "components_mobile/home/CurrentChatMenu.svelte:162",
             "components_mobile/home/ProposalGroupFilters.svelte:34",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/ProposalFiltersScreen.svelte (logic/proposal/proposalFilters.ts)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ProposalFiltersScreen.svelte (logic/proposal/proposalFilters.ts)",
-        },
+        desktop: { covered: "openchat-client/src/state/filteredProposals.spec.ts" },
+        mobile: { covered: "openchat-client/src/state/filteredProposals.spec.ts" },
     },
     {
         id: "proposal-collapse",
-        capability: "Collapse one proposal from its menu, and expand a collapsed one",
+        capability: "Collapse one proposal, and expand a collapsed one",
         legacy: [
             "components/home/ChatMessageMenu.svelte:331",
             "components_mobile/home/ChatMessageOptions.svelte:614",
         ],
-        desktop: {
-            untested:
-                "built: logic/conversation/messageAction.ts (collapse_proposal), web/features/conversation/MessageArea.svelte (expandProposal)",
-        },
-        mobile: {
-            untested:
-                "built: logic/conversation/messageAction.ts (collapse_proposal), native/features/conversation/messageMenu.adapter.ts, native/features/conversation/ConversationScreen.svelte (expandProposal)",
-        },
+        desktop: { covered: "openchat-client/src/state/filteredProposals.spec.ts" },
+        mobile: { covered: "openchat-client/src/state/filteredProposals.spec.ts" },
+    },
+    {
+        id: "proposal-collapse-offered",
+        capability: "A proposal's menu offers to collapse it",
+        legacy: [
+            "components/home/ChatMessageMenu.svelte:331",
+            "components_mobile/home/ChatMessageOptions.svelte:614",
+        ],
+        desktop: { covered: "app/src/logic/conversation/messageOffer.spec.ts" },
+        mobile: { covered: "app/src/logic/conversation/messageOffer.spec.ts" },
     },
     {
         id: "proposal-vote-until-deadline",
@@ -70,10 +83,7 @@ export const rows = [
             "components/home/proposals/ProposalContent.svelte:171",
             "components_mobile/home/proposals/ProposalContent.svelte:98",
         ],
-        ...both({
-            untested:
-                "built: openchat-ui/src/lib/proposalCard.ts (offersVote), logic/conversation/messageRow.ts (proposalVoting)",
-        }),
+        ...both({ covered: "app/src/logic/conversation/messageRow.spec.ts" }),
     },
     {
         id: "proposal-your-vote",
@@ -82,10 +92,7 @@ export const rows = [
             "components/home/proposals/ProposalVoteButton.svelte:23",
             "components_mobile/home/proposals/ProposalVoteButton.svelte:30",
         ],
-        ...both({
-            untested:
-                "built: openchat-ui/src/lib/proposalCard.ts (voteShownIn), logic/conversation/messageRow.ts (proposalMessage)",
-        }),
+        ...both({ covered: "openchat-ui/src/lib/proposalCard.spec.ts" }),
     },
     {
         id: "proposal-title-link",
@@ -131,10 +138,7 @@ export const rows = [
         id: "proposal-passing-explained",
         capability: "A proposal explains in words how it passes, at each of its two thresholds",
         legacy: ["components_mobile/home/proposals/ProposalContent.svelte:433"],
-        desktop: {
-            untested:
-                "built: the kit's ProposalMessage legend names both thresholds (the old desktop card drew two unlabelled marks)",
-        },
+        desktop: { byHand: "a local replica has no nervous system, so no proposals group" },
         mobile: {
             difference:
                 "the card's legend names both thresholds with their percentages, with no explanation in sentences",

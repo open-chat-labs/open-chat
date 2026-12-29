@@ -60,8 +60,9 @@ test("a meme made in Meme Fighter is sent to the group at once", async ({ pair }
     } else {
         await a.page.getByRole("menuitem", { name: "Meme Fighter" }).click();
     }
+    // the app's tooltip moves a title to an aria-label once the pointer is over the element
     await a.page
-        .frameLocator('iframe[title*="Meme Fighter"]')
+        .frameLocator('iframe[title*="Meme Fighter"], iframe[aria-label*="Meme Fighter"]')
         .getByRole("button", { name: "Make a meme" })
         .click();
     await a.page

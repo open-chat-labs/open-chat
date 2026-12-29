@@ -1,9 +1,11 @@
+import { CHAT_LEDGER } from "../replica/replica.mjs";
 import { ICP_LEDGER } from "./money";
 
 // Access gates as the client takes them (openchat-shared domain/access), for the group,
 // community and channel fixtures.
 
 const ICP_FEE = 10_000n;
+const CHAT_FEE = 100_000n;
 
 export const diamondGate = { kind: "diamond_gate" };
 
@@ -19,6 +21,17 @@ export const paymentGate = (icp: number) => ({
     amount: BigInt(Math.round(icp * 1e8)),
     fee: ICP_FEE,
 });
+
+/** Pay `chat` CHAT to join. */
+export const chatPaymentGate = (chat: number) => ({
+    kind: "payment_gate",
+    ledgerCanister: CHAT_LEDGER,
+    amount: BigInt(Math.round(chat * 1e8)),
+    fee: CHAT_FEE,
+});
+
+/** Have earned at least `minEarned` CHIT. */
+export const chitGate = (minEarned: number) => ({ kind: "chit_earned_gate", minEarned });
 
 /** Meet every one of `gates`. */
 export const allOf = (...gates: Record<string, unknown>[]) => ({

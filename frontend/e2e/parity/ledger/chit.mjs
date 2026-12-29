@@ -34,7 +34,9 @@ export const rows = [
             "components/home/profile/ChitBalance.svelte:31",
             "components_mobile/home/user_profile/ChitSummary.svelte:152",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "an achievement pops up with the CHIT it paid, moves to those done, and adds to the balance and the total",
+        ),
     },
     {
         id: "chit-insurance",
@@ -51,29 +53,51 @@ export const rows = [
     },
     {
         id: "chit-achievements",
-        capability: "See the achievements still to do, those done, and the partners' ones",
+        capability: "See the achievements still to do, and those done",
         legacy: [
             "components/home/DailyChitModal.svelte:179",
             "components/home/profile/LearnToEarn.svelte:84",
             "components_mobile/home/user_profile/ChitSummary.svelte:189",
             "components_mobile/home/profile/LearnToEarn.svelte:92",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "an achievement pops up with the CHIT it paid, moves to those done, and adds to the balance and the total",
+        ),
+    },
+    {
+        id: "chit-achievements-partners",
+        capability: "See the partners' achievements with the others, each with a link to its page",
+        legacy: [
+            "components/home/DailyChitModal.svelte:179",
+            "components/home/profile/LearnToEarn.svelte:84",
+            "components_mobile/home/user_profile/ChitSummary.svelte:189",
+            "components_mobile/home/profile/LearnToEarn.svelte:92",
+        ],
+        ...both({ covered: "app/src/logic/chit/achievements.spec.ts" }),
     },
     {
         id: "chit-earned-popup",
-        capability: "An achievement just earned pops up with the CHIT it paid, unless turned off",
+        capability: "An achievement just earned pops up with the CHIT it paid",
         legacy: [
             "components/home/ChitEarned.svelte:110",
             "components/home/profile/ChitEvents.svelte:131",
             "components_mobile/home/ChitEarned.svelte:111",
             "components_mobile/home/user_profile/ChitRewards.svelte:130",
         ],
-        desktop: { untested: "not yet" },
-        mobile: {
-            untested:
-                "built: native/features/chit/AchievementToastHost.svelte (logic/chit/achievementToasts.svelte.ts)",
-        },
+        desktop:
+            "an achievement pops up with the CHIT it paid, moves to those done, and adds to the balance and the total",
+        mobile: "an achievement pops up with the CHIT it paid, moves to those done, and adds to the balance and the total",
+    },
+    {
+        id: "chit-earned-popup-off",
+        capability: "Turn off the popup for an achievement just earned",
+        legacy: [
+            "components/home/ChitEarned.svelte:110",
+            "components/home/profile/ChitEvents.svelte:131",
+            "components_mobile/home/ChitEarned.svelte:111",
+            "components_mobile/home/user_profile/ChitRewards.svelte:130",
+        ],
+        ...both("with achievement alerts off, an achievement counts without a popup"),
     },
     {
         id: "chit-history",
@@ -83,7 +107,7 @@ export const rows = [
             "components_mobile/home/user_profile/ChitRewards.svelte:139",
             "components_mobile/home/user_profile/ChitRewards.svelte:158",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("the claim calendar shows when a day was claimed, in local time or in UTC"),
     },
     {
         id: "chit-events",
@@ -102,7 +126,7 @@ export const rows = [
             "components/home/ChitHallOfFame.svelte:125",
             "components/home/ChitHallOfFame.svelte:182",
         ],
-        desktop: { untested: "not yet" },
+        desktop: "the leaderboard has this month, last month and all time, and plays Invaders",
         mobile: { missing: "#10999" },
     },
     {
@@ -112,16 +136,28 @@ export const rows = [
             "components/home/DailyChitModal.svelte:235",
             "components_mobile/home/user_profile/ChitSummary.svelte:200",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("today's puzzle opens from CHIT"),
     },
     {
         id: "chit-off",
-        capability: "Turn CHIT off, hiding it everywhere, and back on with the balance kept",
+        capability:
+            "Turn CHIT off, hiding its button and its screens, and back on with the balance kept",
         legacy: [
             "components/home/profile/ChitEvents.svelte:146",
             "components_mobile/home/user_profile/ChitRewards.svelte:123",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(
+            "CHIT turned off hides its button and its screens, and back on has the balance it had",
+        ),
+    },
+    {
+        id: "chit-off-badges",
+        capability: "Nobody's streak or CHIT badge shows to someone who has turned CHIT off",
+        legacy: [
+            "components/home/profile/ChitEvents.svelte:146",
+            "components_mobile/home/user_profile/ChitRewards.svelte:123",
+        ],
+        ...both({ covered: "app/src/logic/profile/userBadges.spec.ts" }),
     },
     {
         id: "chit-hide-button",
@@ -130,7 +166,7 @@ export const rows = [
             "components/home/nav/LeftNav.svelte:182",
             "components/home/profile/ChitEvents.svelte:136",
         ],
-        ...both({ untested: "not yet" }),
+        ...both("the CHIT button goes once today's is claimed, for someone who hides it then"),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {

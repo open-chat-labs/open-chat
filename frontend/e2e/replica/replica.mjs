@@ -11,6 +11,7 @@
 // checkpoints, and it then refuses to load them.
 
 import { execFileSync } from "node:child_process";
+import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -229,10 +230,10 @@ export function sendChat(principal, e8s) {
 }
 
 /**
- * Makes the user a platform moderator, as OpenChat's governance principal (the replica's dfx
- * identity, locally). Throws unless user_index says it did.
+ * Has OpenChat's governance principal (the replica's dfx identity, locally) call `method` of one of
+ * its canisters. Throws unless the canister says it succeeded.
  */
-export function addPlatformModerator(userId) {
+function govern(canister, method, args) {
     const ids = JSON.parse(
         readFileSync(path.join(replicaDir, ".dfx", "local", "canister_ids.json"), "utf8"),
     );
@@ -241,14 +242,52 @@ export function addPlatformModerator(userId) {
         "--network",
         `http://127.0.0.1:${replicaPort}`,
         "call",
-        ids.user_index.local,
-        "add_platform_moderator",
-        `(record { user_id = principal "${userId}" })`,
+        ids[canister].local,
+        method,
+        args,
     ]);
     // Success's Candid hash: dfx can't name the variant without the interface
-    if (!/variant \{ (Success|2_241_809_827) \}/.test(answer)) {
-        throw new Error(`Making ${userId} a platform moderator: ${answer}`);
+    if (!/variant \{\s*(Success|2_241_809_827)\b/.test(answer)) {
+        throw new Error(`${method} ${args}: ${answer}`);
     }
+}
+
+/** Makes the user a platform moderator, as OpenChat's governance principal. */
+export const addPlatformModerator = (userId) =>
+    govern("user_index", "add_platform_moderator", `(record { user_id = principal "${userId}" })`);
+
+/** Makes the user a platform operator, as OpenChat's governance principal. */
+export const addPlatformOperator = (userId) =>
+    govern("user_index", "add_platform_operator", `(record { user_id = principal "${userId}" })`);
+
+/** Verifies a public group or community, which keeps its `name`, as OpenChat's governance principal. */
+export const setVerified = (level, id, name) =>
+    govern(
+        "group_index",
+        `set_${level}_verification`,
+        `(record { ${level}_id = principal "${id}"; name = "${name}" })`,
+    );
+
+/**
+ * Gives the user `chit` CHIT, at least 5,000: a partner achievement called `name`, which user_index
+ * lets its governance principal add for nothing, and award, in test mode.
+ */
+export function awardChit(userId, chit, name) {
+    const id = randomInt(2 ** 31);
+    const user = `principal "${userId}"`;
+    govern(
+        "user_index",
+        "register_external_achievement",
+        `(record { id = ${id} : nat32; submitted_by = ${user}; name = "${name}"; logo = ""; ` +
+            `url = "https://partner.example"; canister_id = ${user}; ` +
+            `chit_reward = ${chit} : nat32; expires = ${Date.now() + 86_400_000} : nat64; ` +
+            `max_awards = 200 : nat32 })`,
+    );
+    govern(
+        "user_index",
+        "award_external_achievement",
+        `(record { achievement_id = ${id} : nat32; user_id = ${user} })`,
+    );
 }
 
 /** Internet Identity's canister, at the id the NNS install gives it. */

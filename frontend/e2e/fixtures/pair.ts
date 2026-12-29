@@ -19,7 +19,7 @@ export type Pair = { a: User; b: User; idA: string; idB: string; nameA: string; 
  * its own messages (unique text), and starts by opening the chat it needs.
  */
 export const test = base.extend<object, { pair: Pair; moderator: User }>({
-    // a platform moderator a worker's tests share: the pool has only ten
+    // a platform moderator a worker's tests share: the pool has only fifteen
     moderator: [
         async ({ browser }, use, workerInfo) => {
             const moderator = await newUser(

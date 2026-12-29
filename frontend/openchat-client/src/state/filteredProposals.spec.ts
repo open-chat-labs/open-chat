@@ -28,4 +28,16 @@ describe("a proposals group's filters", () => {
         filters.enableAll();
         expect(collapsed([4, 5, 6])).toEqual([]);
     });
+
+    test("one proposal can be collapsed and expanded again, whatever its type's filter", () => {
+        const filters = FilteredProposals.fromStorage("gov");
+        filters.toggleFilter(4);
+        filters.toggleMessageExpansion(1n, true);
+        filters.toggleMessageExpansion(2n, false);
+        expect(filters.isCollapsed(1n, proposal(4))).toBe(false);
+        expect(filters.isCollapsed(3n, proposal(4))).toBe(true);
+        expect(filters.isCollapsed(2n, proposal(5))).toBe(true);
+        filters.toggleMessageExpansion(2n, true);
+        expect(filters.isCollapsed(2n, proposal(5))).toBe(false);
+    });
 });

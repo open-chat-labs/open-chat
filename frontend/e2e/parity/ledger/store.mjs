@@ -16,12 +16,16 @@ const DESKTOP = {
     difference: "a store build never mounts the desktop tree (utils/layout.ts selectLayout)",
     decided: "epic #10363: store builds are the apps",
 };
-const NOT_YET = { untested: "not yet" };
 
 const COMPOSER = "a store build's composer offers no prize, crypto transfer or swap";
 const WALLET = "a store build has no wallet";
-const DIAMOND = "a store build's Diamond screen offers no purchase";
-const GATE = "a store build can't pay a payment gate";
+const DIAMOND =
+    "a store build sells no Diamond and no streak insurance, and says neither can be got";
+const GATE = "a store build can't pay a payment gate, and doesn't offer Diamond for a Diamond gate";
+const MONEY =
+    "a store build shows tips, prizes and swap offers, with no way to tip, claim or accept";
+const RESTRICTED =
+    "a store build never shows an offensive group or adult community, nor a switch for them";
 
 export const rows = [
     {
@@ -36,15 +40,14 @@ export const rows = [
         mobile: COMPOSER,
     },
     {
-        // v2 opens the transfer builder; native has no slash commands yet, so nothing opens
+        // v2 opens the transfer builder
         id: "store-crypto-command",
         capability: "In a store build /crypto opens no transfer (v2 left it open)",
         legacy: ["components_mobile/home/CurrentChat.svelte:144"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: COMPOSER,
     },
     {
-        // the native menu leaves Tip out in every build until it has a tip sheet (tips.mjs)
         id: "store-tip",
         capability: "In a store build no message offers Tip; tips received still show",
         legacy: [
@@ -52,17 +55,14 @@ export const rows = [
             "components_mobile/home/ChatMessage.svelte:503",
         ],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: MONEY,
     },
     {
         id: "store-prize-claim",
         capability: "In a store build a prize offers no Claim; the card still shows",
         legacy: ["components_mobile/home/PrizeContent.svelte:347"],
         desktop: DESKTOP,
-        mobile: {
-            untested:
-                "built: logic/conversation/messageRow.ts (canClaim off with disableClaimPrizeFeature)",
-        },
+        mobile: MONEY,
     },
     {
         // a v2 Diamond member can accept (v2 hides only the builder); native's card has no Cancel
@@ -71,10 +71,7 @@ export const rows = [
         capability: "In a store build a swap offer can't be accepted; the card still shows",
         legacy: ["components_mobile/home/P2PSwapContent.svelte:111"],
         desktop: DESKTOP,
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (no Accept or Cancel with disableP2PSwapFeature)",
-        },
+        mobile: MONEY,
     },
     {
         // v2's bottom-bar swipe still reaches the wallet, without Send, Receive or Swap
@@ -94,7 +91,7 @@ export const rows = [
         capability: "In a store build a proposals group offers no Make proposal",
         legacy: ["components_mobile/home/CurrentChatMenu.svelte:45"],
         desktop: DESKTOP,
-        mobile: { untested: "built: logic/proposal/makeProposalOffer.ts" },
+        mobile: { covered: "app/src/logic/proposal/makeProposalOffer.spec.ts" },
     },
     {
         id: "store-diamond-buy",
@@ -112,10 +109,7 @@ export const rows = [
         capability: "In a store build an upsell says Explore Diamond, never Get Diamond",
         legacy: ["components_mobile/home/DiamondUpgradeBox.svelte:21"],
         desktop: DESKTOP,
-        mobile: {
-            untested:
-                "#10846: the gates page and translate's alert say Explore Diamond; Create community's upsell has no button, as decided (Julian 2026-12-22)",
-        },
+        mobile: DIAMOND,
     },
     {
         id: "store-streak-insurance",
@@ -126,7 +120,7 @@ export const rows = [
             "components_mobile/home/user_profile/ChitRewards.svelte:113",
         ],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: DIAMOND,
     },
     {
         id: "store-gate-payment",
@@ -146,14 +140,14 @@ export const rows = [
             "In a store build Explore leaves out offensive and adult communities and groups",
         legacy: ["components_mobile/home/communities/explore/Explore.svelte:113"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: RESTRICTED,
     },
     {
         id: "store-restricted-setting",
         capability: "In a store build settings has no switches to show restricted content",
         legacy: ["components_mobile/home/user_profile/ChatsAndVideo.svelte:119"],
         desktop: DESKTOP,
-        mobile: NOT_YET,
+        mobile: RESTRICTED,
     },
     {
         id: "store-restricted-lists",
@@ -175,17 +169,14 @@ export const rows = [
         capability: "In a store build opening restricted content says Content not available",
         legacy: ["components/home/Home.svelte:837", "components_mobile/home/Home.svelte:509"],
         desktop: DESKTOP,
-        mobile: { untested: "#10846: the shell shows it for the client's restrictedContent" },
+        mobile: RESTRICTED,
     },
     {
         id: "store-restricted-message",
         capability: "In a store build a flagged message shows as not available",
         legacy: ["components_mobile/home/ChatMessageContent.svelte:104"],
         desktop: DESKTOP,
-        mobile: {
-            untested:
-                "built: logic/conversation/messageRow.ts (restricted_content reads appStore.messageNotAvailable)",
-        },
+        mobile: { covered: "openchat-client/src/utils/restrictedContent.spec.ts" },
     },
     {
         id: "store-update",
@@ -195,9 +186,6 @@ export const rows = [
             "logic/appUpdate/updateNotices.svelte.ts:24",
         ],
         desktop: DESKTOP,
-        mobile: {
-            untested:
-                "built: native/shell/AppUpdateSheet.svelte (androidUpgrade: the Play Store listing in a store build)",
-        },
+        mobile: { covered: "app/src/native/shell/appUpdate.adapter.spec.ts" },
     },
 ];

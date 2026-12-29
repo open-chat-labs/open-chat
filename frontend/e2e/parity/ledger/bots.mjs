@@ -11,7 +11,6 @@ const POSTED = "a message posted to a group's webhook reaches its members under 
 const BOT_DM = "a bot's direct chat asks which permissions to give it, reviews them and removes it";
 const PROFILE =
     "a bot's name on its message opens its profile, which only an owner can change it from";
-const REGISTERED = "a webhook registered in Manage posts what's sent to its URL @desktop-only";
 
 const OWN_BOTS =
     "a bot is registered, updated and removed by its owner, from the commands @desktop-only";
@@ -21,12 +20,18 @@ const DESKTOP_ONLY = {
     decided: "Julian 2026-12-23",
 };
 
-const both = (entry) => ({ desktop: entry, mobile: entry });
+const DEVELOPER =
+    "a developer's bot is looked over, installed, used, changed and removed in a group";
+const WEBHOOK =
+    "a webhook is registered, renamed, given a new URL and deleted, and only its URL of the moment posts";
+const BUILT_IN =
+    "the built-in commands open the poll and crypto builders, and answer /diamond and /faq";
+const GIF_COMMAND =
+    "/gif opens the GIF picker where it's typed on its words, and sends only the GIF picked";
+const SEARCH_COMMAND =
+    "/search opens the chat's search on its words, from the chat or a thread of it";
 
-const NOT_YET = { untested: "not yet" };
-const NATIVE_BOTS_PAGE = {
-    untested: "built: native/features/botsSettings (BotsPage, BotScreen, WebhookScreen)",
-};
+const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
     {
@@ -53,11 +58,7 @@ export const rows = [
             "components/bots/BotMember.svelte:80",
             "components_mobile/bots/BotDetailsPage.svelte:292",
         ],
-        desktop: { untested: "not yet (Manage's Bots, BotDialog)" },
-        mobile: {
-            untested:
-                "built: native/features/botsSettings/BotScreen.svelte (the owner is bot-details-owner)",
-        },
+        ...both(DEVELOPER),
     },
     {
         id: "bot-profile-from-message",
@@ -75,8 +76,7 @@ export const rows = [
             "components/bots/BotsTab.svelte:152",
             "components_mobile/home/groupdetails/GroupDetails.svelte:303",
         ],
-        desktop: NOT_YET,
-        mobile: NATIVE_BOTS_PAGE,
+        ...both(DEVELOPER),
     },
     {
         id: "bot-install-group",
@@ -87,7 +87,7 @@ export const rows = [
             "components_mobile/home/SlidingModals.svelte:860",
         ],
         desktop: COMMAND,
-        mobile: NATIVE_BOTS_PAGE,
+        mobile: DEVELOPER,
     },
     {
         id: "bot-install-community",
@@ -96,8 +96,7 @@ export const rows = [
             "components/home/ChannelOrCommunityMembers.svelte:134",
             "components_mobile/home/communities/details/CommunitySummary.svelte:217",
         ],
-        desktop: NOT_YET,
-        mobile: NATIVE_BOTS_PAGE,
+        ...both("a bot added to a community answers in its channels"),
     },
     {
         id: "bot-install-autonomous",
@@ -106,8 +105,7 @@ export const rows = [
             "components/bots/install/BotInstaller.svelte:83",
             "components_mobile/bots/install/BotInstaller.svelte:206",
         ],
-        desktop: { untested: "not yet (BotDialog's Autonomous permissions)" },
-        mobile: NATIVE_BOTS_PAGE,
+        ...both(DEVELOPER),
     },
     {
         id: "bot-permissions-change",
@@ -116,8 +114,7 @@ export const rows = [
             "components/bots/BotMember.svelte:68",
             "components_mobile/bots/BotDetailsPage.svelte:229",
         ],
-        desktop: NOT_YET,
-        mobile: NATIVE_BOTS_PAGE,
+        ...both(DEVELOPER),
     },
     {
         id: "bot-remove",
@@ -127,8 +124,7 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:741",
             "components_mobile/bots/BotDetailsPage.svelte:235",
         ],
-        desktop: NOT_YET,
-        mobile: NATIVE_BOTS_PAGE,
+        ...both(DEVELOPER),
     },
     {
         id: "bot-dm-install",
@@ -157,7 +153,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:241",
             "components_mobile/home/MessageEntry.svelte:456",
         ],
-        ...both(NOT_YET),
+        ...both("what's typed in a bot's direct chat goes to the bot, and its reply shows"),
     },
     {
         id: "bot-command-picker",
@@ -177,7 +173,7 @@ export const rows = [
             "components/home/MessageEntry.svelte:444",
             "components_mobile/home/MessageEntry.svelte:687",
         ],
-        ...both({ untested: "built: core/bots/CommandArgs.svelte (e2e fills in a text one only)" }),
+        ...both(DEVELOPER),
     },
     {
         id: "bot-command-run",
@@ -205,27 +201,23 @@ export const rows = [
             "components/home/ChatMessage.svelte:640",
             "components_mobile/home/message/MessageBubble.svelte:260",
         ],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/messageRow.ts sentByBot)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationScreen.svelte (logic/conversation/messageRow.ts sentByBot)",
-        },
+        ...both(ARGUMENTS),
     },
     {
         id: "bot-ephemeral",
-        capability: "A bot's private reply shows above the composer for a minute",
+        capability:
+            "A bot's private reply shows above the composer, and isn't one of the chat's messages",
         legacy: ["components/home/Footer.svelte:187", "components_mobile/home/Footer.svelte:143"],
-        desktop: {
-            untested:
-                "built: web/features/conversation/MessageArea.svelte (logic/conversation/ephemeralReply.svelte.ts)",
-        },
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationComposer.svelte (logic/conversation/ephemeralReply.svelte.ts)",
-        },
+        ...both(DEVELOPER),
+    },
+    {
+        id: "bot-ephemeral-minute",
+        capability: "A bot's private reply goes after a minute",
+        legacy: [
+            "components/bots/EphemeralMessage.svelte:28",
+            "components_mobile/bots/EphemeralMessage.svelte:28",
+        ],
+        ...both({ covered: "app/src/logic/conversation/ephemeralReply.svelte.spec.ts" }),
     },
     {
         id: "bot-command-failure",
@@ -234,26 +226,31 @@ export const rows = [
             "components/bots/CommandSelector.svelte:88",
             "components_mobile/bots/CommandSelector.svelte:95",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/conversation/ConversationComposer.svelte (botCommandFailure)",
-        },
+        ...both(DEVELOPER),
     },
     {
         id: "bot-builtin-poll",
         capability: "The OpenChat bot's /poll command opens the poll builder",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
-        ...both("the built-in /poll command opens the poll builder"),
+        ...both(BUILT_IN),
     },
     {
         id: "bot-builtin-commands",
-        capability: "The OpenChat bot's other commands: /diamond, /faq, /crypto, /gif, /search",
+        capability: "The OpenChat bot's other commands: /diamond, /faq, /crypto",
         legacy: ["../../openchat-client/src/openchat.ts:15354"],
-        ...both({
-            untested:
-                "built: logic/bots/builtInCommands.ts (/gif and /search aren't offered, decided 2026-11-19)",
-        }),
+        ...both(BUILT_IN),
+    },
+    {
+        id: "bot-builtin-gif",
+        capability: "The OpenChat bot's /gif command: the GIF picker, on the words typed",
+        legacy: ["../../openchat-client/src/openchat.ts:15354"],
+        ...both(GIF_COMMAND),
+    },
+    {
+        id: "bot-builtin-search",
+        capability: "The OpenChat bot's /search command: the chat's search, on the words typed",
+        legacy: ["../../openchat-client/src/openchat.ts:15354"],
+        ...both(SEARCH_COMMAND),
     },
     {
         id: "bot-register",
@@ -293,10 +290,7 @@ export const rows = [
             "components/home/proposal/MakeProposalModal.svelte:211",
             "components_mobile/home/proposal/MakeProposalModal.svelte:237",
         ],
-        ...both({
-            untested:
-                "built: core/proposal/BotFields.svelte (logic/proposal/proposalForm.svelte.ts)",
-        }),
+        ...both({ covered: "app/src/logic/proposal/proposalForm.svelte.spec.ts" }),
     },
     {
         id: "webhook-register",
@@ -307,11 +301,7 @@ export const rows = [
             "components_mobile/home/membership/BotsList.svelte:139",
             "components_mobile/home/SlidingModals.svelte:827",
         ],
-        desktop: REGISTERED,
-        mobile: {
-            untested:
-                "built: native/features/botsSettings/WebhookScreen.svelte (the picture is webhook-picture)",
-        },
+        ...both(WEBHOOK),
     },
     {
         id: "webhook-url",
@@ -320,8 +310,7 @@ export const rows = [
             "components/bots/WebhookModal.svelte:128",
             "components_mobile/bots/WebhookModal.svelte:186",
         ],
-        desktop: REGISTERED,
-        mobile: NATIVE_BOTS_PAGE,
+        ...both(WEBHOOK),
     },
     {
         id: "webhook-post",
@@ -340,11 +329,7 @@ export const rows = [
             "components/bots/WebhookMember.svelte:72",
             "components_mobile/bots/WebhookMember.svelte:60",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/botsSettings/WebhookScreen.svelte renames it (the picture is webhook-picture)",
-        },
+        ...both(WEBHOOK),
     },
     {
         id: "webhook-regenerate",
@@ -353,8 +338,7 @@ export const rows = [
             "components/bots/WebhookModal.svelte:105",
             "components_mobile/bots/WebhookMember.svelte:85",
         ],
-        desktop: NOT_YET,
-        mobile: NATIVE_BOTS_PAGE,
+        ...both(WEBHOOK),
     },
     {
         id: "webhook-delete",
@@ -363,8 +347,7 @@ export const rows = [
             "components/bots/WebhookMember.svelte:80",
             "components_mobile/bots/WebhookMember.svelte:88",
         ],
-        desktop: NOT_YET,
-        mobile: NATIVE_BOTS_PAGE,
+        ...both(WEBHOOK),
     },
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
     {
@@ -407,10 +390,7 @@ export const rows = [
             "components/bots/BotCommands.svelte:28",
             "components_mobile/bots/BotCommands.svelte:33",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui BotDialog's blocked commands (logic/bots/botPermissions.ts commandNeeds)",
-        },
+        desktop: DEVELOPER,
         mobile: BOT_DM,
     },
     {
@@ -437,10 +417,7 @@ export const rows = [
             "components/bots/install/BotInstaller.svelte:80",
             "components_mobile/bots/BotsPermissionInfo.svelte:13",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui BotDialog's intro line (the old desktop installer had no link either)",
-        },
+        desktop: DEVELOPER,
         mobile: {
             difference: "the install screen has labelled switches and no explanation",
             decided: "Julian 2026-12-22",
@@ -454,10 +431,7 @@ export const rows = [
             "components_mobile/bots/install/BotInstaller.svelte:56",
         ],
         desktop: COMMAND,
-        mobile: {
-            untested:
-                "built: native/features/botsSettings/BotScreen.svelte (logic/bots/botPermissions.ts permissionToggles)",
-        },
+        mobile: DEVELOPER,
     },
     {
         id: "bot-details-owner",
@@ -466,10 +440,7 @@ export const rows = [
             "components/bots/install/BotProperties.svelte:60",
             "components_mobile/bots/BotDetailsPage.svelte:207",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui BotDialog's Created by (web/features/group/BotDialogScreen.svelte)",
-        },
+        desktop: DEVELOPER,
         mobile: PROFILE,
     },
     {
@@ -500,8 +471,7 @@ export const rows = [
             "components/bots/install/BotProperties.svelte:48",
             "components_mobile/bots/BotDetailsPage.svelte:199",
         ],
-        desktop: { untested: "built: web/features/group/BotDialogScreen.svelte (avatarUrl)" },
-        mobile: { untested: "built: native/features/botsSettings/BotScreen.svelte (avatarUrl)" },
+        ...both(DEVELOPER),
     },
     {
         id: "bot-details-id",
@@ -576,7 +546,8 @@ export const rows = [
             "components/home/profile/UserProfile.svelte:633",
             "components_mobile/home/user_profile/BotConfig.svelte:42",
         ],
-        desktop: { untested: "built: openchat-ui ProfileDialog's bots section (botDocsUrl)" },
+        desktop:
+            "storage says what's used of a Diamond member's allowance, and Bots copies the connection details",
         mobile: {
             difference: "the bot settings have a short explanation and no link",
             decided: "Julian 2026-12-22",
@@ -591,10 +562,7 @@ export const rows = [
             "components_mobile/bots/WebhookModal.svelte:196",
             "components_mobile/bots/WebhookMember.svelte:65",
         ],
-        desktop: {
-            untested:
-                "built: web/features/group/WebhookDialogScreen.svelte (WebhookDialog's avatar)",
-        },
+        desktop: WEBHOOK,
         mobile: {
             difference: "a webhook keeps the picture it has, and the app has no way to change it",
             decided: "Julian 2026-12-22",
