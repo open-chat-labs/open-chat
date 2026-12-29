@@ -158,10 +158,10 @@ test(
 
 test("a voice message recorded in the composer reaches the other person, who can play it", async ({
     pair,
-    baseURL,
 }) => {
     const { a, b, idB } = pair;
-    await a.context.grantPermissions(["microphone"], { origin: baseURL });
+    // not for an origin: that would refuse it whatever later tests in this context ask for
+    await a.context.grantPermissions(["microphone"]);
     const groupId = await groupOfTwo(a, b, idB, unique("voice"));
     await openGroup(a, groupId);
     await a.page.getByRole("button", { name: "Record voice message" }).click();

@@ -143,10 +143,9 @@ test("any emoji can be picked to react with, past the menu's quick reactions", a
 
 test("a message's text and its link can be copied, and only a public group's message shared", async ({
     pair,
-    baseURL,
 }) => {
     const { a, b, idB } = pair;
-    await a.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseURL });
+    await a.context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const [open, closed] = [unique("for anyone"), unique("for us")];
     const publicId = await createPublicGroup(a, unique("shareable"));
     const privateId = await groupOfTwo(a, b, idB, unique("not shareable"));
