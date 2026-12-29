@@ -23,7 +23,7 @@ function client(...pages: AccountTransactionResult[]) {
 }
 
 describe("a token's transaction history", () => {
-    test("invariant 5: the next page starts below the oldest transaction fetched, approvals included, and stops when there are no older", async () => {
+    test("invariant 5: the next page starts from the oldest transaction fetched, approvals included, and stops when there are no older", async () => {
         const c = client(
             page([transfer(10n), approve(9n)], 5n),
             page([transfer(6n), transfer(5n)], 5n),
@@ -32,7 +32,7 @@ describe("a token's transaction history", () => {
         await history.load();
         expect(history.moreAvailable).toBe(true);
         expect(await history.loadMore()).toBe("loaded");
-        expect(c.getAccountTransactions).toHaveBeenLastCalledWith("index", 8n);
+        expect(c.getAccountTransactions).toHaveBeenLastCalledWith("index", 9n);
         const state = history.state;
         expect(state.kind === "loaded" && state.history.transactions.map((t) => t.id)).toEqual([
             10n,
