@@ -218,6 +218,19 @@ async function addPhrase(user: User, action = "Add a recovery phrase"): Promise<
     return words;
 }
 
+/**
+ * Waits until a recovered `user` is signed in as `userId`, ready for a page.goto() or reload. On v3
+ * mobile the signed-out start's steps are still being gone back over then, which aborts a load
+ * (see closeSheet).
+ */
+async function expectRecovered(user: User, userId: string | undefined) {
+    await expect
+        .poll(() => userIdOf(user).catch((e) => String(e)), { timeout: 60_000 })
+        .toBe(userId);
+    if (DESKTOP(user)) return;
+    await expect.poll(() => user.page.evaluate((): number => history.state?.layer ?? 0)).toBe(0);
+}
+
 async function recover(user: User, words: string, from = "/home") {
     const { page } = user;
     if (DESKTOP(user)) {
@@ -250,9 +263,7 @@ test("words alone recover the account on a device with no passkey, and are kept 
     const phone = await barePhone(browser, info);
     const sentByPhone = watch(phone.page);
     await recover(phone, words);
-    await expect
-        .poll(() => userIdOf(phone).catch((e) => String(e)), { timeout: 60_000 })
-        .toBe(userId);
+    await expectRecovered(phone, userId);
     expect(await phone.page.evaluate(() => window.__passkeyCalls)).toBe(0);
     await phone.page.reload();
     await expect
@@ -349,9 +360,7 @@ test("someone who recovered with the phrase can add a passkey, confirming with t
     const sentByOther = watch(other.page);
     // from a guest's dialog in the app, where the test above starts from Landing's
     await recover(other, words, "/communities");
-    await expect
-        .poll(() => userIdOf(other).catch(() => undefined), { timeout: 60_000 })
-        .toBe(userId);
+    await expectRecovered(other, userId);
     const { page } = other;
     const methods = () =>
         page.evaluate(
