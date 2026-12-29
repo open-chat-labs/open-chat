@@ -302,6 +302,12 @@ export type GateCheckSucceeded = {
 };
 
 /**
+ * What meets the gate at each level when a channel is joined with its community: each level's join
+ * is sent with its own (`joinCommunityThenChannel`). A level that asks for nothing has none.
+ */
+export type GateChecksByLevel = Partial<Record<Level, GateCheckSucceeded>>;
+
+/**
  * What came of asking to join a group, channel or community. `skipped` means no join was sent:
  * either the user is anonymous (the join is replayed after login) or they are already a member.
  */
@@ -313,3 +319,18 @@ export type JoinOutcome =
     // requirement it found unmet
     | { kind: "gate_check_failed"; gates: EnhancedAccessGate[]; reason: GateCheckFailedReason }
     | { kind: "failed"; message: ResourceKey };
+
+/**
+ * The user joined the channel's community (`community`: its name), but not the channel: `gates` are
+ * what the channel still asks for, `failure` why it wasn't joined (`cancelled`: they dismissed the
+ * PIN prompt for its payment).
+ */
+export type JoinedCommunityOnly = {
+    kind: "joined_community_only";
+    community: string;
+    gates: EnhancedAccessGate[];
+    failure:
+        | { kind: "gate_check_failed"; reason: GateCheckFailedReason }
+        | { kind: "failed"; message: ResourceKey }
+        | { kind: "cancelled" };
+};

@@ -13,6 +13,12 @@ class FakeConn {
     send(m: unknown) {
         this.sent.push(m);
     }
+    peerConnection = { connectionState: "connected" };
+    closed = false;
+    close() {
+        this.open = false;
+        this.closed = true;
+    }
     emit(evt: string, ...args: unknown[]) {
         this.handlers.get(evt)?.(...args);
     }
@@ -219,6 +225,74 @@ describe("RtcConnectionsManager", () => {
         mgr.disconnectFromUser("them");
         mgr.sendMessage(["them"], msg);
         expect(peer.connections[0].sent).toEqual([msg]);
+    });
+
+    // #11497: opening a chat again, or loading more of it, asks for the same connections again
+    it("doesn't connect again to a device it's connected or connecting to, until it gives up", async () => {
+        const { mgr, peer } = await setup();
+        vi.useFakeTimers();
+        const create = async () => {
+            mgr.create("me", "them", "api-key");
+            await vi.advanceTimersByTimeAsync(0);
+        };
+        await create();
+        const [mobile, desktop] = peer.connections;
+        mobile.emit("open");
+        desktop.open = false; // they have no desktop open
+        await create();
+        expect(peer.connections.length).toBe(2);
+
+        await vi.advanceTimersByTimeAsync(30_000);
+        expect(mobile.closed).toBe(false);
+        expect(desktop.closed).toBe(true);
+        await create();
+        expect(peer.connections.map((c) => c.peer)).toEqual(["m_them", "d_them", "d_them"]);
+    });
+
+    // #11497: a closed connection left in place kept the devices apart until a reload
+    it("connects again to a device whose connection closed", async () => {
+        const { mgr, peer } = await setup();
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(2));
+        const [mobile, desktop] = peer.connections;
+        mobile.emit("open");
+        desktop.emit("open");
+        mobile.emit("close");
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(3));
+        expect(peer.connections[2].peer).toBe("m_them");
+    });
+
+    // #11497: PeerJS doesn't close a connection that's been lost
+    it("connects again to a device whose connection failed, and leaves a disconnected one", async () => {
+        const { mgr, peer } = await setup();
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(2));
+        const [mobile, desktop] = peer.connections;
+        mobile.emit("open");
+        desktop.emit("open");
+        mobile.peerConnection.connectionState = "failed";
+        desktop.peerConnection.connectionState = "disconnected";
+        mgr.create("me", "them", "api-key");
+        await vi.waitFor(() => expect(peer.connections.length).toBe(3));
+        expect(peer.connections[2].peer).toBe("m_them");
+        expect(mobile.closed).toBe(true);
+        expect(desktop.closed).toBe(false);
+    });
+
+    // #11497
+    it("keeps the newer connection to a device when an old one closes late", async () => {
+        const { mgr, peer } = await setup();
+        const [old, newer] = [new FakeConn("m_them"), new FakeConn("m_them")];
+        for (const conn of [old, newer]) {
+            peer.emit("connection", conn);
+            conn.emit("open");
+        }
+        old.emit("close");
+
+        const msg = { kind: "remote_user_typing" } as never;
+        mgr.sendMessage(["them"], msg);
+        expect(newer.sent).toEqual([msg]);
     });
 
     // Rollbar #32194: connect() returns undefined while the peer is disconnected

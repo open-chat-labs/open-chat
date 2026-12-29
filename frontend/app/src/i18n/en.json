@@ -52,6 +52,7 @@
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
         "refusedRequirement": "Not met when you tried to join",
+        "joinedCommunityNotChannel": "You've joined {community}, but not {channel}. Trying again joins only the channel.",
         "channelTakesLifetimeDiamond": "The channel also accepts lifetime Diamond.",
         "confirmNeuron": {
             "any": "I hold a neuron in {name}.",

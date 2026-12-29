@@ -146,6 +146,9 @@ export class MemberManagement {
     #bots: () => ReadonlyMap<string, GrantedBotPermissions>;
     #webhooks: () => ReadonlyMap<string, WebhookDetails>;
     #togglingSharingLink = $state(false);
+    // whether the link was last asked to be on, and the change on its way to make it so
+    #linkWanted = false;
+    #settlingLink: Promise<MemberActionOutcome> | undefined;
     #inviteLinkLoad = $state<InviteLinkLoad>({ kind: "idle" });
     #confirmingResetLink = $state(false);
 
@@ -545,21 +548,46 @@ export class MemberManagement {
         return outcome;
     }
 
-    /** Switches the link on or off: to `enabled` when given, else the other way. */
-    async toggleInviteLink(enabled?: boolean): Promise<MemberActionOutcome> {
-        const link = this.inviteLink;
-        if (this.#togglingSharingLink || (link?.kind !== "enabled" && link?.kind !== "disabled")) {
-            return succeeded;
+    /**
+     * Switches the link on or off: to `enabled` when given, else the other way. Asked for another
+     * value while one is on its way, it goes on until the link is as last asked (#11474), and every
+     * caller hears how that went; the other way is only taken from a link that's settled.
+     */
+    toggleInviteLink(enabled?: boolean): Promise<MemberActionOutcome> {
+        if (this.#settlingLink !== undefined) {
+            if (enabled !== undefined) this.#linkWanted = enabled;
+            return this.#settlingLink;
         }
-        const on = enabled ?? link.kind === "disabled";
-        if (on === (link.kind === "enabled")) return succeeded;
+        const link = this.inviteLink;
+        if (link?.kind !== "enabled" && link?.kind !== "disabled") {
+            return Promise.resolve(succeeded);
+        }
+        this.#linkWanted = enabled ?? link.kind === "disabled";
+        if (this.#linkSettled()) return Promise.resolve(succeeded);
+        this.#settlingLink = this.#settleLink();
+        return this.#settlingLink;
+    }
+
+    // the link is as last asked
+    #linkSettled(): boolean {
+        return this.#linkWanted === (this.inviteLink?.kind === "enabled");
+    }
+
+    // sends the value last asked for, again if another was asked for meanwhile and the link isn't at it
+    async #settleLink(): Promise<MemberActionOutcome> {
         this.#togglingSharingLink = true;
         try {
-            return this.#applyInviteLink(
-                await this.client.setInviteLinkEnabled(this.collection, on),
-            );
+            do {
+                const on = this.#linkWanted;
+                const outcome = this.#applyInviteLink(
+                    await this.client.setInviteLinkEnabled(this.collection, on),
+                );
+                if (on === this.#linkWanted) return outcome;
+            } while (!this.#linkSettled());
+            return succeeded;
         } finally {
             this.#togglingSharingLink = false;
+            this.#settlingLink = undefined;
         }
     }
 

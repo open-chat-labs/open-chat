@@ -30,6 +30,8 @@ import {
     type ChatSummary,
     type GroupChatIdentifier,
     type MessageContent,
+    type MessageContext,
+    subscribe,
 } from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
@@ -169,5 +171,34 @@ describe("a command's answer", () => {
         const shown = localUpdates.unconfirmedMessages(context);
         expect(shown).toHaveLength(1);
         expect(shown[0].event.messageId).toBe(8n);
+    });
+});
+
+// #11488 invariants 2 and 3: the UI opens these where they were typed, so each says where
+describe("/gif and /search", () => {
+    const thread: MessageContext = { chatId, threadRootMessageIndex: 3 };
+    const typed = (name: string, value: string) =>
+        ({
+            kind: "internal_bot",
+            command: { name, arguments: [{ kind: "string", name: "term", value }] },
+        }) as BotCommandInstance;
+    const inThread: BotActionScope = { ...scope, threadRootMessageIndex: 3 } as BotActionScope;
+
+    test.each([
+        ["gif", "attachGif"],
+        ["search", "searchChat"],
+    ] as const)("/%s asks for its words where it was typed", async (name, event) => {
+        vi.stubGlobal("Worker", FakeWorker);
+        const client = new OpenChat(config());
+        const asked: [MessageContext, string][] = [];
+        const unsubscribe = subscribe(event, (at) => asked.push(at));
+        await client.executeBotCommand(inThread, typed(name, "happy cats"));
+        await client.executeBotCommand(inThread, typed(name, ""));
+        unsubscribe();
+        vi.unstubAllGlobals();
+        expect(asked).toEqual([
+            [thread, "happy cats"],
+            [thread, ""],
+        ]);
     });
 });

@@ -19,6 +19,7 @@
         currentUserIdStore,
         messageIndexStore,
         OpenChat,
+        querystringReferralCodeStore,
         routeKindStore,
         routeStore,
         selectedChatIdStore,
@@ -105,10 +106,13 @@
         untrack(() => startWebPush(client, session, () => selectedChatIdStore.value));
     });
 
+    // This component's effects first run before the router has read the URL (its parent's onMount),
+    // so this follows the URL's `ref` (#11451)
     $effect(() => {
-        if (client.captureReferralCode()) {
-            navigate(removeQueryStringParam("ref"));
-        }
+        const code = $querystringReferralCodeStore ?? undefined;
+        untrack(() => {
+            if (client.captureReferralCode(code)) navigate(removeQueryStringParam("ref"));
+        });
     });
 
     // A thread opened from the URL in the chat that's already selected

@@ -152,11 +152,13 @@
         localUpdates.draftMessages.setReplyingTo({ chatId: chat.id }, ctx);
     }
 
-    function searchChat(search: string) {
-        onSearchChat(search);
+    function onSearchChat([{ chatId }, term]: [MessageContext, string]) {
+        if (chatIdentifiersEqual(chatId, chat.id)) {
+            searchChat(term);
+        }
     }
 
-    function onSearchChat(term: string) {
+    function searchChat(term: string) {
         showSearchHeader = true;
         searchTerm = term;
     }
@@ -343,7 +345,7 @@
             {onGoToMessageIndex}
             onClose={() => (showSearchHeader = false)} />
     {:else if bot !== undefined && chat.kind === "direct_chat"}
-        <DirectChatHeader {bot} {chat} {onSearchChat}></DirectChatHeader>
+        <DirectChatHeader {bot} {chat} onSearchChat={searchChat}></DirectChatHeader>
     {:else}
         <CurrentChatHeader
             onSearchChat={searchChat}

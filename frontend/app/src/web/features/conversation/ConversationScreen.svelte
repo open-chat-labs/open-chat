@@ -22,6 +22,7 @@
         selectedChatSummaryStore,
         selectedCommunitySummaryStore,
         publish,
+        subscribe,
         userOrUserGroupId,
         type OpenChat,
     } from "@client";
@@ -235,6 +236,7 @@
 
     let area: MessageArea | undefined = $state();
     let searchFor = $state<string>();
+    let searchAsked = $state(0);
     let query = $state("");
     const chatKey = $derived(chat === undefined ? undefined : chatIdentifierToString(chat.id));
     const searchOpen = $derived(searchFor !== undefined && searchFor === chatKey);
@@ -269,11 +271,20 @@
     });
     onDestroy(() => search.dispose());
 
-    function openSearch() {
+    function openSearch(words: string) {
         search.dispose();
-        query = "";
+        query = words;
         searchFor = chatKey;
+        searchAsked += 1;
+        if (words !== "") void search.search(words);
     }
+
+    // /search, typed in this chat or in a thread of it (which has no search of its own)
+    $effect(() =>
+        subscribe("searchChat", ([{ chatId }, words]) => {
+            if (chat !== undefined && chatIdentifiersEqual(chatId, chat.id)) openSearch(words);
+        }),
+    );
 
     function closeSearch() {
         search.dispose();
@@ -288,6 +299,7 @@
 
     const headerSearch = $derived({
         open: searchOpen,
+        asked: searchAsked,
         query,
         status: headerSearchStatus({
             searching: search.searching,
@@ -383,7 +395,7 @@
                     {
                         icon: "search",
                         label: "ui.conversationHeader.search.open",
-                        onPress: openSearch,
+                        onPress: () => openSearch(""),
                     },
                     ...(screen.hasRightColumn && $selectedChatPinnedMessagesStore.size > 0
                         ? [

@@ -1,4 +1,4 @@
-import type { CommunitySummary, RouteParams } from "@client";
+import type { CommunitySummary, IdentityState, RouteParams } from "@client";
 import type { ExploreCommunity } from "@openchat/ui/src/features/components/ExploreCommunities.svelte";
 import type { LearnPage } from "@openchat/ui/src/pages/learnContent";
 import type { LandingCommunity } from "@openchat/ui/src/pages/types";
@@ -57,6 +57,25 @@ const DOC_PATHS: Record<DocPage, string> = {
 /** A doc page's path (utils/routeTable), as a link to one of its sections names it. */
 export function docPagePath(page: DocPage): string {
     return DOC_PATHS[page];
+}
+
+/**
+ * What pressing Upgrade on /diamond comes to: nothing yet while the stored session loads, as whoever
+ * it is may be signed in (#11461); the app for someone signed in, or when the session can't be loaded
+ * (`loadFailed`), which the app says; else signing in first.
+ */
+export function diamondUpgradeStep(
+    state: IdentityState,
+    loadFailed: boolean,
+): "wait" | "open_app" | "sign_in" {
+    switch (state.kind) {
+        case "loading_user":
+            return loadFailed ? "open_app" : "wait";
+        case "logged_in":
+            return "open_app";
+        default:
+            return "sign_in";
+    }
 }
 
 /** Whether a doc page is a legal doc, loaded from Learn's content. */
