@@ -608,10 +608,13 @@ test("the gates set in a group's settings are the ones the backend holds, and jo
 });
 
 test("a group, a channel and a community made locked, and a community locked later, can't be joined", async ({
+    users,
     pair,
 }) => {
     test.slow(); // two communities, each a canister to install
-    const { a, b } = pair; // a is a Diamond member
+    const { b } = pair;
+    // their own person: a phone's Explore offers Create only to someone in no community
+    const a = await users.signedIn("owner", { diamond: true });
     const { page } = a;
     const mobile = a.tree === "mobile";
     const locked = b.page.getByRole("button", { name: "Locked", exact: true });

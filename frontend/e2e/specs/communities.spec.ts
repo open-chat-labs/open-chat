@@ -511,7 +511,7 @@ test("a community made in the app has the settings it's given, which its members
         await dialog.getByPlaceholder("channel-name").fill("books");
         await dialog.getByRole("button", { name: "Add", exact: true }).click();
         await dialog.getByRole("tab", { name: "Rules" }).click();
-        await dialog.getByRole("switch", { name: /^Enable rules for the / }).click();
+        await dialog.getByRole("switch", { name: "Enable rules" }).click();
         await dialog
             .getByPlaceholder("Anything members should know before they join")
             .fill("Be kind.");

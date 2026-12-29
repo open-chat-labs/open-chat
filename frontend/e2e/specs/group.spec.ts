@@ -551,7 +551,7 @@ test("a group made in the app has the settings it's given, which its member sees
         ).not.toBeChecked();
         await dialog.getByRole("switch", { name: "Disappearing messages" }).click();
         await dialog.getByRole("tab", { name: "Rules" }).click();
-        await dialog.getByRole("switch", { name: "Enable rules for the group" }).click();
+        await dialog.getByRole("switch", { name: "Enable rules" }).click();
         await dialog
             .getByPlaceholder("Anything members should know before they join")
             .fill("Be kind.");
