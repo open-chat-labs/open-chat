@@ -400,10 +400,12 @@ test("a community's threads are listed with what's unread, which opening one cle
 
 /**
  * Stands in for the PeerJS signalling server, through which two devices find each other: opens each
- * one's connection and passes on what it sends the other.
+ * one's connection and passes on what it sends the other. Returns how many times one device has
+ * answered another's offer to connect.
  */
-async function standInForSignalling(...users: User[]): Promise<void> {
+async function standInForSignalling(...users: User[]): Promise<() => number> {
     const sockets = new Map<string, WebSocketRoute>();
+    let answers = 0;
     for (const { context } of users) {
         await context.routeWebSocket(/^wss:\/\/0\.peerjs\.com/, (socket) => {
             const src = new URL(socket.url()).searchParams.get("id")!;
@@ -411,26 +413,29 @@ async function standInForSignalling(...users: User[]): Promise<void> {
             socket.onMessage((data) => {
                 const message = JSON.parse(String(data));
                 if (message.dst === undefined) return;
+                if (message.type === "ANSWER") answers++;
                 sockets.get(message.dst)?.send(JSON.stringify({ ...message, src }));
             });
             socket.send(JSON.stringify({ type: "OPEN" }));
         });
     }
+    return () => answers;
 }
 
 test("someone typing in a thread shows to whoever has it open", async ({ users }) => {
     // their own people: the stand-in stays on them
     const [a, b] = await Promise.all([users.signedIn("a"), users.signedIn("b")]);
     const idB = (await userIdOf(b))!;
-    await standInForSignalling(a, b);
+    const answers = await standInForSignalling(a, b);
     const [root, reply] = [unique("a thread to type in"), unique("a reply")];
     const groupId = await groupOfTwo(a, b, idB, unique("typing"));
     // the devices connect as the group opens while it has no messages yet: once it has some and
     // they've all been read, opening it doesn't connect them (#11497)
-    for (const user of [a, b]) {
-        await openGroup(user, groupId);
-        await expect(composer(user)).toBeVisible();
-    }
+    await openGroup(a, groupId);
+    await expect(composer(a)).toBeVisible();
+    const before = answers();
+    await openGroup(b, groupId);
+    await expect.poll(answers).toBeGreaterThan(before);
     await sendText(a, root);
     await messageAction(a, root, "thread");
     await sendInThread(a, reply);
