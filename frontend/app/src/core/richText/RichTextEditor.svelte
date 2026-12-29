@@ -34,6 +34,7 @@
     } from "@client";
     import { getContext, onDestroy, onMount, untrack, type Snippet } from "svelte";
     import { emojiQueryAt } from "@openchat/ui/src/lib/emojiQuery";
+    import { cssString } from "@src/utils/cssString";
     import { CustomEmojiExtension } from "./customEmojiExtension";
     import { convertEmoticonAtCaret, EmoticonExtension } from "./emoticonExtension";
     import { markdownToDoc, nodeToMarkdown } from "./markdownConversion";
@@ -596,7 +597,7 @@
 </script>
 
 <div
-    style={placeholder ? `--dynamic-placeholder: "${placeholder}"` : undefined}
+    style={placeholder ? `--dynamic-placeholder: ${cssString(placeholder)}` : undefined}
     bind:this={editorEl}
     class="editor_wrapper"
     dir={$rtlStore ? "rtl" : "ltr"}>
