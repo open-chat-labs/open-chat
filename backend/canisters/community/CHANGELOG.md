@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Members who already have a community loaded are told of a group imported into it ([#11518](https://github.com/open-chat-labs/open-chat/pull/11518))
 - The messages of a channel which was converted or imported from a group load without anything new being sent in it ([#11518](https://github.com/open-chat-labs/open-chat/pull/11518))
 - In very large communities, members joined to a public channel in a later batch are told of it ([#11518](https://github.com/open-chat-labs/open-chat/pull/11518))
+- Lapsed members restored in a later batch, once a community's or channel's gate is removed, are told of it ([#11523](https://github.com/open-chat-labs/open-chat/pull/11523))
 
 ## [[2.0.2266](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2266-community)] - 2026-12-16
 
