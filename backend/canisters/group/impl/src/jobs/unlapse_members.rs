@@ -1,3 +1,4 @@
+use crate::activity_notifications::handle_activity_notification;
 use crate::{RuntimeState, jobs, mutate_state, run_regular_jobs};
 use group_community_common::ExpiringMember;
 use ic_cdk_timers::TimerId;
@@ -59,6 +60,10 @@ fn run() {
             jobs::expire_members::restart_job(state);
         }
 
-        start_job_if_required(state);
+        // Reported once every member has been unlapsed, rather than after each batch, since each report
+        // has all the members' devices ask for updates
+        if !start_job_if_required(state) {
+            handle_activity_notification(state);
+        }
     });
 }
