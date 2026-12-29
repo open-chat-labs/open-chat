@@ -1596,6 +1596,12 @@ export function withFields<T extends object>(message: T, fields: Partial<T>): T 
 
 /** What a conversation's ConversationContext is made from: the client, and the stores' values. */
 export type ConversationContextInput = {
+    /**
+     * The time the cards' time left is worked out from: the conversation's clock's (`clock.now`),
+     * which its next tick is worked out from too. With a reading of its own, a card whose time
+     * comes between the two would be drawn as still running and get no tick (#11517).
+     */
+    now: number;
     client: Pick<
         OpenChat,
         | "displayName"
@@ -1769,7 +1775,7 @@ export function conversationContext(input: ConversationContextInput): Conversati
         },
         direct: chat?.kind === "direct_chat",
         readonly: chat !== undefined && client.isChatReadOnly(chat.id),
-        now: Date.now(),
+        now: input.now,
         claimant: input.claimant,
         text: (key) => interpolateNewUi(formatter, key),
         openThread: input.openThread,
