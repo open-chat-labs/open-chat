@@ -1155,14 +1155,16 @@ test("a moderator suspends someone from their profile and lifts it again, and me
         await expect(composer(person)).toBeVisible({ timeout: 10_000 });
     }).toPass({ timeout: 90_000 });
 
-    // deleting is offered to a suspended account too, so do it as one
+    // deleting is offered to a suspended account too, so do it as one, once the app has started
+    // again on it: that would close the sheet
+    const restartedAgain = page.waitForEvent("load", { timeout: 120_000 });
     expect(
         await moderator.page.evaluate(
             (id) => window.__ocTest!.client.suspendUser(id, "e2e: again"),
             id,
         ),
     ).toBe(true);
-    await page.reload();
+    await restartedAgain;
     await openDirectChat(person, (await userIdOf(moderator))!);
     await expect(page.getByText("Account suspended").first()).toBeVisible({ timeout: 60_000 });
     await askToDeleteAccount(person, person.username!);
