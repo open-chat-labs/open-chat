@@ -210,7 +210,7 @@ export const rows = [
             "components/home/ChatEventList.svelte:129",
             "components_mobile/home/ChatEventList.svelte:128",
         ],
-        ...both({ missing: "#11505" }),
+        ...both(MENTION_JUMP),
     },
     {
         id: "activity-chat-mentions",

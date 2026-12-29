@@ -261,8 +261,8 @@ test("an unread mention marks its chat with an @ in the list, and the chat's @ b
     await messageRow(b, first).scrollIntoViewIfNeeded();
     await expect(messageRow(b, first)).toBeInViewport();
 
-    // The next comes while they're reading further up. Opening a chat at its latest message reads
-    // all of it half a second later, and the button goes before it can be counted on
+    // Two more come while they're reading further up. Opening a chat at its latest message reads all
+    // of it half a second later, and the button goes before it can be counted on
     const button = b.page.getByRole("button", { name: "Go to the first unread mention" });
     await expect(button).toHaveCount(0);
     await messageRow(b, first).hover();
@@ -271,13 +271,22 @@ test("an unread mention marks its chat with an @ in the list, and the chat's @ b
         await expect(messageRow(b, top)).toBeInViewport({ timeout: 2_000 });
     }).toPass();
     await expect(messageRow(b, first)).not.toBeInViewport();
-    const second = unique("still there");
+    const [second, third] = [unique("still there"), unique("last call")];
     await mention(second);
+    await sendTallText(a); // or going to one shows the other
+    await mention(third);
     await expect(button).toBeVisible();
     await expect(messageRow(b, second)).not.toBeInViewport();
+    // the oldest first (#11505)
     await button.click();
     await expect(messageRow(b, second)).toBeInViewport();
-    // read once it's been on screen a moment: the button goes
+    await expect(messageRow(b, third)).not.toBeInViewport();
+    // it's read once it's been on screen a moment, and the button goes to the next
+    await expect(async () => {
+        if (await button.isVisible()) await button.click();
+        await expect(messageRow(b, third)).toBeInViewport({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    // with none left the button goes
     await expect(button).toHaveCount(0);
 
     // desktop's list is beside the chat
