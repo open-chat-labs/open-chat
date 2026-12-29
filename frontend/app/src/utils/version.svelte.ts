@@ -30,17 +30,43 @@ export type VersionState =
     | { kind: "store_update_available"; available: Version }
     | { kind: "out_of_date"; available: Version; downloadProgress: number };
 
+/** The bundle downloaded over the air and not reloaded into yet, kept across a page reload. */
+export type DownloadedBundle = {
+    get(): Version | undefined;
+    set(version: Version): void;
+    clear(): void;
+};
+
 export class VersionChecker {
     #clientVersion = Version.parse(import.meta.env.OC_WEBSITE_VERSION);
     #versionState = $state<VersionState>({ kind: "unknown" });
+    #downloaded = $state(false);
     #strategy: OTAUpdateStrategy = otaStrategy(import.meta.env.OC_OTA_UPDATES);
     // stop() can land while download_update is still awaiting, and the finally
     // below would then start a fresh poller that nothing is left to stop.
     #stopped = false;
-    #poller = this.#startPoller(true);
+    #downloadedBundle: DownloadedBundle | undefined;
+    #poller: Poller | undefined;
+
+    /**
+     * With `downloadedBundle`, a page that reloads after a download finds it finished (#11441).
+     * Without it, that page takes the shell's answer for a failed download.
+     */
+    constructor(downloadedBundle?: DownloadedBundle) {
+        this.#downloadedBundle = downloadedBundle;
+        this.#poller = this.#startPoller(true);
+    }
 
     get versionState() {
         return this.#versionState;
+    }
+
+    /**
+     * Whether the update is on disk, for a restart to apply. A downloadProgress of 100 isn't that:
+     * the shell sends it with the last of the zip, then unpacks it, which can still fail.
+     */
+    get downloaded(): boolean {
+        return this.#downloaded;
     }
 
     #startPoller(immediate: boolean) {
@@ -56,8 +82,7 @@ export class VersionChecker {
     #checkVersion() {
         return this.#getServerVersion().then(async (sv) => {
             // stop() can land while the shell is asked for the server's version. A stopped
-            // checker downloads nothing: its owner is gone, or has built another checker (v3
-            // mobile's Retry), and two would then download at once.
+            // checker downloads nothing: its owner is gone.
             if (sv === undefined || this.#stopped) return;
 
             if (this.#clientVersion.canUpdateTo(sv, this.#strategy)) {
@@ -82,7 +107,8 @@ export class VersionChecker {
 
                     console.log("About to tell the native shell to update itself");
                     const updated = await invoke?.("plugin:oc|download_update");
-                    if (!updated) {
+                    if (updated) this.#downloadedBundle?.set(sv);
+                    if (!updated && !this.#waitingForReload()) {
                         this.#versionState = {
                             kind: "failed_update",
                             available: sv,
@@ -91,6 +117,7 @@ export class VersionChecker {
                         console.log("Native update failed or was not needed");
                     } else {
                         downloaded = true;
+                        this.#downloaded = true;
                         if (this.#versionState.kind === "out_of_date") {
                             this.#versionState.downloadProgress = 100;
                         }
@@ -157,7 +184,16 @@ export class VersionChecker {
         return invoke<string>?.("plugin:oc|get_server_version").then((v) => Version.parse(v));
     }
 
+    // The shell had nothing to download: is that because an earlier page got it all? The bundle on
+    // disk is at least the one remembered, so if that's newer than this page, a reload applies it.
+    #waitingForReload(): boolean {
+        return this.#downloadedBundle?.get()?.isGreaterThan(this.#clientVersion) ?? false;
+    }
+
     reload() {
+        // Forgotten first: should the restart come back on the old bundle, the row mustn't offer
+        // the same Reload again. On iOS a restart is a page reload, which would remember it.
+        this.#downloadedBundle?.clear();
         invoke?.("plugin:oc|restart_app");
     }
 

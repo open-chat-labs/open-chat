@@ -577,7 +577,11 @@ impl Job for MarkVideoCallEndedJob {
 
 impl Job for JoinMembersToPublicChannelJob {
     fn execute(self) {
-        mutate_state(|state| self.execute_with_state(state))
+        mutate_state(|state| {
+            self.execute_with_state(state);
+            // The members joined in this run may have asked for updates since the previous one
+            handle_activity_notification(state);
+        });
     }
 }
 
@@ -591,12 +595,14 @@ impl JoinMembersToPublicChannelJob {
 
             let mut users_added = Vec::new();
             let now = state.env.now();
+            // In test mode each run joins a single small batch, so that tests cover the job running again
+            let (batch_size, max_instructions) = if state.data.test_mode { (10, 0) } else { (100, 2_000_000_000) };
             // The members are joined 100 at a time, those added in each batch being written to stable
             // memory together. Every member counts towards a batch, whether added or not, since each
             // costs a read from stable memory.
             while !self.members.is_empty() {
                 let mut users = Vec::new();
-                for user_id in self.members.drain(self.members.len().saturating_sub(100)..).rev() {
+                for user_id in self.members.drain(self.members.len().saturating_sub(batch_size)..).rev() {
                     if let Some(member) = state.data.members.get_by_user_id(&user_id) {
                         users.push((user_id, member.user_type));
                     }
@@ -616,7 +622,7 @@ impl JoinMembersToPublicChannelJob {
                     }
                 }
 
-                if ic_cdk::api::instruction_counter() > 2_000_000_000 {
+                if ic_cdk::api::instruction_counter() > max_instructions {
                     break;
                 }
             }

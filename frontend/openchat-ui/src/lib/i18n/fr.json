@@ -1036,13 +1036,13 @@
       "inProgress": "En cours",
       "nextIn": "Prochain puzzle dans {countdown}",
       "options": "Options du puzzle",
+      "play": "Jouer",
       "remind": "Me le rappeler chaque jour",
       "reminderOn": "Rappel quotidien activé",
       "solved": "Résolu",
       "teaser": "Un puzzle de logique de 5 minutes",
       "title": "Le puzzle du jour · Bridges",
       "titleToday": "Le puzzle du jour",
-      "tryIt": "Essayer",
       "unavailable": "Pas de puzzle aujourd'hui. Revenez demain.",
       "view": "Voir"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Supprimer"
+      },
+      "updateRow": {
+        "updating": "Mise à jour d’OpenChat",
+        "ready": "Mise à jour prête",
+        "reload": "Recharger"
       }
     },
     "navRail": {

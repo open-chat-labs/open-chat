@@ -1036,13 +1036,13 @@
       "inProgress": "Đang chơi",
       "nextIn": "Câu đố tiếp theo sau {countdown}",
       "options": "Tùy chọn câu đố",
+      "play": "Chơi",
       "remind": "Nhắc tôi hằng ngày",
       "reminderOn": "Đã bật nhắc hằng ngày",
       "solved": "Đã giải",
       "teaser": "Câu đố logic 5 phút",
       "title": "Câu đố hôm nay · Bridges",
       "titleToday": "Câu đố hôm nay",
-      "tryIt": "Thử ngay",
       "unavailable": "Hôm nay không có câu đố. Hãy quay lại vào ngày mai.",
       "view": "Xem"
     },
@@ -2303,6 +2303,11 @@
       "pinPad": {
         "label": "Mã PIN",
         "delete": "Xóa"
+      },
+      "updateRow": {
+        "updating": "Đang cập nhật OpenChat",
+        "ready": "Bản cập nhật đã sẵn sàng",
+        "reload": "Tải lại"
       }
     },
     "navRail": {

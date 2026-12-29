@@ -67,6 +67,8 @@
     /** DailyPuzzleCard's title and "⋯" menu (see there). */
     puzzleTitle?: string;
     puzzleMenu?: PuzzleAction[];
+    /** The puzzle card's How to play button (see DailyPuzzleCard's `how`). */
+    puzzleHow?: boolean;
     /** The solved puzzle card's "Next puzzle in": defaults to `countdown`. */
     puzzleCountdown?: string;
     /** The user's CHIT isn't known yet: the data drawn as skeleton shapes, no claim. */
@@ -103,6 +105,7 @@
     puzzleRemind = false,
     puzzleTitle,
     puzzleMenu,
+    puzzleHow,
     puzzleCountdown,
     loading = false,
     streakYears = false,
@@ -367,7 +370,7 @@
       </div>
 
       <div class="extras">
-        <DailyPuzzleCard state={puzzleState} sub={puzzleSub} countdown={puzzleCountdown ?? countdown} remind={puzzleRemind} title={puzzleTitle} menu={puzzleMenu} onAction={(k) => act(k)} />
+        <DailyPuzzleCard state={puzzleState} sub={puzzleSub} countdown={puzzleCountdown ?? countdown} remind={puzzleRemind} title={puzzleTitle} menu={puzzleMenu} how={puzzleHow} onAction={(k) => act(k)} />
         <div class="row cover" class:insured={insuredLeft > 0} onclick={() => act('insurance')} role="button" tabindex="0">
           <span class="tile cover-tile"><span class="tile-glyph shield"></span></span>
           <div class="row-text">

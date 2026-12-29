@@ -1,7 +1,8 @@
 use crate::env::ENV;
-use crate::utils::now_millis;
+use crate::utils::{now_millis, tick_many};
 use crate::{CanisterIds, TestEnv, User, client};
 use candid::Principal;
+use local_user_index_canister::group_and_community_summary_updates_v2 as summary_updates;
 use oc_error_codes::OCErrorCode;
 use pocket_ic::PocketIc;
 use std::ops::Deref;
@@ -98,6 +99,62 @@ fn existing_users_joined_to_new_public_channel() {
 
     assert!(user2_summary.channels.iter().any(|c| c.channel_id == channel_id));
     assert!(user3_summary.channels.iter().any(|c| c.channel_id == channel_id));
+}
+
+// Members are joined to a public channel over several runs of a job if there are too many for one, in
+// test mode more than 10. A website which asks for updates between two runs has to be told of the later
+// one, or it never asks for the channel its user was joined to
+#[test]
+fn members_joined_to_a_public_channel_in_a_later_batch_are_told_of_it() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let TestData { user, community_id } = init_test_data(env, canister_ids, *controller, true);
+    let members: Vec<_> = (0..11).map(|_| client::register_user(env, canister_ids)).collect();
+    for member in members.iter() {
+        client::community::happy_path::join_community(env, member.principal, community_id);
+    }
+    env.advance_time(Duration::from_secs(10));
+
+    let channel_id = client::community::happy_path::create_channel(env, user.principal, community_id, true, random_string());
+
+    let (member, summary) = members
+        .iter()
+        .map(|m| (m, client::community::happy_path::summary(env, m.principal, community_id)))
+        .find(|(_, summary)| summary.channels.iter().all(|c| c.channel_id != channel_id))
+        .expect("Every member was joined in the first batch");
+
+    env.advance_time(Duration::from_secs(1));
+    tick_many(env, 5);
+
+    let summary_updates::Response::Success(result) = client::local_user_index::group_and_community_summary_updates_v2(
+        env,
+        member.principal,
+        canister_ids.local_user_index(env, community_id),
+        &summary_updates::Args {
+            requests: vec![summary_updates::SummaryUpdatesArgs {
+                canister_id: community_id.into(),
+                is_community: true,
+                invite_code: None,
+                updates_since: Some(summary.last_updated),
+            }],
+            max_c2c_calls: 10,
+        },
+    );
+    assert!(
+        result.updates.iter().any(|u| matches!(
+            u,
+            summary_updates::SummaryUpdatesResponse::SuccessCommunityUpdates(s)
+                if s.channels_added.iter().any(|c| c.channel_id == channel_id)
+        )),
+        "The LocalUserIndex didn't tell the member of the channel: {:?}",
+        result.updates
+    );
 }
 
 // Invariant: create_channel returns InvalidExternalUrl for a non-https external_url.
