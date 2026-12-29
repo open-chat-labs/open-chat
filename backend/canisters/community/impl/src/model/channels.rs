@@ -348,6 +348,8 @@ impl Channel {
         })
     }
 
+    // Returned both in the channel's summary and with its events, since clients drop events which come
+    // with an earlier timestamp than the summary they hold
     pub fn last_updated(&self, user_id: Option<UserId>) -> TimestampMillis {
         [self.chat.last_updated(user_id), self.date_imported.unwrap_or_default()]
             .into_iter()

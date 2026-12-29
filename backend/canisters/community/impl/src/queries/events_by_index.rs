@@ -37,8 +37,14 @@ fn events_by_index_impl(
     let caller = on_behalf_of.unwrap_or_else(|| state.env.caller());
     let events_caller = state.data.get_caller_for_events(caller, args.channel_id, bot_initiator)?;
     let channel = state.data.channels.get_or_err(&args.channel_id)?;
+    let chat_last_updated = channel.last_updated(events_caller.user_id());
 
-    channel
+    let response = channel
         .chat
-        .events_by_index(events_caller, args.thread_root_message_index, args.events)
+        .events_by_index(events_caller, args.thread_root_message_index, args.events)?;
+
+    Ok(EventsResponse {
+        chat_last_updated,
+        ..response
+    })
 }

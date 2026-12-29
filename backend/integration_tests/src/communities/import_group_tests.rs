@@ -4,15 +4,19 @@ use crate::{CanisterIds, TestEnv, User, client};
 use candid::Principal;
 use constants::{HOUR_IN_MS, ICP_SYMBOL, ICP_TRANSFER_FEE, PRIZE_FEE_PERCENT};
 use itertools::Itertools;
+use local_user_index_canister::chat_events;
+use local_user_index_canister::group_and_community_summary_updates_v2 as summary_updates;
 use multi_user_canister::mark_read::{ChatMessagesRead, ThreadRead};
 use oc_error_codes::OCErrorCode;
 use pocket_ic::PocketIc;
 use std::collections::HashMap;
 use std::ops::Deref;
+use std::time::Duration;
 use testing::rng::{random_from_u128, random_string};
 use types::{
-    CanisterId, Chat, ChatEvent, ChatId, CommunityId, CryptoTransaction, EventIndex, MessageContent, MessageContentInitial,
-    MessageIndex, MultiUserChat, PendingCryptoTransaction, PrizeContentInitial, ReplyContext, TextContent, icrc1,
+    CanisterId, Chat, ChatEvent, ChatId, CommunityCanisterChannelSummary, CommunityId, CryptoTransaction, EventIndex,
+    MessageContent, MessageContentInitial, MessageIndex, MultiUserChat, PendingCryptoTransaction, PrizeContentInitial,
+    ReplyContext, Rules, TextContent, TimestampMillis, icrc1,
 };
 
 #[test]
@@ -262,6 +266,189 @@ fn channel_cannot_be_deleted_until_the_group_import_is_complete() {
 
     // Then the channel can be deleted
     client::community::happy_path::delete_channel(env, owner.principal, community_id, channel_id);
+}
+
+// The website asks the community for updates only via the LocalUserIndex, which passes the request on
+// only if it has been told of activity in the community since the website's copy was last updated
+#[test]
+fn members_with_the_community_already_loaded_are_told_of_an_imported_channel() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let owner = client::register_diamond_user(env, canister_ids, *controller);
+    let member = client::register_user(env, canister_ids);
+
+    let group_id = client::user::happy_path::create_group(env, &owner, &random_string(), false, true);
+    client::local_user_index::happy_path::add_users_to_group(
+        env,
+        &owner,
+        canister_ids.local_user_index(env, group_id),
+        group_id,
+        vec![(member.user_id, member.principal)],
+    );
+    let community_id = client::user::happy_path::create_community(env, &owner, &random_string(), false, vec![random_string()]);
+    let local_user_index = canister_ids.local_user_index(env, community_id);
+    client::local_user_index::happy_path::add_users_to_community(
+        env,
+        &owner,
+        local_user_index,
+        community_id,
+        vec![(member.user_id, member.principal)],
+    );
+    tick_many(env, 3);
+
+    let updates_since = client::community::happy_path::summary(env, member.principal, community_id).last_updated;
+
+    env.advance_time(Duration::from_secs(10));
+    let channel_id = client::community::happy_path::import_group(env, owner.principal, community_id, group_id).channel_id;
+    tick_many(env, 30);
+
+    let has_channel = |channels: &[CommunityCanisterChannelSummary]| channels.iter().any(|c| c.channel_id == channel_id);
+
+    // The import has finished, and asked directly, the community has the channel for the member
+    let direct = client::community::happy_path::summary_updates(env, member.principal, community_id, updates_since);
+    assert!(direct.is_some_and(|u| has_channel(&u.channels_added)));
+
+    let summary_updates::Response::Success(result) = client::local_user_index::group_and_community_summary_updates_v2(
+        env,
+        member.principal,
+        local_user_index,
+        &summary_updates::Args {
+            requests: vec![summary_updates::SummaryUpdatesArgs {
+                canister_id: community_id.into(),
+                is_community: true,
+                invite_code: None,
+                updates_since: Some(updates_since),
+            }],
+            max_c2c_calls: 10,
+        },
+    );
+    assert!(
+        result.updates.iter().any(
+            |u| matches!(u, summary_updates::SummaryUpdatesResponse::SuccessCommunityUpdates(s) if has_channel(&s.channels_added))
+        ),
+        "The LocalUserIndex didn't tell the member of the channel: {:?}",
+        result.updates
+    );
+}
+
+// The website drops a chat's events if they come with an earlier timestamp than the chat's summary
+#[test]
+fn events_of_converted_and_imported_channels_are_as_up_to_date_as_their_summaries() {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let owner = client::register_diamond_user(env, canister_ids, *controller);
+    let [to_convert, to_import] = [(); 2].map(|_| {
+        let group_id = client::user::happy_path::create_group(env, &owner, &random_string(), false, true);
+        client::group::happy_path::send_text_message(env, &owner, group_id, None, random_string(), None);
+        group_id
+    });
+    env.advance_time(Duration::from_secs(10));
+
+    let response = client::group::convert_into_community(
+        env,
+        owner.principal,
+        to_convert.into(),
+        &group_canister::convert_into_community::Args {
+            rules: Rules::default(),
+            permissions: None,
+            primary_language: None,
+            history_visible_to_new_joiners: true,
+        },
+    );
+    let group_canister::convert_into_community::Response::Success(converted) = response else {
+        panic!("'convert_into_community' error: {response:?}");
+    };
+    let community_id = converted.community_id;
+    // The community is added to the user once the conversion is complete
+    tick_until(env, |env| {
+        let state = client::user::happy_path::initial_state(env, &owner);
+        !state.communities.summaries.is_empty()
+    });
+
+    let imported = client::community::happy_path::import_group(env, owner.principal, community_id, to_import);
+    tick_until(env, |env| {
+        let state = client::user::happy_path::initial_state(env, &owner);
+        state.group_chats.summaries.is_empty()
+    });
+
+    for channel_id in [converted.channel_id, imported.channel_id] {
+        let summary = client::community::happy_path::channel_summary(env, &owner, community_id, channel_id);
+
+        // The LocalUserIndex relays these to the community
+        let criteria = [
+            chat_events::EventsSelectionCriteria::Page(chat_events::EventsPageArgs {
+                start_index: EventIndex::default(),
+                ascending: true,
+                max_messages: 10,
+                max_events: 10,
+            }),
+            chat_events::EventsSelectionCriteria::ByIndex(chat_events::EventsByIndexArgs {
+                events: vec![summary.latest_event_index],
+            }),
+            chat_events::EventsSelectionCriteria::Window(chat_events::EventsWindowArgs {
+                mid_point: MessageIndex::default(),
+                max_messages: 10,
+                max_events: 10,
+            }),
+        ];
+        let chat_events::Response::Success(result) = client::local_user_index::chat_events(
+            env,
+            owner.principal,
+            canister_ids.local_user_index(env, community_id),
+            &chat_events::Args {
+                requests: criteria
+                    .into_iter()
+                    .map(|args| chat_events::EventsArgs {
+                        context: chat_events::EventsContext::Channel(community_id, channel_id, None),
+                        args,
+                        latest_known_update: None,
+                    })
+                    .collect(),
+            },
+        );
+        let mut timestamps: Vec<TimestampMillis> = result
+            .responses
+            .into_iter()
+            .map(|response| match response {
+                chat_events::EventsResponse::Success(result) => result.chat_last_updated,
+                response => panic!("'chat_events' error: {response:?}"),
+            })
+            .collect();
+
+        let response = client::community::messages_by_message_index(
+            env,
+            owner.principal,
+            community_id.into(),
+            &community_canister::messages_by_message_index::Args {
+                channel_id,
+                thread_root_message_index: None,
+                messages: vec![MessageIndex::default()],
+                latest_known_update: None,
+            },
+        );
+        let community_canister::messages_by_message_index::Response::Success(result) = response else {
+            panic!("'messages_by_message_index' error: {response:?}");
+        };
+        timestamps.push(result.chat_last_updated);
+
+        assert!(
+            timestamps.iter().all(|ts| *ts >= summary.last_updated),
+            "By page, index, window and message index: {timestamps:?}, summary: {}",
+            summary.last_updated
+        );
+    }
 }
 
 #[test]
