@@ -9,6 +9,7 @@ import {
     expectConfirmed,
     expectMessage,
     messageAction,
+    messageRow,
     sendPhoto,
     uniquePhoto,
     sendText,
@@ -407,16 +408,18 @@ test("nobody can message someone who's suspended, who can send again once a mode
     await chatMenuItem(moderator, "Un-suspend user");
     await expect(moderator.page.getByText(/un-suspended$/).first()).toBeVisible();
 
-    // to a, who hasn't met them: it can be a minute before b's app hears it was lifted. Theirs can
-    // start again as it hears, losing what's being typed
+    // it can be a minute before anyone else's app hears it was lifted, and until then it hides what
+    // they send. Theirs can start again as it hears, losing what's being typed
     const text = unique("back again");
     suspended.page.setDefaultTimeout(15_000);
     await expect(async () => {
         await openDirectChat(suspended, idA);
         await sendText(suspended, text);
     }).toPass({ timeout: 90_000 });
-    await openDirectChat(a, id);
-    await expectMessage(a, text);
+    await expect(async () => {
+        await openDirectChat(a, id);
+        await expect(messageRow(a, text)).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 90_000 });
 });
 
 test("someone you've blocked can't reach you, and the setting hides them in groups too", async ({
