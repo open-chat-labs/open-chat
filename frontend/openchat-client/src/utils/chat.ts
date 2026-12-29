@@ -177,11 +177,9 @@ export function isFrozen(thing: AccessControlled): boolean {
     return thing.frozen;
 }
 
+// The events can be in either order: a page read backwards from the cache comes newest first
 export function isUpToDate(chat: ChatSummary, events: EventWrapper<ChatEvent>[]): boolean {
-    return (
-        chat.latestMessage === undefined ||
-        events[events.length - 1]?.index >= chat.latestEventIndex
-    );
+    return chat.latestMessage === undefined || events.some((e) => e.index >= chat.latestEventIndex);
 }
 
 export function getRecentlyActiveUsers(
@@ -193,8 +191,7 @@ export function getRecentlyActiveUsers(
     if (isUpToDate(chat, events)) {
         const tenMinsAgo = Date.now() - 10 * 60 * 1000;
 
-        for (let i = events.length - 1; i >= 0; i--) {
-            const event = events[i];
+        for (const event of [...events].sort((a, b) => b.index - a.index)) {
             if (event.timestamp < tenMinsAgo) break;
 
             const activeUser = activeUserIdFromEvent(event.event);
