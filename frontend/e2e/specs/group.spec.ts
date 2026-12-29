@@ -697,8 +697,9 @@ test(
         await expect(page.getByText("No bots yet.")).toHaveCount(0);
         await expect(page.getByText("No webhooks yet.")).toHaveCount(0);
 
-        failing = false;
+        // pressed while it still fails, or the app's own next try can take the button away first
         await retry.click();
+        failing = false;
         await expect(page.getByRole("button", { name: "Options for EchoBot" })).toBeVisible();
         await expect(page.getByRole("button", { name: new RegExp(`^${hook}`) })).toBeVisible();
     },
@@ -759,8 +760,9 @@ test(
         await expect(retry).toBeVisible({ timeout: 60_000 });
         await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
 
-        failing = false;
+        // pressed while it still fails, or the app's own next try can take the button away first
         await retry.click();
+        failing = false;
         await expect(page.getByRole("textbox", { name: "Rules" })).toHaveValue("Be kind.");
     },
 );
