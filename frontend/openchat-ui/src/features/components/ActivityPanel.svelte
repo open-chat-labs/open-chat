@@ -95,7 +95,7 @@
       {/if}
     </div>
     {#if marks.failed}<span class="failed" role="alert">{t('ui.activityPanel.markFailed')}</span>{/if}
-    <div class="tabs"><SegmentedTabs labels={ACTIVITY_TAB_LABELS.map((key) => t(key))} {counts} selectedIndex={tab} dotOnLast={false} onSelect={(i) => (tab = i)} /></div>
+    <div class="tabs"><SegmentedTabs labels={ACTIVITY_TAB_LABELS.map((key) => t(key))} {counts} countsAt="corner" selectedIndex={tab} dotOnLast={false} onSelect={(i) => (tab = i)} /></div>
   </div>
 
   <div class="feed">

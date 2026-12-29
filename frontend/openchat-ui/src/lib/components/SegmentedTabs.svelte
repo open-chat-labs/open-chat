@@ -2,7 +2,9 @@
      With onSelect the parent owns the selection; without, it keeps its own. counts are index-aligned (null = no pill).
      size="sm" is the compact bar (40px, 3px inset): native's chat filter and settings rows. One plate slides to the
      picked tab, wherever it sits and however wide it is (none under reduced motion). Labels stay on one line; a bar too
-     narrow for them all is tight: its tabs shrink with their content and a label ends in an ellipsis (lib/tabsFit). -->
+     narrow for them all is tight: its tabs shrink with their content and a label ends in an ellipsis (lib/tabsFit).
+     countsAt="corner" floats each count at its tab's upper end corner, where it takes no width from the label; the tabs
+     then have a little room at both ends, and a tight bar cuts its longest labels first. -->
 <script lang="ts">
   import { useT } from '../i18n';
   import { rove } from '../behaviours/rove';
@@ -13,6 +15,8 @@
     /** Tab labels: resource keys (or literal text). */
     labels: string[];
     counts?: (number | null | undefined)[];
+    /** Where the counts sit: `label`, beside their labels, or `corner`, floating at their tabs' upper end corners. */
+    countsAt?: 'label' | 'corner';
     selectedIndex?: number;
     /** Tabs that show an accent dot; overrides dotOnLast. */
     dotIndexes?: number[] | null;
@@ -22,10 +26,11 @@
     onSelect?: (i: number) => void;
   }
 
-  let { labels, counts = [], selectedIndex = 0, dotIndexes = null, dotOnLast = true, size = 'md', onSelect }: Props = $props();
+  let { labels, counts = [], countsAt = 'label', selectedIndex = 0, dotIndexes = null, dotOnLast = true, size = 'md', onSelect }: Props = $props();
   const t = useT();
 
   let own = $state<number | null>(null);
+  const corner = $derived(countsAt === 'corner');
   const active = $derived(onSelect ? selectedIndex : (own ?? selectedIndex));
 
   function select(i: number) {
@@ -67,24 +72,37 @@
   // the tabs then shrink with their content, a label ending in an ellipsis, rather than spilling out of the bar. Read
   // from the parts' full widths (a clipped label's scrollWidth is still its whole text), so it reads the same either way.
   let tight = $state(false);
+  // countsAt="corner": the tabs whose label is cut off, which have it whole as their tooltip
+  let cut = $state<boolean[]>([]);
 
   $effect(() => {
     const el = bar;
     // a label, count or dot added or taken away
     void [labels, counts, dotIndexes, dotOnLast];
+    // a count at the corner takes no width
+    const parts = corner ? ':scope > .label, :scope > .dot' : ':scope > .label, :scope > .count, :scope > .dot';
     if (!el) return;
     const px = (value: string) => parseFloat(value) || 0;
     const measure = () => {
       // a hidden bar has nothing to fit; it's measured again when it shows
       if (!el.clientWidth) return;
       const style = getComputedStyle(el);
-      const tabs = tabEls.filter(Boolean).map((tab) => ({
-        widths: [...tab.querySelectorAll<HTMLElement>(':scope > .label, :scope > .count, :scope > .dot')].map((part) =>
-          part.classList.contains('label') ? part.scrollWidth : part.offsetWidth,
-        ),
-        gap: px(getComputedStyle(tab).columnGap),
-      }));
+      const tabs = tabEls.filter(Boolean).map((tab) => {
+        const tabStyle = getComputedStyle(tab);
+        return {
+          widths: [...tab.querySelectorAll<HTMLElement>(parts)].map((part) => (part.classList.contains('label') ? part.scrollWidth : part.offsetWidth)),
+          gap: px(tabStyle.columnGap),
+          padding: px(tabStyle.paddingLeft) + px(tabStyle.paddingRight),
+        };
+      });
       tight = !tabsFit({ width: el.clientWidth, padding: px(style.paddingLeft) + px(style.paddingRight), gap: px(style.columnGap) }, tabs);
+      // read again once the labels have shrunk (or grown back): their boxes are observed below
+      if (corner) {
+        cut = tabEls.map((tab) => {
+          const label = tab?.querySelector(':scope > .label');
+          return !!label && label.scrollWidth > label.clientWidth;
+        });
+      }
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -100,13 +118,22 @@
 </script>
 
 <div class="wrap">
-  <div class="tabs" class:sm={size === 'sm'} class:tight bind:this={bar} role="tablist" onkeydown={keyNav}>
+  <div class="tabs" class:sm={size === 'sm'} class:tight class:corner bind:this={bar} role="tablist" onkeydown={keyNav}>
     {#if place}
       <div class="plate sliding" class:moving aria-hidden="true" style:width="{place.width}px" style:inset-inline-start="{place.start}px"></div>
     {/if}
     {#each labels as label, i}
       {@const selected = i === active}
-      <div class="tab" class:selected bind:this={tabEls[i]} onclick={() => select(i)} role="tab" aria-selected={selected} tabindex={selected ? 0 : -1}>
+      <div
+        class="tab"
+        class:selected
+        bind:this={tabEls[i]}
+        onclick={() => select(i)}
+        role="tab"
+        aria-selected={selected}
+        tabindex={selected ? 0 : -1}
+        title={corner && cut[i] ? t(label) : undefined}
+      >
         {#if selected && !place}
           <div class="plate"></div>
         {/if}
@@ -176,6 +203,18 @@
       flex: 1 1 auto;
       min-width: 0;
     }
+
+    // room at both ends, so a label never meets its tab's edge
+    .corner & {
+      padding-inline: var(--space-6);
+    }
+  }
+
+  // tight, with the counts out of the way: the short labels keep their full width and the longest give way first
+  .tabs.corner.tight {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, max-content);
   }
 
   .plate {
@@ -243,6 +282,23 @@
     .selected & {
       background: var(--accent);
       color: var(--on-accent);
+    }
+
+    // over the tab's upper end corner, above its label and short of the next tab. Opaque, as it crosses the bar's edge:
+    // the same grey as beside a label, on what's under it there
+    // TODO(design): the counts at the corner; the design has them beside the labels
+    .corner & {
+      position: absolute;
+      // 6px up, and further as the text grows, to stay clear of the label (within the 4px the chat list has over the bar)
+      top: calc(2px - 8px * var(--text-scale));
+      inset-inline-end: calc(-1 * var(--space-2));
+      min-width: 16px;
+      padding: 1px var(--space-4);
+      background: linear-gradient(var(--overlay-2) 0 0), linear-gradient(var(--overlay-1) 0 0), var(--card);
+    }
+
+    .corner .selected & {
+      background: var(--accent);
     }
   }
 
