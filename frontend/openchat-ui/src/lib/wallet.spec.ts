@@ -75,6 +75,12 @@ describe("the wallet's holdings", () => {
     expect(h.floor).toBe(1);
   });
 
+  test('automatic: a token worth just under the minimum is a small balance, not rounded up to it', () => {
+    const h = walletHoldings([tok('CHAT', 7, 0.1), tok('ICP', 3, 5)], { autoConfig: true, minBalance: '1' });
+    expect(h.held.map((t) => t.symbol)).toEqual(['ICP']);
+    expect(h.small.map((t) => t.symbol)).toEqual(['CHAT']);
+  });
+
   test('manual: only the chosen tokens, no small balances', () => {
     const h = walletHoldings(tokens, { autoConfig: false, tokens: ['chat'] });
     expect(h.held.map((t) => t.symbol)).toEqual(['CHAT']);
