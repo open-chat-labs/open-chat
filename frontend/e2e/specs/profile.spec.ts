@@ -539,15 +539,17 @@ test(
             users.signedIn("suspended"),
         ]);
         const idSuspended = (await userIdOf(suspended))!;
+        const { page } = suspended;
+        // the app starts again by itself once it hears of the suspension, which would close the
+        // profile
+        const restarted = page.waitForEvent("load", { timeout: 120_000 });
         expect(
             await moderator.page.evaluate(
                 (id) => window.__ocTest!.client.suspendUser(id, "e2e: spam"),
                 idSuspended,
             ),
         ).toBe(true);
-        // the app knows they're suspended before the profile is opened
-        const { page } = suspended;
-        await page.reload();
+        await restarted;
         await openDirectChat(suspended, (await userIdOf(moderator))!);
         await expect(page.getByText("Account suspended").first()).toBeVisible({ timeout: 60_000 });
 
