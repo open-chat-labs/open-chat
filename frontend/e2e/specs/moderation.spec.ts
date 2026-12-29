@@ -150,7 +150,8 @@ test("a group a moderator freezes is frozen for its members, until it's unfrozen
     await expect(b.page.getByText("Reason: e2e: spam").first()).toBeVisible();
     await expect(composer(b)).toHaveCount(0);
 
-    // from the preview still open: a frozen group can't be opened by whoever isn't in it
+    // a moderator can still open it, though they aren't in it (#11511)
+    await openGroup(moderator, groupId);
     await chatMenuItem(moderator, "Unfreeze group");
     await expect(async () => {
         await openGroup(b, groupId);

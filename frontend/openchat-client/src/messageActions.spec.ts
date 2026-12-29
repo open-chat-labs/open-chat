@@ -343,6 +343,33 @@ describe("the message menu's calls on the client", () => {
             expect(rootSays(2)).toBe(false);
         });
 
+        /** #11499 invariant 1: a thread ends up followed or not as last chosen, however quickly. */
+        test("a follow straight after an unfollow waits for it", async () => {
+            // as the backend: the first change to arrive takes longest, and one that changes
+            // nothing is refused
+            let followed = true;
+            let delay = 20;
+            answerFollow = () => {
+                const req = sent.at(-1) as Extract<WorkerRequest, { kind: "followThread" }>;
+                const took = (delay -= 10);
+                return new Promise((resolve) =>
+                    setTimeout(() => {
+                        const changed = followed !== req.follow;
+                        followed = req.follow;
+                        resolve({ kind: changed ? "success" : "error" });
+                    }, took),
+                );
+            };
+            expect(
+                await Promise.all([
+                    client.followThread(chatId, root(2), false),
+                    client.followThread(chatId, root(2), true),
+                ]),
+            ).toEqual([true, true]);
+            expect(followed).toBe(true);
+            expect(rootSays(2)).toBe(true);
+        });
+
         // #11045 invariant 1
         test("an unfollow and a follow that both fail leave the thread as it was", async () => {
             answerFollow = () => Promise.reject(new Error("offline"));
