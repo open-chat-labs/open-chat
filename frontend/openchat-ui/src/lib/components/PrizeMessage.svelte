@@ -17,12 +17,13 @@
   import RequirementChip from './RequirementChip.svelte';
   import Spinner from './Spinner.svelte';
   import TokenCoin from './TokenCoin.svelte';
+  import { prizeOver } from '../prizeCard';
 
   interface Props {
     token: { symbol: string; mark?: string; gradient?: string; edge?: string; edge2?: string };
     winners: number;
     claimed?: number;
-    /** Time left, e.g. "4m 12s". */
+    /** Time left, e.g. "4m 12s"; empty once it's over. */
     endsIn: string;
     endingSoon?: boolean;
     gates?: { label: string; met: boolean }[];
@@ -93,6 +94,7 @@
   let burst = $state(0);
 
   const ended = $derived(status === 'ended');
+  const over = $derived(prizeOver(status, endsIn));
   const won = $derived(status === 'claimed' || claimedHere);
   const blocked = $derived(gates.some((g) => !g.met));
   const taken = $derived(claimed + (claimedHere && status !== 'claimed' ? 1 : 0));
@@ -127,7 +129,7 @@
       </span>
       <span class="kicker">{t('ui.prizeMessage.kicker')}</span>
       <span class="headline">{t('ui.prizeMessage.headline', { symbol: token.symbol })}</span>
-      <span class="facts">{t('ui.prizeMessage.winners', { count: winners })}<span class="sep"></span><span class="ends" class:soon={endingSoon && !ended}><span class="clock"></span>{ended ? t('ui.prizeMessage.ended') : t('ui.prizeMessage.endsIn', { time: endsIn })}</span></span>
+      <span class="facts">{t('ui.prizeMessage.winners', { count: winners })}<span class="sep"></span><span class="ends" class:soon={endingSoon && !over}><span class="clock"></span>{over ? t('ui.prizeMessage.ended') : t('ui.prizeMessage.endsIn', { time: endsIn })}</span></span>
     </div>
     <div class="panel">
       <div class="tally"><span>{taken >= winners ? t('ui.prizeMessage.allClaimed') : t('ui.prizeMessage.left', { left: winners - taken, total: winners })}</span><span class="mono">{taken}/{winners}</span></div>

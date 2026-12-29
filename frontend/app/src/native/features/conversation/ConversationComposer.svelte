@@ -140,7 +140,7 @@
     import { enterSend } from "@src/stores/settings";
     import { now500 } from "@src/stores/time";
     import { fileFromDataTransferItems } from "@src/utils/datatransfer";
-    import { composerBuildersOff } from "@src/utils/features";
+    import { composerBuildersOff, klipyApiKey } from "@src/utils/features";
     import { microphoneDenied } from "@src/utils/media";
     import { recentMediaFile } from "@src/utils/native/recentMedia";
     import { getContext, onMount, untrack } from "svelte";
@@ -364,7 +364,9 @@
         attachable ? composerBuilders(permitted, composerBuildersOff) : [],
     );
     // GIFs where they may be sent, as the old composer's (none in a bot's DM)
-    const gifs = $derived(!directBot && permitted.has("giphy"));
+    const gifs = $derived(
+        klipyApiKey !== undefined && !directBot && permitted.has("giphy"),
+    );
 
     // the + opens the attach panel while there's something to attach
     const canPlus = $derived(pickable.length > 0 || builders.length > 0);
@@ -471,7 +473,7 @@
                 permitted,
                 installedBots,
             },
-            (c) => carriesOutCommand(c.name, builders),
+            (c) => carriesOutCommand(c.name, { attachKinds: builders, gifs, ownBots: false }),
         );
     });
     const commands = $derived(offeredCommands.map((c) => composerCommand(c, (key) => $_(key))));
@@ -489,13 +491,12 @@
     let webhookAsked = false;
     function pickCommand(key: string): Promise<boolean> {
         webhookAsked = key === "openchat/register_webhook";
-        return pickComposerCommand(
-            commandPicker,
-            context,
-            offeredCommands,
-            key,
-            (result) => void reportCommand(result),
-        );
+        const at = context;
+        return pickComposerCommand(commandPicker, at, offeredCommands, key, (result) => {
+            // /search takes the composer away before it can say its text went
+            localUpdates.draftMessages.setTextContent(at, undefined);
+            void reportCommand(result);
+        });
     }
     $effect(() =>
         subscribe("createPoll", (at) => {
@@ -505,6 +506,11 @@
     $effect(() =>
         subscribe("tokenTransfer", ({ context: at }) => {
             if (messageContextsEqual(at, context)) build("crypto");
+        }),
+    );
+    $effect(() =>
+        subscribe("attachGif", ([at, words]) => {
+            if (messageContextsEqual(at, context)) openGifs(words);
         }),
     );
     $effect(() =>
@@ -717,7 +723,16 @@
     let composer: MessageComposer | undefined = $state();
     const placement = $derived(composerPlacement(os));
 
+    // what the emoji panel opens its GIFs on, opened by /gif (else it opens on the emoji)
+    let gifSearch = $state.raw<{ words: string }>();
+
+    function openGifs(words: string) {
+        if (slot.panel !== "emoji") toggle("emoji");
+        gifSearch = { words };
+    }
+
     function toggle(which: Panel) {
+        gifSearch = undefined;
         switch (slot.toggle(which)) {
             case "blur":
                 // the keyboard goes down as the panel takes its place
@@ -1089,6 +1104,7 @@
                     userId={me}
                     packs={emojiPacks}
                     {gifs}
+                    {gifSearch}
                     search={slot.search}
                     onInsert={insert}
                     onCustom={customEmoji}

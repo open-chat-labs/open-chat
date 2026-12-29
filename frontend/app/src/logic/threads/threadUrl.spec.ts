@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isRouteThread, threadClosedPath, threadOpenPath } from "./threadUrl";
+import { ClosingThread, isRouteThread, threadClosedPath, threadOpenPath } from "./threadUrl";
 
 describe("threadClosedPath", () => {
     test("4c invariant 4: drops /:tmi and ?open, keeping the rest of the query (?threads)", () => {
@@ -49,5 +49,34 @@ describe("isRouteThread", () => {
         expect(isRouteThread(route, other, 5)).toBe(false);
         // the route at the message without ?open: the chat at it, no thread
         expect(isRouteThread({ ...route, open: false }, chatId, 5)).toBe(false);
+    });
+});
+
+describe("ClosingThread", () => {
+    const chatId = { kind: "group_chat", groupId: "g1" } as const;
+    const route = { open: true, chatId, messageIndex: 5 };
+
+    test("#11516 invariant 1: a thread whose panel has gone is closing until the URL drops it", () => {
+        const closing = new ClosingThread();
+        expect(closing.is(route, 5)).toBe(false);
+        expect(closing.is(route, undefined)).toBe(true);
+        // the chat's events change meanwhile
+        expect(closing.is(route, undefined)).toBe(true);
+    });
+
+    test("#11516 invariant 2: a link's thread isn't, nor one closed before and opened again", () => {
+        const closing = new ClosingThread();
+        expect(closing.is(route, undefined)).toBe(false);
+        expect(closing.is(route, 5)).toBe(false);
+        expect(closing.is({ ...route, open: false }, undefined)).toBe(false);
+        expect(closing.is(route, undefined)).toBe(false);
+    });
+
+    test("#11516 invariant 2: a link to another thread isn't, while the last one's panel shows or after", () => {
+        const closing = new ClosingThread();
+        closing.is(route, 5);
+        const next = { ...route, messageIndex: 6 };
+        expect(closing.is(next, 5)).toBe(false);
+        expect(closing.is(next, undefined)).toBe(false);
     });
 });

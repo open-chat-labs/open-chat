@@ -91,11 +91,6 @@
   // dates in the host's locale; plain 'en' keeps the day-month order ('28 Sep 2026')
   const dateLocale = () => (i18n.locale && i18n.locale !== 'en' ? i18n.locale : 'en-GB');
   const fmtDate = (d: Date) => d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
-  const addMonths = (d: Date, n: number) => {
-    const x = new Date(d);
-    x.setMonth(x.getMonth() + n);
-    return x;
-  };
   const dp = (n: number) => (n >= 1 ? 2 : n >= 0.01 ? 4 : n >= 0.0001 ? 6 : 8);
   const fmtAmt = (n: number) =>
     Number.isInteger(n) ? n.toLocaleString(i18n.locale ?? 'en') : n.toLocaleString(i18n.locale ?? 'en', { minimumFractionDigits: n >= 1 ? 2 : 0, maximumFractionDigits: dp(n) });
@@ -113,6 +108,9 @@
     balance: number;
     /** Plan prices in CHAT, from the backend. Plans without a price aren't offered. */
     prices: Partial<Record<PlanKey, number>>;
+    /** When a plan bought now ends, in ms: the backend's own length for it, from the end of the membership being
+     *  extended (`memberUntil`, in ms) when there is one. Nothing for lifetime. */
+    planEnd: (plan: PlanKey, now: number, memberUntil?: number) => number | undefined;
     /** USD price of one CHAT, to convert prices for other payable tokens; defaults to the CHAT token's `price`.
      *  Without either, only CHAT can pay. */
     chatUsd?: number;
@@ -169,6 +167,7 @@
     tokens,
     balance: chatBalance,
     prices,
+    planEnd,
     chatUsd: chatUsdProp,
     limits = DEFAULT_LIMITS,
     autoRenewDefault = false,
@@ -269,7 +268,8 @@
     const d = new Date(memberUntil);
     return isNaN(d.getTime()) ? new Date() : d;
   });
-  const until = (pl: Plan) => addMonths(extend ? expiry : new Date(), pl.months);
+  // timed plans only
+  const until = (pl: Plan) => new Date(planEnd(pl.key, Date.now(), extend ? expiry.getTime() : undefined) ?? NaN);
   const plan = $derived(PLANS.find((x) => x.key === planKey) ?? PLANS[0]);
   const cheapest = $derived(PLANS.length ? Math.min(...PLANS.map(total)) : 0);
   // offered while the prices load (or failed to), the plans step saying so

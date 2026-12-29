@@ -26,6 +26,7 @@
     import { threadChatName } from "../thread/threadChatName";
     import RegionScreen from "./RegionScreen.svelte";
     import { deepLinkedThreadRoot, rootChat } from "@src/logic/threads/threadRoot";
+    import { ClosingThread } from "@src/logic/threads/threadUrl";
     import { threadLoading } from "./rightColumnLoading";
     import { closeRightColumn, closeThread, rightColumnPanel } from "./rightPanel";
     import { rightScreens, screenLoader, type RightRegion, type ScreenContext } from "./screens";
@@ -47,8 +48,19 @@
         view.kind === "none" ? undefined : { ...view, back: $rightPanelHistory.length > 1 },
     );
 
+    const closingThread = new ClosingThread();
+    const closing = $derived(
+        closingThread.is(
+            {
+                open: $threadOpenStore,
+                chatId: $selectedChatIdStore,
+                messageIndex: $messageIndexStore,
+            },
+            panel.kind === "message_thread_panel" ? panel.threadRootMessageIndex : undefined,
+        ),
+    );
     const loadingThread = $derived(
-        region === undefined && threadLoading($threadOpenStore, panel, view),
+        !closing && region === undefined && threadLoading($threadOpenStore, panel, view),
     );
     // the selected chat's name is known already (a thread opened from its message): drawn, not
     // shimmering

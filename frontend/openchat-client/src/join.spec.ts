@@ -868,6 +868,206 @@ describe("joining a community from one of its channels", () => {
     });
 });
 
+// #11454: one request for both sends one way in, which the backend drops, so the community's join
+// could take the payment approved for the channel
+describe("joining a channel and its community", () => {
+    const channelId = {
+        kind: "channel" as const,
+        communityId: communityId.communityId,
+        channelId: 1,
+    };
+    let client: OpenChat;
+    let sent: WorkerRequest[];
+    let communityJoin: () => unknown;
+    let channelJoin: () => unknown;
+
+    function channel(role: typeof ROLE_MEMBER | typeof ROLE_NONE): ChannelSummary {
+        return {
+            ...group(role, paymentGate),
+            kind: "channel",
+            id: channelId,
+            level: "channel",
+        } as unknown as ChannelSummary;
+    }
+
+    const paying = (amount: bigint, compositeGateIndex: number) => ({
+        credentials: [],
+        paymentApprovals: new Map([[ledger, { amount, approvalFee: 10_000n }]]),
+        compositeGateIndex,
+    });
+
+    // what was approved and joined, in order
+    const money = () =>
+        sent.splice(0).flatMap((r) => {
+            switch (r.kind) {
+                case "approveAccessGatePayment":
+                    return [`approve ${r.amount}`];
+                case "joinCommunity":
+                case "joinGroup":
+                    return [`${r.kind} ${r.compositeGateIndex}`];
+                default:
+                    return [];
+            }
+        });
+
+    beforeEach(() => {
+        vi.stubGlobal("Worker", FakeWorker);
+        currentUserStore.set({ ...anonymousUser(), userId: "me" });
+        client = new OpenChat(config());
+        localUpdates.clearAll();
+        localUpdates.addCommunityPreview({
+            ...community(ROLE_NONE, paymentGate),
+            channels: [channel(ROLE_NONE)],
+        });
+        routeStore.set({
+            kind: "selected_channel_route",
+            scope: { kind: "community", id: communityId },
+            communityId,
+            chatId: channelId,
+            open: false,
+        });
+        sent = [];
+        // the backend gives only the channels the user is in, so not this one
+        communityJoin = () => ({
+            kind: "success",
+            community: { ...community(ROLE_MEMBER, paymentGate), channels: [] },
+        });
+        channelJoin = () => ({ kind: "success", group: channel(ROLE_MEMBER) });
+        vi.spyOn(WorkerAgent.prototype, "send").mockImplementation(((req: WorkerRequest) => {
+            sent.push(req);
+            switch (req.kind) {
+                case "approveAccessGatePayment":
+                    return Promise.resolve({ kind: "success" });
+                case "joinCommunity":
+                    return Promise.resolve(communityJoin());
+                case "joinGroup":
+                    return Promise.resolve(channelJoin());
+                case "leaveCommunity":
+                    return Promise.resolve({ kind: "success" });
+                default:
+                    return new Promise(() => {});
+            }
+        }) as never);
+        vi.spyOn(WorkerAgent.prototype, "stream").mockImplementation(
+            (() => new Stream(() => {})) as never,
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        localUpdates.clearAll();
+        currentUserStore.set(anonymousUser());
+        serverCommunitiesStore.set(new CommunityMap<CommunitySummary>());
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+    });
+
+    // the channel's payment isn't approved until the community's has been taken. The same amount at
+    // both levels is still two approvals
+    test.each([300_000n, 200_000n])(
+        "invariants 1 and 2: each level's join has only its own payment approved, and sends its own way in (channel: %s)",
+        async (amount) => {
+            const checks = { community: paying(200_000n, 1), channel: paying(amount, 0) };
+
+            expect(await client.joinCommunityThenChannel(channel(ROLE_NONE), checks)).toEqual({
+                kind: "success",
+            });
+
+            expect(money()).toEqual([
+                "approve 190000",
+                "joinCommunity 1",
+                `approve ${amount - 10_000n}`,
+                "joinGroup 0",
+            ]);
+            // both show as joined before the chats updates bring them
+            const joined = communitiesStore.value.get(communityId);
+            expect(joined !== undefined && !isPreviewingCommunity(joined)).toBe(true);
+            expect(joined?.channels.map((c) => c.id)).toEqual([channelId]);
+            expect(chatSummariesStore.value.get(channelId)?.membership.role).toBe(ROLE_MEMBER);
+        },
+    );
+
+    test("invariant 3: the channel isn't tried, or its payment approved, if the community's join fails", async () => {
+        const checks = { community: paying(200_000n, 1), channel: paying(300_000n, 0) };
+
+        communityJoin = () => ({ kind: "gate_check_failed", reason: "payment_failed" });
+        const refused = await client.joinCommunityThenChannel(channel(ROLE_NONE), checks);
+        expect(refused).toMatchObject({
+            kind: "gate_check_failed",
+            gates: [{ level: "community" }, { level: "channel" }],
+        });
+        expect(money()).toEqual(["approve 190000", "joinCommunity 1"]);
+
+        communityJoin = () => ({ kind: "failure" });
+        const failed = await client.joinCommunityThenChannel(channel(ROLE_NONE), checks);
+        expect(failed.kind).toBe("failed");
+        expect(money()).toEqual(["joinCommunity 1"]);
+    });
+
+    test("invariant 4: after the channel's join fails, trying again neither joins nor pays for the community again", async () => {
+        const checks = { community: paying(200_000n, 1), channel: paying(300_000n, 0) };
+        channelJoin = () => ({ kind: "gate_check_failed", reason: "payment_failed" });
+
+        expect(await client.joinCommunityThenChannel(channel(ROLE_NONE), checks)).toMatchObject({
+            kind: "joined_community_only",
+            community: "c",
+            gates: [{ level: "channel" }],
+            failure: { kind: "gate_check_failed", reason: "payment_failed" },
+        });
+        const joined = communitiesStore.value.get(communityId);
+        expect(joined !== undefined && !isPreviewingCommunity(joined)).toBe(true);
+        money();
+
+        channelJoin = () => ({ kind: "success", group: channel(ROLE_MEMBER) });
+        expect(await client.joinCommunityThenChannel(channel(ROLE_NONE), checks)).toEqual({
+            kind: "success",
+        });
+        // the channel's approval still stands from the first try
+        expect(money()).toEqual(["joinGroup 0"]);
+    });
+
+    const checks = { community: paying(200_000n, 1), channel: paying(300_000n, 0) };
+
+    test("a chats update landing between the two joins doesn't part the channel from its community", async () => {
+        channelJoin = () => {
+            const synced = { ...community(ROLE_MEMBER, paymentGate), channels: [] };
+            serverCommunitiesStore.set(CommunityMap.fromList([synced]));
+            return { kind: "success", group: channel(ROLE_MEMBER) };
+        };
+
+        await client.joinCommunityThenChannel(channel(ROLE_NONE), checks);
+
+        expect(chatSummariesStore.value.get(channelId)?.membership.role).toBe(ROLE_MEMBER);
+        expect(client.getCommunityForChannel(channelId)?.channels.map((c) => c.id)).toEqual([
+            channelId,
+        ]);
+    });
+
+    test.each<[string, () => Promise<unknown>]>([
+        ["and its channel", () => client.joinCommunityThenChannel(channel(ROLE_NONE), checks)],
+        [
+            "alone, its open channel with it,",
+            () => {
+                communityJoin = () => ({
+                    kind: "success",
+                    community: { ...community(ROLE_MEMBER), channels: [channel(ROLE_MEMBER)] },
+                });
+                return client.joinCommunity(community(ROLE_NONE));
+            },
+        ],
+    ])("a community joined %s then left at once can be joined again", async (_, join) => {
+        await join();
+        expect(chatSummariesStore.value.has(channelId)).toBe(true);
+        expect(await client.leaveCommunity(communityId)).toBe(true);
+        expect(chatSummariesStore.value.has(channelId)).toBe(false);
+
+        money();
+        // not skipped, as a member's is
+        expect((await client.joinGroup(channel(ROLE_NONE), checks.channel)).kind).toBe("success");
+        expect(money()).toContain("joinGroup 0");
+    });
+});
+
 // #11124: the chats updates only cover the chats the user is in
 describe("previewing a chat while messages are sent to it", () => {
     const channelId = {

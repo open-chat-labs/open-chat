@@ -384,8 +384,20 @@ test("a disappearing message counts down, then leaves the open chat and closes i
 
     // b has its thread open as its time comes, a the chat; neither reloads
     await messageAction(b, text, "thread");
+    // #11516 invariant 1: counted, as a thread that opens again each time it closes looks closed
+    // in between (a reload loses the count, and fails too)
+    await b.page.evaluate(() => {
+        const client = window.__ocTest!.client;
+        const openThread = client.openThread.bind(client);
+        document.body.dataset.threadOpens = "0";
+        client.openThread = (...args) => {
+            document.body.dataset.threadOpens = `${Number(document.body.dataset.threadOpens) + 1}`;
+            return openThread(...args);
+        };
+    });
     await expect(messageRow(a, text)).toHaveCount(0, { timeout: 75_000 });
     await expect(pin).toHaveCount(0);
     await expect(b.page.getByRole("textbox", { name: /^Reply to/ })).toHaveCount(0);
     await expect(messageRow(b, text)).toHaveCount(0);
+    expect(await b.page.evaluate(() => document.body.dataset.threadOpens)).toBe("0");
 });

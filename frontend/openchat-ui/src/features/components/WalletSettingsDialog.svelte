@@ -38,7 +38,8 @@
   import { modal } from '../../lib/behaviours/modal';
   import { getI18n, useT } from '../../lib/i18n';
   // minBalance accepts "," or "." as the decimal mark and is stored with "." so hosts can parse it as a number
-  import { cleanAmount, parseAmount } from '../../lib/amount';
+  import { cleanAmount } from '../../lib/amount';
+  import { walletHoldings, walletTokenId } from '../../lib/wallet';
   const i18n = getI18n(); // number formatting follows the host locale
 
   type Section = 'tokens' | 'recipients' | 'security' | 'currency';
@@ -93,7 +94,7 @@
 
   // values in USD, matching the wallet panel's holdings
   // a token is its id (`id`, else the symbol): two can share a symbol
-  const all = $derived(tokens.map((t) => ({ id: t.id ?? t.symbol, symbol: t.symbol, mark: t.mark, grad: t.grad, held: t.held, value: Math.round(t.price * t.held) })));
+  const all = $derived(tokens.map((t) => ({ id: walletTokenId(t), symbol: t.symbol, mark: t.mark, grad: t.grad, held: t.held, value: t.price * t.held })));
   const held = $derived(all.filter((t) => t.held > 0));
 
   let tabOverride = $state<Section | null>(null);
@@ -148,10 +149,13 @@
     ...local,
   });
   const tab = $derived(tabOverride ?? section);
-  const floor = $derived(parseAmount(settings.minBalance || '0'));
+  // what the automatic list shows, by the wallet's own rule
+  const holdings = $derived(walletHoldings(tokens, { autoConfig: true, minBalance: settings.minBalance }));
+  const automatic = $derived(holdings.held.map(walletTokenId));
   const picked = $derived(settings.tokens);
   const autoOn = $derived(settings.autoConfig !== false);
-  const shown = $derived(autoOn ? held.filter((t) => t.value >= floor) : all.filter((t) => picked.includes(t.id)));
+  const listing = $derived(autoOn ? automatic : picked);
+  const shown = $derived(all.filter((t) => listing.includes(t.id)));
   // the token list: automatic lists what's held, by hand anything can be picked
   const listed = $derived(autoOn ? held : all);
   const q = $derived(query.trim().toLowerCase());
@@ -363,7 +367,7 @@
               <Toggle
                 on={autoOn}
                 ariaLabel="ui.walletSettingsDialog.autoConfig"
-                onChange={(on) => apply({ autoConfig: on, tokens: on ? picked : held.filter((t) => t.value >= floor).map((t) => t.id) })}
+                onChange={(on) => apply({ autoConfig: on, tokens: on ? picked : automatic })}
               />
             </div>
           </div>
@@ -573,7 +577,7 @@
             {#if autoOn}
               <div class="take-over">
                 <span class="take-over-text">{t('ui.walletSettingsDialog.takeOverText')}</span>
-                <span class="take-over-button" onclick={() => apply({ autoConfig: false, tokens: held.filter((t) => t.value >= floor).map((t) => t.id) })} role="button" tabindex="0"
+                <span class="take-over-button" onclick={() => apply({ autoConfig: false, tokens: automatic })} role="button" tabindex="0"
                   >{t('ui.walletSettingsDialog.takeOver')}</span
                 >
               </div>
@@ -581,7 +585,7 @@
 
             <div class="token-rows">
               {#each filtered as tk}
-                {@const on = autoOn ? tk.value >= floor : picked.includes(tk.id)}
+                {@const on = listing.includes(tk.id)}
                 <div
                   class="token-row"
                   class:on
@@ -607,7 +611,7 @@
 
           <div class="sheet-foot">
             <span class="sheet-foot-note" class:warn={!autoOn && picked.length === 0}
-              >{autoOn ? t('ui.walletSettingsDialog.followsMinimum', { amount: money(floor) }) : picked.length === 0 ? t('ui.walletSettingsDialog.pickAtLeastOne') : t('ui.walletSettingsDialog.appliedAsYouPick')}</span
+              >{autoOn ? t('ui.walletSettingsDialog.followsMinimum', { amount: money(holdings.floor) }) : picked.length === 0 ? t('ui.walletSettingsDialog.pickAtLeastOne') : t('ui.walletSettingsDialog.appliedAsYouPick')}</span
             >
             <div class="done small" onclick={() => (listOpen = false)} role="button" tabindex="0">{t('ui.common.done')}</div>
           </div>

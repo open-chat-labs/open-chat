@@ -52,6 +52,7 @@
         "gate": "بوابة الوصول",
         "gateCheckFailed": "لم يتم الوصول إلى بوابة الدخول",
         "refusedRequirement": "لم يُستوفَ عندما حاولت الانضمام",
+        "joinedCommunityNotChannel": "لقد انضممت إلى {community}، ولكن ليس إلى {channel}. إعادة المحاولة تنضم إلى القناة فقط.",
         "channelTakesLifetimeDiamond": "تقبل القناة أيضًا عضوية Diamond مدى الحياة.",
         "confirmNeuron": {
             "any": "أملك خلية عصبية في {name}.",

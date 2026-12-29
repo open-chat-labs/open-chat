@@ -531,8 +531,10 @@ test("a channel with a payment of its own in a community with one asks for both"
         await asked.getByRole("button", { name: /^(Pay|Next|Continue)/ }).click();
     }
     await expect(composer(joiner)).toBeVisible();
-    // both prices, less a fee: the wallet approves the two payments at once
-    await expect.poll(() => icpBalance(joiner)).toBe(50_010_000n);
+    // desktop approves each level's payment on its own; a phone both at once, which saves a fee
+    await expect
+        .poll(() => icpBalance(joiner))
+        .toBe(joiner.tree === "desktop" ? 50_000_000n : 50_010_000n);
 });
 
 test("a member whose paid membership runs out is kept out, and pays again to come back", async ({

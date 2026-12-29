@@ -41,6 +41,7 @@
     onGif?: ComposerProps['onGif'];
     gifs?: ComposerProps['gifs'];
     onGifSearch?: ComposerProps['onGifSearch'];
+    gifSearch?: ComposerProps['gifSearch'];
     onMoreGifs?: ComposerProps['onMoreGifs'];
     onPickGif?: ComposerProps['onPickGif'];
     onVoice?: ComposerProps['onVoice'];

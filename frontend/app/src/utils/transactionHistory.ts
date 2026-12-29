@@ -30,8 +30,9 @@ export function addTransactionsPage(
     };
 }
 
-// The `start` of the next page, just below the oldest transaction fetched, or undefined if there
-// are no older transactions
+// The `start` of the next page: the oldest transaction fetched, which the ledger's index leaves out
+// of its answer (it takes `start` as the last one seen, and answers from the next one down), or
+// undefined if there are no older transactions
 export function nextPageStart({
     oldestFetchedId,
     oldestTransactionId,
@@ -43,5 +44,5 @@ export function nextPageStart({
     ) {
         return undefined;
     }
-    return oldestFetchedId - 1n;
+    return oldestFetchedId;
 }

@@ -6,11 +6,11 @@ function tx(id: bigint): AccountTransaction {
     return { id, kind: "transfer", timestamp: new Date(0), amount: 1n };
 }
 
-// A page of a wallet's history, as a ledger index returns it: newest first, from `start` (inclusive)
-// back, along with the id of the wallet's oldest transaction
+// A page of a wallet's history, as a ledger index returns it: newest first, from just below
+// `start`, along with the id of the wallet's oldest transaction
 function page(history: bigint[], start: bigint | undefined, max: number): AccountTransactionResult {
     const ids = history
-        .filter((id) => start === undefined || id <= start)
+        .filter((id) => start === undefined || id < start)
         .sort((a, b) => (a > b ? -1 : 1))
         .slice(0, max);
     return {
@@ -26,8 +26,8 @@ function ids(result: AccountTransactionResult): bigint[] {
     return result.transactions.map((t) => t.id);
 }
 
-// Pages through the merged history of `histories` as the wallet UI does, each page from just before
-// the oldest transaction of the last, until there are none older
+// Pages through the merged history of `histories` as the wallet UI does, each page from the
+// oldest transaction of the last (`nextPageStart`), until there are none older
 function listAll(histories: bigint[][], max: number): bigint[] {
     const listed: bigint[] = [];
     let start: bigint | undefined = undefined;
@@ -43,7 +43,7 @@ function listAll(histories: bigint[][], max: number): bigint[] {
         ) {
             return listed;
         }
-        start = last.id - 1n;
+        start = last.id;
     }
 }
 

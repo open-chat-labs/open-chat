@@ -23,7 +23,7 @@ function fakeClient() {
             routerNavigationStore.update((n) => n + 1);
             notFoundStore.set(false);
         },
-        captureReferralCode: () => false,
+        captureReferralCode: vi.fn((code?: string) => code !== undefined),
         setSelectedCommunity: vi.fn(async () => false),
         removeCommunityIfPreviewing: vi.fn(),
         openThreadFromMessageIndex: vi.fn(),
@@ -134,6 +134,14 @@ describe("the web UI's router", () => {
         currentUserStore.set({ ...anonymousUser(), userId: "me" });
         flushSync();
         expect(client.initialiseNotifications).toHaveBeenCalledTimes(1);
+    });
+
+    // the wiring of client.captureReferralCode, which every new tree shares (core/RouteEffects)
+    test("Invariant 1 (#11451): keeps the referrer a link names as soon as it's opened, then tidies the URL", async () => {
+        currentUserStore.set(anonymousUser());
+        await open("/communities?ref=r1&keep=1");
+        expect(client.captureReferralCode).toHaveBeenCalledWith("r1");
+        await vi.waitFor(() => expect(location.search).toBe("?keep=1"));
     });
 
     test("sends ?wallet to the wallet's own route", async () => {
