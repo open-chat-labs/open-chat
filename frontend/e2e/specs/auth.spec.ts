@@ -10,6 +10,7 @@ import {
     type User,
 } from "../fixtures/users";
 import { internetIdentityContext, signInWithInternetIdentity } from "../fixtures/internetIdentity";
+import { followLink } from "../fixtures/routes";
 import { ethereumWallet, signInWithWallet, solanaWallet } from "../fixtures/wallets";
 import { askToDeleteAccount, openSignInMethods, signOut } from "../fixtures/profile";
 import { ownReplica, seedMeta } from "../replica/replica.mjs";
@@ -169,6 +170,53 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
     expect((await passkeyOf(newcomer)).credentialId).toBe(passkey.credentialId);
     await expectToldOfReferral(referrer, username);
 });
+
+// #11471 invariant 1
+test(
+    "leaving the front page while waiting for an emailed link signs out a sign-up that failed",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        const leaving = await users.add("leaving");
+        const { page, context } = leaving;
+        const signUpForm = page.getByRole("dialog", { name: "Create your account" });
+        // the passkey is made, then the account can't be
+        await context.route(/\/api\/v\d\/.*\/call$/, (route) =>
+            route.request().postDataBuffer()?.includes("register_user")
+                ? route.abort()
+                : route.continue(),
+        );
+        await page.goto("/home");
+        await page.getByRole("button", { name: "Create account" }).first().click();
+        const username = freshUsername("e2eleave");
+        await signUpForm.getByRole("textbox", { name: /^Username/ }).fill(username);
+        await expect(signUpForm.getByText(/^\s*Available\s*$/)).toBeVisible();
+        await signUpForm.getByRole("button", { name: "Continue", exact: true }).click();
+        await expect(signUpForm.getByRole("alert")).toBeVisible({ timeout: 90_000 });
+
+        // the local backend can't send emails
+        await page.evaluate(() => {
+            window.__ocTest!.client.generateMagicLink = async () => ({
+                kind: "success",
+                userKey: new Uint8Array(32),
+                code: "123",
+                expiration: BigInt(Date.now() + 300_000) * 1_000_000n,
+            });
+        });
+        await signUpForm.getByRole("button", { name: "Sign in", exact: true }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("textbox", { name: /email/i }).fill(`${username}@example.com`);
+        await dialog.getByRole("button", { name: "Send sign-in link" }).click();
+        await expect(dialog.getByText("Check your inbox")).toBeVisible();
+
+        // signing out starts the app again at the front page
+        const startedAgain = page.waitForEvent("load");
+        await followLink(leaving, "/communities");
+        await startedAgain;
+        await expect(page).toHaveURL("/");
+        await expectSignedOut(leaving);
+        await expect(signUpForm).toHaveCount(0);
+    },
+);
 
 // #11451 invariants 1 to 3
 test("someone who signs up from a referral link sees who invited them, and counts as theirs", async ({

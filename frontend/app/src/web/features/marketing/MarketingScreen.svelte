@@ -131,9 +131,12 @@
     });
 
     // leaving the page mid sign-in (Back, a link) walks away from it, as closing its dialog does;
-    // a page left because its sign-in went through has nothing going
-    onDestroy(() => {
+    // a page left because its sign-in went through has nothing going. Asked in an $effect.pre's
+    // teardown, which goes before the dialog's: its unmount ends the wait for an emailed link (#11471)
+    $effect.pre(() => () => {
         if (pageSignIns.left()) auth.cancel();
+    });
+    onDestroy(() => {
         auth.dispose();
         featured.dispose();
     });
