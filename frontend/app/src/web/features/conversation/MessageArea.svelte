@@ -454,7 +454,6 @@
 
     const ctx = $derived.by((): ConversationContext => {
         void day;
-        void clock.tick;
         // a revealed image redoes its row (the cache is cleared with it), as do the token registry
         // and the exchange rates arriving: rows are made again from this, so it has to change too
         void rowsVersion;
@@ -468,6 +467,7 @@
         // (RowCache), so opening another redoes only the two it concerns
         const openThread = thread === undefined && $threadOpenStore ? $messageIndexStore : undefined;
         return conversationContext({
+            now: clock.now,
             client,
             chat,
             me,

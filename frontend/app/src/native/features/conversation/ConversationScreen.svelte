@@ -495,12 +495,12 @@
     const heldCtx = new HeldWhileLeaving<ConversationContext | undefined>(undefined);
     const ctx = $derived.by((): ConversationContext => {
         void day;
-        void clock.tick;
         void rowsVersion;
         void ratesLoaded;
         // a thread's unread replies ("· N new" on its link) follow what's read, as the web's
         void $messagesRead;
         const live = conversationContext({
+            now: clock.now,
             client,
             chat,
             me,
