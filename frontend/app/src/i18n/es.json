@@ -52,6 +52,7 @@
         "gate": "Puerta de acceso",
         "gateCheckFailed": "Puerta de acceso no cumplida",
         "refusedRequirement": "No se cumplía cuando intentaste unirte",
+        "joinedCommunityNotChannel": "Te has unido a {community}, pero no a {channel}. Al reintentarlo solo te unirás al canal.",
         "channelTakesLifetimeDiamond": "El canal también acepta la membresía Diamond vitalicia.",
         "confirmNeuron": {
             "any": "Tengo una neurona en {name}.",

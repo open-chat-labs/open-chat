@@ -3,9 +3,12 @@
      (an older match) and down (a newer one), dimmed where there's none. Enter searches at once. -->
 <script lang="ts">
     import { SEARCH_INPUT_ATTRIBUTES } from "@openchat/ui/src/lib/searchInput";
-    import { onMount } from "svelte";
 
     type Props = {
+        /** The conversation is the screen showing: not still under a thread or its details, closing. */
+        showing: boolean;
+        /** How many times search has been asked for: each new one focuses the field. */
+        asked: number;
         query: string;
         /** What the field's end says: "2 of 5", "No results", or nothing. */
         count: string;
@@ -23,6 +26,8 @@
     };
 
     let {
+        showing,
+        asked,
         query,
         count,
         none,
@@ -38,7 +43,13 @@
     }: Props = $props();
 
     let input = $state<HTMLInputElement>();
-    onMount(() => input?.focus());
+    // the field takes the focus each time it's asked for, once it can (a screen under another is inert)
+    let focusedFor: number | undefined;
+    $effect(() => {
+        if (!showing || asked === focusedFor) return;
+        focusedFor = asked;
+        input?.focus();
+    });
 
     function keydown(e: KeyboardEvent) {
         if (e.key === "Enter") {

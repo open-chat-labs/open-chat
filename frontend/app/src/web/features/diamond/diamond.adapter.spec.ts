@@ -8,6 +8,7 @@ import {
     diamondWalletTokens,
     openingPlan,
     planDuration,
+    planEnd,
 } from "./diamond.adapter";
 
 const E8S = 100_000_000n;
@@ -114,6 +115,32 @@ describe("the Diamond dialog's props", () => {
             CHAT: 0.001,
             ICP: 0.001,
         });
+    });
+});
+
+/** #11484 invariant 1: the lengths are the backend's (diamond_membership.rs), a month a twelfth of 365.25 days */
+describe("the end date shown before paying", () => {
+    const now = Date.UTC(2026, 11, 28, 12);
+    const until = Date.UTC(2027, 0, 28, 12);
+
+    test.each([
+        ["1m", 30.4375, "2027-01-27", "2027-02-27"],
+        ["3m", 91.3125, "2027-03-29", "2027-04-29"],
+        ["1y", 365.25, "2027-12-28", "2028-01-28"],
+    ] as const)("%s is %d days, bought or extending", (plan, days, bought, extended) => {
+        const length = days * 24 * 60 * 60 * 1000;
+        expect(planEnd(plan, now)).toBe(now + length);
+        expect(planEnd(plan, now, until)).toBe(until + length);
+        const day = (ms?: number) => new Date(ms!).toISOString().slice(0, 10);
+        expect([day(planEnd(plan, now)), day(planEnd(plan, now, until))]).toEqual([
+            bought,
+            extended,
+        ]);
+    });
+
+    test("there's none for lifetime", () => {
+        expect(planEnd("life", now)).toBeUndefined();
+        expect(planEnd("life", now, until)).toBeUndefined();
     });
 });
 

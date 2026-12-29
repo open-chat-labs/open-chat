@@ -167,7 +167,8 @@ export type PubSubEvents = {
         amount?: bigint;
     };
     createTestMessages: [MessageContext, number];
-    searchChat: string;
+    /** Where /search was typed (a chat, or a thread in it), and the words. */
+    searchChat: [MessageContext, string];
     remoteVideoCallStarted: {
         chatId: ChatIdentifier;
         userId: string;

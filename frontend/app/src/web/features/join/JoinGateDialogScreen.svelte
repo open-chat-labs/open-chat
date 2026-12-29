@@ -7,6 +7,10 @@
      stays, with a toast saying why, and "Pay and join" records the user's choice again. A gate the backend found
      unmet starts the requirements again, with the one it named not met (`refusal`) until "Check again" or Diamond.
      Closing drops the join.
+     A channel whose community the user isn't in is two joins, the community's then the channel's, each paying what was
+     chosen at its own level (submitGatesByLevel, #11454). If only the first goes through, the dialog stays on the
+     channel's requirements with a notice that they're in the community, and "Pay and join" joins only the channel; with
+     nothing left to meet it leaves, and the toast says so.
      "Get Diamond" hands over to the Diamond dialog, whose back arrow hands back to this one, the evaluation as it
      was and the Diamond row re-evaluated. For a join that asks for lifetime Diamond it offers the lifetime plan only;
      in an "any" gate that also takes any Diamond, the row pressed decides. Where the channel after it takes lifetime
@@ -29,7 +33,12 @@
         GateEvaluation,
         refusalNamesRequirement,
     } from "@src/logic/access/gateEvaluation.svelte";
-    import { dropJoin, joinFailure, submitGates } from "@src/logic/join/joinFlow.svelte";
+    import {
+        dropJoin,
+        joinFailure,
+        joinTargetName,
+        submitGatesByLevel,
+    } from "@src/logic/join/joinFlow.svelte";
     import { toastStore } from "@src/stores/toast";
     import { recordGateChoice } from "@src/logic/join/joinGate";
     import { userWalletAddress } from "@src/logic/wallet/receiveAddress";
@@ -57,6 +66,8 @@
     );
     // the level showing: each has a dialog of its own
     let level = $state(0);
+    // the user is in the channel's community now, but not the channel
+    let notice = $state.raw(untrack(() => dialog.notice));
 
     const text = (key: ResourceKey) => interpolateNewUi($_, key);
     // the last level's, kept while its join is on its way: the evaluation has moved past it then,
@@ -115,8 +126,37 @@
                 level += 1;
                 return;
         }
-        const step = await submitGates(client, dialog.target, recorded.gateCheck);
+        const step = await submitGatesByLevel(
+            client,
+            dialog.target,
+            recorded.gateCheck,
+            evaluation.checksByLevel,
+        );
         switch (step.kind) {
+            case "joined_community_only": {
+                // the community's level is done with: what's left is the channel's alone
+                const { failure } = step;
+                const joined = i18nKey("access.joinedCommunityNotChannel", {
+                    community: step.community,
+                    channel: joinTargetName(dialog.target),
+                });
+                const channelOnly = new GateEvaluation(
+                    client,
+                    step.gates,
+                    failure.kind === "gate_check_failed" ? failure.reason : undefined,
+                );
+                if (channelOnly.gate === undefined) {
+                    toastStore.showFailureToast(joined);
+                    return;
+                }
+                evaluation = channelOnly;
+                notice = joined;
+                level += 1;
+                if (failure.kind === "failed") toastStore.showFailureToast(failure.message);
+                // the community's payment has come out of them
+                void refreshLedgers();
+                throw new Error("the channel's join didn't go through");
+            }
             case "cancelled":
                 putBack();
                 throw new Error("the PIN prompt was dismissed");
@@ -140,6 +180,12 @@
 
     // fresh balances: a refusal no longer stands
     async function refreshBalances(): Promise<unknown> {
+        const refreshed = await refreshLedgers();
+        evaluation.clearRefusal();
+        return refreshed;
+    }
+
+    function refreshLedgers(): Promise<unknown> {
         const ledgers = new Set(
             evaluation.leaves.flatMap((l) =>
                 l.kind === "payment_gate" || l.kind === "token_balance_gate"
@@ -147,11 +193,7 @@
                     : [],
             ),
         );
-        const refreshed = await Promise.all(
-            [...ledgers].map((ledger) => client.refreshAccountBalance(ledger)),
-        );
-        evaluation.clearRefusal();
-        return refreshed;
+        return Promise.all([...ledgers].map((ledger) => client.refreshAccountBalance(ledger)));
     }
 
     // Diamond in this dialog's place, for the requirement `row`; its back arrow hands back to this
@@ -161,7 +203,7 @@
             dialog,
             {
                 kind: "join_diamond",
-                back: { ...dialog, evaluation },
+                back: { ...dialog, evaluation, notice },
                 offer: evaluation.diamondOffer(Number(row.id)),
             },
             "scrim",
@@ -182,6 +224,7 @@
             isLifetime={$isLifetimeDiamondStore}
             recheckNotice={gateProps.recheckNotice}
             recurring={gateProps.recurring}
+            notice={notice && text(notice)}
             ownerShare={PAYMENT_GATE_OWNER_PERCENT / 100}
             onGetDiamond={getDiamond}
             onJoin={join}

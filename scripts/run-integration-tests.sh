@@ -56,9 +56,14 @@ cd ../..
 # The MultiUser canister wasm currently in production, for testing upgrades from it. The release tags are needed to find them, but aren't included in shallow
 # checkouts. Worktrees share the repository, so this can fail on its lock while another worktree is
 # fetching, in which case the tags fetched before are used
+# A full clone fetches without --depth, which would cut its history short
+if [[ $(git rev-parse --is-shallow-repository) == "true" ]]
+then
+  FETCH_DEPTH="--depth=1"
+fi
 for CANISTER in multi_user
 do
-  if ! git fetch --quiet --depth=1 origin "refs/tags/*-$CANISTER:refs/tags/*-$CANISTER"
+  if ! git fetch --quiet $FETCH_DEPTH origin "refs/tags/*-$CANISTER:refs/tags/*-$CANISTER"
   then
     if [ -z "$(git tag -l "*-$CANISTER")" ]
     then

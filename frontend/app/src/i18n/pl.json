@@ -52,6 +52,7 @@
         "gate": "Brama dostępowa",
         "gateCheckFailed": "Brama dostępu nie została spełniona",
         "refusedRequirement": "Niespełnione podczas próby dołączenia",
+        "joinedCommunityNotChannel": "Dołączono do {community}, ale nie do {channel}. Kolejna próba dotyczy tylko kanału.",
         "channelTakesLifetimeDiamond": "Kanał akceptuje też dożywotnie członkostwo Diamentowe.",
         "confirmNeuron": {
             "any": "Mam neuron w {name}.",

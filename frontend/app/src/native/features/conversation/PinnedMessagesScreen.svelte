@@ -58,6 +58,7 @@
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import type { NativeMenuItem } from "@openchat/ui/src/native/types";
     import Markdown from "@src/core/Markdown.svelte";
+    import { ConversationClock } from "@src/logic/conversation/conversationClock.svelte";
     import { captionMarkdown, textAsMarkdown } from "@src/logic/conversation/messageHandlers";
     import { measureVideo, videoToMeasure, withVideoLength } from "@src/logic/conversation/videoLength.svelte";
     import {
@@ -160,8 +161,11 @@
 
     // ---- the messages as the conversation draws them (logic/conversation/messageRow)
 
+    // the cards' time left keeps up, as in the conversation
+    const clock = new ConversationClock(() => ({ chat, events: shown }));
     const ctx = $derived(
         conversationContext({
+            now: clock.now,
             client,
             chat,
             me,
