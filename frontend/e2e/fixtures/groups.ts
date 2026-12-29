@@ -102,6 +102,23 @@ export async function setGroupDescription(
     expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
 }
 
+/** Renames the group through the client of `admin`, one of its admins. */
+export async function renameGroup(admin: User, groupId: string, name: string): Promise<void> {
+    const outcome = await admin.page.evaluate(
+        ({ groupId, name }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent
+            const original = {
+                ...client.createCandidateGroup("group", false),
+                id: { kind: "group_chat", groupId },
+            };
+            return client.updateGroup(original, { ...original, name });
+        },
+        { groupId, name },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
 /** Has the group's messages disappear after `ms`, through the client of `admin`, one of its admins. */
 export async function setGroupDisappearing(admin: User, groupId: string, ms: number) {
     const outcome = await admin.page.evaluate(

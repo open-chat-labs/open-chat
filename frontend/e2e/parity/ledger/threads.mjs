@@ -8,6 +8,10 @@ const KEPT =
 
 const LIST_MENU = "a thread is marked read, then unfollowed, from its row in the list of threads";
 
+const FOLLOW =
+    "a thread is unfollowed and followed again from its messages' menu, and a link to it or to a reply opens it";
+const LISTED = "a community's threads are listed with what's unread, which opening one clears";
+const TYPING = "someone typing in a thread shows to whoever has it open";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -42,7 +46,7 @@ export const rows = [
         id: "thread-new-replies",
         capability: "New replies counted on a followed thread's replies link",
         legacy: ["components_mobile/home/message/ThreadSummary.svelte:39"],
-        ...both({ untested: "not yet" }),
+        ...both(LISTED),
     },
     {
         id: "thread-follow",
@@ -51,13 +55,13 @@ export const rows = [
             "components/home/ChatMessageMenu.svelte:344",
             "components_mobile/home/ChatMessageOptions.svelte:653",
         ],
-        ...both({ untested: "not yet" }),
+        ...both(FOLLOW),
     },
     {
         id: "thread-link",
         capability: "A link to a thread, or to a reply in one, opens the thread",
         legacy: ["components/Router.svelte:282", "components_mobile/Router.svelte:319"],
-        ...both({ untested: "not yet" }),
+        ...both(FOLLOW),
     },
     {
         id: "thread-list",
@@ -66,17 +70,16 @@ export const rows = [
             "components/home/ChatList.svelte:205",
             "components_mobile/home/ChatList.svelte:129",
         ],
-        desktop: { untested: "not yet" },
-        mobile: { untested: "not yet (the community page's Threads row)" },
+        ...both(LISTED),
     },
     {
         id: "thread-list-chats",
-        capability: "List the threads followed in groups and direct chats, and open one",
+        capability: "List the threads followed in groups, and open one",
         legacy: [
             "components/home/ChatList.svelte:205",
             "components_mobile/home/ChatList.svelte:129",
         ],
-        desktop: { untested: "not yet" },
+        desktop: FOLLOW,
         mobile: { missing: "#11013" },
     },
     {
@@ -86,9 +89,7 @@ export const rows = [
             "components/home/ChatList.svelte:204",
             "components_mobile/home/ThreadIndicator.svelte:33",
         ],
-        desktop: { untested: "not yet" },
-        // the muted count the row leaves out is communities' community-threads-unread-muted
-        mobile: { untested: "not yet (a community's Threads row only)" },
+        ...both(LISTED),
     },
     {
         id: "thread-list-replies",
@@ -121,7 +122,7 @@ export const rows = [
             "components/home/thread/ThreadHeader.svelte:58",
             "components_mobile/home/thread/ThreadHeader.svelte:48",
         ],
-        ...both({ untested: "not yet (over the composer, not the header)" }),
+        ...both(TYPING),
     },
     {
         id: "thread-permission",

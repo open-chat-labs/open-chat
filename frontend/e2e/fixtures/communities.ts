@@ -133,6 +133,27 @@ export async function createChannel(
     return outcome.chatId!.channelId;
 }
 
+/** Changes who the channel lets in, through the client of `owner`, its owner. */
+export async function setChannelGate(
+    owner: User,
+    id: { kind: "channel"; communityId: string; channelId: number },
+    gateConfig: Record<string, unknown>,
+): Promise<void> {
+    const outcome = await owner.page.evaluate(
+        ({ id, gateConfig }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent, and these always do
+            const original = { ...client.createCandidateGroup("group", false), id };
+            return client.updateGroup(
+                { ...original, gateConfig: { gate: { kind: "no_gate" }, expiry: undefined } },
+                { ...original, gateConfig },
+            );
+        },
+        { id, gateConfig },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
+}
+
 /** As `createChannel`, one that shows `externalUrl` in place of messages. */
 export function createExternalChannel(
     owner: User,
@@ -141,4 +162,28 @@ export function createExternalChannel(
     externalUrl: string,
 ): Promise<number> {
     return createChannel(owner, communityId, name, { externalUrl });
+}
+
+/** Joins the community from its preview, opened by its URL, agreeing to its rules if it has any. */
+export async function joinCommunity(
+    user: User,
+    communityId: string,
+    name: string,
+    rules = false,
+): Promise<void> {
+    const { page } = user;
+    const agree = () => page.getByRole("button", { name: "Agree and join", exact: true }).click();
+    await page.goto(`/community/${communityId}`);
+    if (user.tree === "desktop") {
+        await page
+            .getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
+            .getByRole("button", { name: "Join community", exact: true })
+            .click();
+        if (rules) await agree();
+        await expect(page.getByText(`You joined ${name}`).first()).toBeVisible();
+    } else {
+        await page.getByRole("button", { name: "Join community", exact: true }).click();
+        if (rules) await agree();
+        await expect(page.getByRole("button", { name: "Join community" })).toHaveCount(0);
+    }
 }

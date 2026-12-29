@@ -1,3 +1,5 @@
+import { chatMenuItem } from "../fixtures/chatMenu";
+import { createCommunity, joinCommunity } from "../fixtures/communities";
 import { groupOfTwo } from "../fixtures/groups";
 import {
     composer,
@@ -6,11 +8,12 @@ import {
     expectMessage,
     messageAction,
     messageRow,
+    openMessage,
     sendText,
 } from "../fixtures/messages";
-import type { Route } from "@playwright/test";
+import type { Route, WebSocketRoute } from "@playwright/test";
 import { expect, test } from "../fixtures/pair";
-import { followLink, openGroup } from "../fixtures/routes";
+import { closeSheet, followLink, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
 
 // Threads (#10550 phase 3): a reply in a thread reaches the other members, and the message it
@@ -18,6 +21,10 @@ import { userIdOf, type User } from "../fixtures/users";
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+type ThreadChat =
+    | { kind: "group_chat"; groupId: string }
+    | { kind: "channel"; communityId: string; channelId: number };
 
 /** The open thread's composer, named "Reply to …" by the thread's first sender. */
 function threadComposer(user: User) {
@@ -29,7 +36,8 @@ async function sendInThread(user: User, text: string) {
     if (user.tree === "desktop") {
         await threadComposer(user).press("Enter");
     } else {
-        await user.page.getByRole("button", { name: "Send message" }).click();
+        // the chat under the thread can still have its own
+        await user.page.getByRole("button", { name: "Send message" }).last().click();
     }
 }
 
@@ -72,6 +80,17 @@ async function openThreadList(user: User, row: ReturnType<typeof threadRow>) {
     }).toPass({ timeout: 60_000 });
 }
 
+/** Whether `user`'s chats say that their canister has a read, up to `reply`, of a thread in the chat. */
+function threadReadSaved(user: User, chatId: ThreadChat, reply = 0): Promise<boolean> {
+    return user.page.evaluate(
+        ({ chatId, reply }) =>
+            window.__ocTest?.client
+                .lookupChatSummary(chatId)
+                ?.membership?.latestThreads?.some((t) => (t.readUpTo ?? -1) >= reply) ?? false,
+        { chatId, reply },
+    );
+}
+
 test("a thread is marked read, then unfollowed, from its row in the list of threads", async ({
     pair,
 }) => {
@@ -91,17 +110,7 @@ test("a thread is marked read, then unfollowed, from its row in the list of thre
     await expect(a.page.getByText(mine)).toBeVisible();
     // b's read of their own reply goes to their canister a moment after it's confirmed, and the
     // reload below would cut it off: wait until b's chats say the canister has it
-    await expect
-        .poll(() =>
-            b.page.evaluate(
-                (groupId) =>
-                    window.__ocTest?.client
-                        .lookupChatSummary({ kind: "group_chat", groupId })
-                        ?.membership?.latestThreads?.some((t) => t.readUpTo !== undefined) ?? false,
-                groupId,
-            ),
-        )
-        .toBe(true);
+    await expect.poll(() => threadReadSaved(b, { kind: "group_chat", groupId })).toBe(true);
 
     // an answer arrives while the list is showing
     const row = threadRow(b, root);
@@ -266,3 +275,179 @@ test(
         await expect(composer(b)).toBeVisible();
     },
 );
+
+/**
+ * Does `act` and waits for the backend's answer to the `method` it calls: a follow sent while the
+ * unfollow before it is on its way can get there first, and is refused.
+ */
+async function settled(user: User, method: string, act: () => Promise<void>): Promise<void> {
+    const answered = user.context.waitForEvent("response", (response) => {
+        const body = response.request().postDataBuffer()?.toString("latin1") ?? "";
+        return new RegExp(`(?<!un)${method}`).test(body);
+    });
+    await act();
+    await (await answered).finished();
+}
+
+test("a thread is unfollowed and followed again from its messages' menu, and a link to it or to a reply opens it", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const [root, reply] = [unique("a thread to follow"), unique("the reply linked to")];
+    const groupId = await groupOfTwo(a, b, idB, unique("follow"));
+    await openGroup(a, groupId);
+    await sendText(a, root);
+    await messageAction(a, root, "thread");
+    await sendInThread(a, reply);
+
+    await openGroup(b, groupId);
+    const replies = messageRow(b, root).getByRole("button", { name: /^Open thread, 1 repl/ });
+    await replies.click();
+    await expectMessage(b, reply);
+    await settled(b, "follow_thread", () => messageAction(b, reply, "followThread"));
+    await settled(b, "unfollow_thread", () => messageAction(b, reply, "unfollowThread"));
+    // the menu offers it again, and following puts the thread in the list, which opens it
+    const again = (await openMessage(b, reply)).getByRole("menuitem", {
+        name: "Follow this thread",
+        exact: true,
+    });
+    await settled(b, "follow_thread", () => closeSheet(b, () => again.click()));
+    if (b.tree === "desktop") {
+        await threadRepliesRow(b)!.click();
+        await threadRow(b, root).click();
+        await expect(threadComposer(b)).toBeVisible();
+        await expectMessage(b, reply);
+    }
+
+    // the group's first message is its first thread, whose first reply is 0
+    for (const link of [`/group/${groupId}/0?open=true`, `/group/${groupId}/0/0?open=true`]) {
+        await openGroup(b, groupId);
+        await expect(replies).toBeVisible();
+        await expect(threadComposer(b)).toHaveCount(0);
+        await followLink(b, link);
+        await expect(threadComposer(b)).toBeVisible();
+        await expectMessage(b, reply);
+    }
+});
+
+test("a community's threads are listed with what's unread, which opening one clears", async ({
+    pair,
+    users,
+}) => {
+    const { b } = pair;
+    const owner = await users.signedIn("owner", { diamond: true });
+    const name = unique("threaded");
+    const root = unique("channel thread");
+    const communityId = await createCommunity(owner, name);
+    await joinCommunity(b, communityId, name);
+    const openChannel = async (user: User) => {
+        await user.page.goto(`/community/${communityId}`);
+        await user.page
+            .getByRole("button", { name: /^#?\s*general\b/ })
+            .first()
+            .click();
+        await expect(composer(user)).toBeVisible();
+    };
+    await openChannel(b);
+    const channelId = Number(/\/channel\/(\d+)/.exec(b.page.url())?.[1]);
+    // a community's channels start muted, and a phone counts only the ones that aren't
+    await chatMenuItem(b, b.tree === "desktop" ? "Unmute notifications" : "Unmute");
+    await sendText(b, root);
+    // replying follows the thread
+    await messageAction(b, root, "thread");
+    await sendInThread(b, unique("my own reply"));
+    await openChannel(owner);
+    await messageRow(owner, root)
+        .getByRole("button", { name: /^Open thread, 1 repl/ })
+        .click();
+
+    // b's read of their own reply has to reach their canister before the page goes, or it's counted
+    await expect
+        .poll(() => threadReadSaved(b, { kind: "channel", communityId, channelId }))
+        .toBe(true);
+
+    // b looks elsewhere in the community while an answer arrives
+    await b.page.goto(`/community/${communityId}`);
+    const entry = b.page.getByRole("button", {
+        name: b.tree === "desktop" ? /^Thread replies/ : /^Threads/,
+    });
+    await expect(entry).toBeVisible();
+    await expect(entry).not.toContainText(/\d/);
+    const answer = unique("an answer");
+    await sendInThread(owner, answer);
+    await expect(entry).toContainText("1");
+
+    // in the channel, the message's replies link counts it too
+    await openChannel(b);
+    await expect(
+        messageRow(b, root).getByRole("button", { name: /^Open thread/ }),
+    ).toHaveAccessibleName("Open thread, 2 replies, 1 new");
+    await b.page.goto(`/community/${communityId}`);
+
+    await entry.click();
+    const row = threadRow(b, root);
+    await expect(row).toContainText("1 new");
+    await row.click();
+    await expectMessage(b, answer);
+
+    await expect
+        .poll(() => threadReadSaved(b, { kind: "channel", communityId, channelId }, 1))
+        .toBe(true);
+    await b.page.goto(`/community/${communityId}`);
+    await expect(entry).toBeVisible();
+    await expect(entry).not.toContainText(/\d/);
+});
+
+/**
+ * Stands in for the PeerJS signalling server, through which two devices find each other: opens each
+ * one's connection and passes on what it sends the other. Returns how many times one device has
+ * answered another's offer to connect.
+ */
+async function standInForSignalling(...users: User[]): Promise<() => number> {
+    const sockets = new Map<string, WebSocketRoute>();
+    let answers = 0;
+    for (const { context } of users) {
+        await context.routeWebSocket(/^wss:\/\/0\.peerjs\.com/, (socket) => {
+            const src = new URL(socket.url()).searchParams.get("id")!;
+            sockets.set(src, socket);
+            socket.onMessage((data) => {
+                const message = JSON.parse(String(data));
+                if (message.dst === undefined) return;
+                if (message.type === "ANSWER") answers++;
+                sockets.get(message.dst)?.send(JSON.stringify({ ...message, src }));
+            });
+            socket.send(JSON.stringify({ type: "OPEN" }));
+        });
+    }
+    return () => answers;
+}
+
+test("someone typing in a thread shows to whoever has it open", async ({ users }) => {
+    // their own people: the stand-in stays on them
+    const [a, b] = await Promise.all([users.signedIn("a"), users.signedIn("b")]);
+    const idB = (await userIdOf(b))!;
+    const answers = await standInForSignalling(a, b);
+    const [root, reply] = [unique("a thread to type in"), unique("a reply")];
+    const groupId = await groupOfTwo(a, b, idB, unique("typing"));
+    // the devices connect as the group opens while it has no messages yet: once it has some and
+    // they've all been read, opening it doesn't connect them (#11497)
+    await openGroup(a, groupId);
+    await expect(composer(a)).toBeVisible();
+    const before = answers();
+    await openGroup(b, groupId);
+    await expect.poll(answers).toBeGreaterThan(before);
+    await sendText(a, root);
+    await messageAction(a, root, "thread");
+    await sendInThread(a, reply);
+    await messageRow(b, root)
+        .getByRole("button", { name: /^Open thread, 1 repl/ })
+        .click();
+    await expectMessage(b, reply);
+
+    await expect(async () => {
+        await threadComposer(a).pressSequentially("thinking ", { delay: 50 });
+        await expect(b.page.getByText(`${a.username} is typing`).last()).toBeVisible({
+            timeout: 3_000,
+        });
+    }).toPass({ timeout: 60_000 });
+});

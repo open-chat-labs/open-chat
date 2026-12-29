@@ -226,6 +226,12 @@ test("Send offers only the saved addresses its token can go to, and pays the one
     await openSend(sender, ICP_LEDGER);
     let list = await openBook();
     await expect(list.getByText(vault.name)).toBeVisible();
+    // desktop's say which network each is on
+    if (tree === "desktop") {
+        await expect(list.getByRole("button", { name: vault.name })).toContainText(
+            "Internet Computer",
+        );
+    }
     await expect(list.getByText(friend.name)).toBeVisible();
 
     await openSend(sender, CHAT_LEDGER);

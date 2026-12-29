@@ -517,6 +517,52 @@ test(
     },
 );
 
+// a phone lists favourites under a scope of its own, and marks what the list shows
+test("Mark all as read clears what's unread in the Chats tab, then in Favourites @mobile-only", async ({
+    users,
+}) => {
+    // their own people: everything of a's is marked read
+    const [a, b] = await Promise.all([users.signedIn("a"), users.signedIn("b")]);
+    const { page } = a;
+    const name = unique("unread here");
+    const groupId = await groupOfTwo(a, b, (await userIdOf(b))!, name);
+    const row = chatRow(a, name).filter({ visible: true });
+    const unreadThenMarkedRead = async () => {
+        await sendText(b, unique("unread"));
+        // the row's name ends in how many are unread
+        await expect(row).toHaveAccessibleName(/ 1$/, { timeout: 60_000 });
+        const saved = page.waitForResponse(
+            (r) => r.ok() && (r.request().postDataBuffer()?.includes("mark_read") ?? false),
+            { timeout: 60_000 },
+        );
+        await page.getByRole("button", { name: "Chats options" }).filter({ visible: true }).click();
+        await page.getByRole("menuitem", { name: "Mark all as read" }).click();
+        await expect(row).not.toHaveAccessibleName(/ 1$/);
+        await saved;
+    };
+
+    await page.goto("/");
+    await unreadThenMarkedRead();
+    // OpenChatBot's messages were unread too
+    const tab = page.getByRole("tab", { name: /^Chats$/ });
+    await expect(tab).toBeVisible();
+    // and it holds for the next load
+    await page.reload();
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    await expect(tab).toBeVisible();
+    await expect(row).not.toHaveAccessibleName(/ 1$/);
+
+    const favourited = await page.evaluate(
+        (groupId) => window.__ocTest!.client.addToFavourites({ kind: "group_chat", groupId }),
+        groupId,
+    );
+    expect(favourited).toBe(true);
+    // from inside the app, which has it as a favourite already
+    await followLink(a, "/favourite");
+    await expect(page.getByText("Favourites", { exact: true }).first()).toBeVisible();
+    await unreadThenMarkedRead();
+});
+
 // #10906: on a phone, New group opened while the app is still starting stays open once the chats
 // are in and "/" has gone on to the chat list. The chats are kept from loading until it's open:
 // the device's copy of them is deleted, and their first load from the user's canister held
@@ -651,8 +697,9 @@ test(
         await expect(page.getByText("No bots yet.")).toHaveCount(0);
         await expect(page.getByText("No webhooks yet.")).toHaveCount(0);
 
-        failing = false;
+        // pressed while it still fails, or the app's own next try can take the button away first
         await retry.click();
+        failing = false;
         await expect(page.getByRole("button", { name: "Options for EchoBot" })).toBeVisible();
         await expect(page.getByRole("button", { name: new RegExp(`^${hook}`) })).toBeVisible();
     },
@@ -713,8 +760,9 @@ test(
         await expect(retry).toBeVisible({ timeout: 60_000 });
         await expect(page.getByRole("switch", { name: "Enable rules" })).toHaveCount(0);
 
-        failing = false;
+        // pressed while it still fails, or the app's own next try can take the button away first
         await retry.click();
+        failing = false;
         await expect(page.getByRole("textbox", { name: "Rules" })).toHaveValue("Be kind.");
     },
 );

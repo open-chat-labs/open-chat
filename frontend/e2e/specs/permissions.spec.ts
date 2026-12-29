@@ -14,7 +14,7 @@ import {
     sendText,
 } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import { openGroup } from "../fixtures/routes";
+import { openDirectChat, openGroup } from "../fixtures/routes";
 import { userIdOf, type Tree, type User } from "../fixtures/users";
 
 // Roles and permissions (#10550 phase 3): what a role lets someone do, and what the group's
@@ -197,9 +197,12 @@ test("the only owner can't step down or leave, until they've made someone else a
     await openMembers(a);
     const mine = await memberOptions(a, nameA);
     if (!mobile) {
-        // a page just loaded can start from the members it had cached, with one owner
+        // a page just loaded can start from the members it had cached, with one owner. Badges
+        // can come between the name and the role
         await expect(
-            page.getByRole("dialog").getByRole("button", { name: new RegExp(`${nameB} OWNER`) }),
+            page
+                .getByRole("dialog")
+                .getByRole("button", { name: new RegExp(`${nameB}\\b.* OWNER`) }),
         ).toBeVisible();
     }
     await mine.click();
@@ -268,7 +271,7 @@ function permission({ page, tree }: User, label: string) {
 test("reacting, polls and thread replies kept for admins aren't offered to a member, and are once they're one", async ({
     pair,
 }) => {
-    const { a, b, idB } = pair;
+    const { a, b, idA, idB } = pair;
     const { page } = a;
     const mobile = a.tree === "mobile";
     const text = unique("admins only");
@@ -355,6 +358,15 @@ test("reacting, polls and thread replies kept for admins aren't offered to a mem
 
     await changeRole(a, groupId, idB, ADMIN, MEMBER);
     await expect(() => offered(1)).toPass({ timeout: 60_000 });
+
+    // a DM never takes a poll
+    await openDirectChat(b, idA);
+    await other.getByRole("button", { name: "Add to message" }).click();
+    const attach = mobile
+        ? other.getByRole("group", { name: "Attach" })
+        : other.getByRole("menu").last();
+    await expect(attach).toContainText("Send crypto");
+    await expect(attach).not.toContainText("Poll");
 });
 
 // a phone offers new channels in Manage, which is its owner's and admins'
