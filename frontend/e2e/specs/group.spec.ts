@@ -587,8 +587,12 @@ test("a group made in the app has the settings it's given, which its member sees
     await sendText(a, late);
     await expectMessage(b, late);
     await expect(b.page.getByRole("group").filter({ hasText: early })).toHaveCount(0);
-    // admins alone could by default
+    // admins alone could by default. On a phone the app then goes back over the menu's entry in the
+    // history, which would abort the next load (closeSheet)
+    const layer = () => b.page.evaluate((): number => history.state?.layer ?? 0);
+    const under = await layer();
     await messageAction(b, late, "pin");
+    await expect.poll(layer).toBe(under);
 
     const seen = b.tree === "mobile" ? b.page : b.page.getByRole("dialog");
     await openGroup(b, groupId);

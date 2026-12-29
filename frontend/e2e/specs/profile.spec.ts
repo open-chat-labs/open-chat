@@ -985,11 +985,12 @@ test("a new username, bio and photo are on the card others open from messages, m
     await expect(composer(viewer)).toBeVisible();
     if (viewer.tree === "desktop") {
         // docked beside the chat, open from the start at this width
-        const bold = theirs.getByRole("complementary").getByRole("strong");
+        // not any bold text: a message in the chat list can have some
+        const bold = theirs.getByRole("strong").filter({ hasText: "ducks" });
         await theirs.getByRole("button", { name: "Hide side panel" }).click();
         await expect(bold).toHaveCount(0);
         await theirs.getByRole("button", { name: "View profile" }).click();
-        await expect(bold).toHaveText("ducks");
+        await expect(bold).toBeVisible();
     } else {
         await theirs.getByRole("button", { name: "Contact details" }).click();
         await expect(theirs.getByRole("strong")).toHaveText("ducks");
