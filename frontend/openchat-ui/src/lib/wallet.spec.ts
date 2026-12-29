@@ -18,6 +18,7 @@ import {
   returnPlace,
   sendingNote,
   swapAmountBlock,
+  swapPick,
   tokenMenuFlows,
   tokenOffers,
   tokenPageActions,
@@ -106,6 +107,21 @@ test("a swap's amount is checked in the token's decimals, not the places shown",
   expect(swapAmountBlock(0.00005, sol, 10)).toBeUndefined();
   expect(swapAmountBlock(1.00002, sol, 10)).toBe('over');
   expect(swapAmountBlock(1.00001, sol, 10)).toBeUndefined();
+});
+
+describe("Swap's quick picks (#11465)", () => {
+  test('Max is all of the balance, past the places shown and past what a float holds', () => {
+    const token = { held: 2, heldText: '1.999999999999999999', dp: 4, decimals: 8 };
+    expect(swapPick(token, 1)).toBe('1.999999999999999999');
+    expect(swapAmountBlock(Number(swapPick(token, 1)), token)).toBeUndefined();
+    expect(swapPick({ held: 1.23456789, dp: 4, decimals: 8 }, 1)).toBe('1.23456789');
+  });
+
+  test("a share is rounded down to the token's decimals", () => {
+    expect(swapPick({ held: 0.00000003, heldText: '0.00000003', dp: 4, decimals: 8 }, 0.5)).toBe('0.00000001');
+    expect(swapPick({ held: 2, heldText: '1.999999999999999999', dp: 4, decimals: 8 }, 0.5)).toBe('0.99999999');
+    expect(swapPick({ held: 1.23456789, dp: 4, decimals: 8 }, 0.25)).toBe('0.30864197');
+  });
 });
 
 describe("a token page's buttons and menu", () => {
