@@ -1102,7 +1102,9 @@ test("a bot added to a community answers in its channels", async ({ pair }) => {
     }
     const send = page.getByRole("switch", { name: "Send text messages" });
     await expect(send).toHaveAttribute("aria-checked", "true");
-    await page.getByRole("button", { name: /^Install( into \w+)?$/ }).click();
+    await page
+        .getByRole("button", { name: desktop ? "Install bot" : "Install", exact: true })
+        .click();
     await expect(send).toHaveCount(0);
     await expect(
         desktop
