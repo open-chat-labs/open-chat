@@ -1651,6 +1651,7 @@ describe("a conversation's context", () => {
         } as ChatSummary;
         const asked: [number, number][] = [];
         const ctx = conversationContext({
+            now: 1234,
             client: {
                 displayName: () => "",
                 getContentAsText: () => "",
@@ -1704,10 +1705,13 @@ describe("a conversation's context", () => {
         expect(asked).toEqual([[4, 6]]);
         // a thread the chat doesn't list as followed
         expect(ctx.unreadInThread(5)).toBe(0);
+        // #11517 invariant 1: the time the clock's next tick is worked out from, not one read here
+        expect(ctx.now).toBe(1234);
     });
 
     test("shows a quote's mentions as the users' and user groups' @names", () => {
         const ctx = conversationContext({
+            now: 0,
             client: {
                 displayName: () => "",
                 getContentAsText: () => "",
@@ -1782,6 +1786,7 @@ describe("a conversation's context", () => {
             ],
         ]);
         const ctx = conversationContext({
+            now: 0,
             client: {
                 displayName: () => "",
                 getContentAsText: () => "",
@@ -1902,6 +1907,7 @@ describe("what a message shows of others' messages and names (#11230)", () => {
         ]);
         const named = (chat: ChatSummary) =>
             conversationContext({
+                now: 0,
                 client: {
                     displayName: (user: UserSummary | undefined) => user?.username ?? "?",
                     isChatReadOnly: () => false,
