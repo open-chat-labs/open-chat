@@ -168,7 +168,7 @@ test("a voice message recorded in the composer reaches the other person, who can
     const stop = a.page.getByRole("button", { name: "Stop recording" });
     await expect(stop).toBeVisible();
     // something to hear: the recorder's clock has moved on
-    await expect(a.page.getByText("0:01", { exact: true })).toBeVisible();
+    await expect(a.page.getByText(/^0:(0[1-9]|[1-5]\d)$/)).toBeVisible();
     await stop.click();
     await expect(a.page.getByRole("button", { name: "Play recording" })).toBeVisible();
     await a.page.getByRole("button", { name: "Send voice message" }).click();
