@@ -197,9 +197,12 @@ test("the only owner can't step down or leave, until they've made someone else a
     await openMembers(a);
     const mine = await memberOptions(a, nameA);
     if (!mobile) {
-        // a page just loaded can start from the members it had cached, with one owner
+        // a page just loaded can start from the members it had cached, with one owner. Badges
+        // can come between the name and the role
         await expect(
-            page.getByRole("dialog").getByRole("button", { name: new RegExp(`${nameB} OWNER`) }),
+            page
+                .getByRole("dialog")
+                .getByRole("button", { name: new RegExp(`${nameB}\\b.* OWNER`) }),
         ).toBeVisible();
     }
     await mine.click();
