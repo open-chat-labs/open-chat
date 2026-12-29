@@ -24,7 +24,12 @@ import { i18nKey } from "@src/i18n/i18n";
 import { flushSync, tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { InviteWay } from "./invitePeople";
-import { MemberManagement, searchToInvite } from "./memberManagement.svelte";
+import {
+    addsMembersDirectly,
+    MemberManagement,
+    searchForNewChannel,
+    searchToInvite,
+} from "./memberManagement.svelte";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -434,6 +439,27 @@ test("a search for people to invite that fails finds nobody", async () => {
     } as never;
 
     expect(await searchToInvite(client, "group", "ann")).toEqual([[], []]);
+});
+
+// #11464: the backend refuses adding a public community's members to its channels (CommunityPublic)
+test("a new channel in a public community only invites, its members among those to invite", async () => {
+    const member = { userId: "member" };
+    const outsider = { userId: "outsider" };
+    const client = {
+        canInviteUsers: () => true,
+        searchUsersForInvite: async () => [[member], [outsider]],
+        searchCommunityMembersToAdd: async () => [[member], []],
+    } as never;
+
+    expect(addsMembersDirectly({ public: true })).toBe(false);
+    expect(await searchForNewChannel(client, { public: true }, "invite", "a")).toEqual([
+        member,
+        outsider,
+    ]);
+
+    expect(addsMembersDirectly({ public: false })).toBe(true);
+    expect(await searchForNewChannel(client, { public: false }, "members", "a")).toEqual([member]);
+    expect(await searchForNewChannel(client, { public: false }, "invite", "a")).toEqual([outsider]);
 });
 
 // #11034 invariant 1: only someone who may invite can cancel an invite

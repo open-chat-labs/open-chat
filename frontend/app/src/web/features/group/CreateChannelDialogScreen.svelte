@@ -1,7 +1,8 @@
 <!-- A new channel in the selected community, or an embedded one (CreateGroupDialog, channel mode):
      the client's blank channel with everything the dialog sets (candidateFromCreate, as an edit is
-     made), created through UpdateGroupState as the old flows did, then opened. Community members
-     picked are added, and people from outside it invited. -->
+     made), created through UpdateGroupState as the old flows did, then opened. A private community's
+     members picked are added, and people from outside it invited; a public one's members can only be
+     invited (addsMembersDirectly). -->
 <script lang="ts">
     import {
         allUsersStore,
@@ -29,7 +30,10 @@
         MIN_NAME_LENGTH,
         UpdateGroupState,
     } from "@src/logic/groupOrCommunity/group.svelte";
-    import { searchToInvite } from "@src/logic/members/memberManagement.svelte";
+    import {
+        addsMembersDirectly,
+        searchForNewChannel,
+    } from "@src/logic/members/memberManagement.svelte";
     import { toastStore } from "@src/stores/toast";
     import { AVATAR_SIZE, cropCentred } from "@src/utils/imageCrop";
     import { navigateAfterTick } from "@src/utils/navigation";
@@ -61,7 +65,9 @@
         return { userId: p.id, name: p.name, handle: p.handle, color: p.color };
     };
 
-    // the community's members held, other than you, to add; anyone on OpenChat can be searched
+    const canAddMembers = $derived(community !== undefined && addsMembersDirectly(community));
+
+    // the community's members held, other than you, to add (or invite); anyone on OpenChat can be searched
     // for to invite
     const people = $derived(
         [...$selectedCommunityMembersStore.keys()].flatMap((id) => {
@@ -71,12 +77,8 @@
     );
 
     async function search(query: string, scope: "members" | "invite") {
-        if (scope === "members") {
-            const [matches] = await client.searchCommunityMembersToAdd(query, 20);
-            return matches.map(person);
-        }
-        const [, everyone] = await searchToInvite(client, "channel", query);
-        return everyone.map(person);
+        if (community === undefined) return [];
+        return (await searchForNewChannel(client, community, scope, query)).map(person);
     }
 
     // the dialog arms on any name; a name is 3 to 40, as the old editors had it
@@ -142,6 +144,8 @@
         kind={dialog.embedded ? "embedded" : "channel"}
         communityName={community.name}
         {people}
+        invitePeople={canAddMembers ? undefined : people}
+        {canAddMembers}
         onSearchPeople={search}
         isDiamond={$isDiamondStore}
         onUpgrade={() => publish("upgrade")}
