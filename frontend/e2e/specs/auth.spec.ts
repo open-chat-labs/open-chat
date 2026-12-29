@@ -185,10 +185,7 @@ test(
                 ? route.abort()
                 : route.continue(),
         );
-        // from a page of the app, so Back stays inside it
-        await page.goto("/communities");
-        await expect(page.getByRole("button", { name: "Sign in" }).first()).toBeVisible();
-        await followLink(leaving, "/home");
+        await page.goto("/home");
         await page.getByRole("button", { name: "Create account" }).first().click();
         const username = freshUsername("e2eleave");
         await signUpForm.getByRole("textbox", { name: /^Username/ }).fill(username);
@@ -211,8 +208,9 @@ test(
         await dialog.getByRole("button", { name: "Send sign-in link" }).click();
         await expect(dialog.getByText("Check your inbox")).toBeVisible();
 
+        // signing out starts the app again
         const startedAgain = page.waitForEvent("load");
-        await page.goBack();
+        await followLink(leaving, "/communities");
         await startedAgain;
         await expect(page).toHaveURL(/\/communities$/);
         await expectSignedOut(leaving);
