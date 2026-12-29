@@ -320,11 +320,12 @@ test("CHAT sent to a group member from a thread reaches them, with its caption, 
 
 test("a prize is sent with its token, length and restrictions, needs the PIN, and the next one starts from them", async ({
     users,
-    pair,
 }) => {
-    const { b, idB } = pair;
     // their own person: a builder starts from the settings last used, and the PIN is theirs
     const host = await users.signedIn("host");
+    // theirs too: the pair can have earned the CHIT it asks for
+    const b = await users.signedIn("reader");
+    const idB = (await userIdOf(b))!;
     const { page } = host;
     const mobile = host.tree === "mobile";
     await fundIcp(host, 1);
