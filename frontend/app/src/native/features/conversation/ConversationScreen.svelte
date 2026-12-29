@@ -54,6 +54,7 @@
         swapOfferStep,
         isLifetimeDiamondStore,
         isPreviewingOrLapsed,
+        messageContextsEqual,
         messageIndexStore,
         messageReadByThem,
         messagesRead,
@@ -70,6 +71,7 @@
         selectedCommunitySummaryStore,
         userGroupSummariesStore,
         selectedServerChatStore,
+        subscribe,
         TimelineGrouper,
         translationsStore,
         unconfirmedReadByThem,
@@ -275,7 +277,7 @@
     import { navigate } from "@src/utils/navigation";
     import { nativeMessageSwipes } from "@src/utils/messageSwipe";
     import { buildDisplayName } from "@src/utils/user";
-    import { getContext, onDestroy, untrack } from "svelte";
+    import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { _, locale } from "svelte-i18n";
     import { reactedWith } from "@src/utils/emojis";
     import { DIAMOND_SCREEN, type BuilderStart, type NativeScreen } from "../../router/locations";
@@ -325,7 +327,12 @@
     import type { ReportCardDialog } from "@src/logic/moderation/moderationReportCard.svelte";
     import { blockFromProfile, memberRemovalKey } from "../details/profileBlock";
     import SearchBar from "./SearchBar.svelte";
-    import { onSearchRequest } from "./searchRequests";
+    import {
+        dropWaitingSearch,
+        onSearchRequest,
+        requestSearch,
+        searchOnceOpen,
+    } from "./searchRequests";
     import { hasConversation, onJumpRequest, requestJump } from "./jumpRequests";
     import {
         nextPin,
@@ -871,7 +878,7 @@
         }
         switch (id) {
             case "search":
-                openSearch();
+                openSearch("");
                 break;
             case "details":
                 openDetails();
@@ -1028,6 +1035,7 @@
     // the match shown is kept marked (ChatEventList's focus) and scrolled to
 
     let searchOpen = $state(false);
+    let searchAsked = $state(0);
     let query = $state("");
     let list: ChatEventList | null | undefined = $state();
 
@@ -1060,23 +1068,49 @@
         () => closeSearch(),
     );
 
-    function openSearch() {
-        query = "";
+    function openSearch(words: string) {
+        if (searchOpen) closeSearch();
+        query = words;
         searchOpen = true;
+        searchAsked += 1;
         slot.close();
+        if (words !== "") void search.search(words);
     }
 
     // the details' Search tile goes back to here and opens it (N6). The route's chat is the
     // screen's for its life: another chat is another screen
-    // (the conversation's; a thread's screen over it has no search)
+    // (the conversation's; a thread's screen over it has no search). Once it's mounted, as a search
+    // waiting for it (searchOnceOpen) opens straight away
     if (!inThread) {
-        onDestroy(
+        onMount(() =>
             onSearchRequest(
                 untrack(() => chatIdentifierToString(screen.route.chatId)),
                 openSearch,
             ),
         );
     }
+
+    // /search typed here opens the chat's search. A thread has none, so it goes back to the
+    // conversation under it; opened from the list of threads it has none under it, and the
+    // conversation opens
+    $effect(() =>
+        subscribe("searchChat", ([at, words]) => {
+            if (!messageContextsEqual(at, where)) return;
+            const chatKey = chatIdentifierToString(at.chatId);
+            if (requestSearch(chatKey, words)) {
+                if (inThread) context.back?.();
+            } else {
+                searchOnceOpen(chatKey, words);
+                navigate(routeForChatIdentifier(screen.route.scope.kind, at.chatId));
+            }
+        }),
+    );
+
+    // back on a thread before that conversation was there to take it
+    const onTop = $derived(context.onTop());
+    $effect(() => {
+        if (inThread && onTop) dropWaitingSearch();
+    });
 
     function closeSearch() {
         searchOpen = false;
@@ -2126,6 +2160,8 @@
         />
     {:else if searchOpen}
         <SearchBar
+            showing={context.onTop()}
+            asked={searchAsked}
             {query}
             count={searchCount}
             none={searchCount !== "" && search.matches.length === 0}

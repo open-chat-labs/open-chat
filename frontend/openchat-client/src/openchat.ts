@@ -16522,7 +16522,7 @@ export class OpenChat {
                     : `[🤔 FAQ: ${this.config.i18nFormatter(`faq.${topic}_q`)}](${url})`;
             this.sendMessageWithAttachment(context, msg, false, undefined, []);
         } else if (bot.command.name === "search" && bot.command.arguments[0]?.kind === "string") {
-            publish("searchChat", bot.command.arguments[0]?.value ?? "");
+            publish("searchChat", [context, bot.command.arguments[0]?.value ?? ""]);
         }
         return Promise.resolve("success");
     }

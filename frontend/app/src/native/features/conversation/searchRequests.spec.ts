@@ -1,5 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
-import { onSearchRequest, requestSearch } from "./searchRequests";
+import {
+    dropWaitingSearch,
+    onSearchRequest,
+    requestSearch,
+    searchOnceOpen,
+} from "./searchRequests";
 
 describe("search requests", () => {
     test("open the search of the conversation for that chat", () => {
@@ -33,5 +38,44 @@ describe("search requests", () => {
         expect(second).toHaveBeenCalledOnce();
         expect(first).not.toHaveBeenCalled();
         offSecond();
+    });
+
+    // #11488 invariant 3
+    test("carry the words of /search, to that chat only", () => {
+        const open = vi.fn();
+        const other = vi.fn();
+        const off = onSearchRequest("g1", open);
+        const offOther = onSearchRequest("g2", other);
+        requestSearch("g1", "cats");
+        expect(open).toHaveBeenCalledExactlyOnceWith("cats");
+        expect(other).not.toHaveBeenCalled();
+        off();
+        offOther();
+    });
+
+    test("wait for a conversation about to be opened, once", () => {
+        const open = vi.fn();
+        searchOnceOpen("g1", "cats");
+        onSearchRequest("g1", open)();
+        onSearchRequest("g1", open)();
+        expect(open).toHaveBeenCalledExactlyOnceWith("cats");
+    });
+
+    test("are dropped when another conversation is opened first", () => {
+        const open = vi.fn();
+        const other = vi.fn();
+        searchOnceOpen("g1", "cats");
+        onSearchRequest("g2", other)();
+        onSearchRequest("g1", open)();
+        expect(other).not.toHaveBeenCalled();
+        expect(open).not.toHaveBeenCalled();
+    });
+
+    test("are dropped when the user goes back before the conversation opens", () => {
+        const open = vi.fn();
+        searchOnceOpen("g1", "cats");
+        dropWaitingSearch();
+        onSearchRequest("g1", open)();
+        expect(open).not.toHaveBeenCalled();
     });
 });
