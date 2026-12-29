@@ -10,7 +10,8 @@ SCRIPT_DIR=$(dirname "$SCRIPT")
 cd $SCRIPT_DIR/..
 
 # Port of this checkout's local network: the one ICP CLI runs as icp.yaml describes (`icp network start -d`),
-# on 8080. A dfx replica works too, as the e2e tests and the Docker image still start one.
+# on 8080. The e2e tests start one of their own on another port, and a dfx replica works too, as the Docker
+# image still starts one.
 REPLICA_PORT=${OC_REPLICA_PORT:-8080}
 if ! curl -sf -o /dev/null http://127.0.0.1:$REPLICA_PORT/api/v2/status
 then

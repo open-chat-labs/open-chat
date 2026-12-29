@@ -1,6 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 import { localUrl } from "./config/local.mjs";
-import { canisterIdsPath, ownReplica, replicaPort } from "./replica/replica.mjs";
+import {
+    canisterIdsPath,
+    internetIdentityEnv,
+    ownReplica,
+    replicaPort,
+} from "./replica/replica.mjs";
 
 // The new UI against a local replica (PRD #10550). By default the suite builds the app (the native
 // build, which has both new trees) and serves it on its own port and caches, so a developer's running
@@ -95,6 +100,7 @@ export default defineConfig({
                       ? {
                             OC_REPLICA_PORT: String(replicaPort),
                             OC_CANISTER_IDS_PATH: canisterIdsPath,
+                            ...internetIdentityEnv,
                         }
                       : {}),
               },

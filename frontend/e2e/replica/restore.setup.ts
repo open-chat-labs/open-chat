@@ -5,6 +5,7 @@ import { lease } from "./pool.mjs";
 import {
     backendCommitsSince,
     leasesDir,
+    networkLauncher,
     poolDir,
     restore,
     seedMeta,
@@ -13,14 +14,26 @@ import {
     usersCreated,
 } from "./replica.mjs";
 
-// Runs before the specs, on the suite's own replica (replica/replica.mjs)
+// Runs before the specs, on the suite's own network (replica/replica.mjs)
 setup("restore the e2e replica from its seed snapshot", async ({ browser }, info) => {
     const meta = seedMeta();
     if (meta === undefined) {
         throw new Error(
-            "No e2e replica snapshot. Run `npm run seed:base` once (it needs port 8080 free), " +
-                "then `npm run seed`. See README.md, or set OC_E2E_REPLICA=dev to sign users up " +
-                "on your own replica instead.",
+            "No e2e snapshot. Run `npm run seed`. See README.md, or set OC_E2E_REPLICA=dev to " +
+                "sign users up on your own local network instead.",
+        );
+    }
+    if (meta.launcher === undefined) {
+        throw new Error(
+            "The e2e snapshot is from dfx's replica, which the suite no longer runs. Run " +
+                "`npm run seed` to make one on ICP CLI's network. See README.md.",
+        );
+    }
+    const launcher = networkLauncher().version;
+    if (launcher !== meta.launcher) {
+        console.warn(
+            `The e2e snapshot was made by network launcher ${meta.launcher}, and this is ` +
+                `${launcher}. If the network won't start on it, run \`npm run seed\` again.`,
         );
     }
     const commit = meta.wasmCommit.slice(0, 10);
@@ -37,7 +50,7 @@ setup("restore the e2e replica from its seed snapshot", async ({ browser }, info
     }
 
     restore(seedSnapshot);
-    start();
+    await start();
     // each run starts from the snapshot, not from what the last run left
     expect(await usersCreated(), "the replica's users after restoring the snapshot").toBe(
         meta.usersCreated,

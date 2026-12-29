@@ -8,9 +8,9 @@ import {
     userIdOf,
     expect,
 } from "../fixtures/users";
-import { internetIdentityContext, signInWithInternetIdentity } from "../fixtures/internetIdentity";
+import { freshIdentitySeed, signInWithInternetIdentity } from "../fixtures/internetIdentity";
 import { ethereumWallet, signInWithWallet, solanaWallet } from "../fixtures/wallets";
-import { ownReplica, seedMeta } from "../replica/replica.mjs";
+import { ownReplica } from "../replica/replica.mjs";
 
 test("a new user signs up with a passkey and signs back in with it on another device", async ({
     users,
@@ -115,13 +115,10 @@ test("a language that fails to load says so, and can be picked again", async ({ 
 test("someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only", async ({
     users,
 }) => {
-    test.skip(
-        !ownReplica || !seedMeta()?.internetIdentity,
-        "needs the seed's Internet Identity build: see the README",
-    );
-    const first = await users.add("first", internetIdentityContext);
-    const passkey = await signInWithInternetIdentity(first);
-    expect(passkey).toBeDefined();
+    test.skip(!ownReplica, "needs the Internet Identity the suite's own network comes with");
+    const seed = freshIdentitySeed();
+    const first = await users.add("first");
+    await signInWithInternetIdentity(first, seed);
 
     // a new identity has no account yet
     const username = freshUsername("ii");
@@ -129,9 +126,9 @@ test("someone new signs up with Internet Identity, and signs back in with it on 
     await expect.poll(() => userIdOf(first), { timeout: 90_000 }).not.toBeUndefined();
     const userId = await userIdOf(first);
 
-    // a browser that has never seen them, with the identity's passkey: their account, not a new one
-    const second = await users.add("second", internetIdentityContext);
-    await signInWithInternetIdentity(second, passkey);
+    // a browser that has never seen them, with the same identity: their account, not a new one
+    const second = await users.add("second");
+    await signInWithInternetIdentity(second, seed, true);
     await expect.poll(() => userIdOf(second), { timeout: 90_000 }).toBe(userId);
     await expect(
         second.page.getByRole("button", { name: new RegExp(`@${username}$`) }),

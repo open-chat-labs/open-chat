@@ -57,7 +57,7 @@ npm --prefix frontend run dev
 - `deploy-local.sh` can't fund your user, as the first user's id isn't known until they sign up. Once you have, run `./scripts/get-test-tokens.sh <username>`: it looks up your user id, the account the website's wallet reads, in the `user_index`, and sends it test ICP and CHAT.
 - `deploy-local.sh`, `upgrade-canister-local.sh`, the website's dev, mobile and Docker builds, the MiniApp service and the Android dev build (as an env var or gradle property) all read `OC_REPLICA_PORT`. The Docker images take it as a build arg.
 - The mobile dev build (`npm run dev:mobile`) reaches the replica through your nginx proxy on 8081, which isn't in this repo. Point that proxy's upstream at the new port too.
-- The e2e suite's own replica (`frontend/e2e`) runs on 8090 by default; set `OC_E2E_REPLICA_PORT` to move it if yours is there.
+- The e2e suite's own network (`frontend/e2e`), which it starts itself from ICP CLI's network launcher, runs on 8090 by default; set `OC_E2E_REPLICA_PORT` to move it if yours is there.
 
 ## Deterministic builds
 
