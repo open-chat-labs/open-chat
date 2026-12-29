@@ -80,8 +80,12 @@ describe('WalletReceive', () => {
     expect(routes().map((a) => a.href)).toEqual([
       'https://www.bitpont.com/swap/usdc/sol/#swap-workspace',
       'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/#bridgeTicket',
+      'https://www.bitpont.com/bridge/evm-56/usdc/solana/sol/#bridgeTicket',
     ]);
+    expect(routes()[2].textContent).toContain('Binance-Peg USDC (BNB Smart Chain)');
+    expect(text()).toContain('0.40%');
     for (const a of routes()) {
+      expect(a.href).not.toContain('sol-deposit-address');
       expect(a.target).toBe('_blank');
       expect(a.rel).toBe('noopener noreferrer');
     }

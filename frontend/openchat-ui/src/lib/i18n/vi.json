@@ -3397,7 +3397,7 @@
     },
     "walletReceive": {
       "getSol": "Đổi USDC lấy SOL trên Bitpont",
-      "getSolNote": "Kiểm tra phí trên Bitpont và nhận SOL vào ví riêng của bạn trước. Sau đó gửi SOL đến địa chỉ bên trên bằng một giao dịch riêng.",
+      "getSolNote": "Ngoài phí mạng, Bitpont có thể thu phí 0,40%. Hãy nhận SOL vào ví riêng của bạn trước. Sau đó, gửi SOL đến địa chỉ bên trên bằng một giao dịch riêng.",
       "addressFailed": "Không tạo được địa chỉ của bạn. Hãy thử lại sau.",
       "arrivesAs": "Nhận dưới dạng {token}",
       "copyAddress": "Sao chép địa chỉ",

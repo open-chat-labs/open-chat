@@ -19,6 +19,7 @@
     <div class="sol-routes" dir="ltr">
       <a href="https://www.bitpont.com/swap/usdc/sol/#swap-workspace" target="_blank" rel="noopener noreferrer">USDC (Solana) → SOL ↗</a>
       <a href="https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/#bridgeTicket" target="_blank" rel="noopener noreferrer">USDC (Ethereum) → SOL ↗</a>
+      <a href="https://www.bitpont.com/bridge/evm-56/usdc/solana/sol/#bridgeTicket" target="_blank" rel="noopener noreferrer">Binance-Peg USDC (BNB Smart Chain) → SOL ↗</a>
     </div>
   </details>
 {/if}

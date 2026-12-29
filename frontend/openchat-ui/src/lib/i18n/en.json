@@ -3397,7 +3397,7 @@
     },
     "walletReceive": {
       "getSol": "Get SOL with USDC on Bitpont",
-      "getSolNote": "Check fees on Bitpont and receive SOL in your own wallet first. Then send SOL to the address above in a separate transfer.",
+      "getSolNote": "Bitpont may charge 0.40% in addition to network fees. Receive SOL in your own wallet first. Then send SOL to the address above in a separate transfer.",
       "addressFailed": "Your address couldn't be generated. Try again later.",
       "arrivesAs": "Arrives as {token}",
       "copyAddress": "Copy address",
