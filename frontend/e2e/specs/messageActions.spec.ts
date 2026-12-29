@@ -260,27 +260,30 @@ test("a message that couldn't be sent says so, and Retry sends it once", async (
     await expect(b.page.getByRole("group").filter({ hasText: text })).toHaveCount(1);
 });
 
-test(
-    "Message info says a message is sent, then read once the other person has seen it",
-    {
-        tag: "@mobile-only",
-    },
-    async ({ pair }) => {
-        const { a, b, idA, idB } = pair;
-        const text = unique("seen yet");
-        // b is somewhere else
-        await b.page.goto("/notifications");
-        await openDirectChat(a, idB);
-        await sendText(a, text);
+// #11500 invariant 1: the ticks say so to a screen reader; a phone's Message info says it in words
+test("a message is marked sent, then read once the other person has seen it", async ({ pair }) => {
+    const { a, b, idA, idB } = pair;
+    const text = unique("seen yet");
+    // b is somewhere else
+    await b.page.goto("/notifications");
+    await openDirectChat(a, idB);
+    await sendText(a, text);
+    const tick = (name: string) => messageRow(a, text).getByRole("img", { name, exact: true });
+    await expect(tick("Sent")).toBeVisible();
+    const status = a.page.getByText("Status", { exact: true }).locator("..");
+    if (a.tree === "mobile") {
         await messageAction(a, text, "info");
-        const status = a.page.getByText("Status", { exact: true }).locator("..");
         await expect(status).toContainText("Sent");
+    }
 
-        await openDirectChat(b, idA);
-        await expectMessage(b, text);
+    await openDirectChat(b, idA);
+    await expectMessage(b, text);
+    if (a.tree === "mobile") {
         await expect(status).toContainText("Read", { timeout: 60_000 });
-    },
-);
+    } else {
+        await expect(tick("Read")).toBeVisible({ timeout: 60_000 });
+    }
+});
 
 test(
     "a line in the chat saying what changed says when",

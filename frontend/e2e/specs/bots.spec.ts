@@ -691,6 +691,13 @@ test("a webhook is registered, renamed, given a new URL and deleted, and only it
         .getByRole("button", { name: desktop ? "Register webhook" : "Add webhook" })
         .first()
         .click();
+    if (desktop) {
+        await page.getByRole("button", { name: "How webhooks work" }).click();
+        await expect(page.getByRole("link", { name: "bots developer guide" })).toHaveAttribute(
+            "href",
+            "https://github.com/open-chat-labs/open-chat-bots",
+        );
+    }
     await nameBox.fill(name);
     if (desktop) await page.locator('input[type="file"]').last().setInputFiles(PHOTO);
     await page.getByRole("button", { name: "Register webhook" }).last().click();
@@ -1095,7 +1102,9 @@ test("a bot added to a community answers in its channels", async ({ pair }) => {
     }
     const send = page.getByRole("switch", { name: "Send text messages" });
     await expect(send).toHaveAttribute("aria-checked", "true");
-    await page.getByRole("button", { name: /^Install( into \w+)?$/ }).click();
+    await page
+        .getByRole("button", { name: desktop ? "Install bot" : "Install", exact: true })
+        .click();
     await expect(send).toHaveCount(0);
     await expect(
         desktop

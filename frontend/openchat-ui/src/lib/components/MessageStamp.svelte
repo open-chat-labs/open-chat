@@ -8,6 +8,14 @@
 <script lang="ts" module>
   /** A message's delivery, as its tick shows it. */
   export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+  /** The tick's accessible name (a resource key). Hosts give a message the other person has read as delivered. */
+  export const STATUS_LABEL: Record<MessageStatus, string> = {
+    sending: 'ui.messageStatus.sending',
+    sent: 'ui.messageStatus.sent',
+    delivered: 'ui.messageStatus.read',
+    read: 'ui.messageStatus.read',
+    failed: 'ui.messageStatus.failed',
+  };
 </script>
 
 <script lang="ts">
@@ -37,7 +45,7 @@
   const t = useT();
 </script>
 
-{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if sent && status}<span class="tick" class:failed={status === 'failed'} style:mask="var(--icon-{ICON[status]}) center/contain no-repeat"></span>{/if}
+{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if sent && status}<span class="tick" role="img" aria-label={t(STATUS_LABEL[status])} class:failed={status === 'failed'} style:mask="var(--icon-{ICON[status]}) center/contain no-repeat"></span>{/if}
 
 <style lang="scss">
   .bin,

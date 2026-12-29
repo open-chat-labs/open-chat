@@ -6,6 +6,7 @@ import {
     ROLE_MEMBER,
     ROLE_MODERATOR,
     ROLE_OWNER,
+    type BotInstallationLocation,
     type CommunitySummary,
     type FullMember,
     type GroupAvatarLookups,
@@ -38,6 +39,13 @@ export function panelRole(role: MemberRole): PanelRole {
 
 export function appRole(role: PanelRole): MemberRole {
     return PANEL_ROLES.find(([, r]) => r === role)?.[0] ?? ROLE_MEMBER;
+}
+
+/** The bot dialog's install button: only a group says it's a group. */
+export function botInstallLabel(location: BotInstallationLocation): string {
+    return location.kind === "group_chat"
+        ? "ui.botDialog.installIntoGroup"
+        : "bots.direct.installBot";
 }
 
 // a member's tag: their role, or nothing for a plain member

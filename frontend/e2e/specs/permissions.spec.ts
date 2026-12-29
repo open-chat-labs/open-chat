@@ -84,7 +84,7 @@ test("a member the owner makes an admin can pin messages", async ({ pair }) => {
     await openGroup(a, groupId);
     await expect(
         a.tree === "desktop"
-            ? a.page.getByRole("main").getByRole("button", { name: "Pinned messages", exact: true })
+            ? a.page.getByRole("main").getByRole("button", { name: /^Pinned messages/ })
             : a.page.getByRole("button", { name: "All pinned messages" }),
     ).toBeVisible();
 });

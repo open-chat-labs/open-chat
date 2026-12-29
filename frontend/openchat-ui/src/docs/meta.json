@@ -27270,6 +27270,17 @@
         "doc": ""
       },
       {
+        "name": "guideUrl",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The bots developer guide the explainer links to."
+      },
+      {
         "name": "takenNames",
         "type": "string[]",
         "default": null,

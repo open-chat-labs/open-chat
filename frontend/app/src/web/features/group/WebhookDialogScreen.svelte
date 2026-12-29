@@ -18,6 +18,7 @@
     import { i18nKey } from "@src/i18n/i18n";
     import { toastStore } from "@src/stores/toast";
     import { AVATAR_SIZE, cropCentred } from "@src/utils/imageCrop";
+    import { BOTS_GUIDE_URL } from "@src/utils/urls";
     import { getContext, onMount, untrack } from "svelte";
     import type { DialogProps, LocalDialog } from "../app/dialogs";
 
@@ -103,6 +104,7 @@
         groupName={chat.name}
         nameMin={WEBHOOK_NAME_MIN_LENGTH}
         nameMax={WEBHOOK_NAME_MAX_LENGTH}
+        guideUrl={BOTS_GUIDE_URL}
         {takenNames}
         onSave={save}
         onRegenerate={original === undefined ? undefined : regenerate}

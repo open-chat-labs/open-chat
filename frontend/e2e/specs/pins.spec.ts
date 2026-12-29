@@ -31,7 +31,7 @@ const unique = (label: string) =>
  */
 function pinsIndicator(user: User) {
     return user.tree === "desktop"
-        ? user.page.getByRole("main").getByRole("button", { name: "Pinned messages", exact: true })
+        ? user.page.getByRole("main").getByRole("button", { name: /^Pinned messages/ })
         : user.page.getByRole("button", { name: "All pinned messages" });
 }
 
@@ -59,9 +59,13 @@ test("a pinned message is in the other person's pinned messages, until it's unpi
 
     await openGroup(b, groupId);
     await expectMessage(b, text);
+    // marked on desktop's button until they're seen (#11500)
+    const marked = b.page.getByRole("button", { name: "Pinned messages, new", exact: true });
+    if (b.tree === "desktop") await expect(marked).toBeVisible();
     await pinsIndicator(b).click();
     await expect(pinnedList(b)).toBeVisible();
     await expect(b.page.getByText(text).first()).toBeVisible();
+    await expect(marked).toHaveCount(0);
 
     await messageAction(a, text, "unpin");
     await openGroup(b, groupId);

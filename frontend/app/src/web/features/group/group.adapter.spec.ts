@@ -13,6 +13,7 @@ import {
 } from "@client";
 import { describe, expect, test } from "vitest";
 import {
+    botInstallLabel,
     collectionAvatarUrl,
     memberPerson,
     panelHeader,
@@ -148,4 +149,12 @@ describe("the user group dialog adapter", () => {
         } as MultiUserChat;
         expect(collectionAvatarUrl(channel, lookups)).toBe("https://blobs/community");
     });
+});
+
+test("only a group's bot dialog says it installs into a group", () => {
+    const group = { kind: "group_chat", groupId: "g" } as const;
+    expect(botInstallLabel(group)).toBe("ui.botDialog.installIntoGroup");
+    const community = { kind: "community", communityId: "c" } as const;
+    expect(botInstallLabel(community)).toBe("bots.direct.installBot");
+    expect(botInstallLabel({ kind: "direct_chat", userId: "b" })).toBe("bots.direct.installBot");
 });

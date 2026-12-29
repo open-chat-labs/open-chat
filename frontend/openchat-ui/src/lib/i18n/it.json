@@ -688,6 +688,7 @@
       "title": "Stai vedendo l’anteprima di {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, nuovo",
       "everyoneMuted": "Menzioni @everyone disattivate",
       "hidePanel": "Nascondi pannello laterale",
       "inFavourites": "Nei tuoi preferiti",
@@ -2264,6 +2265,12 @@
       "react": "Reagisci con {emoji}",
       "reactTip": "Reagisci",
       "removeReaction": "Rimuovi {emoji}"
+    },
+    "messageStatus": {
+      "sending": "Invio in corso",
+      "sent": "Inviato",
+      "read": "Letto",
+      "failed": "Non inviato"
     },
     "miniCall": {
       "backToCall": "Torna alla chiamata",

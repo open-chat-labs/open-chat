@@ -688,6 +688,7 @@
       "title": "את/ה בתצוגה מקדימה של {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, חדש",
       "everyoneMuted": "אזכורי @everyone מושתקים",
       "hidePanel": "הסתרת החלונית הצדדית",
       "inFavourites": "במועדפים שלך",
@@ -2264,6 +2265,12 @@
       "react": "תגובה {emoji}",
       "reactTip": "תגובה",
       "removeReaction": "הסרת {emoji}"
+    },
+    "messageStatus": {
+      "sending": "נשלחת",
+      "sent": "נשלחה",
+      "read": "נקראה",
+      "failed": "לא נשלחה"
     },
     "miniCall": {
       "backToCall": "חזרה לשיחה",

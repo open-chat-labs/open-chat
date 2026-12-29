@@ -688,6 +688,7 @@
       "title": "{name} をプレビュー中です"
     },
     "conversationHeader": {
+      "actionNew": "{label}、新着",
       "everyoneMuted": "@everyone のメンションはミュート中",
       "hidePanel": "サイドパネルを非表示",
       "inFavourites": "お気に入りに登録済み",
@@ -2264,6 +2265,12 @@
       "react": "{emoji} でリアクション",
       "reactTip": "リアクション",
       "removeReaction": "{emoji} を取り消す"
+    },
+    "messageStatus": {
+      "sending": "送信中",
+      "sent": "送信済み",
+      "read": "既読",
+      "failed": "未送信"
     },
     "miniCall": {
       "backToCall": "通話に戻る",

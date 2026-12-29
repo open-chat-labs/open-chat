@@ -688,6 +688,7 @@
       "title": "Oglądasz podgląd: {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, nowe",
       "everyoneMuted": "Wzmianki @everyone wyciszone",
       "hidePanel": "Ukryj panel boczny",
       "inFavourites": "W twoich ulubionych",
@@ -2264,6 +2265,12 @@
       "react": "Zareaguj {emoji}",
       "reactTip": "Zareaguj",
       "removeReaction": "Usuń {emoji}"
+    },
+    "messageStatus": {
+      "sending": "Wysyłanie",
+      "sent": "Wysłana",
+      "read": "Przeczytana",
+      "failed": "Niewysłana"
     },
     "miniCall": {
       "backToCall": "Wróć do rozmowy",

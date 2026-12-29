@@ -688,6 +688,7 @@
       "title": "You're previewing {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, new",
       "everyoneMuted": "@everyone mentions muted",
       "hidePanel": "Hide side panel",
       "inFavourites": "In your favourites",
@@ -2264,6 +2265,12 @@
       "react": "React {emoji}",
       "reactTip": "React",
       "removeReaction": "Remove {emoji}"
+    },
+    "messageStatus": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "read": "Read",
+      "failed": "Not sent"
     },
     "miniCall": {
       "backToCall": "Back to call",
