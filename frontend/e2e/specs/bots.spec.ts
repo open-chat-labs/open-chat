@@ -503,10 +503,11 @@ test("a webhook is registered, renamed, given a new URL and deleted, and only it
         ? page.getByPlaceholder("deploy_notifier")
         : page.getByRole("textbox", { name: "Name" });
     const copyUrl = async () => {
+        const copied = () => page.evaluate(() => navigator.clipboard.readText());
+        await page.evaluate(() => navigator.clipboard.writeText(""));
         await page.getByRole("button", { name: "Copy the URL" }).click();
-        const url = await page.evaluate(() => navigator.clipboard.readText());
-        expect(url).toMatch(/\/webhook\//);
-        return url;
+        await expect.poll(copied).toMatch(/\/webhook\//);
+        return copied();
     };
 
     await openGroup(a, groupId);
