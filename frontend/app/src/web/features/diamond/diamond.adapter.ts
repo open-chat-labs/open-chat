@@ -6,7 +6,11 @@ import {
     type EnhancedTokenDetails,
 } from "@client";
 import type { PlanKey } from "@openchat/ui/src/features/components/DiamondContent.svelte";
-import { diamondPriceE8s, walletCostE8s } from "@src/logic/diamond/diamondPayment.svelte";
+import {
+    diamondPriceE8s,
+    membershipEnd,
+    walletCostE8s,
+} from "@src/logic/diamond/diamondPayment.svelte";
 import type { WalletToken } from "@openchat/ui/src/lib/types";
 
 // DiamondDialog's props from the backend's fees, the user's membership and their CHAT and ICP.
@@ -21,6 +25,14 @@ const PLAN_DURATIONS: Record<PlanKey, DiamondMembershipDuration> = {
 /** The membership length a plan buys. */
 export function planDuration(plan: PlanKey): DiamondMembershipDuration {
     return PLAN_DURATIONS[plan];
+}
+
+/**
+ * When a plan bought now ends, in ms, as the backend will work it out (logic/diamond's
+ * `membershipEnd`): from the running membership's end when it's extended. Undefined for lifetime.
+ */
+export function planEnd(plan: PlanKey, now: number, memberUntil?: number): number | undefined {
+    return membershipEnd(planDuration(plan), now, memberUntil);
 }
 
 /** An amount in a token's smallest units as whole tokens, for a component that takes numbers. */

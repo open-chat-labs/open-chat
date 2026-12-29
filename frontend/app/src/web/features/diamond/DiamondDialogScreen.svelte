@@ -36,6 +36,7 @@
         diamondWalletTokens,
         openingPlan,
         planDuration,
+        planEnd,
     } from "./diamond.adapter";
 
     let {
@@ -136,6 +137,7 @@
     tokens={walletTokens}
     balance={chatBalance}
     prices={{}}
+    {planEnd}
     tokenPrices={payment.fees === undefined ? {} : diamondTokenPrices(payment.fees, offered)}
     approvalFees={diamondApprovalFees(tokens)}
     shortfall={payment.fees === undefined ? undefined : diamondShortfall(payment.fees, tokens)}

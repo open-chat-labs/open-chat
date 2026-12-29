@@ -13211,6 +13211,17 @@
         "doc": "Plan prices in CHAT, from the backend. Plans without a price aren't offered."
       },
       {
+        "name": "planEnd",
+        "type": "(plan: PlanKey, now: number, memberUntil?: number) => number | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "When a plan bought now ends, in ms: the backend's own length for it, from the end of the membership being extended (`memberUntil`, in ms) when there is one. Nothing for lifetime."
+      },
+      {
         "name": "chatUsd",
         "type": "number",
         "default": null,
