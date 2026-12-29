@@ -177,7 +177,9 @@ import {
     type ClientJoinCommunityResponse,
     type ClientJoinGroupResponse,
     type GateCheckSucceeded,
+    type GateChecksByLevel,
     type JoinOutcome,
+    type JoinedCommunityOnly,
     type RulesAgreedChange,
     type RulesToAccept,
     type JoinCommunity,
@@ -1063,7 +1065,7 @@ type ReAuthIdentity = {
 };
 
 // joining a channel joined its community, but not the channel
-type JoinedCommunityOnly = {
+type JoinedCommunityNotChannel = {
     kind: "joined_community_not_channel";
     community: CommunityIdentifier;
     channelFailure: ClientJoinGroupResponse;
@@ -3418,24 +3420,7 @@ export class OpenChat {
             case "success":
                 this.#gateApprovalsUsed(this.#gateCanisterId(chat));
                 this.#miniApps?.joinedChat(chat.id);
-                // a new membership (after being removed, say): its rules are asked for afresh
-                rulesAcceptedInSessionStore.update((s) => withoutChat(s, chat.id));
-                if (agreedRules !== undefined) {
-                    void this.#updateRulesAgreed({
-                        kind: "agreed",
-                        chat:
-                            agreedRules.chat !== undefined
-                                ? {
-                                      key: chatIdentifierToString(chat.id),
-                                      text: agreedRules.chat.text,
-                                  }
-                                : undefined,
-                        community:
-                            chat.id.kind === "channel" && agreedRules.community !== undefined
-                                ? { id: chat.id.communityId, text: agreedRules.community.text }
-                                : undefined,
-                    });
-                }
+                this.#rulesAgreedForChat(chat, agreedRules);
                 // a channel's join joins its community too
                 if (chat.id.kind === "channel") {
                     this.#dropPreviewOrigin({
@@ -3459,12 +3444,89 @@ export class OpenChat {
         }
     }
 
+    // the user is now in the chat: the rules they agreed to are recorded
+    #rulesAgreedForChat(chat: MultiUserChat, agreedRules: RulesToAccept | undefined): void {
+        // a new membership (after being removed, say): its rules are asked for afresh
+        rulesAcceptedInSessionStore.update((s) => withoutChat(s, chat.id));
+        if (agreedRules === undefined) return;
+        void this.#updateRulesAgreed({
+            kind: "agreed",
+            chat:
+                agreedRules.chat !== undefined
+                    ? { key: chatIdentifierToString(chat.id), text: agreedRules.chat.text }
+                    : undefined,
+            community:
+                chat.id.kind === "channel" && agreedRules.community !== undefined
+                    ? { id: chat.id.communityId, text: agreedRules.community.text }
+                    : undefined,
+        });
+    }
+
+    /**
+     * Joins a channel and, if the user isn't in it yet, its community first: two joins, each with
+     * its own level's `checks`. The community's payment is approved and taken before the channel's
+     * is approved, so neither join can take the other's. `joinGroup` joins both with one request,
+     * whose one `compositeGateIndex` the backend drops, taking whichever payment the approvals
+     * cover (#11454). The channel isn't tried unless the user is in the community, and calling
+     * this again once they are joins only the channel. Rejects if the user cancels the PIN prompt
+     * for the community's payment.
+     */
+    async joinCommunityThenChannel(
+        channel: ChannelSummary,
+        checks: GateChecksByLevel,
+        agreedRules?: RulesToAccept,
+    ): Promise<JoinOutcome | JoinedCommunityOnly> {
+        const nothing: GateCheckSucceeded = { credentials: [], paymentApprovals: new Map() };
+        const community = communitiesStore.value.get({
+            kind: "community",
+            communityId: channel.id.communityId,
+        });
+        if (community === undefined) {
+            return {
+                kind: "failed",
+                message: joinGroupFailureMessage(CommonResponses.failure(), channel.level),
+            };
+        }
+
+        const first = await this.joinCommunity(community, checks.community ?? nothing, agreedRules);
+        if (first.kind === "gate_check_failed") {
+            // still in neither, so the channel's gates are still to meet too
+            return { ...first, gates: this.accessGatesForChat(channel) };
+        }
+        if (first.kind !== "success" && first.kind !== "skipped") return first;
+        const joinedNow = first.kind === "success";
+
+        // a community's join brings those of its public channels whose gates the user meets
+        if (joinedNow && this.#inGroup(channel)) {
+            this.#rulesAgreedForChat(channel, agreedRules);
+            return first;
+        }
+
+        const joinedOnly = (failure: JoinedCommunityOnly["failure"]): JoinedCommunityOnly => ({
+            kind: "joined_community_only",
+            community: community.name,
+            gates: this.accessGatesForChat(channel, true),
+            failure,
+        });
+        let second: JoinOutcome;
+        try {
+            second = await this.joinGroup(channel, checks.channel ?? nothing, agreedRules);
+        } catch (err) {
+            // the PIN prompt for the channel's payment was dismissed
+            if (!joinedNow) throw err;
+            return joinedOnly({ kind: "cancelled" });
+        }
+        return joinedNow && (second.kind === "gate_check_failed" || second.kind === "failed")
+            ? joinedOnly(second)
+            : second;
+    }
+
     async #sendJoinGroup(
         chat: MultiUserChat,
         credentials: string[],
         paymentApprovals: PaymentGateApprovals,
         compositeGateIndex?: number,
-    ): Promise<ClientJoinGroupResponse | JoinedCommunityOnly> {
+    ): Promise<ClientJoinGroupResponse | JoinedCommunityNotChannel> {
         const approveResponse = await this.approveAccessGatePayments(chat, paymentApprovals);
         if (approveResponse.kind !== "success") {
             return approveResponse;
@@ -3487,6 +3549,7 @@ export class OpenChat {
                                 map.set(serverChat.id, serverChat),
                             );
                         } else {
+                            this.#addToHeldCommunity(serverChat);
                             serverCommunitiesStore.update((map) => {
                                 const community = map.get({
                                     kind: "community",
@@ -3563,6 +3626,19 @@ export class OpenChat {
                 return resp;
             })
             .catch(CommonResponses.failure);
+    }
+
+    // A community joined (or rejoined after lapsing) a moment ago is held here, over the synced one
+    // once the chats updates have brought it: a channel then joined is added to the one held, or it
+    // would show without its community, or as not joined, for up to a minute
+    #addToHeldCommunity(channel: ChannelSummary): void {
+        const id = { kind: "community", communityId: channel.id.communityId } as const;
+        const community = communitiesStore.value.get(id);
+        if (community === undefined || isPreviewingCommunity(community)) return;
+        // none held: the synced one, which has the channel added to it, is what shows
+        if (community.channels === serverCommunitiesStore.value.get(id)?.channels) return;
+        const others = community.channels.filter((c) => !chatIdentifiersEqual(c.id, channel.id));
+        localUpdates.addCommunity({ ...community, channels: [...others, channel] });
     }
 
     #buildVerifiedCredentialArgs(credentials: string[]): VerifiedCredentialArgs | undefined {
@@ -12113,13 +12189,8 @@ export class OpenChat {
                     map.delete(id);
                     return map;
                 });
-                localUpdates.undoAddCommunity(id);
+                this.#dropHeldCommunity(id);
                 localUpdates.removeCommunityPreview(id);
-                for (const chatId of [...localUpdates.groupChatPreviews.value.keys()]) {
-                    if (chatId.kind === "channel" && chatId.communityId === id.communityId) {
-                        localUpdates.removeGroupPreview(chatId);
-                    }
-                }
                 rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
             } else {
                 serverGroupChatsStore.update((map) => {
@@ -15727,6 +15798,17 @@ export class OpenChat {
         }
     }
 
+    // The user is no longer in a community: if they joined it a moment ago, it and its channels are
+    // still held here, the open one as a preview perhaps (#keepOpenChannel)
+    #dropHeldCommunity(id: CommunityIdentifier): void {
+        localUpdates.undoAddCommunity(id);
+        for (const chatId of [...localUpdates.groupChatPreviews.value.keys()]) {
+            if (chatId.kind === "channel" && chatId.communityId === id.communityId) {
+                localUpdates.removeGroupPreview(chatId);
+            }
+        }
+    }
+
     deleteCommunity(id: CommunityIdentifier): Promise<boolean> {
         const community = communitiesStore.value.get(id);
         if (community === undefined) return Promise.resolve(false);
@@ -15738,6 +15820,8 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind !== "success") {
                     undo?.();
+                } else {
+                    this.#dropHeldCommunity(id);
                 }
                 return resp.kind === "success";
             })
@@ -15759,6 +15843,7 @@ export class OpenChat {
                 if (resp.kind !== "success") {
                     undo?.();
                 } else {
+                    this.#dropHeldCommunity(id);
                     void this.#updateRulesAgreed({
                         kind: "forget_community",
                         communityId: id.communityId,

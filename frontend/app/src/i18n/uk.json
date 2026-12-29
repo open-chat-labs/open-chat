@@ -52,6 +52,7 @@
         "gate": "Під’їздні ворота",
         "gateCheckFailed": "Ворота доступу не зустрічаються",
         "refusedRequirement": "Не виконано під час спроби приєднатися",
+        "joinedCommunityNotChannel": "Ви приєдналися до {community}, але не до {channel}. Повторна спроба стосується лише каналу.",
         "channelTakesLifetimeDiamond": "Канал також приймає довічне Діамантове членство.",
         "confirmNeuron": {
             "any": "Я маю нейрон у {name}.",
