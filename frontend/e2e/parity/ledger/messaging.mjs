@@ -230,12 +230,25 @@ export const rows = [
     },
     {
         id: "msg-mention-groups",
-        capability: "Mention a user group or @everyone",
+        capability: "Mention a user group",
         legacy: [
             "components/home/MessageEntry.svelte:513",
             "components_mobile/home/MessageEntry.svelte:834",
         ],
-        ...both({ untested: "the communities area (user groups) and roles (@everyone)" }),
+        ...both(
+            "a community's user group can be made, mentioned in its channels, renamed and deleted",
+        ),
+    },
+    {
+        id: "msg-mention-everyone",
+        capability: "Mention @everyone",
+        legacy: [
+            "components/home/MessageEntry.svelte:513",
+            "components_mobile/home/MessageEntry.svelte:834",
+        ],
+        ...both(
+            "tips, calls, pinning, @everyone and polls kept for admins aren't offered to a member, and are once they're one",
+        ),
     },
     {
         id: "msg-markdown",

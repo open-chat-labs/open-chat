@@ -230,10 +230,10 @@ export function sendChat(principal, e8s) {
 }
 
 /**
- * Calls user_index as OpenChat's governance principal (the replica's dfx identity, locally). Throws,
- * naming `what` was asked, unless it says it did it.
+ * Has OpenChat's governance principal (the replica's dfx identity, locally) call `method` of one of
+ * its canisters. Throws unless the canister says it succeeded.
  */
-function govern(what, method, args) {
+function govern(canister, method, args) {
     const ids = JSON.parse(
         readFileSync(path.join(replicaDir, ".dfx", "local", "canister_ids.json"), "utf8"),
     );
@@ -242,33 +242,31 @@ function govern(what, method, args) {
         "--network",
         `http://127.0.0.1:${replicaPort}`,
         "call",
-        ids.user_index.local,
+        ids[canister].local,
         method,
         args,
     ]);
     // Success's Candid hash: dfx can't name the variant without the interface
     if (!/variant \{\s*(Success|2_241_809_827)\b/.test(answer)) {
-        throw new Error(`${what}: ${answer}`);
+        throw new Error(`${method} ${args}: ${answer}`);
     }
 }
 
-/** Makes the user a platform moderator. */
-export function addPlatformModerator(userId) {
-    govern(
-        `Making ${userId} a platform moderator`,
-        "add_platform_moderator",
-        `(record { user_id = principal "${userId}" })`,
-    );
-}
+/** Makes the user a platform moderator, as OpenChat's governance principal. */
+export const addPlatformModerator = (userId) =>
+    govern("user_index", "add_platform_moderator", `(record { user_id = principal "${userId}" })`);
 
-/** Makes the user a platform operator, who can set what premium items cost. */
-export function addPlatformOperator(userId) {
+/** Makes the user a platform operator, as OpenChat's governance principal. */
+export const addPlatformOperator = (userId) =>
+    govern("user_index", "add_platform_operator", `(record { user_id = principal "${userId}" })`);
+
+/** Verifies a public group or community, which keeps its `name`, as OpenChat's governance principal. */
+export const setVerified = (level, id, name) =>
     govern(
-        `Making ${userId} a platform operator`,
-        "add_platform_operator",
-        `(record { user_id = principal "${userId}" })`,
+        "group_index",
+        `set_${level}_verification`,
+        `(record { ${level}_id = principal "${id}"; name = "${name}" })`,
     );
-}
 
 /**
  * Gives the user `chit` CHIT, at least 5,000: a partner achievement called `name`, which user_index
@@ -278,7 +276,7 @@ export function awardChit(userId, chit, name) {
     const id = randomInt(2 ** 31);
     const user = `principal "${userId}"`;
     govern(
-        `Adding an achievement worth ${chit} CHIT`,
+        "user_index",
         "register_external_achievement",
         `(record { id = ${id} : nat32; submitted_by = ${user}; name = "${name}"; logo = ""; ` +
             `url = "https://partner.example"; canister_id = ${user}; ` +
@@ -286,7 +284,7 @@ export function awardChit(userId, chit, name) {
             `max_awards = 200 : nat32 })`,
     );
     govern(
-        `Awarding ${userId} ${chit} CHIT`,
+        "user_index",
         "award_external_achievement",
         `(record { achievement_id = ${id} : nat32; user_id = ${user} })`,
     );

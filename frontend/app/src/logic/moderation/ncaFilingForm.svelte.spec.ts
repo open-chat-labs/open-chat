@@ -1,6 +1,10 @@
 import type { AuthorityReportTokenResponse } from "@client";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { ncaReporterUrl } from "../../utils/ncaFiling";
 import { NcaFilingForm } from "./ncaFilingForm.svelte";
+
+// read as the module loads, so it's set before the imports
+vi.hoisted(() => vi.stubEnv("OC_NCA_REPORTER_URL", "https://nca"));
 
 function client(recorded = true) {
     const record = vi.fn(async () => recorded);
@@ -73,13 +77,34 @@ describe("the filing form", () => {
         expect(form.busy).toBe(false);
     });
 
-    test("an automated filing hands the tokens to the service; its refusal is shown", async () => {
+    test("an automated filing asks for the report's tokens and hands them to the service; its refusal is shown", async () => {
         const fetch = vi.fn(async () => ({ status: 202 }));
         vi.stubGlobal("fetch", fetch);
-        const form = new NcaFilingForm(client(), 4n, false, "https://nca", false);
+        const c = client();
+        const form = new NcaFilingForm(c, 4n, false, ncaReporterUrl, true);
         expect(await form.submitAuto()).toBeUndefined();
         fill(form);
+        form.priority = "P2";
+        form.oohAcknowledged = true;
         expect(await form.submitAuto()).toEqual({ kind: "started" });
+        expect(c.authorityReportToken).toHaveBeenCalledExactlyOnceWith(
+            4n,
+            "P2",
+            {
+                firstName: "A",
+                lastName: "B",
+                phone: "123",
+                countryCallingCode: "+44",
+                email: "a@b.c",
+            },
+            true,
+        );
+        expect(fetch).toHaveBeenCalledExactlyOnceWith("https://nca/file_report", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ vault_token: "v", submitter_token: "s" }),
+        });
+
         fetch.mockResolvedValueOnce({ status: 500 });
         expect(await form.submitAuto()).toBeUndefined();
         expect(form.failed).toBe(true);

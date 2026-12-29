@@ -96,8 +96,6 @@ export default defineConfig({
                   OC_APP_KLIPY_APIKEY: "e2e",
                   OC_E2E_BUNDLE: String(!devServer),
                   OC_APP_STORE: String(storeBuild),
-                  // offers the GIF picker: the specs stand in for KLIPY, so any key will do
-                  OC_APP_KLIPY_APIKEY: "e2e",
                   OC_VITE_CACHE_DIR: storeBuild
                       ? "node_modules/.vite-e2e-store"
                       : "node_modules/.vite-e2e",

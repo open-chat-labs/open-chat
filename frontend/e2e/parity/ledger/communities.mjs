@@ -7,20 +7,12 @@
 
 const FIND = "a community a Diamond member makes can be found in Explore and joined";
 const LEAVE = "someone who leaves a community is gone from its members";
-const CREATE =
-    "a community made in the app's dialog opens once, and pressing Create again makes no second one";
-const CREATE_CHANNEL =
-    "a channel made in the app's dialog opens once, and pressing Create again makes no second one";
 const CREATE_PHONE =
     "a community made on a phone has the channels named and the rules set, and reaches the person invited";
-const LANGUAGE = "a community's language changed in Manage is still changed after a reload";
 const MUTE_ALL =
     "a community's owner mutes and unmutes all its channels, and @everyone in them, from its menu";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
-
-const DIAMOND = { untested: "not yet (needs a Diamond user)" };
-const NOT_YET = { untested: "not yet" };
 
 export const rows = [
     {
@@ -35,8 +27,9 @@ export const rows = [
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:178",
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:232",
         ],
-        desktop: CREATE,
-        mobile: CREATE_PHONE,
+        desktop:
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        mobile: "a community made in the app has the settings it's given, which its members see, and they can be changed",
     },
     {
         id: "community-create-upgrade",
@@ -45,20 +38,32 @@ export const rows = [
             "components/home/communities/explore/Explore.svelte:51",
             "components_mobile/home/communities/explore/Explore.svelte:86",
         ],
-        desktop: NOT_YET,
+        desktop: "someone without Diamond who asks to create a community is offered it",
         mobile: {
-            untested: "who gets the upsell is newCommunity.adapter.spec's (#10375 invariant 6)",
+            covered: "app/src/native/features/communitySettings/newCommunity.adapter.spec.ts",
         },
     },
     {
         id: "community-public",
-        capability: "Make a community public or private, at creation or later (owner), asked first",
+        capability:
+            "Make a community private at creation, or public or private later (owner), asked before it goes private",
         legacy: [
             "components/home/communities/edit/Edit.svelte:161",
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:222",
         ],
-        desktop: DIAMOND,
-        mobile: NOT_YET,
+        desktop:
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        mobile: "a community made in the app has the settings it's given, which its members see, and they can be changed",
+    },
+    {
+        id: "community-public-at-creation",
+        capability: "Make a community public at creation",
+        legacy: [
+            "components/home/communities/edit/Edit.svelte:161",
+            "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:222",
+        ],
+        desktop: "someone in no community can create one from Explore, open to anyone",
+        mobile: "someone in no community can create one from Explore, open to anyone",
     },
     {
         id: "community-default-channels",
@@ -67,7 +72,8 @@ export const rows = [
             "components/home/communities/edit/Edit.svelte:193",
             "components_mobile/home/communities/createOrUpdate/Channels.svelte:61",
         ],
-        desktop: DIAMOND,
+        desktop:
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
         mobile: CREATE_PHONE,
     },
     {
@@ -77,7 +83,9 @@ export const rows = [
             "components/home/communities/edit/Edit.svelte:172",
             "components_mobile/home/communities/createOrUpdate/CommunityInfo.svelte:307",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        ),
     },
     {
         id: "community-edit",
@@ -87,18 +95,22 @@ export const rows = [
             "components/home/communities/edit/Details.svelte:78",
             "components_mobile/home/communities/details/CommunitySummary.svelte:138",
         ],
-        desktop: LANGUAGE,
-        mobile: NOT_YET,
+        desktop:
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        mobile: "a community made in the app has the settings it's given, which its members see, and they can be changed",
     },
     {
         id: "community-details",
-        capability: "See a community's details: description, rules, gates and permissions",
+        capability:
+            "See a community's details: description, visibility and rules (its gates and permissions have rows of their own)",
         legacy: [
             "components/home/communities/CommunityMenu.svelte:132",
             "components/home/communities/details/CommunityDetails.svelte:93",
             "components_mobile/home/communities/details/CommunitySummary.svelte:215",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "a community made in the app has the settings it's given, which its members see, and they can be changed",
+        ),
     },
     {
         id: "community-stats",
@@ -112,14 +124,28 @@ export const rows = [
     },
     {
         id: "explore-browse",
-        capability: "Browse Explore's public communities a page at a time, filtered by language",
+        capability: "Filter Explore's communities by language",
         legacy: [
             "components/home/communities/explore/Explore.svelte:220",
             "components/home/communities/explore/Filters.svelte:37",
             "components_mobile/home/communities/explore/Explore.svelte:389",
             "components_mobile/home/communities/explore/Filters.svelte:18",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "Explore can be filtered by language, and marks a community that's verified, as its page does",
+        ),
+    },
+    {
+        id: "explore-pages",
+        capability: "Browse Explore's public communities a page at a time",
+        legacy: [
+            "components/home/communities/explore/Explore.svelte:220",
+            "components/home/communities/explore/Filters.svelte:37",
+            "components_mobile/home/communities/explore/Explore.svelte:389",
+            "components_mobile/home/communities/explore/Filters.svelte:18",
+        ],
+        desktop: { covered: "app/src/web/features/explore/exploreQuery.spec.ts" },
+        mobile: { covered: "app/src/native/features/explore/exploreFeed.spec.ts" },
     },
     {
         id: "explore-flags",
@@ -128,13 +154,8 @@ export const rows = [
             "components/home/communities/explore/CommunityCard.svelte:51",
             "components_mobile/home/communities/explore/CommunityCard.svelte:60",
         ],
-        desktop: {
-            untested:
-                "built: web/features/explore/explore.adapter.ts (communityFlagLabels, as badges)",
-        },
-        mobile: {
-            untested: "built: native/features/explore/ExploreRowView.svelte (communityFlagLabels)",
-        },
+        desktop: { covered: "app/src/web/features/explore/explore.adapter.spec.ts" },
+        mobile: { covered: "app/src/native/features/explore/explore.adapter.spec.ts" },
     },
     {
         id: "explore-preview",
@@ -162,16 +183,31 @@ export const rows = [
             "components/home/ChatList.svelte:336",
             "components_mobile/home/LeftPanel.svelte:130",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "people are let into a private community by an invite or by its link while that's on, and are listed in it",
+        ),
     },
     {
         id: "community-accept-rules",
-        capability: "Accept a community's rules (and its channel's) before sending in a channel",
+        capability: "Accept a community's rules before sending in its channels",
         legacy: [
             "components/home/AcceptRulesModal.svelte:20",
             "components_mobile/home/AcceptRulesModal.svelte:20",
         ],
-        ...both({ untested: "not yet (the new trees ask on joining)" }),
+        ...both(
+            "a channel's own rules are accepted before the first message there, as its community's were on joining",
+        ),
+    },
+    {
+        id: "community-accept-channel-rules",
+        capability: "Accept a channel's rules before sending in it",
+        legacy: [
+            "components/home/AcceptRulesModal.svelte:20",
+            "components_mobile/home/AcceptRulesModal.svelte:20",
+        ],
+        ...both(
+            "a channel's own rules are accepted before the first message there, as its community's were on joining",
+        ),
     },
     {
         id: "community-leave",
@@ -191,22 +227,42 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:122",
             "components_mobile/home/communities/details/CommunitySummary.svelte:310",
         ],
-        desktop: NOT_YET,
-        mobile: NOT_YET,
+        desktop: "a community its owner deletes, typing its name, is gone from its members",
+        mobile: "a community its owner deletes, typing its name, is gone from its members",
     },
     {
         id: "community-channel-create",
-        capability: "Create a public or private channel, adding community members to it",
+        capability: "Create a public channel",
         legacy: [
             "components/home/communities/CommunityMenu.svelte:173",
             "components_mobile/home/communities/CommunityMenu.svelte:92",
             "components_mobile/home/communities/details/CommunitySummary.svelte:260",
         ],
-        desktop: CREATE_CHANNEL,
-        mobile: {
-            untested:
-                "built: native/features/communitySettings/ChannelsPage.svelte's Add channel → groupSettings/NewGroupScreen.svelte (people added after, from Invite people)",
-        },
+        desktop:
+            "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
+        mobile: "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
+    },
+    {
+        id: "community-channel-create-private",
+        capability: "Create a private channel",
+        legacy: [
+            "components/home/communities/CommunityMenu.svelte:173",
+            "components_mobile/home/communities/CommunityMenu.svelte:92",
+            "components_mobile/home/communities/details/CommunitySummary.svelte:260",
+        ],
+        desktop: "a private channel in a private community has the members its maker gives it",
+        mobile: "a private channel in a private community has the members its maker gives it",
+    },
+    {
+        id: "community-channel-add-members",
+        capability: "Add community members to a private channel",
+        legacy: [
+            "components/home/communities/CommunityMenu.svelte:173",
+            "components_mobile/home/communities/CommunityMenu.svelte:92",
+            "components_mobile/home/communities/details/CommunitySummary.svelte:260",
+        ],
+        desktop: "a private channel in a private community has the members its maker gives it",
+        mobile: "a private channel in a private community has the members its maker gives it",
     },
     {
         id: "community-channel-embed",
@@ -235,11 +291,9 @@ export const rows = [
             "components_mobile/home/communities/CommunityMenu.svelte:116",
             "components_mobile/home/communities/OtherChannels.svelte:58",
         ],
-        desktop: {
-            untested:
-                "built: web/features/chats/ChatsScreen.svelte's Other channels (logic/communities/otherChannels.ts)",
-        },
-        mobile: NOT_YET,
+        desktop:
+            "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
+        mobile: "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
     },
     {
         id: "community-channel-join",
@@ -248,7 +302,9 @@ export const rows = [
             "components/home/PreviewFooter.svelte:86",
             "components_mobile/home/PreviewFooter.svelte:72",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
+        ),
     },
     {
         id: "community-channel-leave",
@@ -257,7 +313,9 @@ export const rows = [
             "components/home/CurrentChatMenu.svelte:629",
             "components_mobile/home/groupdetails/GroupDetails.svelte:426",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
+        ),
     },
     {
         id: "community-channel-delete",
@@ -266,7 +324,9 @@ export const rows = [
             "components/home/groupdetails/AdvancedSection.svelte:28",
             "components_mobile/home/groupdetails/GroupDetails.svelte:403",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted",
+        ),
     },
     {
         id: "community-members",
@@ -275,7 +335,9 @@ export const rows = [
             "components/home/communities/CommunityMenu.svelte:140",
             "components_mobile/home/membership/MembersSummary.svelte:57",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "people are let into a private community by an invite or by its link while that's on, and are listed in it",
+        ),
     },
     {
         id: "community-invite",
@@ -284,18 +346,35 @@ export const rows = [
             "components/home/communities/CommunityMenu.svelte:149",
             "components_mobile/home/membership/MembersSummary.svelte:65",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "people are let into a private community by an invite or by its link while that's on, and are listed in it",
+        ),
     },
     {
         id: "community-link",
-        capability: "Copy or share a community's link; turn a private one's invite link on or off",
+        capability: "Copy a community's link; turn a private one's invite link on or off",
         legacy: [
             "components/home/communities/CommunityMenu.svelte:195",
             "components/home/communities/details/CommunityDetails.svelte:116",
             "components_mobile/home/communities/details/CommunitySummary.svelte:192",
             "components_mobile/home/membership/Share.svelte:59",
         ],
-        ...both({ untested: "not yet (needs clipboard permission)" }),
+        ...both(
+            "people are let into a private community by an invite or by its link while that's on, and are listed in it",
+        ),
+    },
+    {
+        id: "community-link-share",
+        capability: "Share a community's link",
+        legacy: [
+            "components/home/communities/CommunityMenu.svelte:195",
+            "components/home/communities/details/CommunityDetails.svelte:116",
+            "components_mobile/home/communities/details/CommunitySummary.svelte:192",
+            "components_mobile/home/membership/Share.svelte:59",
+        ],
+        desktop:
+            "people are let into a private community by an invite or by its link while that's on, and are listed in it",
+        mobile: { covered: "app/src/utils/share.spec.ts" },
     },
     {
         id: "community-user-groups",
@@ -306,11 +385,9 @@ export const rows = [
             "components_mobile/home/communities/details/UserGroups.svelte:83",
             "components_mobile/home/communities/details/EditUserGroup.svelte:144",
         ],
-        desktop: NOT_YET,
-        mobile: {
-            untested:
-                "built: native/features/communitySettings/UserGroupsPage.svelte, UserGroupScreen.svelte",
-        },
+        desktop:
+            "a community's user group can be made, mentioned in its channels, renamed and deleted",
+        mobile: "a community's user group can be made, mentioned in its channels, renamed and deleted",
     },
     {
         id: "community-display-name",
@@ -319,7 +396,9 @@ export const rows = [
             "components/home/profile/CommunityProfile.svelte:39",
             "components_mobile/home/user_profile/CommunitySettings.svelte:62",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "the name someone goes by in a community, set in their settings, is on their messages there",
+        ),
     },
     {
         id: "community-mute-all",
@@ -348,7 +427,9 @@ export const rows = [
             "components/home/communities/CommunityMenu.svelte:204",
             "components_mobile/home/communities/CommunityMenu.svelte:101",
         ],
-        ...both(NOT_YET),
+        ...both(
+            "a community with something unread is marked in the list of communities, until all of it is marked read",
+        ),
     },
     {
         id: "community-unread",
@@ -357,8 +438,8 @@ export const rows = [
             "components/home/nav/LeftNav.svelte:234",
             "components_mobile/home/communities_sheet/CommunitiesScroller.svelte:54",
         ],
-        desktop: { untested: "not yet (a dot on the rail, not a count)" },
-        mobile: NOT_YET,
+        desktop: { covered: "app/src/web/features/rail/rail.adapter.spec.ts" },
+        mobile: "a community with something unread is marked in the list of communities, until all of it is marked read",
     },
     {
         id: "community-reorder",
@@ -367,11 +448,8 @@ export const rows = [
             "components/home/nav/LeftNav.svelte:91",
             "components_mobile/home/communities_sheet/CommunitiesList.svelte:60",
         ],
-        desktop: {
-            untested:
-                "built: web/features/app/AppScreen.svelte (drag or Move up / down; rail/rail.adapter.ts communitiesInOrder)",
-        },
-        mobile: NOT_YET,
+        desktop: "the order someone drags their communities into is kept",
+        mobile: "the order someone drags their communities into is kept",
     },
     {
         id: "community-freeze",
@@ -380,11 +458,9 @@ export const rows = [
             "components/home/communities/CommunityMenu.svelte:280",
             "components_mobile/home/communities/CommunityMenu.svelte:138",
         ],
-        desktop: { untested: "not yet (needs a platform moderator)" },
-        mobile: {
-            untested:
-                "built: native/features/communities/CommunityHome.svelte (header menu), CommunityPreview.svelte (kebab), moderation/FreezeSheet.svelte",
-        },
+        desktop:
+            "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
+        mobile: "a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen",
     },
 
     // Gaps found by the code-reading triage of 2026-12-21. Each names the issue that tracks it.
@@ -405,11 +481,9 @@ export const rows = [
             "components/home/nav/LeftNavItem.svelte:50",
             "components_mobile/home/communities/SelectedCommunityHeader.svelte:55",
         ],
-        desktop: {
-            untested:
-                "built: openchat-ui ChatListHeader and NavRail (verified; web/features/rail/rail.adapter.ts)",
-        },
-        mobile: { untested: "built: native/features/communities/CommunityHome.svelte" },
+        desktop:
+            "Explore can be filtered by language, and marks a community that's verified, as its page does",
+        mobile: "Explore can be filtered by language, and marks a community that's verified, as its page does",
     },
     {
         id: "explore-verified",
@@ -418,10 +492,8 @@ export const rows = [
             "components/home/communities/explore/CommunityCard.svelte:80",
             "components_mobile/home/communities/explore/CommunityMatch.svelte:34",
         ],
-        desktop: { untested: "built: web/features/explore/explore.adapter.ts (verified)" },
-        mobile: {
-            untested: "built: native/features/explore/explore.adapter.ts (verified)",
-        },
+        desktop: { covered: "app/src/web/features/explore/explore.adapter.spec.ts" },
+        mobile: "Explore can be filtered by language, and marks a community that's verified, as its page does",
     },
     {
         id: "community-channel-private-owner",
@@ -439,10 +511,8 @@ export const rows = [
         id: "community-create-first",
         capability: "Someone in no community can create one",
         legacy: ["components_mobile/home/WelcomePage.svelte:228"],
-        desktop: {
-            untested: "built: web/features/explore/ExploreScreen.svelte (Create, from Explore)",
-        },
-        mobile: "someone in no community can create one from Explore",
+        desktop: "someone in no community can create one from Explore, open to anyone",
+        mobile: "someone in no community can create one from Explore, open to anyone",
     },
     {
         id: "community-channel-browse-details",
@@ -500,10 +570,8 @@ export const rows = [
         id: "community-user-groups-search",
         capability: "Search a community's user groups by name",
         legacy: ["components_mobile/home/communities/details/UserGroups.svelte:24"],
-        desktop: {
-            untested:
-                "built: openchat-ui's GroupPanel, its user groups search (web/features/group/GroupPanelView.svelte)",
-        },
+        desktop:
+            "a community's user group can be made, mentioned in its channels, renamed and deleted",
         mobile: {
             difference: "the user groups are a plain list with no search",
             decided: "Julian 2026-12-22",
@@ -513,13 +581,8 @@ export const rows = [
         id: "community-tab-unread",
         capability: "The Communities tab shows a dot while any community has something unread",
         legacy: ["components_mobile/home/bottom_bar/BottomBar.svelte:63"],
-        desktop: {
-            untested:
-                "built: each community's pin on the rail has its own dot (web/features/rail/rail.adapter.ts pinsFor)",
-        },
-        mobile: {
-            untested: "built: native/shell/tabBar.adapter.ts (logic/chats/unreadMark.ts)",
-        },
+        desktop: { covered: "app/src/web/features/rail/rail.adapter.spec.ts" },
+        mobile: "a community with something unread is marked in the list of communities, until all of it is marked read",
     },
     {
         id: "community-unread-kinds",
@@ -544,12 +607,19 @@ export const rows = [
     },
     {
         id: "community-threads-unread-muted",
-        capability:
-            "A community's Threads row shows the muted count, greyed, when every unread reply is in a muted channel",
+        capability: "A community's Threads row counts unread replies in a muted channel",
         legacy: ["components_mobile/home/ThreadIndicator.svelte:15"],
-        desktop: {
-            untested: "built: web/features/chats/ChatsScreen.svelte (unreadCountShown)",
+        desktop: "a community's Threads row counts replies in a muted channel",
+        mobile: {
+            difference: "no count while every unread reply is in a muted channel",
+            decided: "Julian 2026-12-22",
         },
+    },
+    {
+        id: "community-threads-unread-greyed",
+        capability: "That count is greyed while every unread reply is in a muted channel",
+        legacy: ["components_mobile/home/ThreadIndicator.svelte:15"],
+        desktop: { covered: "openchat-client/src/utils/unread.spec.ts" },
         mobile: {
             difference: "no count while every unread reply is in a muted channel",
             decided: "Julian 2026-12-22",
@@ -567,9 +637,7 @@ export const rows = [
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
         },
-        mobile: {
-            untested: "built: native/features/communities/CommunitySwitcher.svelte (switcher.ts)",
-        },
+        mobile: { covered: "app/src/native/features/communities/switcher.spec.ts" },
     },
     {
         id: "community-details-owner",
@@ -600,10 +668,7 @@ export const rows = [
         id: "community-channel-create-members",
         capability: "Pick community members for a new private channel while making it",
         legacy: ["components_mobile/home/createOrUpdateGroup/GroupInfo.svelte:263"],
-        desktop: {
-            untested:
-                "built: web/features/group/CreateChannelDialogScreen.svelte (members picked are added)",
-        },
+        desktop: "a private channel in a private community has the members its maker gives it",
         mobile: {
             difference: "people are invited once the channel is made",
             decided: "Julian 2026-12-22",
@@ -631,14 +696,9 @@ export const rows = [
             "components/home/ChatMessage.svelte:419",
             "components_mobile/home/message/MessageBubble.svelte:118",
         ],
-        desktop: {
-            untested:
-                "built: logic/conversation/messageRow.ts communityMemberName, web/features/conversation/MessageArea.svelte",
-        },
-        mobile: {
-            untested:
-                "built: logic/conversation/messageRow.ts communityMemberName, native/features/conversation/ConversationScreen.svelte",
-        },
+        desktop:
+            "the name someone goes by in a community, set in their settings, is on their messages there",
+        mobile: "the name someone goes by in a community, set in their settings, is on their messages there",
     },
     {
         id: "community-referred-members",
@@ -692,9 +752,7 @@ export const rows = [
             "A new community's channel names are checked as they're typed: 3 to 40 characters, no two the same whatever their case",
         legacy: ["components/home/communities/edit/ChooseChannels.svelte:20"],
         desktop: "a new community's channel names are checked as they're added, and it needs one",
-        mobile: {
-            untested: "built: logic/communities/channelNames.ts (channelNameProblems)",
-        },
+        mobile: { covered: "app/src/logic/communities/channelNames.spec.ts" },
     },
     {
         id: "community-channel-external-host",

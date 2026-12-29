@@ -1,5 +1,18 @@
 import { installBot } from "../fixtures/bots";
-import { expectConfirmed, expectMessage, PHOTO, sendText } from "../fixtures/messages";
+import { chatMenuItem, openChatMenu } from "../fixtures/chatMenu";
+import { createCommunity, joinCommunity } from "../fixtures/communities";
+import {
+    composer,
+    copied,
+    expectConfirmed,
+    expectMessage,
+    messageAction,
+    messageRow,
+    PHOTO,
+    pickCropped,
+    sendText,
+    shareLinkToChat,
+} from "../fixtures/messages";
 import {
     createGroupWithRules,
     createPrivateGroup,
@@ -10,10 +23,12 @@ import {
     setGroupDescription,
     setGroupRules,
 } from "../fixtures/groups";
+import { setPermission } from "../fixtures/permissions";
 import { followLink, openGroup } from "../fixtures/routes";
 import { expect, test } from "../fixtures/pair";
 import { freshUsername, signUp, userIdOf, type User } from "../fixtures/users";
 import { registerWebhook } from "../fixtures/webhooks";
+import { setVerified } from "../replica/replica.mjs";
 
 test("someone invited to a private group joins it, and the members see what they send", async ({
     users,
@@ -443,6 +458,206 @@ test("a group made in the app reaches the person invited to it", async ({ pair }
         .toEqual({ name, everyone: ADMIN });
 });
 
+/** Presses Create group, for the group named `name` made in the app, and returns its id. */
+async function createStartedGroup({ page, tree }: User, name: string): Promise<string> {
+    await page.getByRole("button", { name: "Create group" }).click();
+    // desktop opens another chat at "/", which can be an older group, until this one is made
+    await expect(
+        tree === "mobile"
+            ? page.getByRole("button", { name: "Group details" })
+            : page.getByRole("main").getByRole("button", { name: "Manage group" }),
+    ).toContainText(name);
+    return /\/group\/([^/?]+)/.exec(page.url())![1];
+}
+
+test("a group can be made open to anyone, and closed again once its owner says they mean to", async ({
+    pair,
+}) => {
+    const { a, b } = pair;
+    const { page } = a;
+    const mobile = a.tree === "mobile";
+    const name = unique("open first");
+    await page.goto("/");
+    if (mobile) {
+        await page.getByRole("button", { name: "Chats options" }).click();
+        await page.getByRole("menuitem", { name: "New group" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByPlaceholder("Group name").fill(name);
+        await page.getByRole("switch", { name: /^Public group/ }).click();
+    } else {
+        await page.getByRole("button", { name: "More options" }).first().click();
+        await page.getByRole("menuitem", { name: "Create new group" }).click();
+        await page.getByPlaceholder("Group name").fill(name);
+        await page.getByRole("dialog").getByRole("switch", { name: "Public group" }).click();
+    }
+    const groupId = await createStartedGroup(a, name);
+    await openGroup(b, groupId);
+    await expect(b.page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
+
+    await openGroupDetails(a);
+    if (mobile) await page.getByRole("button", { name: "Edit group" }).click();
+    await page.getByRole("switch", { name: /^Public group/ }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(
+        page.getByText("Do you definitely want to make this group private?"),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Yes please", exact: true }).click();
+    await expect(async () => {
+        await openGroup(b, groupId);
+        await expect(
+            b.page.getByText(mobile ? "No access" : "Page not found", { exact: true }),
+        ).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test("a group made in the app has the settings it's given, which its member sees, and can be opened up later", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const { page } = a;
+    const mobile = a.tree === "mobile";
+    const name = unique("all set");
+    const about = `${name}, for a few of us`;
+    test.setTimeout(300_000);
+    const [first, early, late] = ["hello", "before you came", "now you're here"].map(unique);
+
+    await page.goto("/");
+    if (mobile) {
+        await page.getByRole("button", { name: "Chats options" }).click();
+        await page.getByRole("menuitem", { name: "New group" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByPlaceholder("Group name").fill(name);
+        await page.getByRole("textbox", { name: "Description" }).fill(about);
+        // on unless it's switched off
+        await page.getByRole("switch", { name: /^Message history/ }).click();
+        await page.getByRole("switch", { name: "Disappearing messages" }).click();
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await page.getByRole("switch", { name: "Enable rules" }).click();
+        await page.getByRole("textbox", { name: "Rules" }).fill("Be kind.");
+        await page.getByRole("button", { name: "Done" }).click();
+        await page.getByRole("button", { name: /^Permissions/ }).click();
+        await setPermission(a, "Pin messages", "everyone");
+        await page.getByRole("button", { name: "Done" }).click();
+    } else {
+        await page.getByRole("button", { name: "More options" }).first().click();
+        await page.getByRole("menuitem", { name: "Create new group" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByPlaceholder("Group name").fill(name);
+        await dialog.getByPlaceholder("Tell people what your group is about").fill(about);
+        await dialog.getByRole("button", { name: "More options" }).click();
+        // off unless it's switched on
+        await expect(
+            dialog.getByRole("switch", { name: "Visible chat history" }),
+        ).not.toBeChecked();
+        await dialog.getByRole("switch", { name: "Disappearing messages" }).click();
+        await dialog.getByRole("tab", { name: "Rules" }).click();
+        await dialog.getByRole("switch", { name: "Enable rules for the group" }).click();
+        await dialog
+            .getByPlaceholder("Anything members should know before they join")
+            .fill("Be kind.");
+        await dialog.getByRole("tab", { name: "Permissions" }).click();
+        await setPermission(a, "Pin messages", "everyone");
+    }
+    const groupId = await createStartedGroup(a, name);
+    // its owner is asked to agree to the rules too, once they've loaded
+    const accept = page
+        .getByRole("dialog", { name: "Chat rules" })
+        .getByRole("button", { name: "Accept", exact: true });
+    for (const text of [first, early]) {
+        await sendText(a, text);
+        const sent = page.getByRole("group").filter({ hasText: text });
+        await expect(accept.or(sent).first()).toBeVisible();
+        if (await accept.isVisible()) await accept.click();
+        await expectConfirmed(a, text);
+    }
+    await expect(messageRow(a, early)).toContainText(/\d+[dh] left/);
+
+    // the member agrees to its rules, and has only what's sent from their invite on
+    const invited = await page.evaluate(
+        ({ groupId, idB }) =>
+            window.__ocTest!.client.inviteUsers({ kind: "group_chat", groupId }, [idB]),
+        { groupId, idB },
+    );
+    expect(invited).toBe(true);
+    await openGroup(b, groupId);
+    await b.page.getByRole("button", { name: /^Join/ }).first().click();
+    await b.page.getByRole("button", { name: "Agree and join", exact: true }).click();
+    await expect(composer(b)).toBeVisible();
+    await openGroup(a, groupId);
+    await sendText(a, late);
+    await expectMessage(b, late);
+    await expect(b.page.getByRole("group").filter({ hasText: early })).toHaveCount(0);
+    // admins alone could by default
+    await messageAction(b, late, "pin");
+
+    const seen = b.tree === "mobile" ? b.page : b.page.getByRole("dialog");
+    await openGroup(b, groupId);
+    await openGroupDetails(b);
+    await expect(seen.getByText(about)).toBeVisible();
+    if (mobile) {
+        await expect(seen.getByText(/^Private group/).first()).toBeVisible();
+        await expect(seen.getByText("Hidden from new members")).toBeVisible();
+        await expect(seen.getByText("Be kind.")).toBeVisible();
+        await expect(seen.getByText(/^Disappearing messages\s*(?!.*Off)/).first()).toBeVisible();
+    } else {
+        await expect(seen.getByText(/Private/).first()).toBeVisible();
+        await expect(seen.getByText(/only see messages from when they join/)).toBeVisible();
+        await expect(seen.getByText(/^Messages disappear after/)).toBeVisible();
+        await seen.getByRole("button", { name: "Rules" }).click();
+        await expect(seen.getByText("Be kind.")).toBeVisible();
+    }
+
+    // its owner opens it to anyone, once they've said they mean to, and stops the messages going
+    await openGroup(a, groupId);
+    await openGroupDetails(a);
+    if (mobile) await page.getByRole("button", { name: "Edit group" }).click();
+    // the phone's page before it has the second one too
+    await page.getByRole("switch", { name: /^Public group/ }).click();
+    await page.getByRole("switch", { name: "Disappearing messages" }).last().click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Do you definitely want to make this group public?")).toBeVisible();
+    await page.getByRole("button", { name: "Yes please", exact: true }).click();
+    await expect(async () => {
+        await openGroup(b, groupId);
+        await openGroupDetails(b);
+        await expect(
+            b.page.getByText(mobile ? /^Public group/ : /^Public: anyone can find/).first(),
+        ).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    if (!mobile) await expect(b.page.getByText(/^Messages disappear after/)).toHaveCount(0);
+
+    // and new rules, which it asks members to accept before they send again
+    await openGroup(a, groupId);
+    await openGroupDetails(a);
+    await page.getByRole("button", { name: "Rules", exact: true }).click();
+    await page
+        .getByRole("textbox", {
+            name: mobile ? "Rules" : "Anything members should know before they join",
+        })
+        .fill("Be brief.");
+    await page
+        .getByRole("switch", {
+            name: mobile
+                ? /^Ask members to accept them again/
+                : "Ask members to accept the new rules",
+        })
+        .click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(
+        page.getByRole("button", { name: mobile ? /^(Save changes|Saving)/ : "Discard changes" }),
+    ).toHaveCount(0);
+    const text = unique("agreed");
+    await openGroup(b, groupId);
+    await sendText(b, text);
+    const prompt = b.page.getByRole("dialog", { name: "Chat rules" });
+    await expect(prompt).toContainText("Be brief.");
+    await prompt.getByRole("button", { name: "Accept", exact: true }).click();
+    await openGroup(a, groupId);
+    await expectMessage(a, text);
+    // it's from after they stopped disappearing
+    await expect(messageRow(a, text)).not.toContainText(/\d+[mdh] left/);
+});
+
 // #11235 and #11215: the backend converts a group for a Diamond member only, so nobody else is
 // asked to confirm a conversion that can't happen
 test("someone without Diamond who asks to convert a group to a community is offered Diamond", async ({
@@ -768,30 +983,433 @@ test(
 );
 
 // #11235 invariant 1: links in a description and in rules someone can only read are links to follow
-test(
-    "a member can follow links in the group's description and rules",
-    { tag: "@desktop-only" },
-    async ({ pair }) => {
-        const { a: owner, b: member, idB } = pair;
-        const groupId = await groupOfTwo(owner, member, idB, unique("linked details"));
-        await setGroupDescription(owner, groupId, "Read [our guide](https://example.com/guide).");
-        await setGroupRules(owner, groupId, "Keep to https://example.com/rules");
+test("a member can follow links in the group's description and rules", async ({ pair }) => {
+    const { a: owner, b: member, idB } = pair;
+    const groupId = await groupOfTwo(owner, member, idB, unique("linked details"));
+    await setGroupDescription(owner, groupId, "Read [our guide](https://example.com/guide).");
+    await setGroupRules(owner, groupId, "Keep to https://example.com/rules");
 
-        const dialog = member.page.getByRole("dialog");
-        const guide = dialog.getByRole("link", { name: "our guide" });
-        // a page just loaded can open on what it had cached, from before the changes
+    const desktop = member.tree === "desktop";
+    const details = desktop ? member.page.getByRole("dialog") : member.page;
+    const guide = details.getByRole("link", { name: "our guide" });
+    const rules = details.getByRole("link", { name: "https://example.com/rules" });
+    // a page just loaded can open on what it had cached, from before the changes
+    await expect(async () => {
+        await openGroup(member, groupId);
+        await openGroupDetails(member);
+        await expect(guide).toHaveAttribute("href", "https://example.com/guide", {
+            timeout: 5_000,
+        });
+        // a phone's details show the rules too
+        if (desktop) {
+            await details.getByRole("button", { name: /^1 rule\b/ }).click({ timeout: 5_000 });
+        }
+        await expect(rules).toHaveAttribute("href", /^https:\/\/example\.com\/rules/, {
+            timeout: 5_000,
+        });
+    }).toPass({ timeout: 60_000 });
+
+    // the page takes no other input, but its link does
+    await rules.click({ trial: true });
+});
+
+test("a group can be pinned, made a favourite, muted and archived from the chat list, and put back", async ({
+    pair,
+}) => {
+    const { a } = pair;
+    const { page } = a;
+    const [older, newer] = [unique("older"), unique("newer")];
+    const [olderId, newerId] = [
+        await createPrivateGroup(a, older, []),
+        await createPrivateGroup(a, newer, []),
+    ];
+    for (const groupId of [olderId, newerId]) {
+        await openGroup(a, groupId);
+        const text = unique("here");
+        await sendText(a, text);
+        await expectConfirmed(a, text);
+    }
+    const either = page.getByRole("button", {
+        name: new RegExp(`^(Private )?(${older}|${newer})`),
+    });
+    // a page just loaded can open on what it had cached, from before the change
+    const expectFirst = (name: string) =>
+        expect(async () => {
+            await page.goto("/");
+            await expect(either).toHaveCount(2, { timeout: 5_000 });
+            await expect(either.first()).toContainText(name, { timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+    const answered = (call: string) =>
+        page.waitForResponse((r) => Boolean(r.request().postDataBuffer()?.includes(call)));
+    // waits for the change to be taken, as the page is reloaded next
+    const pick = async (item: string, call: string) => {
+        const taken = answered(call);
+        await chatRow(a, older).click({ button: "right" });
+        await page.getByRole("menuitem", { name: item, exact: true }).click();
+        await taken;
+    };
+    const expectOffered = async (item: string) => {
         await expect(async () => {
-            await openGroup(member, groupId);
-            await openGroupDetails(member);
-            await expect(guide).toHaveAttribute("href", "https://example.com/guide", {
+            await page.goto("/");
+            await chatRow(a, older).click({ button: "right", timeout: 5_000 });
+            await expect(page.getByRole("menuitem", { name: item, exact: true })).toBeVisible({
                 timeout: 5_000,
             });
-            await dialog.getByRole("button", { name: /^1 rule\b/ }).click({ timeout: 5_000 });
         }).toPass({ timeout: 60_000 });
+        // closes the menu: a phone's Escape goes back in history, sometimes to the page before
+        await page.goto("/");
+    };
 
-        // the page takes no other input, but its link does
-        const rules = dialog.getByRole("link", { name: "https://example.com/rules" });
-        await expect(rules).toHaveAttribute("href", /^https:\/\/example\.com\/rules/);
-        await rules.click({ trial: true });
+    await expectFirst(newer);
+    await pick("Pin chat", "pin_chat_v2");
+    await expectFirst(older);
+    await pick("Unpin chat", "unpin_chat_v2");
+    await expectFirst(newer);
+
+    await pick("Mute notifications", "toggle_mute_notifications");
+    await expectOffered("Unmute notifications");
+    await pick("Unmute notifications", "toggle_mute_notifications");
+    await expectOffered("Mute notifications");
+
+    await pick("Add to favourites", "manage_favourite_chats");
+    await expect(async () => {
+        await page.goto("/favourite");
+        await expect(chatRow(a, older)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(chatRow(a, newer)).toHaveCount(0);
+    await pick("Remove from favourites", "manage_favourite_chats");
+    // with none left, Favourites goes back to the chats
+    await expectOffered("Add to favourites");
+
+    // archived, it's found by searching for it, and back in the list once it's opened
+    await pick("Archive chat", "archive_unarchive_chats");
+    await expect(chatRow(a, older)).toHaveCount(0);
+    await expect(chatRow(a, newer)).toBeVisible();
+    if (a.tree === "mobile") {
+        await page.getByRole("button", { name: "Search chats, people and groups" }).click();
+    }
+    await page
+        .getByPlaceholder(
+            a.tree === "desktop" ? "Search conversations" : "Search chats, people and groups",
+        )
+        .fill(older.split(" ").pop()!);
+    const unarchived = answered("archive_unarchive_chats");
+    await page
+        .getByRole("button", { name: new RegExp(older) })
+        .first()
+        .click();
+    await expect(composer(a)).toBeVisible();
+    await unarchived;
+    await expect(async () => {
+        await page.goto("/");
+        await expect(chatRow(a, older)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test("a group's @everyone mentions can be muted, and unmuted", async ({ pair }) => {
+    const { a } = pair;
+    const { page } = a;
+    const groupId = await createPrivateGroup(a, unique("everyone muted"), []);
+    // desktop's is in the chat's menu, a phone's is a switch in the group's details
+    const expectMuted = (muted: boolean) =>
+        expect(async () => {
+            await openGroup(a, groupId);
+            if (a.tree === "desktop") {
+                await (
+                    await openChatMenu(a)
+                )
+                    .getByRole("menuitem", {
+                        name: muted ? "Unmute @everyone" : "Mute @everyone",
+                        exact: true,
+                    })
+                    .click({ trial: true, timeout: 5_000 });
+            } else {
+                await openGroupDetails(a);
+                await expect(page.getByRole("switch", { name: "Mute @everyone" })).toBeChecked({
+                    checked: muted,
+                    timeout: 5_000,
+                });
+            }
+        }).toPass({ timeout: 60_000 });
+    const change = () =>
+        a.tree === "desktop"
+            ? page.getByRole("menuitem", { name: /mute @everyone$/i }).click()
+            : page.getByRole("switch", { name: "Mute @everyone" }).click();
+
+    await expectMuted(false);
+    await change();
+    await expectMuted(true);
+    await change();
+    await expectMuted(false);
+});
+
+test("a private group's link lets someone in while it's on, and an old one doesn't once it's reset", async ({
+    pair,
+}) => {
+    const { a, b } = pair;
+    const desktop = a.tree === "desktop";
+    const groupId = await createPrivateGroup(a, unique("by link"), []);
+    const elsewhere = unique("shared to");
+    const elsewhereId = await createPrivateGroup(a, elsewhere, []);
+    const link = a.page.getByRole("switch", {
+        name: desktop ? "Enable sharing via link" : "Share via link",
+    });
+    const copyLink = a.page.getByRole("button", { name: "Copy link", exact: true });
+    const openLink = async () => {
+        await openGroup(a, groupId);
+        await openGroupDetails(a);
+        await a.page
+            .getByRole("button", { name: desktop ? "Invite & share" : "Invite", exact: true })
+            .last()
+            .click();
+        await a.page.getByRole("tab", { name: desktop ? "Share link" : "Invite link" }).click();
+    };
+    const unseen = b.page.getByText(desktop ? "Page not found" : "No access", { exact: true });
+
+    await openLink();
+    await expect(link).not.toBeChecked();
+    await expect(copyLink).toHaveCount(0);
+    await link.click();
+    const first = await copied(a, () => copyLink.click());
+    expect(first).toContain(groupId);
+    // a phone's Share hands it to the browser or the system
+    if (desktop) await shareLinkToChat(a, elsewhere);
+    await b.page.goto(first);
+    await expect(b.page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
+
+    await link.click();
+    await expect(copyLink).toHaveCount(0);
+    await expect(async () => {
+        await b.page.goto(first);
+        await expect(unseen).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+
+    await openLink();
+    await expect(link).not.toBeChecked();
+    await link.click();
+    const second = await copied(a, () => copyLink.click());
+    await a.page.getByRole("button", { name: /^Reset link/ }).click();
+    // desktop asks first, and a phone's waits out an Undo
+    if (desktop) {
+        await a.page
+            .getByRole("dialog", { name: "Are you sure?" })
+            .getByRole("button", { name: "Reset link" })
+            .click();
+    }
+    let latest = second;
+    await expect(async () => {
+        latest = await copied(a, () => copyLink.click({ timeout: 5_000 }));
+        expect(latest).not.toBe(second);
+    }).toPass({ timeout: 60_000 });
+    await b.page.goto(second);
+    await expect(unseen).toBeVisible();
+    await b.page.goto(latest);
+    await b.page.getByRole("button", { name: /^Join/ }).first().click();
+    const text = unique("let in");
+    await sendText(b, text);
+    await openGroup(a, groupId);
+    await expectMessage(a, text);
+    if (desktop) {
+        await openGroup(a, elsewhereId);
+        await expectMessage(a, groupId);
+    }
+});
+
+test(
+    "a public group's link can be copied from its menu, while previewing it and as a member",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { a, b } = pair;
+        const groupId = await createPublicGroup(a, unique("copy me"));
+        const url = new RegExp(`^http.*/group/${groupId}`);
+        await openGroup(b, groupId);
+        const join = b.page.getByRole("button", { name: "Join group", exact: true });
+        await expect(join).toBeVisible();
+        expect(await copied(b, () => chatMenuItem(b, "Copy URL"))).toMatch(url);
+
+        await join.click();
+        await expect(composer(b)).toBeVisible();
+        expect(await copied(b, () => chatMenuItem(b, "Copy URL"))).toMatch(url);
     },
 );
+
+test("someone who turns down a private group's invite is no longer invited to it", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const groupId = await createPrivateGroup(a, unique("no thanks"), [idB]);
+    await openGroup(b, groupId);
+    await expect(b.page.getByRole("button", { name: /^Join/ }).first()).toBeVisible();
+    await b.page
+        .getByRole("button", { name: b.tree === "desktop" ? "Back" : "Decline", exact: true })
+        .last()
+        .click();
+    await expect(b.page).not.toHaveURL(new RegExp(groupId));
+    await expect(async () => {
+        await openGroup(b, groupId);
+        await expect(
+            b.page.getByText(b.tree === "desktop" ? "Page not found" : "No access", {
+                exact: true,
+            }),
+        ).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test("a group its owner converts becomes a community, whose member has what was said in it", async ({
+    users,
+    pair,
+}) => {
+    // their own Diamond member: a person can make ten communities at most
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page, tree } = owner;
+    const { b, idB } = pair;
+    const before = unique("said before");
+    const convertedId = await groupOfTwo(owner, b, idB, unique("converted"));
+    await openGroup(owner, convertedId);
+    await sendText(owner, before);
+    await expectConfirmed(owner, before);
+
+    await openGroupDetails(owner);
+    await page.getByRole("button", { name: "Convert to community" }).click();
+    if (tree === "desktop") {
+        const dialog = page.getByRole("dialog").filter({ hasText: "This is irreversible" });
+        await dialog.getByRole("button", { name: "Convert to community" }).last().click();
+        await page.getByRole("button", { name: "Go to the community" }).click({ timeout: 90_000 });
+    } else {
+        await page.getByRole("button", { name: "Convert", exact: true }).click();
+    }
+    await expect(page).toHaveURL(/\/community\//, { timeout: 90_000 });
+    const communityId = /\/community\/([^/?]+)/.exec(page.url())![1];
+
+    // with nothing sent since, which would load the messages by itself (#11462)
+    const channelId = () =>
+        page.evaluate(
+            async (communityId) =>
+                (
+                    await window.__ocTest!.client.getCommunitySummary({
+                        kind: "community",
+                        communityId,
+                    })
+                )?.channels[0]?.id.channelId,
+            communityId,
+        );
+    await expect.poll(channelId).toBeDefined();
+    const channel = `/community/${communityId}/channel/${await channelId()}`;
+    for (const user of [owner, b]) {
+        await expect(async () => {
+            await user.page.goto(channel);
+            await expect(messageRow(user, before)).toBeVisible({ timeout: 10_000 });
+        }).toPass({ timeout: 90_000 });
+    }
+});
+
+// #11510: the old group is deleted, so a member not told of the channel would lose sight of it
+test("a group imported into a community is a channel there for its members, with what was said in it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page, tree } = owner;
+    const { b, idB } = pair;
+    const [community, group] = [unique("imported into"), unique("imported")];
+    const before = unique("said before");
+    const communityId = await createCommunity(owner, community);
+    await joinCommunity(b, communityId, community);
+    const groupId = await groupOfTwo(owner, b, idB, group);
+    await openGroup(owner, groupId);
+    await sendText(owner, before);
+    await expectConfirmed(owner, before);
+
+    // the member has the community open, and leaves it open
+    await b.page.goto(`/community/${communityId}`);
+    await expect(b.page.getByRole("button", { name: /\bgeneral\b/ }).first()).toBeVisible();
+
+    await openGroupDetails(owner);
+    await page.getByRole("button", { name: "Import into community" }).click();
+    await page
+        .getByRole("dialog")
+        .getByRole("button", { name: new RegExp(community) })
+        .last()
+        .click();
+    await page
+        .getByRole("button", { name: tree === "desktop" ? "Yes, proceed" : "Import", exact: true })
+        .click();
+    await expect(page).toHaveURL(new RegExp(`/community/${communityId}`), { timeout: 90_000 });
+
+    // nothing is sent after the import: that would tell their apps of it by itself
+    await b.page
+        .getByRole("button", { name: new RegExp(`^(Private )?#?\\s*${group}\\b`) })
+        .first()
+        .click({ timeout: 90_000 });
+    await expect(b.page).toHaveURL(new RegExp(`/community/${communityId}/channel/\\d+`));
+    await expect(messageRow(b, before)).toBeVisible();
+});
+
+test(
+    "someone without Diamond making a group is offered it beside the Public switch",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { page } = pair.b;
+        await page.goto("/");
+        await page.getByRole("button", { name: "More options" }).first().click();
+        await page.getByRole("menuitem", { name: "Create new group" }).click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog.getByText("Public groups are a Diamond feature.")).toBeVisible();
+        await dialog.getByRole("button", { name: "Upgrade", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+    },
+);
+
+test(
+    "a photo picked while making a group is cropped first, and the group has it",
+    { tag: "@mobile-only" },
+    async ({ pair }) => {
+        const { a, nameB } = pair;
+        const { page } = a;
+        const name = unique("pictured");
+        await page.goto("/");
+        await page.getByRole("button", { name: "Chats options" }).click();
+        await page.getByRole("menuitem", { name: "New group" }).click();
+        await page.getByPlaceholder("Search name or @username").fill(nameB);
+        await page.getByRole("checkbox", { name: nameB }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByPlaceholder("Group name").fill(name);
+        await pickCropped(a, "Change photo");
+        await page.getByRole("button", { name: "Create group" }).click();
+        await expect(page.getByRole("button", { name: "Group details" })).toContainText(name);
+
+        // the backend has a picture for it
+        const hasPicture = () =>
+            page.evaluate(() => {
+                const groupId = /\/group\/([^/?]+)/.exec(window.location.pathname)![1];
+                const chat = window.__ocTest!.client.lookupChatSummary({
+                    kind: "group_chat",
+                    groupId,
+                });
+                return chat?.blobReference !== undefined;
+            });
+        await expect(async () => {
+            await page.reload();
+            await expect(page.getByRole("button", { name: "Group details" })).toContainText(name);
+            expect(await hasPicture()).toBe(true);
+        }).toPass({ timeout: 60_000 });
+    },
+);
+
+test("a verified group shows its badge in the chat's header", async ({ pair }) => {
+    const { a } = pair;
+    const name = unique("verified");
+    const groupId = await createPublicGroup(a, name);
+    // desktop's panel beside the chat has one too
+    const chat = a.tree === "desktop" ? a.page.getByRole("main") : a.page;
+    const badge = chat.getByRole("img", { name: "Verified" });
+    await openGroup(a, groupId);
+    await expect(composer(a)).toBeVisible();
+    await expect(badge).toHaveCount(0);
+
+    setVerified("group", groupId, name);
+    await expect(async () => {
+        await openGroup(a, groupId);
+        await expect(badge).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 90_000 });
+});

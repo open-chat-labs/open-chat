@@ -54,6 +54,7 @@ declare global {
                     candidate: Record<string, unknown>,
                     invitees: string[],
                 ): Promise<{ kind: string; chatId?: GroupId }>;
+                inviteUsers(id: GroupId, userIds: string[]): Promise<boolean>;
                 updateGroup(
                     original: Record<string, unknown>,
                     candidate: Record<string, unknown>,
@@ -67,6 +68,7 @@ declare global {
                 lookupChatSummary(chatId: GroupId | ChannelId):
                     | {
                           name?: string;
+                          blobReference?: unknown;
                           membership?: {
                               role: number;
                               readByMeUpTo?: number;
@@ -131,7 +133,10 @@ declare global {
                 ): Promise<{ kind: string; id?: { kind: "community"; communityId: string } }>;
                 getCommunitySummary(id: { kind: "community"; communityId: string }): Promise<
                     | {
-                          channels: { id: ChannelId }[];
+                          channels: { id: ChannelId; name: string; blobReference?: unknown }[];
+                          avatar: { blobReference?: { blobId: bigint } };
+                          banner: { blobReference?: { blobId: bigint } };
+                          primaryLanguage: string;
                           gateConfig?: { gate: Record<string, unknown> };
                       }
                     | undefined
@@ -169,8 +174,19 @@ declare global {
                 suspendUser(userId: string, reason: string): Promise<boolean>;
                 openThread(...args: unknown[]): void;
                 markAllReadForCurrentScope(): void;
+                /** A platform operator's, done once `confirmProtectedAction` is another one's */
+                proposeSetInternalModerationChannel(channel: {
+                    communityId: string;
+                    channelId: number;
+                }): Promise<{ actionId: bigint } | undefined>;
+                proposeSetVaultReviewers(
+                    userIds: string[],
+                ): Promise<{ actionId: bigint } | undefined>;
+                confirmProtectedAction(actionId: bigint): Promise<{ kind: string }>;
             };
         };
+        /** A platform moderator's console hooks (app/src/logic/moderation/consoleHooks.ts) */
+        platformModerator?: { deleteFrozenGroup(chatId: string): Promise<void> };
         /** The app's last call to `setSelectedChat`, where a spec records it */
         __ocSelecting?: Promise<void>;
     }

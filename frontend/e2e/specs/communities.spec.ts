@@ -5,10 +5,26 @@ import {
     deleteChannels,
     joinCommunity,
 } from "../fixtures/communities";
-import { expectMessage, PHOTO, sendText } from "../fixtures/messages";
+import { chatMenuItem } from "../fixtures/chatMenu";
+import { createPrivateGroup, openGroupDetails } from "../fixtures/groups";
+import {
+    composer,
+    copied,
+    expectConfirmed,
+    expectMessage,
+    messageAction,
+    messageRow,
+    PHOTO,
+    pickCropped,
+    sendText,
+    shareLinkToChat,
+    uniquePhoto,
+} from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
-import { followLink } from "../fixtures/routes";
+import { openPermissions, permission, setPermission } from "../fixtures/permissions";
+import { followLink, openGroup } from "../fixtures/routes";
 import { freshUsername, signUp, type User } from "../fixtures/users";
+import { setVerified } from "../replica/replica.mjs";
 
 // Communities and Explore (#10550 phase 3). Making a community needs a Diamond member: specs about
 // something else make theirs through a Diamond member's client.
@@ -50,6 +66,87 @@ async function openCommunityMenu(user: User, communityId: string) {
     await user.page.goto(`/community/${communityId}`);
     if (user.tree === "desktop") await expect(user.page).toHaveURL(/\/channel\/\d+/);
     await pressCommunityMenu(user);
+}
+
+/** Opens a community's details: desktop's Manage dialog, read only for a member, a phone's details screen. */
+async function openCommunityDetails(user: User, communityId: string) {
+    const { page, tree } = user;
+    await page.goto(`/community/${communityId}`);
+    if (tree === "desktop") await expect(page).toHaveURL(/\/channel\/\d+/);
+    if (tree === "mobile") {
+        await page.getByRole("button", { name: "Community details" }).click();
+        return;
+    }
+    await page
+        .getByRole("button", { name: /(Public|Private) · \d+ members?$/ })
+        .first()
+        .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+}
+
+/** Opens a community's name, description and visibility to edit, as someone who may. */
+async function openCommunitySettings(user: User, communityId: string) {
+    await openCommunityDetails(user, communityId);
+    if (user.tree === "desktop") return;
+    await user.page.getByRole("button", { name: "Chat options" }).click();
+    await user.page.getByRole("menuitem", { name: "Edit community" }).click();
+}
+
+/** Picks a new cover and photo for the open community settings, or, `making` one, its first. */
+async function pickPictures(user: User, making = false) {
+    if (user.tree === "mobile") {
+        await pickCropped(user, "Change banner");
+        await pickCropped(user, "Change photo");
+        return;
+    }
+    // the cover's input comes before the photo's
+    for (const which of [0, 1]) {
+        await user.page
+            .getByRole("dialog")
+            .locator('input[type="file"]')
+            .nth(which)
+            .setInputFiles(await uniquePhoto(user));
+        // the pictures of one being made are cropped to their centre
+        if (making) continue;
+        const crop = user.page.getByRole("dialog", { name: "Crop image" });
+        await crop.getByRole("button", { name: "Apply", exact: true }).click();
+        await expect(crop).toHaveCount(0);
+    }
+}
+
+/** Changes the language of the open community settings. */
+async function pickLanguage({ page, tree }: User, from: string, to: string) {
+    if (tree === "mobile") {
+        await page.getByRole("button", { name: /^Language/ }).click();
+        await page.getByRole("radio", { name: new RegExp(to) }).click();
+        return;
+    }
+    const dialog = page.getByRole("dialog");
+    const language = dialog.getByRole("button", { name: from, exact: true });
+    // in view first: the list closes if the form scrolls under it
+    await language.scrollIntoViewIfNeeded();
+    await language.click();
+    await dialog.getByPlaceholder("Search languages").fill(to);
+    await dialog.getByRole("option", { name: to }).click();
+}
+
+/** The community's pictures and language, as `user`'s app gets them once it has started. */
+async function communityLook({ page }: User, communityId: string) {
+    let look: { avatar?: string; banner?: string; language?: string } = {};
+    await expect(async () => {
+        look = await page.evaluate(async (communityId) => {
+            const community = (await window.__ocTest!.client.getCommunitySummary({
+                kind: "community",
+                communityId,
+            }))!;
+            return {
+                avatar: community.avatar.blobReference?.blobId.toString(),
+                banner: community.banner.blobReference?.blobId.toString(),
+                language: community.primaryLanguage,
+            };
+        }, communityId);
+    }).toPass({ timeout: 60_000 });
+    return look;
 }
 
 test("a community a Diamond member makes can be found in Explore and joined", async ({
@@ -214,24 +311,38 @@ test("a community's owner sees a private channel they aren't in and can delete i
 });
 
 // #11215: Create was only in the switcher, on the page of a community they're in
-test(
-    "someone in no community can create one from Explore",
-    { tag: "@mobile-only" },
-    async ({ users }) => {
-        const { page } = await users.signedIn("owner", { diamond: true });
-        const name = unique("first of all");
-        await page.goto("/communities");
+test("someone in no community can create one from Explore, open to anyone", async ({ users }) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page, tree } = owner;
+    const open = page.getByRole("switch", { name: /^Public community/ });
+    const name = unique("first of all");
+    await page.goto("/communities");
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: "create your own community" }).click();
+        await page.getByPlaceholder("Community name").fill(name);
+        await open.click();
+        await page
+            .getByRole("dialog")
+            .getByRole("button", { name: "Create community", exact: true })
+            .click();
+    } else {
         await page.getByRole("button", { name: "Create community", exact: true }).click();
         await page.getByPlaceholder("Community name").fill(name);
         await page.getByRole("button", { name: "Next" }).click();
         await page.getByRole("button", { name: "Next" }).click();
+        // on unless it's switched off
+        await expect(open).toBeChecked();
         await page.getByRole("button", { name: "Next" }).click();
         // the wizard's, over Explore's
         await page.getByRole("button", { name: "Create community", exact: true }).last().click();
-        // making a community installs its canister, which a busy replica takes its time over
-        await expect(page).toHaveURL(/\/community\/[^/]+/, { timeout: 90_000 });
-    },
-);
+    }
+    // making a community installs its canister, which a busy replica takes its time over
+    await expect(page).toHaveURL(/\/community\/[^/]+/, { timeout: 90_000 });
+    await openCommunityDetails(owner, /\/community\/([^/?]+)/.exec(page.url())![1]);
+    await expect(
+        (tree === "mobile" ? page : page.getByRole("dialog")).getByText(/^Public/).first(),
+    ).toBeVisible();
+});
 
 // #11088: the app looks the community up as the guest first, and again as the account they make
 test(
@@ -349,6 +460,211 @@ test(
         await expect(b.page.getByRole("button", { name: /^OpenChatBot \d/ })).toContainText(name);
     },
 );
+
+test("a community made in the app has the settings it's given, which its members see, and they can be changed", async ({
+    users,
+    pair,
+}) => {
+    // their own person: a user can only ever make 10 communities
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b, nameB } = pair;
+    const { page } = owner;
+    const mobile = owner.tree === "mobile";
+    const name = unique("all set");
+    const about = `${name}, for a few of us`;
+    test.setTimeout(300_000);
+
+    if (mobile) {
+        await page.goto("/communities");
+        await page.getByRole("button", { name: "Create community", exact: true }).click();
+        await page.getByPlaceholder("Community name").fill(name);
+        await page.getByRole("textbox", { name: "Description" }).fill(about);
+        await pickPictures(owner, true);
+        await pickLanguage(owner, "English", "Deutsch");
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByRole("button", { name: "Add channel" }).click();
+        await page.getByPlaceholder("Channel name").nth(1).fill("books");
+        await page.getByRole("button", { name: "Next" }).click();
+        // on unless it's switched off
+        await page.getByRole("switch", { name: /^Public community/ }).click();
+        await page.getByRole("button", { name: /^Rules/ }).click();
+        await page.getByRole("switch", { name: "Enable rules" }).click();
+        await page.getByRole("textbox", { name: "Rules" }).fill("Be kind.");
+        await page.getByRole("button", { name: "Done" }).click();
+        await page.getByRole("button", { name: /^Permissions/ }).click();
+        await setPermission(owner, "Create public channels", "everyone");
+        await page.getByRole("button", { name: "Done" }).click();
+        await page.getByRole("button", { name: "Next" }).click();
+        await page.getByPlaceholder("Search name or @username").fill(nameB);
+        await page.getByRole("checkbox", { name: nameB }).click();
+        await page.getByRole("button", { name: "Create and invite 1" }).click();
+    } else {
+        await page.goto("/");
+        await page.getByRole("button", { name: "Create a community" }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByPlaceholder("Community name").fill(name);
+        await dialog.getByPlaceholder("Tell people what your community is about").fill(about);
+        await pickPictures(owner, true);
+        await pickLanguage(owner, "English", "Deutsch");
+        await dialog.getByRole("button", { name: "More options" }).click();
+        await dialog.getByRole("tab", { name: /^Channels/ }).click();
+        await dialog.getByPlaceholder("channel-name").fill("books");
+        await dialog.getByRole("button", { name: "Add", exact: true }).click();
+        await dialog.getByRole("tab", { name: "Rules" }).click();
+        await dialog.getByRole("switch", { name: /^Enable rules for the / }).click();
+        await dialog
+            .getByPlaceholder("Anything members should know before they join")
+            .fill("Be kind.");
+        await dialog.getByRole("tab", { name: "Permissions" }).click();
+        await setPermission(owner, "Create public channels", "everyone");
+        await dialog.getByRole("tab", { name: "Invite" }).click();
+        await dialog.getByPlaceholder("Search people by name or @handle").fill(nameB);
+        await dialog.getByRole("button", { name: new RegExp(`^${nameB}`) }).click();
+        await expect(dialog).toContainText(/Invited\s*·\s*1/i);
+        await dialog.getByRole("button", { name: "Create community", exact: true }).click();
+    }
+    // making a community installs its canister, which a busy replica takes its time over
+    await expect(page).toHaveURL(/\/community\/[^/]+/, { timeout: 90_000 });
+    const communityId = /\/community\/([^/?]+)/.exec(page.url())![1];
+
+    // it's private: whoever was invited can join, agreeing to its rules, and is in its channels
+    await joinCommunity(b, communityId, name, true);
+    for (const channel of [/^#?General\b/, /^#?books\b/]) {
+        await b.page.getByRole("button", { name: channel }).first().click();
+        // a member's, not someone's who has yet to join it
+        await expect(composer(b)).toBeVisible();
+        await b.page.goto(`/community/${communityId}`);
+    }
+    const made = await communityLook(b, communityId);
+    expect(made).toEqual({
+        avatar: expect.any(String),
+        banner: expect.any(String),
+        language: "de",
+    });
+    const shown = mobile ? b.page : b.page.getByRole("dialog");
+    await openCommunityDetails(b, communityId);
+    await expect(shown.getByText(about)).toBeVisible();
+    if (mobile) {
+        await expect(b.page.getByText(/^Private/).first()).toBeVisible();
+    } else {
+        await expect(shown.getByText(/^Private/).first()).toBeVisible();
+        // every member sees who may do what
+        await shown.getByRole("button", { name: "Permissions" }).click();
+        await expect(shown.getByText(/Create public channels\s*Everyone/)).toBeVisible();
+        await expect(shown.getByRole("button", { name: /^(Everyone|Admin \+)/ })).toHaveCount(0);
+    }
+    await b.page.getByRole("button", { name: /^Rules/ }).click();
+    await expect(shown.getByText("Be kind.")).toBeVisible();
+
+    const saved = async () => {
+        await page.getByRole("button", { name: "Save changes" }).click();
+        const yes = page.getByRole("button", { name: "Yes please", exact: true });
+        const done = mobile
+            ? page.getByRole("button", { name: /^(Save changes|Saving)/ })
+            : page.getByRole("button", { name: "Discard changes" });
+        return { yes, done };
+    };
+
+    // a private community's channel says who may add its members, as well as who may tip
+    const openChannelPermissions = async () => {
+        await page.goto(`/community/${communityId}`);
+        await page
+            .getByRole("button", { name: /^#?books\b/ })
+            .first()
+            .click();
+        await expect(page).toHaveURL(/\/channel\/\d+/);
+        await openPermissions(owner);
+    };
+    const [addMembers, tip] = ["Add members", "Tip messages"];
+    await openChannelPermissions();
+    await setPermission(owner, addMembers, "everyone");
+    await setPermission(owner, tip, "admin");
+    await expect((await saved()).done).toHaveCount(0);
+    await expect(async () => {
+        await openChannelPermissions();
+        await expect(permission(owner, addMembers)).toContainText("Everyone", { timeout: 5_000 });
+        await expect(permission(owner, tip)).toContainText("Admin", { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+
+    // its owner changes the lot
+    const renamed = unique("changed");
+    const described = `${renamed}, for all of us`;
+    await openCommunitySettings(owner, communityId);
+    await page.getByRole("textbox", { name: mobile ? "Name" : "Community name" }).fill(renamed);
+    await page
+        .getByRole("textbox", {
+            name: mobile ? "Description" : "Tell people what your community is about",
+        })
+        .fill(described);
+    await pickPictures(owner);
+    await pickLanguage(owner, "Deutsch", "Français");
+    await page.getByRole("switch", { name: /^Public community/ }).click();
+    await expect((await saved()).done).toHaveCount(0);
+
+    await openCommunityDetails(owner, communityId);
+    await page.getByRole("button", { name: /^Rules/ }).click();
+    await page
+        .getByRole("textbox", {
+            name: mobile ? "Rules" : "Anything members should know before they join",
+        })
+        .fill("Be brief.");
+    await expect((await saved()).done).toHaveCount(0);
+
+    await expect(async () => {
+        await openCommunityDetails(b, communityId);
+        await expect(shown.getByText(renamed, { exact: true }).first()).toBeVisible({
+            timeout: 5_000,
+        });
+        await expect(shown.getByText(described)).toBeVisible({ timeout: 5_000 });
+        await expect(b.page.getByText(/^Public/).first()).toBeVisible({ timeout: 5_000 });
+        await b.page.getByRole("button", { name: /^Rules/ }).click();
+        await expect(shown.getByText("Be brief.")).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    const changed = await communityLook(b, communityId);
+    expect(changed).toEqual({
+        avatar: expect.any(String),
+        banner: expect.any(String),
+        language: "fr",
+    });
+    expect(changed.avatar).not.toBe(made.avatar);
+    expect(changed.banner).not.toBe(made.banner);
+
+    // private again, which is asked first
+    await openCommunitySettings(owner, communityId);
+    await page.getByRole("switch", { name: /^Public community/ }).click();
+    const closing = await saved();
+    await expect(
+        page.getByText("Do you definitely want to make this community private?"),
+    ).toBeVisible();
+    await closing.yes.click();
+    await expect(closing.done).toHaveCount(0);
+    await expect(async () => {
+        await openCommunityDetails(b, communityId);
+        await expect(shown.getByText(/^Private/).first()).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+
+    // last, as it lets members change what they were only shown
+    await openCommunityDetails(owner, communityId);
+    await page.getByRole("button", { name: /^Permissions/ }).click();
+    const opened = [
+        mobile ? "Invite people" : "Invite users",
+        "Create private channels",
+        "Manage user groups",
+        "Edit community info",
+        mobile ? "Remove or block members" : "Remove / block members",
+        "Change member roles",
+    ];
+    for (const label of opened) await setPermission(owner, label, "everyone");
+    await expect((await saved()).done).toHaveCount(0);
+
+    await expect(async () => {
+        await openCommunityDetails(owner, communityId);
+        await page.getByRole("button", { name: /^Permissions/ }).click();
+        for (const label of ["Create public channels", ...opened]) {
+            await expect(permission(owner, label)).toContainText("Everyone", { timeout: 5_000 });
+        }
+    }).toPass({ timeout: 60_000 });
+});
 
 // #10921: the community's details hold its rules and user groups, so without them neither page has
 // anything to show or save
@@ -663,11 +979,7 @@ test(
         };
 
         await openManage();
-        // in view first: the list closes if the form scrolls under it
-        await language("English").scrollIntoViewIfNeeded();
-        await language("English").click();
-        await dialog.getByPlaceholder("Search languages").fill("fran");
-        await dialog.getByRole("option", { name: "Français" }).click();
+        await pickLanguage(owner, "English", "Français");
         await dialog.getByRole("button", { name: "Save changes" }).click();
         await expect(dialog.getByRole("button", { name: "Discard changes" })).toHaveCount(0);
 
@@ -855,5 +1167,702 @@ test(
             .toBe(32);
         await rows.last().click();
         await expect(rows.last()).toBeVisible();
+    },
+);
+
+/** The channel's row in the open community's list, whatever its name starts with (Private, #). */
+const channelRow = ({ page }: User, channel: string) =>
+    page.getByRole("button", { name: new RegExp(`^(Private )?#?\\s*${channel}\\b`) });
+
+test("a channel its maker adds, with who may do what in it, can be found by the community's members, joined, left and deleted", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    const { page } = owner;
+    const mobile = owner.tree === "mobile";
+    const name = unique("channels");
+    const communityId = await createCommunity(owner, name);
+    await joinCommunity(b, communityId, name);
+    const stamp = Date.now().toString(36);
+    const open = `lobby-${stamp}`;
+
+    // its owner makes one, open to the community's members
+    await openCommunityDetails(owner, communityId);
+    await page.getByRole("button", { name: /^Channels/ }).click();
+    if (mobile) {
+        await page.getByRole("button", { name: "Add channel", exact: true }).click();
+        await page.getByPlaceholder("Channel name").fill(open);
+        await pickCropped(owner, "Change photo");
+        const isPublic = page.getByRole("switch", { name: /^Public channel/ });
+        if (!(await isPublic.isChecked())) await isPublic.click();
+        // the community's own Permissions are under this screen
+        await page
+            .getByRole("button", { name: /^Permissions/ })
+            .last()
+            .click();
+        await setPermission(owner, "Pin messages", "everyone");
+        await page.getByRole("button", { name: "Done" }).click();
+        await page.getByRole("button", { name: "Create channel" }).click();
+    } else {
+        await page.getByRole("button", { name: "New channel" }).click();
+        const dialog = page.getByRole("dialog").last();
+        await dialog.getByPlaceholder("channel-name").fill(open);
+        await dialog.getByRole("switch", { name: "Public channel" }).click();
+        await dialog.getByRole("button", { name: "More options" }).click();
+        await dialog.getByRole("tab", { name: "Permissions" }).click();
+        await setPermission(owner, "Pin messages", "everyone");
+        await dialog.getByRole("button", { name: "Create channel" }).click();
+    }
+    await expect(async () => {
+        await page.goto(`/community/${communityId}`);
+        await expect(channelRow(owner, open).first()).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+
+    if (mobile) {
+        const pictured = () =>
+            page.evaluate(
+                async ({ communityId, open }) => {
+                    const community = await window.__ocTest!.client.getCommunitySummary({
+                        kind: "community",
+                        communityId,
+                    });
+                    return community?.channels.find((c) => c.name === open)?.blobReference;
+                },
+                { communityId, open },
+            );
+        await expect.poll(pictured, { timeout: 60_000 }).toBeDefined();
+    }
+
+    // a public community's members are put in its new public channels
+    const join = b.page.getByRole("button", { name: /^Join/ }).first();
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await channelRow(b, open).first().click({ timeout: 5_000 });
+        await expect(composer(b)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    const text = unique("found it");
+    await sendText(b, text);
+    await expectConfirmed(b, text);
+    // they see who may do what in it, as it was made, and can do what it says
+    await openPermissions(b);
+    const theirs = mobile ? b.page : b.page.getByRole("dialog");
+    await expect(theirs.getByText(/Pin messages\s*Everyone/).first()).toBeVisible();
+    await expect(theirs.getByRole("button", { name: /^(Everyone|Pin messages)/ })).toHaveCount(0);
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await channelRow(b, open).first().click({ timeout: 5_000 });
+        await expectMessage(b, text);
+    }).toPass({ timeout: 60_000 });
+    await messageAction(b, text, "pin");
+
+    if (mobile) {
+        await openGroupDetails(b);
+        await b.page.getByRole("button", { name: "Leave channel" }).click();
+    } else {
+        await chatMenuItem(b, "Leave channel");
+        await b.page.getByRole("dialog").getByRole("button", { name: "Leave channel" }).click();
+    }
+    // still in the community, where it's among the channels to join (a phone's Leave waits out an Undo)
+    await expect(async () => {
+        const inIt = await b.page.evaluate(
+            async ({ communityId, open }) => {
+                const community = await window.__ocTest!.client.getCommunitySummary({
+                    kind: "community",
+                    communityId,
+                });
+                return community?.channels?.some((c) => c.name === open);
+            },
+            { communityId, open },
+        );
+        expect(inIt).toBe(false);
+    }).toPass({ timeout: 60_000 });
+    await b.page.goto(`/community/${communityId}`);
+    await expect(channelRow(b, "general").first()).toBeVisible();
+    await channelRow(b, open).first().click();
+    await expect(join).toBeVisible();
+    // desktop's menu copies its link, before they've joined and after
+    const url = new RegExp(`^http.*/community/${communityId}/channel/\\d+`);
+    const copyUrl = () => copied(b, () => chatMenuItem(b, "Copy URL"));
+    if (!mobile) expect(await copyUrl()).toMatch(url);
+    await join.click();
+    await expect(composer(b)).toBeVisible();
+    if (!mobile) expect(await copyUrl()).toMatch(url);
+
+    // and its owner deletes the first, once they've typed its name
+    await page.goto(`/community/${communityId}`);
+    await channelRow(owner, open).first().click();
+    await expect(composer(owner)).toBeVisible();
+    await openGroupDetails(owner);
+    await page.getByRole("button", { name: "Delete channel" }).click();
+    await page.getByPlaceholder(open).fill(open);
+    await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(channelRow(owner, open)).toHaveCount(0);
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await expect(channelRow(b, "general").first()).toBeVisible({ timeout: 10_000 });
+        await expect(channelRow(b, open)).toHaveCount(0, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test("a private channel in a private community has the members its maker gives it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { a, b, idA, idB, nameB } = pair;
+    const { page } = owner;
+    const mobile = owner.tree === "mobile";
+    const name = unique("vaults");
+    const communityId = await createCommunity(owner, name, {
+        public: false,
+        invitees: [idA, idB],
+    });
+    await joinCommunity(b, communityId, name);
+    const hidden = `vault-${Date.now().toString(36)}`;
+
+    // desktop's dialog picks its members as it's made, and a phone adds them after
+    await openCommunityDetails(owner, communityId);
+    await page.getByRole("button", { name: /^Channels/ }).click();
+    if (mobile) {
+        await page.getByRole("button", { name: "Add channel", exact: true }).click();
+        await page.getByPlaceholder("Channel name").fill(hidden);
+        const isPublic = page.getByRole("switch", { name: /^Public channel/ });
+        if (await isPublic.isChecked()) await isPublic.click();
+        await page.getByRole("button", { name: "Create channel" }).click();
+        await expect(page.getByRole("button", { name: "Channel details" })).toContainText(hidden);
+        await openGroupDetails(owner);
+        await page.getByRole("button", { name: "Invite", exact: true }).last().click();
+        await page.getByPlaceholder("Search name or @username").fill(nameB);
+        await page.getByRole("checkbox", { name: new RegExp(nameB) }).click();
+        await page.getByRole("button", { name: "Add 1 person" }).click();
+        await expect(page.getByText(/^(Added |1 person added)/).first()).toBeVisible();
+    } else {
+        await page.getByRole("button", { name: "New channel" }).click();
+        const dialog = page.getByRole("dialog").last();
+        await dialog.getByPlaceholder("channel-name").fill(hidden);
+        await dialog.getByRole("button", { name: "More options" }).click();
+        await dialog.getByRole("tab", { name: "Members" }).click();
+        await dialog.getByPlaceholder(/^Search .* members$/).fill(nameB);
+        await dialog.getByRole("button", { name: new RegExp(`^${nameB}`) }).click();
+        await dialog.getByRole("button", { name: "Create channel" }).click();
+    }
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await channelRow(b, hidden).first().click({ timeout: 5_000 });
+        await expect(composer(b)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+
+    // and it's hidden from a member who wasn't given it, who joins once it's there
+    await joinCommunity(a, communityId, name);
+    await a.page.goto(`/community/${communityId}`);
+    await expect(channelRow(a, "general").first()).toBeVisible();
+    await expect(channelRow(a, hidden)).toHaveCount(0);
+});
+
+test("a channel's own rules are accepted before the first message there, as its community's were on joining", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    const name = unique("two sets of rules");
+    const communityId = await createCommunity(owner, name, { rules: "Be kind." });
+    await joinCommunity(b, communityId, name, true);
+    // made since, as desktop asks someone joining to agree to the rules of the channel shown too
+    await createChannel(owner, communityId, "library", {
+        rules: { text: "Whisper.", enabled: true, newVersion: false },
+    });
+    await expect(async () => {
+        await b.page.goto(`/community/${communityId}`);
+        await channelRow(b, "library").first().click({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    const text = unique("shh");
+    await sendText(b, text);
+    const prompt = b.page.getByRole("dialog", { name: "Chat rules" });
+    await expect(prompt).toContainText("Whisper.");
+    await prompt.getByRole("button", { name: "Accept", exact: true }).click();
+    await owner.page.goto(`/community/${communityId}`);
+    await channelRow(owner, "library").first().click();
+    await expectMessage(owner, text);
+});
+
+// #11235 invariant 1, as group.spec has it for a group
+test("a member can follow links in the description and rules of a community, and of its channel", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    const desktop = b.tree === "desktop";
+    const name = unique("linked");
+    const texts = (of: string) => ({
+        description: `Read [the ${of} guide](https://example.com/${of}).`,
+        rules: `Keep to https://example.com/${of}-rules`,
+    });
+    const communityId = await createCommunity(owner, name, texts("community"));
+    const { description, rules } = texts("channel");
+    await createChannel(owner, communityId, "library", {
+        description,
+        rules: { text: rules, enabled: true, newVersion: false },
+    });
+    await joinCommunity(b, communityId, name, true);
+
+    const details = desktop ? b.page.getByRole("dialog") : b.page;
+    const expectLinks = async (of: string, rulesPage: RegExp | undefined) => {
+        const guide = details.getByRole("link", { name: `the ${of} guide` });
+        await expect(guide).toHaveAttribute("href", `https://example.com/${of}`);
+        // the page takes no other input, but its link does
+        await guide.click({ trial: true });
+        if (rulesPage) await details.getByRole("button", { name: rulesPage }).click();
+        const link = details.getByRole("link", { name: `https://example.com/${of}-rules` });
+        await expect(link).toHaveAttribute("href", new RegExp(`^https://example.com/${of}-rules`));
+        await link.click({ trial: true });
+    };
+    await openCommunityDetails(b, communityId);
+    await expectLinks("community", /^Rules/);
+    await b.page.goto(`/community/${communityId}`);
+    await channelRow(b, "library").first().click();
+    await openGroupDetails(b);
+    // a phone's channel details show the rules too
+    await expectLinks("channel", desktop ? /^1 rule\b/ : undefined);
+});
+
+test("people are let into a private community by an invite or by its link while that's on, and are listed in it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { a, b, nameA, nameB } = pair;
+    const { page } = owner;
+    const mobile = owner.tree === "mobile";
+    const name = unique("by invite");
+    const communityId = await createCommunity(owner, name, { public: false });
+    const elsewhere = unique("shared to");
+    const elsewhereId = await createPrivateGroup(owner, elsewhere, []);
+    const join = (user: User) =>
+        user.page.getByRole("button", { name: "Join community", exact: true });
+    const openInvite = async () => {
+        await openCommunityDetails(owner, communityId);
+        await page
+            .getByRole("button", { name: mobile ? /^Invite and share/ : "Invite & share" })
+            .click();
+    };
+
+    await openInvite();
+    if (mobile) await page.getByRole("tab", { name: "People" }).click();
+    await page
+        .getByPlaceholder(mobile ? "Search name or @username" : "Search people by name or @handle")
+        .fill(nameB);
+    if (mobile) await page.getByRole("checkbox", { name: new RegExp(nameB) }).click();
+    else {
+        await page
+            .getByRole("dialog")
+            .getByRole("button", { name: new RegExp(`^${nameB}`) })
+            .click();
+    }
+    await page.getByRole("button", { name: /^Send invites?$/ }).click();
+    await expect(page.getByText(/^(Invite sent|1 invite sent)/).first()).toBeVisible();
+    await joinCommunity(b, communityId, name);
+
+    // the link, for someone who wasn't invited
+    const openLink = async () => {
+        await openInvite();
+        await page.getByRole("tab", { name: mobile ? "Invite link" : "Share link" }).click();
+    };
+    await openLink();
+    const share = page.getByRole("switch", {
+        name: mobile ? "Share via link" : "Enable sharing via link",
+    });
+    const copyLink = page.getByRole("button", { name: "Copy link", exact: true });
+    await expect(copyLink).toHaveCount(0);
+    await share.click();
+    const link = await copied(owner, () => copyLink.click());
+    expect(link).toContain(communityId);
+    // a phone's Share hands it to the browser or the system
+    if (!mobile) await shareLinkToChat(owner, elsewhere);
+    await a.page.goto(link);
+    await expect(join(a).first()).toBeVisible();
+    await share.click();
+    await expect(copyLink).toHaveCount(0);
+    await expect(async () => {
+        await a.page.goto(link);
+        await expect(a.page.getByText("No access", { exact: true })).toBeVisible({
+            timeout: 10_000,
+        });
+    }).toPass({ timeout: 60_000 });
+    await openLink();
+    await expect(share).not.toBeChecked();
+    await share.click();
+    await a.page.goto(await copied(owner, () => copyLink.click()));
+    await join(a).last().click();
+    await expect(join(a)).toHaveCount(0);
+
+    // both are members, and searching them leaves the one searched for
+    const within = mobile ? page : page.getByRole("dialog");
+    const row = (username: string) =>
+        within.getByRole("button", { name: new RegExp(username) }).first();
+    await expect(async () => {
+        await openCommunityDetails(owner, communityId);
+        await page.getByRole("button", { name: /^Members/ }).click();
+        await expect(row(nameA)).toBeVisible({ timeout: 5_000 });
+        await expect(row(nameB)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await page.getByPlaceholder("Search members").fill(nameB);
+    await expect(row(nameA)).toHaveCount(0);
+    await expect(row(nameB)).toBeVisible();
+    if (!mobile) {
+        await openGroup(owner, elsewhereId);
+        await expectMessage(owner, communityId);
+    }
+});
+
+test("a community's user group can be made, mentioned in its channels, renamed and deleted", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b, nameB } = pair;
+    const { page } = owner;
+    const mobile = owner.tree === "mobile";
+    const name = unique("user groups");
+    const communityId = await createCommunity(owner, name);
+    await joinCommunity(b, communityId, name);
+    const stamp = Date.now().toString(36);
+    const [made, renamed] = [`devs_${stamp}`, `crew_${stamp}`];
+    const openGroups = async () => {
+        await openCommunityDetails(owner, communityId);
+        await page.getByRole("button", { name: /^User groups/ }).click();
+    };
+    const nameBox = page.getByPlaceholder(mobile ? "name" : "e.g. Developers", { exact: true });
+    // not a channel's row, or a mention in it, which have the group's name too
+    const row = (group: string) =>
+        mobile
+            ? page.getByRole("button", { name: new RegExp(`^@?\\s*${group}\\s*1 member`) })
+            : page.getByRole("dialog").getByRole("button", { name: new RegExp(`@?${group}`) });
+
+    await openGroups();
+    await page.getByRole("button", { name: "New user group" }).click();
+    await nameBox.fill(made);
+    await page
+        .getByPlaceholder(
+            mobile ? "Search the community's members" : "Add people by name or @handle",
+        )
+        .fill(nameB);
+    await page.getByRole(mobile ? "checkbox" : "option", { name: new RegExp(nameB) }).click();
+    await page.getByRole("button", { name: "Create user group" }).click();
+    await expect(nameBox).toHaveCount(0);
+
+    // mentioned, in the community's channel
+    await expect(async () => {
+        await page.goto(`/community/${communityId}`);
+        await channelRow(owner, "general").first().click({ timeout: 5_000 });
+        await composer(owner).fill("");
+        await composer(owner).pressSequentially(`@${made.slice(0, 6)}`);
+        await page
+            .getByRole("listbox", { name: "People to mention" })
+            .getByRole("option", { name: new RegExp(made) })
+            .click({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    const text = unique("all of you");
+    await composer(owner).pressSequentially(text);
+    await composer(owner).press("Enter");
+    if (mobile) await page.getByRole("button", { name: "Send message" }).click();
+    await b.page.goto(`/community/${communityId}`);
+    await channelRow(b, "general").first().click();
+    await expectMessage(b, text);
+    await expect(messageRow(b, text)).toContainText(`@${made}`);
+
+    await openGroups();
+    if (mobile) await row(made).click();
+    else {
+        await page.getByPlaceholder("Search user groups").fill("nothing like it");
+        await expect(row(made)).toHaveCount(0);
+        await page.getByPlaceholder("Search user groups").fill(made);
+        await row(made).first().hover();
+        await row(made).first().getByRole("button").last().click();
+        await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    }
+    await nameBox.fill(renamed);
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(nameBox).toHaveCount(0);
+    await expect(async () => {
+        await openGroups();
+        await expect(row(renamed).first()).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+
+    if (mobile) {
+        await row(renamed).click();
+        await page.getByRole("button", { name: "Delete user group" }).click();
+    } else {
+        await row(renamed).first().hover();
+        await row(renamed).first().getByRole("button").last().click();
+        await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+    }
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(async () => {
+        await openGroups();
+        await expect(page.getByRole("button", { name: "New user group" })).toBeVisible({
+            timeout: 5_000,
+        });
+        await expect(row(renamed)).toHaveCount(0, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test("the name someone goes by in a community, set in their settings, is on their messages there", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    const { page } = b;
+    const name = unique("known here as");
+    const communityId = await createCommunity(owner, name);
+    await joinCommunity(b, communityId, name);
+    const captain = unique("Captain");
+
+    const saved = page.waitForResponse((r) =>
+        Boolean(r.request().postDataBuffer()?.includes("set_member_display_name")),
+    );
+    if (b.tree === "desktop") {
+        await page.getByRole("button", { name: new RegExp(`@${b.username}$`) }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "Communities", exact: true }).click();
+        await dialog.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+        await dialog.getByRole("textbox").last().fill(captain);
+        await dialog.getByRole("textbox").last().press("Enter");
+    } else {
+        await page.goto("/profile_summary");
+        await page.getByRole("button", { name: /^Communities/ }).click();
+        await page
+            .getByRole("button", { name: new RegExp(name) })
+            .last()
+            .click();
+        await page.getByRole("textbox", { name: "Your name in this community" }).fill(captain);
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+    }
+    await saved;
+
+    await page.goto(`/community/${communityId}`);
+    await channelRow(b, "general").first().click();
+    const text = unique("ahoy");
+    await sendText(b, text);
+    await owner.page.goto(`/community/${communityId}`);
+    await channelRow(owner, "general").first().click();
+    await expectMessage(owner, text);
+    await expect(owner.page.getByRole("button", { name: captain }).first()).toBeVisible();
+});
+
+test("a community with something unread is marked in the list of communities, until all of it is marked read", async ({
+    users,
+    pair,
+}) => {
+    // whoever makes a community isn't muted in it, as someone who joins one is
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    const { page } = owner;
+    const name = unique("unread");
+    const communityId = await createCommunity(owner, name);
+    await joinCommunity(b, communityId, name);
+    // a community for the owner to have open meanwhile: the open channel's messages are read
+    const elsewhereId = await createCommunity(owner, unique("open meanwhile"));
+    const mobile = owner.tree === "mobile";
+    const pin = page.getByRole("button", { name: new RegExp(`^${name}`) }).first();
+    const markRead = page.getByRole("menuitem", { name: /^Mark all (as )?read$/ });
+    // the web marks its pin with a dot that has no name, so there it's its menu that tells
+    const unread = mobile
+        ? page.getByRole("button", { name: new RegExp(`^${name}, .*(unread|new)`) })
+        : markRead;
+    const openElsewhere = async () => {
+        await page.goto(`/community/${elsewhereId}`);
+        if (mobile) return;
+        await pin.click({ button: "right", timeout: 10_000 });
+        await expect(page.getByRole("menuitem").first()).toBeVisible({ timeout: 5_000 });
+    };
+    const tab = page.getByRole("tab", { name: /^Communities, / });
+
+    await channelRow(b, "general").first().click();
+    await sendText(b, unique("something new"));
+    await expect(async () => {
+        await openElsewhere();
+        await expect(unread.first()).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 90_000 });
+    if (mobile) {
+        await expect(tab).toBeVisible();
+        await openCommunityMenu(owner, communityId);
+    }
+    await markRead.click();
+    await expect(async () => {
+        await openElsewhere();
+        await expect(channelRow(owner, "general").first()).toBeVisible({ timeout: 10_000 });
+        await expect(unread).toHaveCount(0, { timeout: 5_000 });
+        await expect(tab).toHaveCount(0, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test(
+    "a community's Threads row counts replies in a muted channel",
+    { tag: "@desktop-only" },
+    async ({ users, pair }) => {
+        const owner = await users.signedIn("owner", { diamond: true });
+        const { b } = pair;
+        const { page } = owner;
+        const name = unique("muted threads");
+        const communityId = await createCommunity(owner, name);
+        await createChannel(owner, communityId, "elsewhere");
+        await joinCommunity(b, communityId, name);
+        await page.goto(`/community/${communityId}`);
+        await channelRow(owner, "general").first().click();
+        const text = unique("ask me");
+        await sendText(owner, text);
+        await expectConfirmed(owner, text);
+        await chatMenuItem(owner, "Mute notifications");
+        await channelRow(owner, "elsewhere").first().click();
+
+        await channelRow(b, "general").first().click();
+        await expectMessage(b, text);
+        await messageAction(b, text, "thread");
+        const reply = unique("asking");
+        const thread = b.page.getByRole("textbox", { name: /^Reply to/ });
+        await thread.fill(reply);
+        await thread.press("Enter");
+        await expect(async () => {
+            await page.goto(`/community/${communityId}`);
+            await channelRow(owner, "elsewhere").first().click({ timeout: 5_000 });
+            await expect(
+                page.getByRole("button", { name: /^(Threads|Thread replies)\s*1/ }),
+            ).toBeVisible({ timeout: 10_000 });
+        }).toPass({ timeout: 90_000 });
+    },
+);
+
+test("the order someone drags their communities into is kept", async ({ users }) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page } = owner;
+    const names = [unique("first"), unique("second")];
+    const ids = [await createCommunity(owner, names[0]), await createCommunity(owner, names[1])];
+    const list = page.getByRole("button", {
+        name: new RegExp(`^(${names.join("|")})(,.*)?$`),
+    });
+    const show = async () => {
+        await page.goto(`/community/${ids[0]}`);
+        await expect(list).toHaveCount(2, { timeout: 10_000 });
+    };
+    await show();
+    const after = (await list.last().getAttribute("aria-label"))!;
+
+    const saved = page.waitForResponse((r) =>
+        Boolean(r.request().postDataBuffer()?.includes("set_community_indexes")),
+    );
+    // the web drags the community itself, a phone the grip of its row in the sheet
+    let held = list.last();
+    if (owner.tree === "mobile") {
+        await page.getByRole("button", { name: "Expand communities" }).click();
+        held = page.getByRole("button", { name: `Move ${after} up` });
+    }
+    await held.hover();
+    const { x, y, width, height } = (await held.boundingBox())!;
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2, y + height / 2 - 70, { steps: 10 });
+    await page.mouse.up();
+    await saved;
+    await expect(async () => {
+        await show();
+        await expect(list.first()).toHaveAttribute("aria-label", after, { timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+});
+
+test("Explore can be filtered by language, and marks a community that's verified, as its page does", async ({
+    users,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    // their own person: the languages picked stay picked
+    const { page, tree } = await users.signedIn("reader");
+    const stamp = unique("").trim();
+    const [english, french] = [`english ${stamp}`, `french ${stamp}`];
+    const englishId = await createCommunity(owner, english);
+    await createCommunity(owner, french, { language: "fr" });
+    const card = (name: string) => page.getByRole("button", { name: new RegExp(name) }).first();
+
+    setVerified("community", englishId, english);
+    const search = page.getByPlaceholder(
+        tree === "desktop" ? "Search by name or description" : "Search communities",
+    );
+    await expect(async () => {
+        await page.goto("/communities");
+        await search.fill(stamp);
+        await expect(card(english)).toBeVisible({ timeout: 10_000 });
+        await expect(card(french)).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    if (tree === "mobile")
+        await expect(card(english).getByRole("img", { name: "Verified" })).toBeVisible();
+
+    if (tree === "desktop") {
+        await page.getByRole("button", { name: "Any language" }).click();
+        await page.getByRole("option", { name: /French|Français/ }).click();
+        await page.keyboard.press("Escape");
+    } else {
+        await page.getByRole("button", { name: "Filter by language" }).click();
+        await page.getByRole("checkbox", { name: /Français/ }).click();
+        await page.getByRole("button", { name: /^Show / }).click();
+    }
+    await expect(card(english)).toHaveCount(0);
+    await expect(card(french)).toBeVisible();
+
+    await owner.page.goto(`/community/${englishId}`);
+    await expect(owner.page.getByRole("img", { name: "Verified" }).first()).toBeVisible();
+});
+
+test("a community its owner deletes, typing its name, is gone from its members", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { b } = pair;
+    const { page } = owner;
+    const name = unique("deleting");
+    const communityId = await createCommunity(owner, name);
+    await joinCommunity(b, communityId, name);
+
+    await openCommunityDetails(owner, communityId);
+    await page.getByRole("button", { name: "Delete community" }).click();
+    const confirm = page
+        .getByRole("dialog")
+        .last()
+        .getByRole("button", { name: "Delete", exact: true });
+    await expect(confirm).toBeDisabled();
+    await page.getByPlaceholder(name).fill(name);
+    await confirm.click();
+
+    await expect(async () => {
+        await b.page.goto("/communities");
+        await expect(
+            b.page.getByPlaceholder(
+                b.tree === "desktop" ? "Search by name or description" : "Search communities",
+            ),
+        ).toBeVisible({ timeout: 10_000 });
+        const there = await b.page.evaluate(
+            async (communityId) =>
+                (await window.__ocTest!.client.getCommunitySummary({
+                    kind: "community",
+                    communityId,
+                })) !== undefined,
+            communityId,
+        );
+        expect(there).toBe(false);
+    }).toPass({ timeout: 90_000 });
+    await expect(b.page.getByRole("button", { name: new RegExp(`^${name}`) })).toHaveCount(0);
+});
+
+test(
+    "someone without Diamond who asks to create a community is offered it",
+    { tag: "@desktop-only" },
+    async ({ pair }) => {
+        const { page } = pair.b;
+        await page.goto("/communities");
+        await page.getByRole("button", { name: "create your own community" }).click();
+        await expect(page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+        await expect(page.getByPlaceholder("Community name")).toHaveCount(0);
     },
 );
