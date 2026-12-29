@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A member who may still pass an "or" gate no longer lapses because one of its gates couldn't be checked ([#11309](https://github.com/open-chat-labs/open-chat/pull/11309))
 - Pay the owners and treasury when a lapsed member pays the gate to rejoin ([#11309](https://github.com/open-chat-labs/open-chat/pull/11309))
 - A group which hides its history from new members no longer shows them its first message ([#11489](https://github.com/open-chat-labs/open-chat/pull/11489))
+- Lapsed members restored in a later batch, once a group's gate is removed, are told of it ([#11523](https://github.com/open-chat-labs/open-chat/pull/11523))
 
 ## [[2.0.2265](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2265-group)] - 2026-12-16
 
