@@ -2896,7 +2896,7 @@
             "historyHidden": "Ẩn với thành viên mới",
             "viewAll": "Xem tất cả · {count}",
             "muteEveryone": "Tắt tiếng @everyone",
-            "muteEveryoneHelp": "Tin nhắn nhắc đến @everyone sẽ không thông báo cho bạn.",
+            "muteEveryoneHelp": "Khi cuộc trò chuyện này đã tắt tiếng, tin nhắn nhắc đến @everyone cũng sẽ không thông báo cho bạn.",
             "rules": "Quy tắc",
             "manage": {
                 "title": "Quản lý",

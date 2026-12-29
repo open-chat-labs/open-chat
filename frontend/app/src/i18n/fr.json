@@ -2896,7 +2896,7 @@
             "historyHidden": "Masqué aux nouveaux membres",
             "viewAll": "Tout voir · {count}",
             "muteEveryone": "Mettre @everyone en sourdine",
-            "muteEveryoneHelp": "Les messages qui mentionnent @everyone ne vous notifient pas.",
+            "muteEveryoneHelp": "Tant que cette conversation est en sourdine, les messages qui mentionnent @everyone ne vous notifient pas non plus.",
             "rules": "Règles",
             "manage": {
                 "title": "Gérer",

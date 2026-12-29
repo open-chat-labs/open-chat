@@ -2896,7 +2896,7 @@
             "historyHidden": "Ukryta przed nowymi członkami",
             "viewAll": "Pokaż wszystko · {count}",
             "muteEveryone": "Wycisz @everyone",
-            "muteEveryoneHelp": "Wiadomości ze wzmianką @everyone nie wysyłają ci powiadomień.",
+            "muteEveryoneHelp": "Gdy ten czat jest wyciszony, wiadomości ze wzmianką @everyone też nie wysyłają ci powiadomień.",
             "rules": "Zasady",
             "manage": {
                 "title": "Zarządzaj",

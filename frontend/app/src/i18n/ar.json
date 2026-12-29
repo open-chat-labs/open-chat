@@ -2896,7 +2896,7 @@
             "historyHidden": "مخفي عن الأعضاء الجدد",
             "viewAll": "عرض الكل · {count}",
             "muteEveryone": "كتم @everyone",
-            "muteEveryoneHelp": "الرسائل التي تذكر @everyone لا ترسل إليك إشعارات.",
+            "muteEveryoneHelp": "عندما تكون هذه المحادثة مكتومة، لا ترسل إليك الرسائل التي تذكر @everyone إشعارات أيضًا.",
             "rules": "القواعد",
             "manage": {
                 "title": "الإدارة",
