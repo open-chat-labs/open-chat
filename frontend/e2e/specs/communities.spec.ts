@@ -1794,9 +1794,9 @@ test("the order someone drags their communities into is kept", async ({ users })
 test("Explore can be filtered by language, and marks a community that's verified, as its page does", async ({
     users,
 }) => {
-    // their own person: the languages picked stay picked
     const owner = await users.signedIn("owner", { diamond: true });
-    const { page, tree } = owner;
+    // their own person: the languages picked stay picked
+    const { page, tree } = await users.signedIn("reader");
     const stamp = unique("").trim();
     const [english, french] = [`english ${stamp}`, `french ${stamp}`];
     const englishId = await createCommunity(owner, english);
@@ -1828,8 +1828,8 @@ test("Explore can be filtered by language, and marks a community that's verified
     await expect(card(english)).toHaveCount(0);
     await expect(card(french)).toBeVisible();
 
-    await page.goto(`/community/${englishId}`);
-    await expect(page.getByRole("img", { name: "Verified" }).first()).toBeVisible();
+    await owner.page.goto(`/community/${englishId}`);
+    await expect(owner.page.getByRole("img", { name: "Verified" }).first()).toBeVisible();
 });
 
 test("a community its owner deletes, typing its name, is gone from its members", async ({

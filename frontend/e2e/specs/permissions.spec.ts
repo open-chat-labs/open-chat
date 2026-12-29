@@ -557,6 +557,8 @@ test("tips, calls, pinning, @everyone and polls kept for admins aren't offered t
 
     // and @everyone reaches the others by that name
     await openGroup(b, groupId);
+    // the rich-text editor, in place of the plain text box it loads behind
+    await expect(composer(b)).toHaveJSProperty("tagName", "DIV");
     await composer(b).pressSequentially("@every");
     await page
         .getByRole("listbox", { name: "People to mention" })
