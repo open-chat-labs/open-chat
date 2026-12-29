@@ -7,7 +7,7 @@
 //   OC_E2E_DIAMOND_COUNT  of them, how many to make lifetime Diamond members (150): each test
 //                         pair's owner (a basic member may create only 5 groups), public groups and
 //                         communities
-//   OC_E2E_MODERATOR_COUNT  of the rest, how many to make platform moderators (10): reports,
+//   OC_E2E_MODERATOR_COUNT  of the rest, how many to make platform moderators (15): reports,
 //                         suspensions and freezes need one
 //   OC_E2E_WASMS       the commit whose wasms to deploy (the latest master build's)
 
@@ -46,7 +46,7 @@ const e2eDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const poolSize = Number(process.env.OC_E2E_POOL_SIZE ?? 420);
 const diamondCount = Number(process.env.OC_E2E_DIAMOND_COUNT ?? 150);
 // platform moderators, made from the pool users after the Diamond members
-const moderatorCount = Number(process.env.OC_E2E_MODERATOR_COUNT ?? 10);
+const moderatorCount = Number(process.env.OC_E2E_MODERATOR_COUNT ?? 15);
 // the app the pool signs up through, beside the suite's own (5090)
 const appPort = 5091;
 
