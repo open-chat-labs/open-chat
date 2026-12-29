@@ -65,3 +65,26 @@ export function isRouteThread(
         route.messageIndex === threadRootMessageIndex
     );
 }
+
+/**
+ * Tells a thread that's being closed from one a link opens. Closing drops the thread's panel at
+ * once, but the URL only loses `?open` when the browser's step back arrives, so until then the URL
+ * has a thread open with no panel, as a link's does before its thread is opened. A thread whose
+ * panel has been shown since the URL opened it is being closed. Opened again there, one on a
+ * disappearing message whose time is up closes itself, and so on without end (#11516).
+ */
+export class ClosingThread {
+    #shown: { chatId: ChatIdentifier; rootIndex: number } | undefined;
+
+    /** `panelRoot`: the root of the thread whose panel is shown, if one is. */
+    is(route: RouteThread, panelRoot: number | undefined): boolean {
+        if (!route.open || route.chatId === undefined || route.messageIndex === undefined) {
+            this.#shown = undefined;
+        } else if (panelRoot === route.messageIndex) {
+            this.#shown = { chatId: route.chatId, rootIndex: panelRoot };
+        } else if (panelRoot === undefined && this.#shown !== undefined) {
+            return isRouteThread(route, this.#shown.chatId, this.#shown.rootIndex);
+        }
+        return false;
+    }
+}
