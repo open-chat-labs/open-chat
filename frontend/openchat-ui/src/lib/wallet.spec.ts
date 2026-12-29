@@ -17,6 +17,7 @@ import {
   recipientSendOpensForm,
   returnPlace,
   sendingNote,
+  swapAmountBlock,
   tokenMenuFlows,
   tokenOffers,
   tokenPageActions,
@@ -96,6 +97,15 @@ describe("the wallet's holdings", () => {
     expect(formatShare(25, 100)).toBe('25.0%');
     expect(formatShare(1, 0)).toBe('0%');
   });
+});
+
+test("a swap's amount is checked in the token's decimals, not the places shown", () => {
+  const sol = { held: 1.00001, fee: 0.000005, dp: 4, decimals: 8 };
+  // the minimum, ten fees, is 0.00005
+  expect(swapAmountBlock(0.00004, sol, 10)).toBe('small');
+  expect(swapAmountBlock(0.00005, sol, 10)).toBeUndefined();
+  expect(swapAmountBlock(1.00002, sol, 10)).toBe('over');
+  expect(swapAmountBlock(1.00001, sol, 10)).toBeUndefined();
 });
 
 describe("a token page's buttons and menu", () => {
