@@ -688,6 +688,7 @@
       "title": "Ви переглядаєте {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, нове",
       "everyoneMuted": "Згадки @everyone вимкнено",
       "hidePanel": "Сховати бічну панель",
       "inFavourites": "В обраному",
@@ -2264,6 +2265,12 @@
       "react": "Реакція {emoji}",
       "reactTip": "Реакція",
       "removeReaction": "Прибрати {emoji}"
+    },
+    "messageStatus": {
+      "sending": "Надсилається",
+      "sent": "Надіслано",
+      "read": "Прочитано",
+      "failed": "Не надіслано"
     },
     "miniCall": {
       "backToCall": "Повернутися до дзвінка",

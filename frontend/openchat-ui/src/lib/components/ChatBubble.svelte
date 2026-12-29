@@ -22,6 +22,7 @@
   import ReplyQuote from './ReplyQuote.svelte';
   import ThreadLink from './ThreadLink.svelte';
   import DeletedPopover from './DeletedPopover.svelte';
+  import { STATUS_LABEL } from './MessageStamp.svelte';
   import TypingIndicator from './TypingIndicator.svelte';
 
   // count grapheme clusters so flags, skin tones and ZWJ families read as one emoji
@@ -165,7 +166,7 @@
 </script>
 
 <!-- `live`: the stamp in the corner, whose revealed bin opens its popover (the spacer's copy only keeps its room) -->
-{#snippet stamp(live: boolean)}{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if sent}<span class="tick" style:mask="var(--icon-{STATUS[status] ?? 'check-double'}) center/contain no-repeat"></span>{/if}{/snippet}
+{#snippet stamp(live: boolean)}{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if sent}<span class="tick" role="img" aria-label={t(STATUS_LABEL[status])} style:mask="var(--icon-{STATUS[status] ?? 'check-double'}) center/contain no-repeat"></span>{/if}{/snippet}
 
 <div class="wrap" class:mirror>
   {#if typing}

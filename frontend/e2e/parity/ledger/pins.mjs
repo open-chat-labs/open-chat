@@ -66,7 +66,7 @@ export const rows = [
         id: "pin-unread",
         capability: "New pins marked on the header's pin icon until they're seen",
         legacy: ["components/home/CurrentChatMenu.svelte:334"],
-        desktop: { missing: "#11500" },
+        desktop: PIN,
         mobile: { missing: "#11013" },
     },
     {

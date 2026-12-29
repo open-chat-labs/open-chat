@@ -691,6 +691,13 @@ test("a webhook is registered, renamed, given a new URL and deleted, and only it
         .getByRole("button", { name: desktop ? "Register webhook" : "Add webhook" })
         .first()
         .click();
+    if (desktop) {
+        await page.getByRole("button", { name: "How webhooks work" }).click();
+        await expect(page.getByRole("link", { name: "bots developer guide" })).toHaveAttribute(
+            "href",
+            "https://github.com/open-chat-labs/open-chat-bots",
+        );
+    }
     await nameBox.fill(name);
     if (desktop) await page.locator('input[type="file"]').last().setInputFiles(PHOTO);
     await page.getByRole("button", { name: "Register webhook" }).last().click();

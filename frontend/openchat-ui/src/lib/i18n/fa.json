@@ -688,6 +688,7 @@
       "title": "در حال پیش‌نمایش {name} هستید"
     },
     "conversationHeader": {
+      "actionNew": "{label}، جدید",
       "everyoneMuted": "اشاره‌های @everyone بی‌صدا هستند",
       "hidePanel": "پنهان کردن پنل کناری",
       "inFavourites": "در موارد مورد علاقهٔ شما",
@@ -2264,6 +2265,12 @@
       "react": "واکنش {emoji}",
       "reactTip": "واکنش",
       "removeReaction": "حذف {emoji}"
+    },
+    "messageStatus": {
+      "sending": "در حال ارسال",
+      "sent": "ارسال شد",
+      "read": "خوانده شد",
+      "failed": "ارسال نشد"
     },
     "miniCall": {
       "backToCall": "بازگشت به تماس",

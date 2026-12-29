@@ -688,6 +688,7 @@
       "title": "Bạn đang xem trước {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, mới",
       "everyoneMuted": "Đã tắt thông báo nhắc @everyone",
       "hidePanel": "Ẩn bảng bên",
       "inFavourites": "Trong mục yêu thích của bạn",
@@ -2264,6 +2265,12 @@
       "react": "Bày tỏ cảm xúc {emoji}",
       "reactTip": "Bày tỏ cảm xúc",
       "removeReaction": "Gỡ {emoji}"
+    },
+    "messageStatus": {
+      "sending": "Đang gửi",
+      "sent": "Đã gửi",
+      "read": "Đã đọc",
+      "failed": "Chưa gửi"
     },
     "miniCall": {
       "backToCall": "Quay lại cuộc gọi",

@@ -40,7 +40,7 @@ const PREVIEW = "a link's preview reaches the other person, until its sender rem
 const BUILDER =
     "a swap offer made in the builder takes what's offered, with its fees, once it's sent";
 const BLOCKED = "someone you've blocked can't reach you, and the setting hides them in groups too";
-const INFO = "Message info says a message is sent, then read once the other person has seen it";
+const SEEN = "a message is marked sent, then read once the other person has seen it";
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
 export const rows = [
@@ -348,10 +348,7 @@ export const rows = [
             "components/home/TimeAndTicks.svelte:78",
             "components_mobile/home/message/MessageMetadata.svelte:50",
         ],
-        // what the ticks are drawn from: they have no name a test can find (#11500)
-        desktop: { covered: "app/src/logic/conversation/messageRow.spec.ts" },
-        // Message info says the same in words
-        mobile: INFO,
+        ...both(SEEN),
     },
     {
         id: "msg-expand-deleted",

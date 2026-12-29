@@ -51,7 +51,7 @@
   type ActionItem = MenuItem & { id?: string };
 
   /** `label`: the button's accessible name and tooltip, a resource key (or literal text); IconButton's own for the
-      icon without it. `dot`: an unread dot on its corner (unread pinned messages, say). */
+      icon without it. `dot`: an unread dot on its corner (unread pinned messages, say), which its name says too. */
   type Action = string | { icon: string; label?: string; dot?: boolean; minVw?: number; maxVw?: number; onPress?: () => void };
 
   interface Props {
@@ -366,7 +366,7 @@
     {/if}
     {#each loading ? [] : shownActions as action}
       <div class="slot action">
-        <IconButton variant="ghost" size="lg" icon={action.icon} label={action.label} onClick={action.onPress} />
+        <IconButton variant="ghost" size="lg" icon={action.icon} label={action.dot ? t('ui.conversationHeader.actionNew', { label: t(action.label ?? '') }) : action.label} onClick={action.onPress} />
         {#if action.dot}<span class="dot"></span>{/if}
       </div>
     {/each}

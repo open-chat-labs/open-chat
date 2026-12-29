@@ -12,6 +12,7 @@
   import type { Snippet } from 'svelte';
   import { useT } from '../i18n';
   import DeletedPopover from './DeletedPopover.svelte';
+  import { STATUS_LABEL } from './MessageStamp.svelte';
   import ReplyQuote from './ReplyQuote.svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { cssUrl } from '../cssUrl';
@@ -124,7 +125,7 @@
 </script>
 
 <!-- `live`: the stamp shown, whose revealed bin opens its popover (the spacer's copy only keeps its room) -->
-{#snippet stamp(live: boolean)}{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if side === 'sent' && tick}<span class="tick" class:double={tick === 'read' || tick === 'delivered'}></span>{/if}{/snippet}
+{#snippet stamp(live: boolean)}{edited ? t('ui.chatBubble.edited') + ' · ' : ''}{time}{#if revealed}{#if live}<DeletedPopover variant="mark" {deletedBy} {deletedAt} label="ui.chatBubble.deletedMark"><span class="bin"></span></DeletedPopover>{:else}<span class="bin"></span>{/if}{:else if side === 'sent' && tick}<span class="tick" role="img" aria-label={t(STATUS_LABEL[tick])} class:double={tick === 'read' || tick === 'delivered'}></span>{/if}{/snippet}
 
 <div class="media-message" class:sent={side === 'sent'} class:mirror>
   <div class="shell" class:last={lastInGroup} class:mirror class:failed data-bubble-sent={side === 'sent' ? '' : undefined} style:width={box.width}>

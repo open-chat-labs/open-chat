@@ -688,6 +688,7 @@
       "title": "你正在预览 {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}，新",
       "everyoneMuted": "@everyone 提及已静音",
       "hidePanel": "隐藏侧边栏",
       "inFavourites": "已在你的收藏中",
@@ -2264,6 +2265,12 @@
       "react": "用 {emoji} 回应",
       "reactTip": "回应",
       "removeReaction": "移除 {emoji}"
+    },
+    "messageStatus": {
+      "sending": "发送中",
+      "sent": "已发送",
+      "read": "已读",
+      "failed": "未发送"
     },
     "miniCall": {
       "backToCall": "返回通话",

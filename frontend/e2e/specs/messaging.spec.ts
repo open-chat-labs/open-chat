@@ -375,7 +375,7 @@ test("a disappearing message counts down, then leaves the open chat and closes i
     if (a.tree === "desktop") {
         await a.page
             .getByRole("main")
-            .getByRole("button", { name: "Pinned messages", exact: true })
+            .getByRole("button", { name: /^Pinned messages/ })
             .click();
     }
     await expect(pin).toBeVisible();

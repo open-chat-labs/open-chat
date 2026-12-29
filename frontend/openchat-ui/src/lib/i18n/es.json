@@ -688,6 +688,7 @@
       "title": "Estás viendo una vista previa de {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, nuevo",
       "everyoneMuted": "Menciones a @everyone silenciadas",
       "hidePanel": "Ocultar panel lateral",
       "inFavourites": "En tus favoritos",
@@ -2264,6 +2265,12 @@
       "react": "Reaccionar con {emoji}",
       "reactTip": "Reaccionar",
       "removeReaction": "Quitar {emoji}"
+    },
+    "messageStatus": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "read": "Leído",
+      "failed": "No enviado"
     },
     "miniCall": {
       "backToCall": "Volver a la llamada",

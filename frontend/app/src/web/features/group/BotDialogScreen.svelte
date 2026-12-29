@@ -40,6 +40,7 @@
         permissionToggles,
     } from "@src/logic/bots/botPermissions";
     import { swatchFor } from "@src/logic/swatch";
+    import { botInstallLabel } from "./group.adapter";
     import { navigate } from "@src/utils/navigation";
 
     let { dialog, onClose }: DialogProps<Extract<LocalDialog, { kind: "bot" }>> = $props();
@@ -127,10 +128,7 @@
                 ? $selectedChatSummaryStore.name
                 : "",
     );
-    // "Install bot" in a direct chat; the library's "Install into group" elsewhere
-    const installLabel = $derived(
-        location.kind === "direct_chat" ? $_("bots.direct.installBot") : undefined,
-    );
+    const installLabel = $derived($_(botInstallLabel(location)));
 
     // the dialog stays open and says it failed when these reject
     async function save(choice: DialogInstall) {

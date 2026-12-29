@@ -688,6 +688,7 @@
       "title": "Vous prévisualisez {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, nouveau",
       "everyoneMuted": "Mentions @everyone désactivées",
       "hidePanel": "Masquer le panneau latéral",
       "inFavourites": "Dans vos favoris",
@@ -2264,6 +2265,12 @@
       "react": "Réagir {emoji}",
       "reactTip": "Réagir",
       "removeReaction": "Retirer {emoji}"
+    },
+    "messageStatus": {
+      "sending": "Envoi en cours",
+      "sent": "Envoyé",
+      "read": "Lu",
+      "failed": "Non envoyé"
     },
     "miniCall": {
       "backToCall": "Retour à l'appel",

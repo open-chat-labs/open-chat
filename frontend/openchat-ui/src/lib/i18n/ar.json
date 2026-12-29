@@ -688,6 +688,7 @@
       "title": "أنت تعاين {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}، جديد",
       "everyoneMuted": "إشارات @everyone مكتومة",
       "hidePanel": "إخفاء اللوحة الجانبية",
       "inFavourites": "في مفضلتك",
@@ -2264,6 +2265,12 @@
       "react": "التفاعل بـ {emoji}",
       "reactTip": "التفاعل",
       "removeReaction": "إزالة {emoji}"
+    },
+    "messageStatus": {
+      "sending": "جارٍ الإرسال",
+      "sent": "أُرسلت",
+      "read": "مقروءة",
+      "failed": "لم تُرسل"
     },
     "miniCall": {
       "backToCall": "العودة إلى المكالمة",

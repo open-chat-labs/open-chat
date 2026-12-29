@@ -55,6 +55,8 @@
     /** The name lengths the backend accepts. */
     nameMin: number;
     nameMax: number;
+    /** The bots developer guide the explainer links to. */
+    guideUrl: string;
     /** Names already used by webhooks in this chat (the one being edited may be included). */
     takenNames?: string[];
     /** Register (no id) or update a webhook. The dialog closes when this resolves and keeps the form if it rejects. */
@@ -66,7 +68,7 @@
     onCancel?: () => void;
   }
 
-  let { dialogMode = 'register', webhook = null, groupName, nameMin, nameMax, takenNames = [], onSave, onRegenerate, onDelete, onCancel }: Props = $props();
+  let { dialogMode = 'register', webhook = null, groupName, nameMin, nameMax, guideUrl, takenNames = [], onSave, onRegenerate, onDelete, onCancel }: Props = $props();
   const t = useT();
 
   let nameEdit = $state<string | null>(null);
@@ -233,7 +235,7 @@
               </div>
               {#if explainer}
                 <span class="explainer"
-                  ><Translate key="ui.webhookDialog.explainer">{#snippet link()}<a href="#">{t('ui.webhookDialog.explainerLink')}</a>{/snippet}</Translate></span
+                  ><Translate key="ui.webhookDialog.explainer">{#snippet link()}<a href={guideUrl} target="_blank" rel="noreferrer">{t('ui.webhookDialog.explainerLink')}</a>{/snippet}</Translate></span
                 >
               {/if}
             </div>
