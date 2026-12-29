@@ -78,13 +78,23 @@ test("a reply, a tip, crypto and a poll vote each reach the feed, saying where, 
     await replyTo(a, text, gone);
     await pollAnswer(a, question, "This").click();
     await expect(poll(b, question)).toContainText("100%");
+    // the replies can change places as they're confirmed, which closes a menu that's open
+    await expectConfirmed(a, reply);
+    await expectConfirmed(a, gone);
 
     await messageAction(a, text, "tip");
     const tip = a.page.getByRole("dialog", { name: "Tip" });
     await tip.getByRole("textbox", { name: "Amount" }).fill("0.1");
     await tip.getByRole("button", { name: "Send" }).click();
     await expect(tip).toBeHidden();
-    await expect(messageRow(b, text).first()).toBeVisible();
+    // the feed shows a message as this device has it when it opens, so the tip has to be here first
+    await expect(
+        b.page
+            .getByRole("group")
+            .filter({ hasText: text })
+            .filter({ hasText: /0\.10?\s*ICP/ })
+            .first(),
+    ).toBeVisible();
 
     await openSendCrypto(a);
     const to = sendCrypto(a);
