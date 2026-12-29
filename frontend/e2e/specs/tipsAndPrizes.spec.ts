@@ -469,6 +469,9 @@ test("a prize that ends takes Claim away, names its winner, and gives back what 
     for (const user of [host, a]) {
         await expect(user.page.getByText("This prize has ended")).toBeVisible();
     }
+    // #11517 invariant 2: the winner's card says so too, not "Ends in" with no time
+    await expect(b.page.getByText("Ended", { exact: true })).toBeVisible();
+    await expect(b.page.getByText(/^Ends in/)).toHaveCount(0);
 
     // the winner is in the prize's thread, with what they won
     await host.page.getByRole("button", { name: /^Open thread, 1 repl/ }).click();
