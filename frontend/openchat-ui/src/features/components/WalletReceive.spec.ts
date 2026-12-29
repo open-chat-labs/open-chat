@@ -78,8 +78,8 @@ describe('WalletReceive', () => {
     props.networks[0].address = 'sol-deposit-address';
     flushSync();
     expect(routes().map((a) => a.href)).toEqual([
-      'https://www.bitpont.com/swap/usdc/sol/',
-      'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/',
+      'https://www.bitpont.com/swap/usdc/sol/#swap-workspace',
+      'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/#bridgeTicket',
     ]);
     for (const a of routes()) {
       expect(a.target).toBe('_blank');
@@ -94,6 +94,35 @@ describe('WalletReceive', () => {
     props.network = 'ckSOL';
     flushSync();
     expect(routes()).toHaveLength(0);
+  });
+
+  test('SOL funding stays hidden during a network change and with stale or incomplete host data', () => {
+    const sol: WalletToken = { ...icp, id: 'sol-ledger', symbol: 'SOL', name: 'Solana', dp: 9 };
+    const props = reactiveProps({
+      tokens: [sol],
+      token: 'sol-ledger',
+      network: 'ckSOL',
+      networks: [{ id: 'SOL', label: 'Solana', token: 'SOL', address: 'private-deposit' }],
+    });
+    app = mount(WalletReceive, { target, props });
+    const funding = () => {
+      flushSync();
+      return target.querySelector<HTMLDetailsElement>('.sol-funding');
+    };
+    expect(funding()).toBeNull();
+    props.network = 'SOL';
+    expect(funding()?.open).toBe(false);
+    funding()!.open = true;
+    props.networks[0].address = '   ';
+    expect(funding()).toBeNull();
+    props.networks[0].address = 'private-deposit';
+    expect(funding()?.open).toBe(false);
+    props.networks[0].token = 'ckSOL';
+    expect(funding()).toBeNull();
+    props.networks[0].token = 'SOL';
+    props.networks[0].id = 'ckSOL';
+    props.network = 'ckSOL';
+    expect(funding()).toBeNull();
   });
 
   test('the address card holds the QR the host draws, the address, and Copy', () => {
