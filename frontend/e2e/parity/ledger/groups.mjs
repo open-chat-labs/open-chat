@@ -383,6 +383,8 @@ export const rows = [
             "components_mobile/home/ChatSummary.svelte:335",
             "components_mobile/home/groupdetails/GroupDetails.svelte:269",
         ],
+        // that muting them stops their notifications is the backend's: pinned in group_chat_core
+        // (a_muted_member_who_also_mutes_everyone_mentions_is_not_notified_of_them)
         ...both("a group's @everyone mentions can be muted, and unmuted"),
     },
     {

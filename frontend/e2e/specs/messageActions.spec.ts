@@ -121,6 +121,9 @@ test("any emoji can be picked to react with, past the menu's quick reactions", a
     const { a, b, idB } = pair;
     const text = unique("pick one");
     const groupId = await groupOfTwo(a, b, idB, unique("picking"));
+    // loaded again as a member, as b would never see a reaction made before the join has synced (#11522)
+    await openGroup(b, groupId);
+    await expect(composer(b)).toBeVisible();
     await sendText(b, text);
     await openGroup(a, groupId);
     await expectMessage(a, text);
