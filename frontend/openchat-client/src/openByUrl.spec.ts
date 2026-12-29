@@ -219,4 +219,13 @@ describe("a chat opened by its URL before it's in the list", () => {
         expect(notFound).toBe(1);
         expect(chatSummariesStore.value.get(groupId)).toBeUndefined();
     });
+
+    test("someone who has moved on from a frozen group isn't told it's not found", async () => {
+        await open(groupId);
+        routeStore.set({ kind: "home_route", scope: { kind: "chats" } });
+        endFirstPass();
+        await settle();
+
+        expect(notFound).toBe(0);
+    });
 });

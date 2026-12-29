@@ -5838,7 +5838,10 @@ export class OpenChat {
                         });
                     }
                 } else if (preview.kind === "failure") {
-                    publish("notFound");
+                    // The user may have moved on while the preview was in flight
+                    if (chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
+                        publish("notFound");
+                    }
                     return;
                 }
             }
