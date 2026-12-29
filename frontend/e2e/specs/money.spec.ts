@@ -171,8 +171,7 @@ test("Diamond paid in CHAT waits for the balance and the PIN, charges its price 
     const { page } = buyer;
     await setPin(buyer, "123456");
     // a new group doesn't take swap offers by default; a DM does
-    await openDirectChat(buyer, pair.idB);
-    await expect(composer(buyer)).toBeVisible();
+    await openWrittenChat(buyer, pair.b, (await userIdOf(buyer))!, pair.idB);
 
     await page.getByRole("button", { name: new RegExp(`@${buyer.username}$`) }).click();
     await page.getByRole("button", { name: /^Diamond/ }).click();
@@ -1096,7 +1095,7 @@ test("Send crypto won't attach more than the wallet holds after the fees, and Ma
     // their own person, so the balance is just what's sent here
     const sender = await users.signedIn("all in");
     await fundIcp(sender, 1);
-    await openDirectChat(sender, idB);
+    await openWrittenChat(sender, b, (await userIdOf(sender))!, idB);
     await expect.poll(() => icpBalance(sender)).toBe(100_000_000n);
     const before = await icpBalance(b);
 
