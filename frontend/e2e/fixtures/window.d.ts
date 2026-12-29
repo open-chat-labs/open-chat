@@ -16,6 +16,13 @@ declare global {
                     cryptoAccount?: string;
                     diamondStatus?: { kind: string; expiresAt?: bigint; subscription?: string };
                 }>;
+                /** Emails a sign-in link: replaced where a spec needs one, as the local backend can't */
+                generateMagicLink: () => Promise<{
+                    kind: "success";
+                    userKey: Uint8Array;
+                    code: string;
+                    expiration: bigint;
+                }>;
                 /** Who the user's own wallet belongs to */
                 OcIdentityPrincipal: string;
                 setPinNumber(

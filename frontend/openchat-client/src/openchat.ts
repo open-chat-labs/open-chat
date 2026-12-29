@@ -9893,10 +9893,11 @@ export class OpenChat {
         // the forms only offer sign-up once the terms are agreed to (the old ones' box ticked, the
         // new web UI's form sent under its notice); this is the backstop
         if (!termsAccepted) return { kind: "failed", reason: i18nKey("unexpectedError") };
-        selectedAuthProviderStore.set(AuthProvider.PASSKEY);
         // a passkey already made for this sign-up isn't made again
         let passkeyMadeThisTry = false;
         if (identityStateStore.value.kind !== "registering" && !this.#passkeyMadeForSignUp) {
+            // the way last signed in: an identity already signed in keeps the one it used
+            selectedAuthProviderStore.set(AuthProvider.PASSKEY);
             try {
                 await (this.isNativeApp()
                     ? this.signUpWithAndroidWebAuthn(true, username)
