@@ -101,6 +101,17 @@ export class AuthDialogProps {
     }
 }
 
+type PageAttempts = {
+    pending: number;
+    signupFailed: boolean;
+    // an email link the page asked for and waits on: from the request until it signs in, is
+    // given up, or the dialog closes
+    awaitingEmail: boolean;
+};
+
+const signingIn = ({ pending, awaitingEmail }: PageAttempts): boolean =>
+    pending > 0 || awaitingEmail;
+
 /**
  * Sign-ins and sign-ups going on in a marketing page's own dialog. While one is, "/" keeps
  * showing Landing (RouteScreen), so that dialog sees it through: otherwise the identity leaving
@@ -111,41 +122,55 @@ export class AuthDialogProps {
  * emailed link signs in from elsewhere, so that's the only way the page knows where to go then.
  */
 class PageSignIns {
-    pending = $state(0);
-    signupFailed = $state(false);
-    // an email link the page asked for and waits on: from the request until it signs in, is
-    // given up, or the dialog closes
-    awaitingEmail = $state(false);
+    // what's going on now, and the same for the views to follow. A view's teardown reads state as
+    // it was before the change that destroys it, so `left` needs the plain one (#11452)
+    #now: PageAttempts = { pending: 0, signupFailed: false, awaitingEmail: false };
+    #shown = $state.raw<PageAttempts>(this.#now);
     // closing the dialog moves it on: what an attempt from before then comes to isn't a failure
     #dialog = 0;
     // where a sign-in from the open dialog goes on to, other than the app's home
     #continueTo: (() => string) | undefined = undefined;
 
+    #set(change: Partial<PageAttempts>): void {
+        this.#now = { ...this.#now, ...change };
+        this.#shown = this.#now;
+    }
+
+    get pending(): number {
+        return this.#shown.pending;
+    }
+
+    get signupFailed(): boolean {
+        return this.#shown.signupFailed;
+    }
+
     async track<T>(call: Promise<T>, { signup = false } = {}): Promise<T> {
         const dialog = this.#dialog;
-        this.pending++;
+        this.#set({ pending: this.#now.pending + 1 });
         this.started();
         try {
             return await call;
         } catch (err) {
             // a sign-up that failed before its passkey left nothing behind to keep Landing for
             if (dialog === this.#dialog) {
-                this.signupFailed = signup && withoutAccount(identityStateStore.value);
+                this.#set({
+                    signupFailed: signup && withoutAccount(identityStateStore.value),
+                });
             }
             throw err;
         } finally {
-            this.pending--;
+            this.#set({ pending: this.#now.pending - 1 });
         }
     }
 
     /** Whether the page is seeing a sign-in through: one it waits on, or an email link. */
     get signingIn(): boolean {
-        return this.pending > 0 || this.awaitingEmail;
+        return signingIn(this.#shown);
     }
 
     /** A new attempt on the page: any failure is past. */
     started(): void {
-        this.signupFailed = false;
+        this.#set({ signupFailed: false });
     }
 
     /**
@@ -171,20 +196,20 @@ class PageSignIns {
      */
     async trackEmail<T>(request: Promise<T>): Promise<T> {
         const dialog = this.#dialog;
-        const before = this.awaitingEmail;
+        const before = this.#now.awaitingEmail;
         this.started();
-        this.awaitingEmail = true;
+        this.#set({ awaitingEmail: true });
         try {
             return await request;
         } catch (err) {
-            if (dialog === this.#dialog) this.awaitingEmail = before;
+            if (dialog === this.#dialog) this.#set({ awaitingEmail: before });
             throw err;
         }
     }
 
     /** The email link signed in, or was given up: the page no longer waits on it. */
     emailDone(): void {
-        this.awaitingEmail = false;
+        this.#set({ awaitingEmail: false });
     }
 
     /**
@@ -195,9 +220,9 @@ class PageSignIns {
      */
     closed(): void {
         this.#dialog++;
-        this.awaitingEmail = false;
+        this.#set({ awaitingEmail: false });
         this.#continueTo = undefined;
-        if (!withoutAccount(identityStateStore.value)) this.signupFailed = false;
+        if (!withoutAccount(identityStateStore.value)) this.#set({ signupFailed: false });
     }
 
     /**
@@ -205,7 +230,7 @@ class PageSignIns {
      * host then walks away from, as on a close).
      */
     left(): boolean {
-        const leftBehind = this.signingIn || this.signupFailed;
+        const leftBehind = signingIn(this.#now) || this.#now.signupFailed;
         this.closed();
         return leftBehind;
     }
