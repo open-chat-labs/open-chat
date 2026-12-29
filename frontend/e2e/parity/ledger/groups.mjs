@@ -320,22 +320,25 @@ export const rows = [
     },
     {
         id: "group-convert-messages",
-        capability:
-            "A group converted to a community, or imported into one, still has its messages",
+        capability: "A group converted to a community still has its messages",
         legacy: [
             "components/home/CurrentChatMenu.svelte:645",
             "components_mobile/home/groupdetails/GroupDetails.svelte:353",
         ],
-        ...both({ missing: "#11462" }),
+        ...both(
+            "a group its owner converts becomes a community, whose member has what was said in it",
+        ),
     },
     {
         id: "group-import",
-        capability: "Import a group into a community you own",
+        capability: "Import a group into a community you own, with its members and messages",
         legacy: [
             "components/home/CurrentChatMenu.svelte:655",
             "components_mobile/home/groupdetails/GroupDetails.svelte:379",
         ],
-        ...both({ missing: "#11510" }),
+        ...both(
+            "a group imported into a community is a channel there for its members, with what was said in it",
+        ),
     },
     {
         id: "group-favourite",

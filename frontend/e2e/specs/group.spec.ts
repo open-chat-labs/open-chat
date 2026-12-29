@@ -1,5 +1,6 @@
 import { installBot } from "../fixtures/bots";
 import { chatMenuItem, openChatMenu } from "../fixtures/chatMenu";
+import { createCommunity, joinCommunity } from "../fixtures/communities";
 import {
     composer,
     copied,
@@ -1214,7 +1215,7 @@ test("a group its owner converts becomes a community, whose member has what was 
     const owner = await users.signedIn("owner", { diamond: true });
     const { page, tree } = owner;
     const { b, idB } = pair;
-    const [before, since] = [unique("said before"), unique("said since")];
+    const before = unique("said before");
     const convertedId = await groupOfTwo(owner, b, idB, unique("converted"));
     await openGroup(owner, convertedId);
     await sendText(owner, before);
@@ -1232,8 +1233,7 @@ test("a group its owner converts becomes a community, whose member has what was 
     await expect(page).toHaveURL(/\/community\//, { timeout: 90_000 });
     const communityId = /\/community\/([^/?]+)/.exec(page.url())![1];
 
-    // The messages load only once there's something new (group-convert-messages in the parity
-    // ledger), so that's sent first
+    // with nothing sent since, which would load the messages by itself (#11462)
     const channelId = () =>
         page.evaluate(
             async (communityId) =>
@@ -1247,16 +1247,54 @@ test("a group its owner converts becomes a community, whose member has what was 
         );
     await expect.poll(channelId).toBeDefined();
     const channel = `/community/${communityId}/channel/${await channelId()}`;
-    await page.goto(channel);
-    await sendText(owner, since);
-    await expect(async () => {
-        await b.page.goto(channel);
-        for (const text of [since, before]) {
-            await expect(b.page.getByRole("group").filter({ hasText: text })).toBeVisible({
-                timeout: 10_000,
-            });
-        }
-    }).toPass({ timeout: 90_000 });
+    for (const user of [owner, b]) {
+        await expect(async () => {
+            await user.page.goto(channel);
+            await expect(messageRow(user, before)).toBeVisible({ timeout: 10_000 });
+        }).toPass({ timeout: 90_000 });
+    }
+});
+
+// #11510: the old group is deleted, so a member not told of the channel would lose sight of it
+test("a group imported into a community is a channel there for its members, with what was said in it", async ({
+    users,
+    pair,
+}) => {
+    const owner = await users.signedIn("owner", { diamond: true });
+    const { page, tree } = owner;
+    const { b, idB } = pair;
+    const [community, group] = [unique("imported into"), unique("imported")];
+    const before = unique("said before");
+    const communityId = await createCommunity(owner, community);
+    await joinCommunity(b, communityId, community);
+    const groupId = await groupOfTwo(owner, b, idB, group);
+    await openGroup(owner, groupId);
+    await sendText(owner, before);
+    await expectConfirmed(owner, before);
+
+    // the member has the community open, and leaves it open
+    await b.page.goto(`/community/${communityId}`);
+    await expect(b.page.getByRole("button", { name: /\bgeneral\b/ }).first()).toBeVisible();
+
+    await openGroupDetails(owner);
+    await page.getByRole("button", { name: "Import into community" }).click();
+    await page
+        .getByRole("dialog")
+        .getByRole("button", { name: new RegExp(community) })
+        .last()
+        .click();
+    await page
+        .getByRole("button", { name: tree === "desktop" ? "Yes, proceed" : "Import", exact: true })
+        .click();
+    await expect(page).toHaveURL(new RegExp(`/community/${communityId}`), { timeout: 90_000 });
+
+    // nothing is sent after the import: that would tell their apps of it by itself
+    await b.page
+        .getByRole("button", { name: new RegExp(`^(Private )?#?\\s*${group}\\b`) })
+        .first()
+        .click({ timeout: 90_000 });
+    await expect(b.page).toHaveURL(new RegExp(`/community/${communityId}/channel/\\d+`));
+    await expect(messageRow(b, before)).toBeVisible();
 });
 
 test(

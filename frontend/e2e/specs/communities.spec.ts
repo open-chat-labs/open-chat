@@ -3,6 +3,7 @@ import {
     createCommunity,
     createExternalChannel,
     deleteChannels,
+    joinCommunity,
 } from "../fixtures/communities";
 import { chatMenuItem } from "../fixtures/chatMenu";
 import { createPrivateGroup, openGroupDetails } from "../fixtures/groups";
@@ -146,25 +147,6 @@ async function communityLook({ page }: User, communityId: string) {
         }, communityId);
     }).toPass({ timeout: 60_000 });
     return look;
-}
-
-/** Joins the community from its preview, opened by its URL, agreeing to its rules if it has any. */
-async function joinCommunity(user: User, communityId: string, name: string, rules = false) {
-    const { page } = user;
-    const agree = () => page.getByRole("button", { name: "Agree and join", exact: true }).click();
-    await page.goto(`/community/${communityId}`);
-    if (user.tree === "desktop") {
-        await page
-            .getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
-            .getByRole("button", { name: "Join community", exact: true })
-            .click();
-        if (rules) await agree();
-        await expect(page.getByText(`You joined ${name}`).first()).toBeVisible();
-    } else {
-        await page.getByRole("button", { name: "Join community", exact: true }).click();
-        if (rules) await agree();
-        await expect(page.getByRole("button", { name: "Join community" })).toHaveCount(0);
-    }
 }
 
 test("a community a Diamond member makes can be found in Explore and joined", async ({
