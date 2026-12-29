@@ -1,5 +1,6 @@
 .claude/
 .dfx/
+.icp/cache/
 .idea/
 .vscode/
 target/

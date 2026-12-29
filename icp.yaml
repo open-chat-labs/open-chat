@@ -1,0 +1,12 @@
+# The local network: `icp network start -d` (ICP CLI) runs it, and `icp network stop` stops it.
+#
+# dfx's own replica is too old to run a current Internet Identity. This one comes with the NNS, the SNS
+# canisters and Internet Identity (at http://id.ai.localhost:8080) already installed. The scripts still use
+# dfx to talk to it, through the `local` network in dfx.json, which must name the same port.
+networks:
+  - name: local
+    mode: managed
+    gateway:
+      port: 8080
+    nns: true
+    ii: true

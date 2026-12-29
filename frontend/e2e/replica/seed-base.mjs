@@ -17,8 +17,9 @@ import {
 if (await portInUse(8080)) {
     console.error(
         "seed:base needs port 8080, because `dfx nns install` installs nowhere else, and something " +
-            "is using it. Stop your replica (`dfx stop`), run this again, then start it again " +
-            "(`dfx start --background`, without --clean, keeps its state).",
+            "is using it. Stop your local network (`icp network stop`, or `dfx stop` for a dfx " +
+            "replica) and run this again. ICP CLI's network doesn't keep its canisters, so deploy " +
+            "to it again once you've started it.",
     );
     process.exit(1);
 }

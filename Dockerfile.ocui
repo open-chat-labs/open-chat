@@ -25,8 +25,13 @@ RUN npm ci
 # The port the browser reaches the replica on, which the UI's canister urls use: 8080 unless built with
 # --build-arg OC_REPLICA_PORT=<port>. Internet Identity's id can be set the same way, for a replica
 # started with --system-canisters: --build-arg OC_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai
+# The build can't ask the network, and takes Internet Identity to be where `dfx nns install` puts it. For ICP
+# CLI's network (icp.yaml), whose Internet Identity has its pages elsewhere, give both:
+# --build-arg OC_INTERNET_IDENTITY_CANISTER_ID=rdmx6-jaaaa-aaaaa-aaadq-cai
+# --build-arg OC_INTERNET_IDENTITY_URL=http://id.ai.localhost:8080
 ARG OC_REPLICA_PORT=8080
 ARG OC_INTERNET_IDENTITY_CANISTER_ID
+ARG OC_INTERNET_IDENTITY_URL
 RUN npm run build:docker
 
 # SECOND PART
