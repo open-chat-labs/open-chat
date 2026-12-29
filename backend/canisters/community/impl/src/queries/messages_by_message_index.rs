@@ -27,8 +27,14 @@ fn messages_by_message_index_impl(args: Args, state: &RuntimeState) -> OCResult<
 
     let events_caller = user.map_or(EventsCaller::Unknown, EventsCaller::User);
     let channel = state.data.channels.get_or_err(&args.channel_id)?;
+    let chat_last_updated = channel.last_updated(events_caller.user_id());
 
-    channel
+    let response = channel
         .chat
-        .messages_by_message_index(events_caller, args.thread_root_message_index, args.messages)
+        .messages_by_message_index(events_caller, args.thread_root_message_index, args.messages)?;
+
+    Ok(MessagesResponse {
+        chat_last_updated,
+        ..response
+    })
 }
