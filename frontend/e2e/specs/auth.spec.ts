@@ -208,11 +208,11 @@ test(
         await dialog.getByRole("button", { name: "Send sign-in link" }).click();
         await expect(dialog.getByText("Check your inbox")).toBeVisible();
 
-        // signing out starts the app again
+        // signing out starts the app again at the front page
         const startedAgain = page.waitForEvent("load");
         await followLink(leaving, "/communities");
         await startedAgain;
-        await expect(page).toHaveURL(/\/communities$/);
+        await expect(page).toHaveURL("/");
         await expectSignedOut(leaving);
         await expect(signUpForm).toHaveCount(0);
     },
