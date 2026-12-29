@@ -2667,6 +2667,23 @@ mod tests {
         assert_eq!(sorted(result.users_to_notify), sorted(vec![owner, muted_member]));
     }
 
+    // The parity ledger's `group-mute-everyone`. In a group whose notifications aren't muted, a message
+    // mentioning @everyone still notifies as any other does
+    #[test]
+    fn a_muted_member_who_also_mutes_everyone_mentions_is_not_notified_of_them() {
+        let (mut chat, owner, muted_member) = setup();
+        chat.members
+            .toggle_notifications_muted(muted_member, None, Some(true), 5)
+            .unwrap();
+
+        let result = send_bot_message(&mut chat, "@everyone hello", false);
+
+        assert_eq!(result.users_to_notify, vec![owner]);
+        let mentions = |user_id| chat.most_recent_mentions(&chat.members.get(&user_id).unwrap(), None).len();
+        assert_eq!(mentions(owner), 1);
+        assert_eq!(mentions(muted_member), 0);
+    }
+
     #[test]
     fn finalising_suppressed_bot_message_notifies_no_one() {
         let (mut chat, _, _) = setup();
