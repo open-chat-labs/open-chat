@@ -2896,7 +2896,7 @@
             "historyHidden": "नए सदस्यों से छिपा है",
             "viewAll": "सभी देखें · {count}",
             "muteEveryone": "@everyone म्यूट करें",
-            "muteEveryoneHelp": "@everyone का ज़िक्र करने वाले संदेश आपको सूचना नहीं भेजते।",
+            "muteEveryoneHelp": "जब यह चैट म्यूट हो, तो @everyone का ज़िक्र करने वाले संदेश भी आपको सूचना नहीं भेजते।",
             "rules": "नियम",
             "manage": {
                 "title": "प्रबंधन",

@@ -2896,7 +2896,7 @@
             "historyHidden": "新成员不可见",
             "viewAll": "查看全部 · {count}",
             "muteEveryone": "静音 @everyone",
-            "muteEveryoneHelp": "提及 @everyone 的消息不会通知你。",
+            "muteEveryoneHelp": "当此聊天静音时，提及 @everyone 的消息也不会通知你。",
             "rules": "规则",
             "manage": {
                 "title": "管理",

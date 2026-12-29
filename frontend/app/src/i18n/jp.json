@@ -2896,7 +2896,7 @@
             "historyHidden": "新しいメンバーには非表示",
             "viewAll": "すべて表示 · {count}",
             "muteEveryone": "@everyone をミュート",
-            "muteEveryoneHelp": "@everyone へのメンションで通知されなくなります。",
+            "muteEveryoneHelp": "このチャットをミュートしている間は、@everyone へのメンションでも通知されません。",
             "rules": "ルール",
             "manage": {
                 "title": "管理",

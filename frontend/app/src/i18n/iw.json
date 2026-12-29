@@ -2896,7 +2896,7 @@
             "historyHidden": "מוסתרת מחברים חדשים",
             "viewAll": "הצגת הכול · {count}",
             "muteEveryone": "השתקת @everyone",
-            "muteEveryoneHelp": "הודעות שמזכירות את @everyone לא שולחות לכם התראה.",
+            "muteEveryoneHelp": "כשהצ'אט הזה מושתק, גם הודעות שמזכירות את @everyone לא שולחות לכם התראה.",
             "rules": "כללים",
             "manage": {
                 "title": "ניהול",

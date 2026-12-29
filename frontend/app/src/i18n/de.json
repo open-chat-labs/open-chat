@@ -2896,7 +2896,7 @@
             "historyHidden": "Für neue Mitglieder verborgen",
             "viewAll": "Alle anzeigen · {count}",
             "muteEveryone": "@everyone stummschalten",
-            "muteEveryoneHelp": "Nachrichten, die @everyone erwähnen, benachrichtigen dich nicht.",
+            "muteEveryoneHelp": "Solange dieser Chat stummgeschaltet ist, benachrichtigen dich auch Nachrichten, die @everyone erwähnen, nicht.",
             "rules": "Regeln",
             "manage": {
                 "title": "Verwalten",

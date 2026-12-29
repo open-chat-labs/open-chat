@@ -2896,7 +2896,7 @@
             "historyHidden": "پنهان از اعضای جدید",
             "viewAll": "مشاهده همه · {count}",
             "muteEveryone": "بی‌صدا کردن @everyone",
-            "muteEveryoneHelp": "پیام‌هایی که @everyone را نام می‌برند برای شما اعلان نمی‌فرستند.",
+            "muteEveryoneHelp": "وقتی این چت بی‌صدا است، پیام‌هایی که @everyone را نام می‌برند هم برای شما اعلان نمی‌فرستند.",
             "rules": "قوانین",
             "manage": {
                 "title": "مدیریت",
