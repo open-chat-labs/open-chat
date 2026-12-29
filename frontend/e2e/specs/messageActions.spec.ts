@@ -150,7 +150,8 @@ test("a message's text and its link can be copied, and only a public group's mes
     const publicId = await createPublicGroup(a, unique("shareable"));
     const privateId = await groupOfTwo(a, b, idB, unique("not shareable"));
 
-    // the device's share sheet, which a headless browser has none of
+    // the device's share sheet, which a headless browser has none of. It's there before the message
+    // is, as on a device: what a message offers isn't worked out again when only this changes
     const deviceShare = () =>
         a.page.evaluate(() => {
             const w = window as Window & { __shared?: ShareData[] };
@@ -162,9 +163,9 @@ test("a message's text and its link can be copied, and only a public group's mes
         });
 
     await openGroup(a, publicId);
+    await deviceShare();
     await sendText(a, open);
     await expectConfirmed(a, open);
-    await deviceShare();
     await messageAction(a, open, "copy");
     await expect.poll(() => clipboard(a)).toBe(open);
     await messageAction(a, open, "copyLink");
@@ -183,9 +184,9 @@ test("a message's text and its link can be copied, and only a public group's mes
         .toEqual([open]);
 
     await openGroup(a, privateId);
+    await deviceShare();
     await sendText(a, closed);
     await expectConfirmed(a, closed);
-    await deviceShare();
     const menu = await openMessage(a, closed);
     await expect(menu.getByRole("menuitem", { name: "Copy", exact: true })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Share", exact: true })).toHaveCount(0);
