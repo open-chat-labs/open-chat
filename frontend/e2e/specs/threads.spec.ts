@@ -277,8 +277,8 @@ test(
 );
 
 /**
- * Does `act` and waits for the backend's answer to the `method` it calls: a follow sent while the
- * unfollow before it is on its way can get there first, and is refused.
+ * Does `act` and waits for the backend's answer to the `method` it calls, which loading another page
+ * would otherwise lose.
  */
 async function settled(user: User, method: string, act: () => Promise<void>): Promise<void> {
     const answered = user.context.waitForEvent("response", (response) => {
@@ -305,8 +305,8 @@ test("a thread is unfollowed and followed again from its messages' menu, and a l
     await replies.click();
     await expectMessage(b, reply);
     await settled(b, "follow_thread", () => messageAction(b, reply, "followThread"));
-    await settled(b, "unfollow_thread", () => messageAction(b, reply, "unfollowThread"));
-    // the menu offers it again, and following puts the thread in the list, which opens it
+    await messageAction(b, reply, "unfollowThread");
+    // the menu offers it again at once (#11499), and following puts the thread in the list, which opens it
     const again = (await openMessage(b, reply)).getByRole("menuitem", {
         name: "Follow this thread",
         exact: true,

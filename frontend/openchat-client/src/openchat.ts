@@ -532,6 +532,7 @@ import {
     pinNumberRequiredStore,
     pinNumberResolverStore,
     pinnedChatsStore,
+    platformModeratorStore,
     platformOperatorStore,
     premiumItemsStore,
     querystringCodeStore,
@@ -2552,12 +2553,15 @@ export class OpenChat {
             case "group_chat":
                 return this.#worker
                     .send({ kind: "getPublicGroupSummary", chatId })
-                    .then((resp) => {
+                    .then(async (resp) => {
                         if (resp.kind === "success" && chatRestricted(resp.group)) {
                             publish("restrictedContent");
                             return CommonResponses.failure();
                         }
-                        if (resp.kind === "success" && !resp.group.frozen) {
+                        if (
+                            resp.kind === "success" &&
+                            (!resp.group.frozen || (await this.#canOpenFrozen(chatId)))
+                        ) {
                             this.#addGroupPreview(resp.group);
                             this.#getLatestMessagesBridgedUsers([resp.group]);
                             return CommonResponses.success();
@@ -2601,6 +2605,16 @@ export class OpenChat {
                     })
                     .catch(CommonResponses.failure);
         }
+    }
+
+    // A frozen group is only for its members, and the platform moderators, who may unfreeze it. The
+    // summary doesn't say whether the user is a member, and the chats may not hold a group joined
+    // just before a reload until they've caught up with the server (#11511)
+    async #canOpenFrozen(chatId: GroupChatIdentifier): Promise<boolean> {
+        if (platformModeratorStore.value) return true;
+        await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+        const held = allChatsStore.value.get(chatId);
+        return held !== undefined && !isPreviewing(held);
     }
 
     // The chat list's updates can bring the chat in, with the user a member, while its preview is
@@ -3692,6 +3706,10 @@ export class OpenChat {
             });
     }
 
+    // the follows and unfollows on their way for each thread, one at a time so that it ends up as
+    // last chosen (#11499)
+    #threadFollows = new MessageContextMap<Semaphore>();
+
     followThread(chatId: ChatIdentifier, message: Message, follow: boolean): Promise<boolean> {
         const threadRootMessageIndex = message.messageIndex;
 
@@ -3700,14 +3718,20 @@ export class OpenChat {
 
         const newAchievement = !achievementsStore.value.has("followed_thread");
 
-        return this.#worker
-            .send({
-                kind: "followThread",
-                chatId,
-                threadRootMessageIndex,
-                follow,
-                newAchievement,
-            })
+        const thread = { chatId, threadRootMessageIndex };
+        const changes = this.#threadFollows.get(thread) ?? new Semaphore(1);
+        this.#threadFollows.set(thread, changes);
+
+        return changes
+            .execute(() =>
+                this.#worker.send({
+                    kind: "followThread",
+                    chatId,
+                    threadRootMessageIndex,
+                    follow,
+                    newAchievement,
+                }),
+            )
             .then((resp) => {
                 if (resp.kind !== "success") {
                     undo();
@@ -5770,9 +5794,9 @@ export class OpenChat {
                         intent: "auto",
                     });
                     return;
-                } else {
-                    publish("navigateTo", { url: routeForChatIdentifier("chats", chatId) });
                 }
+                // The route is already the chat's: navigating to it again would close any dialog
+                // opened over it meanwhile (#11494)
             } else if (chatId.kind === "group_chat" || chatId.kind === "channel") {
                 autojoin = querystringStore.value.has("autojoin");
 
