@@ -57,14 +57,11 @@ export function appBuildName() {
     return `${appType}-${process.env.OC_APP_STORE === "true" ? "store" : "full"}`;
 }
 
-// Leaves out what the apps ship but never read, in the APK, AAB and IPA and in the OTA zips: the
-// blog, which the apps open in a browser, the type definitions (out/) and the source maps. Rollbar
-// demangles only with the maps uploaded to it (scripts/upload-source-maps.mjs), so `mapsDir` keeps
-// them for that.
-async function removeUnusedByApps(dir, mapsDir) {
-    await fs.remove(path.join(dir, "assets", "screenshots")); // these are all used in the blog section
-    await fs.remove(path.join(dir, "assets", "blog")); // the app doesn't render the blog
-    await fs.remove(path.join(dir, "out")); // this is just ts definitions
+// Leaves out what the apps ship but never read, in the APK, AAB and IPA and in the OTA zips: the type
+// definitions (out/) and the source maps. Rollbar demangles only with the maps uploaded to it
+// (scripts/upload-source-maps.mjs), so `mapsDir` keeps them for that.
+async function removeTypesAndSourceMaps(dir, mapsDir) {
+    await fs.remove(path.join(dir, "out"));
     const maps = (await fs.readdir(dir, { recursive: true })).filter((f) => f.endsWith(".map"));
     await Promise.all(
         maps.map((f) =>
@@ -72,6 +69,19 @@ async function removeUnusedByApps(dir, mapsDir) {
                 ? fs.remove(path.join(dir, f))
                 : fs.move(path.join(dir, f), path.join(mapsDir, f)),
         ),
+    );
+}
+
+// Leaves out the website's pictures. v3 mobile opens the website's pages in a browser, but the old
+// UI shows them inside the app on a tablet, so only a build with v3 mobile goes without. That build
+// can still show the old UI to someone who picked it (#11530), so the home page's own, a tablet's
+// first screen there, stay.
+async function removeWebsitePictures(dir) {
+    await fs.remove(path.join(dir, "assets", "blog"));
+    const screenshots = path.join(dir, "assets", "screenshots");
+    const files = await fs.readdir(screenshots);
+    await Promise.all(
+        files.filter((f) => f !== "intro").map((f) => fs.remove(path.join(screenshots, f))),
     );
 }
 
@@ -88,7 +98,8 @@ export function androidBundlePlugin({ version, csp }) {
                 await fs.remove(mapsDir);
                 await fs.remove(path.join("build", "downloads"));
                 await fs.copy("public", "build", { overwrite: false });
-                await removeUnusedByApps("build", mapsDir);
+                await removeTypesAndSourceMaps("build", mapsDir);
+                if (process.env.OC_NATIVE_LAYOUT === "v4") await removeWebsitePictures("build");
                 return;
             }
 
@@ -111,7 +122,11 @@ export function androidBundlePlugin({ version, csp }) {
                     filter: (src) => !src.includes(path.join(buildDir, "downloads")),
                 });
 
-                await removeUnusedByApps(distBundleDir);
+                // Remove assets not needed in Android bundle
+                // TODO - we can and will revisit whether we need these assets in the bundle _at all_
+                await fs.remove(path.join(distBundleDir, "assets", "screenshots")); // these are all used in the blog section
+                await fs.remove(path.join(distBundleDir, "assets", "blog")); // the app doesn't render the blog
+                await removeTypesAndSourceMaps(distBundleDir);
 
                 // Inject Android Config
                 const indexHtmlPath = path.join(distBundleDir, "index.html");

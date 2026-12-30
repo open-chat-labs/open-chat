@@ -94,11 +94,13 @@ describe("what the apps ship (#11324)", () => {
 
     const appFiles = ["main.js", "assets/icon.svg"];
     const maps = ["main.js.map", "nested/lazy.js.map"];
-    const unused = ["out/main.d.ts", "assets/blog/post.png", "assets/screenshots/chat.png"];
+    const homePicture = "assets/screenshots/intro/chat.png";
+    const pictures = ["assets/blog/post.png", "assets/screenshots/chat.png"];
+    const files = [...appFiles, ...maps, homePicture, ...pictures, "out/main.d.ts"];
 
     beforeEach(() => {
         dir = mkdtempSync(path.join(tmpdir(), "oc-android-bundle-"));
-        for (const file of [...appFiles, ...maps, ...unused]) {
+        for (const file of files) {
             const full = path.join(dir, file.startsWith("assets/") ? "public" : "build", file);
             mkdirSync(path.dirname(full), { recursive: true });
             writeFileSync(full, "");
@@ -113,14 +115,14 @@ describe("what the apps ship (#11324)", () => {
         rmSync(dir, { recursive: true });
     });
 
-    async function build(appType: string | undefined, store: boolean) {
+    async function build(appType: string | undefined, store: boolean, nativeLayout = "") {
+        vi.stubEnv("OC_NATIVE_LAYOUT", nativeLayout);
         vi.stubEnv("OC_APP_TYPE", appType);
         vi.stubEnv("OC_APP_STORE", String(store));
         await androidBundlePlugin({ version: "2.0.0", csp: otaCsp }).writeBundle();
     }
 
-    const present = (root: string) =>
-        [...appFiles, ...maps, ...unused].filter((f) => existsSync(path.join(root, f)));
+    const present = (root: string) => files.filter((f) => existsSync(path.join(root, f)));
 
     // The folder is the other half of the URLs logging.spec.ts expects of an app's stack frames
     test.each([
@@ -128,13 +130,20 @@ describe("what the apps ship (#11324)", () => {
         ["android", true, "android-store"],
         ["ios", true, "ios-store"],
     ])(
-        "the %s app build (store: %s) leaves out what it doesn't use, and keeps its source maps for Rollbar",
+        "the %s app build (store: %s) ships no source maps or types, and keeps the maps for Rollbar",
         async (appType, store, name) => {
             await build(appType, store);
-            expect(present("build")).toEqual(appFiles);
+            expect(present("build")).toEqual([...appFiles, homePicture, ...pictures]);
             expect(present(path.join("app_source_maps", name))).toEqual(maps);
         },
     );
+
+    // The old UI shows the website's pages inside the app on a tablet, and v3 mobile in a browser. The
+    // old UI's first screen on a tablet is the home page, which v3 mobile's builds can still show
+    test("only a build with v3 mobile goes without the website's pictures, but for the home page's", async () => {
+        await build("android", true, "v4");
+        expect(present("build")).toEqual([...appFiles, homePicture]);
+    });
 
     // The deploy scripts upload the maps to Rollbar from build/, and that upload is what demangles
     // errors from the website and from apps running an OTA update
@@ -146,6 +155,6 @@ describe("what the apps ship (#11324)", () => {
             encoding: "utf8",
         }).split("\n");
         expect(zipped).toEqual(expect.arrayContaining(appFiles));
-        expect(zipped.filter((f) => [...maps, ...unused].includes(f))).toEqual([]);
+        expect(zipped.filter((f) => f.endsWith(".map") || f.startsWith("out/"))).toEqual([]);
     });
 });
