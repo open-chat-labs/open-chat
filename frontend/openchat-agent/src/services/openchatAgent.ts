@@ -268,6 +268,7 @@ import {
     applyOptionUpdate,
     buildBlobUrl,
     chatIdentifiersEqual,
+    createdUser,
     emptyEventsResponse,
     encodeIcrcAccount,
     isCanisterId,
@@ -3662,12 +3663,30 @@ export class OpenChatAgent extends EventTarget {
         if (offline()) return Promise.resolve(CommonResponses.offline());
 
         const localUserIndex = await this._userIndexClient.userRegistrationCanister();
-        return this._localUserIndexClient.registerUser(
+        const resp = await this._localUserIndexClient.registerUser(
             localUserIndex,
             username,
             email,
             referralCode,
         );
+        if (resp.kind === "success") {
+            await this.cacheNewUser(createdUser(username, resp));
+        }
+        return resp;
+    }
+
+    // The UserIndex hears of a new user from their LocalUserIndex a moment after they register, and
+    // until then answers that it doesn't know them. A page loaded in that moment would ask them to
+    // sign up again, so it finds them in the cache instead. A user already cached is another
+    // account on the same principal, since deleted: `getCurrentUser` has to see its id change.
+    private async cacheNewUser(user: CreatedUser): Promise<void> {
+        try {
+            if ((await this._chatsDb.getCachedCurrentUser()) === undefined) {
+                await this._chatsDb.setCachedCurrentUser(user);
+            }
+        } catch (err) {
+            console.error("Failed to save the new user to the cache", err);
+        }
     }
 
     getUserStorageLimits(): Promise<StorageStatus> {

@@ -1,4 +1,5 @@
 import type { DelegationChain, ECDSAKeyIdentity } from "@icp-sdk/core/identity";
+import { CURRENT_TERMS_VERSION } from "../../constants";
 import { type ReadonlyMap } from "../../utils";
 import type { ResourceKey } from "../../utils/i18n";
 import type { AuthProvider } from "../auth";
@@ -453,6 +454,37 @@ export function anonymousUser(): CreatedUser {
         // The anonymous user never sees the terms-updated notice; acceptance is captured when
         // an account is registered or next used
         acceptedTermsVersion: Number.MAX_SAFE_INTEGER,
+    };
+}
+
+/** The user a successful registration made, until the backend's own record of them loads. */
+export function createdUser(
+    username: string,
+    resp: Extract<RegisterUserResponse, { kind: "success" }>,
+): CreatedUser {
+    return {
+        kind: "created_user",
+        username,
+        dateCreated: BigInt(Date.now()),
+        displayName: undefined,
+        cryptoAccount: resp.icpAccount,
+        userId: resp.userId,
+        isPlatformModerator: false,
+        isPlatformOperator: false,
+        suspensionDetails: undefined,
+        isSuspectedBot: false,
+        diamondStatus: { kind: "inactive" },
+        moderationFlagsEnabled: 0,
+        updated: 0n,
+        isBot: false,
+        isUniquePerson: false,
+        totalChitEarned: 0,
+        chitBalance: 0,
+        streak: 0,
+        maxStreak: 0,
+        hideOnlineStatus: false,
+        // registering accepts the current terms
+        acceptedTermsVersion: CURRENT_TERMS_VERSION,
     };
 }
 

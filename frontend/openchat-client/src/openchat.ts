@@ -45,6 +45,7 @@ import {
     Stream,
     ANON_USER_ID,
     anonymousUser,
+    createdUser as createdUserFrom,
     applyRulesAgreedChange,
     buildDelegationChain,
     canRetryMessage,
@@ -791,11 +792,7 @@ import {
     signInOutcome,
     signInProvider,
 } from "./utils/signIn";
-import {
-    createdUser as createdUserFrom,
-    referralCodeRefused,
-    registerFailureKey,
-} from "./utils/signUp";
+import { referralCodeRefused, registerFailureKey } from "./utils/signUp";
 import {
     executionPaymentAmount,
     PROPOSAL_EXECUTION_WINDOW,
