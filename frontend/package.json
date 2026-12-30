@@ -38,13 +38,13 @@
     "dependencies": {
         "@coinbase/wallet-sdk": "^4.3.6",
         "@daily-co/daily-js": "^0.95.0",
-        "@dfinity/utils": "^4.2.1",
+        "@dfinity/utils": "^5.0.0",
         "@fingerprintjs/botd": "^1.9.1",
         "@fortawesome/free-solid-svg-icons": "^6.4.2",
         "@icp-sdk/auth": "^5.0.0",
-        "@icp-sdk/canisters": "^3.6.0",
-        "@icp-sdk/core": "^5.2.0",
-        "@icp-sdk/signer": "^5.6.3",
+        "@icp-sdk/canisters": "^4.1.0",
+        "@icp-sdk/core": "^6.1.5",
+        "@icp-sdk/signer": "^7.0.0",
         "@metamask/connect-evm": "^2.1.1",
         "@noble/curves": "^1.9.7",
         "@noble/hashes": "^1.8.0",
@@ -182,6 +182,9 @@
     },
     "packageManager": "npm@10.8.2",
     "overrides": {
+        "@icp-sdk/auth": {
+            "@icp-sdk/core": "$@icp-sdk/core"
+        },
         "@metamask/utils": {
             "uuid": "^11.1.1"
         },

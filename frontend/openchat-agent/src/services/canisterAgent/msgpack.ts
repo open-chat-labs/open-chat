@@ -74,6 +74,7 @@ abstract class MsgpackCanisterAgent extends CanisterAgent {
                         );
                         uncertifiedRejectErrorCode.callContext = {
                             canisterId: canisterIdPrincipal,
+                            effectiveTarget: { canisterId: canisterIdPrincipal },
                             methodName,
                             httpDetails: resp.httpDetails,
                         };
@@ -181,6 +182,7 @@ abstract class MsgpackCanisterAgent extends CanisterAgent {
                         );
                         certifiedRejectErrorCode.callContext = {
                             canisterId: canisterIdPrincipal,
+                            effectiveTarget: { canisterId: canisterIdPrincipal },
                             methodName,
                             httpDetails: response,
                         };
@@ -204,6 +206,7 @@ abstract class MsgpackCanisterAgent extends CanisterAgent {
                 );
                 certifiedRejectErrorCode.callContext = {
                     canisterId: canisterIdPrincipal,
+                    effectiveTarget: { canisterId: canisterIdPrincipal },
                     methodName,
                     httpDetails: response,
                 };
@@ -218,7 +221,7 @@ abstract class MsgpackCanisterAgent extends CanisterAgent {
 
                 const { reply } = await polling.pollForResponse(
                     this.agent,
-                    canisterIdPrincipal,
+                    { canisterId: canisterIdPrincipal },
                     requestId,
                 );
                 return Promise.resolve(

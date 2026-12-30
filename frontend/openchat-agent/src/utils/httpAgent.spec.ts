@@ -481,7 +481,7 @@ describe("ResyncingHttpAgent", () => {
     // synced, but with an offset which makes every expiry it sets too early to be accepted
     async function syncWithReplicaWhichIsBehind() {
         replica.staleByMs = 6 * MINUTE_MS;
-        await agent.syncTime(CANISTER_ID);
+        await agent.syncTime({ canisterId: CANISTER_ID });
         replica.staleByMs = 0;
         replica.timeReads = 0;
         expect(agent.getTimeDiffMsecs()).toBe(-6 * MINUTE_MS);
@@ -538,7 +538,7 @@ describe("ResyncingHttpAgent", () => {
 
     test("does not submit an update call again when it expires with its response lost", async () => {
         // sync the clock, so that the agent hands a rejected expiry back rather than syncing
-        await agent.syncTime(CANISTER_ID);
+        await agent.syncTime({ canisterId: CANISTER_ID });
 
         // The call is accepted, but the machine sleeps before the response arrives and wakes to a
         // dead connection. The agent sends the call again, by which time it has expired.
@@ -550,6 +550,45 @@ describe("ResyncingHttpAgent", () => {
 
         await expect(call()).rejects.toThrow("Invalid request expiry");
         expect(replica.callsAccepted).toBe(1);
+    });
+
+    // The agent sets an expiry 4 to 5 minutes ahead by its own clock, so one that's a few minutes
+    // fast sets it further ahead than a replica accepts
+    test("an update call turned down for expiring too far ahead is sent again once the clock is synced", async () => {
+        replica.aheadByMs = -10 * MINUTE_MS;
+
+        expect((await call()).response.status).toBe(202);
+        expect(replica.callsAccepted).toBe(1);
+        expect(agent.getTimeDiffMsecs()).toBe(-10 * MINUTE_MS);
+        expect(replica.timeReads).toBe(READS_PER_SYNC);
+    });
+
+    test("an update call from a device a few minutes fast is sent again too", async () => {
+        replica.aheadByMs = -3 * MINUTE_MS;
+
+        expect((await call()).response.status).toBe(202);
+        expect(replica.callsAccepted).toBe(1);
+    });
+
+    test("so is one from an agent which had synced, on a device whose clock has since been put forward", async () => {
+        await agent.syncTime({ canisterId: CANISTER_ID });
+        replica.timeReads = 0;
+        vi.setSystemTime(Date.now() + 10 * MINUTE_MS);
+        replica.aheadByMs = -10 * MINUTE_MS;
+
+        expect((await call()).response.status).toBe(202);
+        expect(replica.callsAccepted).toBe(1);
+        expect(agent.getTimeDiffMsecs()).toBe(-10 * MINUTE_MS);
+        expect(replica.timeReads).toBe(READS_PER_SYNC);
+    });
+
+    test("an update call still turned down after being sent again fails, without a third try", async () => {
+        replica.aheadByMs = -10 * MINUTE_MS;
+        // no replica gives the time, so the clock stays as wrong as it was
+        replica.failTimeReads = true;
+
+        await expect(call()).rejects.toThrow("Invalid request expiry");
+        expect(replica.callsAccepted).toBe(0);
     });
 
     test("queries rejected together share one resync", async () => {
@@ -628,7 +667,7 @@ describe("ResyncingHttpAgent", () => {
 
     test("rebuilds a query aborted after it expired without resyncing the clock", async () => {
         // sync the clock, so that the agent hands a rejected expiry back rather than syncing
-        await agent.syncTime(CANISTER_ID);
+        await agent.syncTime({ canisterId: CANISTER_ID });
         replica.timeReads = 0;
 
         const { arrived } = replica.holdNextQuery();

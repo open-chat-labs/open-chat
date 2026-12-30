@@ -14,7 +14,7 @@ describe("reading the time on the IC", () => {
     let timeDiffMsecs: number;
 
     const agent = {
-        syncTime: (canisterId: Principal) => {
+        syncTime: ({ canisterId }: { canisterId: Principal }) => {
             syncedWith.push(canisterId.toText());
             return sync();
         },

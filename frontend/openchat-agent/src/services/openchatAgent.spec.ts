@@ -141,7 +141,7 @@ describe("OpenChatAgent paying from the user's wallet", () => {
         agent = Object.create(OpenChatAgent.prototype);
         agent.identity = { getPrincipal: () => ME };
         agent._agent = {
-            syncTime: (canisterId: Principal) => {
+            syncTime: ({ canisterId }: { canisterId: Principal }) => {
                 syncedWith.push(canisterId.toText());
                 return Promise.resolve();
             },
@@ -853,7 +853,7 @@ describe("OpenChatAgent withdrawing from the user's wallet", () => {
         agent = Object.create(OpenChatAgent.prototype);
         agent.identity = { getPrincipal: () => ME };
         agent._agent = {
-            syncTime: (canisterId: Principal) => {
+            syncTime: ({ canisterId }: { canisterId: Principal }) => {
                 syncedWith.push(canisterId.toText());
                 return Promise.resolve();
             },
