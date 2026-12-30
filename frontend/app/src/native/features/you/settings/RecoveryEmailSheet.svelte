@@ -12,15 +12,16 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
-    import { interpolateNewUi } from "@src/i18n/i18n";
+    import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { forgetRecoveryEmail, RecoveryEmailLinking } from "@src/logic/auth/recoveryEmail.svelte";
     import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { recoveryEmailValid } from "@src/logic/auth/signUpForm.svelte";
+    import { toastStore } from "@src/stores/toast";
     import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { useOverlay, type Overlays } from "../../../shell/overlays.svelte";
     import { softKeyboard } from "../../../aboveKeyboard.svelte";
-    import SignInAgainSheet from "./SignInAgainSheet.svelte";
+    import type SignInAgainSheet from "./SignInAgainSheet.svelte";
 
     type Props = {
         overlays: Overlays;
@@ -84,8 +85,9 @@
     }
 
     // a browser's session that didn't sign in with a passkey signs in again the way it did, which
-    // links the address. Closing that sheet leaves the address to confirm
-    let signingInAgain = $state<{ only: AuthProvider }>();
+    // links the address. Closing that sheet leaves the address to confirm. It's loaded here: this
+    // sheet is in the apps' startup (RecoveryEmailPrompt), and they never need that one
+    let signingInAgain = $state.raw<{ only: AuthProvider; Sheet: typeof SignInAgainSheet }>();
     let signInAgainSheet: ReturnType<typeof SignInAgainSheet> | undefined = $state();
 
     async function confirm() {
@@ -93,9 +95,19 @@
             await linking.confirmWithPasskey();
             return;
         }
-        const only = await linking.confirmingProvider();
-        // or given up meanwhile
-        if (only !== undefined && linking.stage.kind === "confirm") signingInAgain = { only };
+        try {
+            const [only, { default: Sheet }] = await Promise.all([
+                linking.confirmingProvider(),
+                import("./SignInAgainSheet.svelte"),
+            ]);
+            // or given up meanwhile
+            if (only !== undefined && linking.stage.kind === "confirm") {
+                signingInAgain = { only, Sheet };
+            }
+        } catch (err) {
+            console.warn("Couldn't load signing in again", err);
+            toastStore.showFailureToast(i18nKey("unexpectedError"));
+        }
     }
 
     async function confirmWith(approver: ReAuthSuccess): Promise<ResourceKey | undefined> {
@@ -232,7 +244,7 @@
 </BottomSheet>
 
 {#if signingInAgain !== undefined}
-    <SignInAgainSheet
+    <signingInAgain.Sheet
         bind:this={signInAgainSheet}
         open
         title={$_("ui.authDialog.confirmTitle")}
