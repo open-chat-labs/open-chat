@@ -197,7 +197,7 @@ export const rows = [
             "In the apps a new website release downloads with its progress shown, then offers Reload",
         legacy: [
             "components_mobile/NativeUpgradeBanner.svelte:79",
-            "components_mobile/onboard/OnboardModal.svelte:107",
+            "components_mobile/onboard/OnboardModal.svelte:110",
             "utils/version.svelte.ts:65",
         ],
         desktop: APPS,
@@ -540,8 +540,8 @@ export const rows = [
         id: "app-landing-logout",
         capability: "Log out from the website's pages when signed in",
         legacy: [
-            "components/landingpages/MenuItems.svelte:58",
-            "components/landingpages/MobileMenuItems.svelte:118",
+            "components/landingpages/MenuItems.svelte:68",
+            "components/landingpages/MobileMenuItems.svelte:134",
         ],
         desktop: {
             difference: "the website's pages show Open app, and the app has Log out",

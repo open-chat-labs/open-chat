@@ -3,7 +3,8 @@
      language sheet and the web's profile (themeType, accentStore, fontScaleStore, setLocale), so each shows what the others picked; System follows
      the phone's light and dark live. The text size scales every size in the app (--text-scale),
      on top of the phone's own text size (#11006: the design's "Chat text size"). In a browser,
-     "Switch to desktop site" stores that choice on this device and reloads (logic/layout/siteSwitch). -->
+     "Switch to desktop site" stores that choice on this device and reloads (logic/layout/siteSwitch),
+     and so does "Use the classic interface", in the apps too. -->
 <script lang="ts">
     import { fontScaleStore } from "@client";
     import { languageCode, setLocale, supportedLanguagesByCode } from "@i18n/i18n";
@@ -26,6 +27,7 @@
     import { _, locale } from "svelte-i18n";
     import { useOverlay } from "../../../shell/overlays.svelte";
     import type { ScreenContext } from "../../app/screens";
+    import ClassicInterface from "../../ClassicInterface.svelte";
     import LanguageSheet from "../../start/LanguageSheet.svelte";
 
     let { context }: { context: ScreenContext } = $props();
@@ -92,6 +94,8 @@
             onClick={() => switchSite("desktop")} />
     </SettingsGroup>
 {/if}
+
+<ClassicInterface />
 
 <LanguageSheet
     open={pickingLanguage}

@@ -8,6 +8,7 @@ import {
 import { composer, expectMessage, sendText, submit } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
+import { openProfile } from "../fixtures/profile";
 import { followLink, openGroup } from "../fixtures/routes";
 import type { User } from "../fixtures/users";
 import { patchReplies } from "../fixtures/worker";
@@ -256,5 +257,43 @@ test(
         await page.getByRole("button", { name: "Stop preview", exact: true }).click();
         expect(await count()).toBe(0);
         expect(await chosen()).toEqual(before);
+    },
+);
+
+// #11530 invariant 2: settings lead to the classic interface and, from there, back
+test(
+    "someone picks the classic interface in settings, and goes back from its settings",
+    { tag: "@desktop-only" },
+    async ({ users }) => {
+        // their own person: the choice is kept in their browser
+        const user = await users.signedIn("classic");
+        const { page } = user;
+        await openProfile(user, { desktop: "Appearance", mobile: "Appearance" });
+        await page.getByRole("button", { name: "Use the classic interface: Reload" }).click();
+        // the old UI's menu, still there after a reload
+        await expect(page.getByRole("button", { name: "Main menu" })).toBeVisible();
+        await page.reload();
+
+        await page.getByRole("button", { name: "Profile settings" }).click();
+        await page.getByText("Appearance", { exact: true }).click();
+        await page.getByRole("button", { name: "Use the new interface" }).click();
+        await expect(page.getByRole("button", { name: "Wallet" })).toBeVisible();
+    },
+);
+
+// #11530 invariant 6: someone whose way to sign in v3 mobile doesn't have can't reach settings
+test(
+    "someone signed out picks the classic interface on the start screen, and goes back",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const { page } = await users.add("classic");
+        await page.goto("/chats");
+        await page.getByRole("button", { name: "I already have an account" }).click();
+        await page.getByRole("button", { name: /^Use the classic interface/ }).click();
+        // the old mobile UI's start, which v3 mobile's doesn't have
+        await expect(page.getByRole("button", { name: "Explore communities" })).toBeVisible();
+
+        await page.getByRole("button", { name: "Use the new interface" }).click();
+        await expect(page.getByRole("button", { name: "I already have an account" })).toBeVisible();
     },
 );

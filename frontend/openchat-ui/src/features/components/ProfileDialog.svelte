@@ -291,6 +291,8 @@
     language?: string;
     /** Literal text (the host's translation) for Appearance's switch to the host's other site (with onSiteSwitch). */
     siteSwitchText?: { title: string; hint: string; action: string };
+    /** Literal text for Appearance's switch to another version of the host's interface (with onInterfaceSwitch). */
+    interfaceSwitchText?: { title: string; hint: string; action: string };
     storageUsedMB?: number;
     /** Storage allowance in MB; defaults to 1024 for Diamond, else 100. */
     storageLimitMB?: number;
@@ -372,6 +374,8 @@
     onLanguage?: (code: string) => void;
     /** Switch to the host's other site (its layout for phones, say). Without it, or siteSwitchText, Appearance has no such row. */
     onSiteSwitch?: () => void;
+    /** Switch to another version of the host's interface. Without it, or interfaceSwitchText, Appearance has no such row. */
+    onInterfaceSwitch?: () => void;
     /** Clear this device's cache; "Cleared" shows once it resolves. Hidden without it. */
     onClearCache?: () => Promise<unknown> | void;
     /** Play a ringtone preview; may return a function that stops it. The play buttons are hidden without it. */
@@ -435,6 +439,7 @@
     languages = [],
     language,
     siteSwitchText,
+    interfaceSwitchText,
     storageUsedMB,
     storageLimitMB,
     onRequestLinkCode,
@@ -476,6 +481,7 @@
     onAppearance,
     onLanguage,
     onSiteSwitch,
+    onInterfaceSwitch,
     onClearCache,
     onPreviewRingtone,
     onLinkMethod,
@@ -1749,18 +1755,20 @@
               </div>
             </div>
           </div>
-          {#if onSiteSwitch && siteSwitchText}
-            <!-- TODO(design): the design has no switch to another site; a row like Storage's Clear cache -->
+          <!-- TODO(design): the design has no switch to another site or interface; a row like Storage's Clear cache -->
+          {#snippet switchRow(text: { title: string; hint: string; action: string }, onSwitch: () => void)}
             <div class="list">
               <div class="cache-row">
                 <div class="cache-text">
-                  <span class="setting-title">{siteSwitchText.title}</span>
-                  <span class="setting-hint muted3">{siteSwitchText.hint}</span>
+                  <span class="setting-title">{text.title}</span>
+                  <span class="setting-hint muted3">{text.hint}</span>
                 </div>
-                <span class="outline-button" onclick={() => onSiteSwitch()} role="button" tabindex="0">{siteSwitchText.action}</span>
+                <span class="outline-button" onclick={() => onSwitch()} role="button" tabindex="0" aria-label="{text.title}: {text.action}">{text.action}</span>
               </div>
             </div>
-          {/if}
+          {/snippet}
+          {#if onSiteSwitch && siteSwitchText}{@render switchRow(siteSwitchText, onSiteSwitch)}{/if}
+          {#if onInterfaceSwitch && interfaceSwitchText}{@render switchRow(interfaceSwitchText, onInterfaceSwitch)}{/if}
         </div>
       {/if}
 

@@ -1,7 +1,8 @@
 <!-- Welcome back (native design notes §3.1, Welcome Back Options 1a): a pushed page of the ways in,
      14px apart: Sign in with passkey (accent, "Fastest"), Recover account (with the account's recovery
      phrase, RecoverAccount), and Link with existing account; "New to
-     OpenChat? Create an account" under them. No Internet Identity or email sign-in in the app.
+     OpenChat? Create an account" under them, and "Use the classic interface"
+     (ClassicInterface). No Internet Identity or email sign-in in the app.
      A passkey sign-in is the client's (signIn): signed in, the app takes over; a passkey with no account goes on to
      Pick a username; a failure says why. -->
 <script lang="ts">
@@ -13,6 +14,7 @@
     import { AuthProvider, type OpenChat } from "@client";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
+    import ClassicInterface from "../ClassicInterface.svelte";
     import type { StartStack } from "./startStack.svelte";
 
     type Props = { start: StartStack; back: () => void };
@@ -93,6 +95,7 @@
             <span class="chevron"></span>
         </button>
     </div>
+    <ClassicInterface />
 </div>
 <p class="new">
     {$_("native.start.welcomeBack.newHere")}

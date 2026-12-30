@@ -1,6 +1,8 @@
 <script lang="ts">
     import { identityStateStore, locationStore, OpenChat } from "@client";
+    import { switchInterface, useInterfaceSwitch } from "@src/logic/layout/siteSwitch";
     import { getContext } from "svelte";
+    import { _ } from "svelte-i18n";
     import Launch from "./Launch.svelte";
     import Link from "./Link.svelte";
 
@@ -11,6 +13,9 @@
     }
 
     let { showBlog }: Props = $props();
+
+    // for someone who picked the classic interface
+    const interfaceSwitch = useInterfaceSwitch();
 </script>
 
 <div class="menu-items">
@@ -55,6 +60,11 @@
                 >Privacy</Link
             >
         </div>
+        {#if interfaceSwitch === "new"}
+            <Link onLinkClicked={() => switchInterface("new")} mode={"menu"}
+                >{$_("layoutSwitch.toNew")}</Link
+            >
+        {/if}
         {#if $identityStateStore.kind === "logged_in"}
             <Link onLinkClicked={() => client.logout()} mode={"menu"}>Logout</Link>
         {/if}

@@ -288,7 +288,11 @@
         "toDesktopSite": "מעבר לאתר למחשב",
         "toDesktopSiteHelp": "טוען מחדש את OpenChat במכשיר הזה בפריסה למסכים גדולים.",
         "toMobileSite": "מעבר לאתר לנייד",
-        "toMobileSiteHelp": "טוען מחדש את OpenChat במכשיר הזה בפריסה לטלפונים."
+        "toMobileSiteHelp": "טוען מחדש את OpenChat במכשיר הזה בפריסה לטלפונים.",
+        "toClassic": "שימוש בממשק הקלאסי",
+        "toClassicHelp": "טוען מחדש את OpenChat במכשיר הזה בעיצוב הקודם. אפשר לחזור מההגדרות שלו.",
+        "toNew": "שימוש בממשק החדש",
+        "toNewHelp": "טוען מחדש את OpenChat במכשיר הזה בעיצוב החדש."
     },
     "nativeUpdate": {
         "downloadingTitle": "רגע אחד! מתעדכן ...",

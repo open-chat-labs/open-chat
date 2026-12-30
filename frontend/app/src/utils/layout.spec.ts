@@ -1,4 +1,6 @@
 import {
+    interfaceChoiceOf,
+    interfaceSwitchOffered,
     layoutOverrideOf,
     layoutSwitchAt,
     loadsAnotherTree,
@@ -18,6 +20,7 @@ function inputs(overrides: Partial<LayoutInputs>): LayoutInputs {
         canHover: true,
         nativeApp: false,
         override: undefined,
+        interfaceChoice: "new",
         websitePage: false,
         ...overrides,
     };
@@ -196,6 +199,77 @@ describe("the stored layout override", () => {
         expect(layoutOverrideOf(null)).toBeUndefined();
         expect(layoutOverrideOf(undefined)).toBeUndefined();
         expect(layoutOverrideOf("tablet")).toBeUndefined();
+    });
+});
+
+describe("the classic interface (#11530)", () => {
+    const newUis = { webLayoutFlag: "v3", nativeLayoutFlag: "v4" };
+    const phone = { width: 390, coarsePointer: true, canHover: false };
+    // what each device loads, and what a build without the new UIs gives it. A website build has
+    // OC_MOBILE_LAYOUT=v1; the apps, and the over-the-air zips they take, have v2
+    const devices: [string, Partial<LayoutInputs>, "v1" | "v2"][] = [
+        ["a desktop browser", { mobileLayoutFlag: "v1" }, "v1"],
+        ["a phone's browser", { mobileLayoutFlag: "v1", ...phone }, "v1"],
+        ["a phone's app", { mobileLayoutFlag: "v2", ...phone, nativeApp: true }, "v2"],
+        ["a tablet's app", { mobileLayoutFlag: "v2", ...phone, width: 820, nativeApp: true }, "v1"],
+    ];
+
+    test("invariant 1: is what a build without the new UIs gives the same device and URL", () => {
+        for (const [device, on, old] of devices) {
+            for (const websitePage of [false, true]) {
+                // the site override is the new UIs' own, so it counts for nothing
+                for (const override of [undefined, "mobile", "desktop"] as const) {
+                    const loaded = inputs({ ...on, websitePage, override });
+                    expect(selectLayout(loaded), device).toBe(old);
+                    expect(
+                        selectLayout({ ...loaded, ...newUis, interfaceChoice: "classic" }),
+                        device,
+                    ).toBe(old);
+                }
+            }
+        }
+    });
+
+    test("invariant 2: each interface offers the other, on every device", () => {
+        for (const [device, on] of devices) {
+            for (const websitePage of [false, true]) {
+                const fresh = inputs({ ...on, ...newUis, websitePage });
+                const classic = { ...fresh, interfaceChoice: "classic" as const };
+                expect(
+                    interfaceSwitchOffered({ layout: selectLayout(fresh), inputs: fresh }),
+                    device,
+                ).toBe("classic");
+                expect(
+                    interfaceSwitchOffered({ layout: selectLayout(classic), inputs: classic }),
+                    device,
+                ).toBe("new");
+            }
+        }
+    });
+
+    test("invariant 3: a build without the new UIs ignores the choice and offers neither", () => {
+        for (const [device, on, old] of devices) {
+            for (const interfaceChoice of ["classic", "new"] as const) {
+                const loaded = inputs({ ...on, interfaceChoice });
+                expect(selectLayout(loaded), device).toBe(old);
+                expect(interfaceSwitchOffered({ layout: old, inputs: loaded }), device).toBe(
+                    undefined,
+                );
+            }
+        }
+    });
+
+    test("invariant 4: nothing stored, or anything but a choice, is the new interface", () => {
+        for (const stored of [null, undefined, "", "v1", "Classic", "new"]) {
+            expect(interfaceChoiceOf(stored), `${stored}`).toBe("new");
+        }
+        expect(interfaceChoiceOf("classic")).toBe("classic");
+    });
+
+    test("offers no other layout: not on resizing, and not the desktop or mobile site", () => {
+        const loaded = inputs({ ...newUis, mobileLayoutFlag: "v2", interfaceChoice: "classic" });
+        expect(layoutSwitchAt({ layout: "v1", inputs: loaded }, 600)).toBeUndefined();
+        expect(siteSwitchOffered({ layout: "v1", inputs: loaded })).toBeUndefined();
     });
 });
 

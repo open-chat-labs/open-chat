@@ -40,7 +40,7 @@ export const rows = [
         id: "profile-display-name",
         capability: "Change your display name, seen by the people you chat with",
         legacy: [
-            "components/home/profile/UserProfile.svelte:320",
+            "components/home/profile/UserProfile.svelte:323",
             "components_mobile/home/user_profile/UserInformation.svelte:75",
         ],
         ...both(NAME),
@@ -49,7 +49,7 @@ export const rows = [
         id: "profile-username",
         capability: "Change your username, checked as you type for whether it's taken",
         legacy: [
-            "components/home/profile/UserProfile.svelte:312",
+            "components/home/profile/UserProfile.svelte:315",
             "components_mobile/home/user_profile/UserInformation.svelte:71",
         ],
         ...both(CARD),
@@ -58,7 +58,7 @@ export const rows = [
         id: "profile-bio",
         capability: "Write a bio, in markdown, shown on your profile card",
         legacy: [
-            "components/home/profile/UserProfile.svelte:333",
+            "components/home/profile/UserProfile.svelte:336",
             "components_mobile/home/user_profile/UserInformation.svelte:87",
         ],
         ...both(CARD),
@@ -194,7 +194,7 @@ export const rows = [
         id: "profile-stats",
         capability: "See your own stats: messages sent, time online, messages reported",
         legacy: [
-            "components/home/profile/UserProfile.svelte:563",
+            "components/home/profile/UserProfile.svelte:577",
             "components_mobile/home/user_profile/UserProfileSummary.svelte:90",
         ],
         desktop: STORAGE,
@@ -204,7 +204,7 @@ export const rows = [
         id: "profile-copy-user-id",
         capability: "Copy your user ID, warned first that it isn't a wallet address",
         legacy: [
-            "components/home/profile/UserProfile.svelte:588",
+            "components/home/profile/UserProfile.svelte:602",
             "components_mobile/home/user_profile/UserProfileSummaryCard.svelte:274",
         ],
         ...both("a user id is copied only after the warning that it isn't a wallet address"),
@@ -212,7 +212,7 @@ export const rows = [
     {
         id: "profile-voting-hotkey",
         capability: "Copy your voting hotkey, to add to a neuron",
-        legacy: ["components/home/profile/UserProfile.svelte:595"],
+        legacy: ["components/home/profile/UserProfile.svelte:609"],
         desktop: { missing: "#11013" },
         mobile: { missing: "#11013" },
     },
@@ -230,7 +230,7 @@ export const rows = [
     {
         id: "profile-referred",
         capability: "See the people who joined with your referral link",
-        legacy: ["components/home/profile/UserProfile.svelte:446"],
+        legacy: ["components/home/profile/UserProfile.svelte:460"],
         desktop: { missing: "#10987" },
         mobile: { missing: "#10987" },
     },
@@ -254,7 +254,7 @@ export const rows = [
         id: "profile-font-size",
         capability: "Change the app's font size",
         legacy: [
-            "components/home/profile/UserProfile.svelte:433",
+            "components/home/profile/UserProfile.svelte:436",
             "components_mobile/home/user_profile/Appearance.svelte:106",
         ],
         ...both("a larger font size makes a poll's question larger"),
@@ -263,7 +263,7 @@ export const rows = [
         id: "profile-language",
         capability: "Change the app's language once signed in",
         legacy: [
-            "components/home/profile/UserProfile.svelte:411",
+            "components/home/profile/UserProfile.svelte:414",
             "components_mobile/home/user_profile/Appearance.svelte:82",
         ],
         ...both(OWN_CARD),
@@ -272,8 +272,8 @@ export const rows = [
         id: "profile-keys",
         capability: "Choose whether Enter sends, and whether double-click replies or edits",
         legacy: [
-            "components/home/profile/UserProfile.svelte:452",
-            "components/home/profile/UserProfile.svelte:458",
+            "components/home/profile/UserProfile.svelte:466",
+            "components/home/profile/UserProfile.svelte:472",
         ],
         desktop:
             "Enter sends or starts a line, and a double-click replies or doesn't, as the settings say",
@@ -283,7 +283,7 @@ export const rows = [
         id: "profile-notifications",
         capability: "Turn this device's notifications on or off",
         legacy: [
-            "components/home/profile/UserProfile.svelte:465",
+            "components/home/profile/UserProfile.svelte:479",
             "components_mobile/home/NotificationsBar.svelte:16",
         ],
         ...both("this device's notifications are turned off and on again, and stay as they're set"),
@@ -292,7 +292,7 @@ export const rows = [
         id: "profile-low-bandwidth",
         capability: "Turn low bandwidth mode on, so media loads only when opened",
         legacy: [
-            "components/home/profile/UserProfile.svelte:475",
+            "components/home/profile/UserProfile.svelte:489",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:66",
         ],
         ...both(LOW_BANDWIDTH),
@@ -301,7 +301,7 @@ export const rows = [
         id: "profile-hide-blocked",
         capability: "Hide messages from blocked users in groups too",
         legacy: [
-            "components/home/profile/UserProfile.svelte:481",
+            "components/home/profile/UserProfile.svelte:495",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
         ],
         ...both(HIDE_BLOCKED),
@@ -310,7 +310,7 @@ export const rows = [
         id: "profile-hide-blocked-channels",
         capability: "Hide messages from blocked users in communities' channels too",
         legacy: [
-            "components/home/profile/UserProfile.svelte:481",
+            "components/home/profile/UserProfile.svelte:495",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:73",
         ],
         ...both(LOW_BANDWIDTH),
@@ -330,7 +330,7 @@ export const rows = [
         id: "profile-restricted",
         capability: "Show offensive, adult or under-review communities and groups",
         legacy: [
-            "components/home/profile/UserProfile.svelte:505",
+            "components/home/profile/UserProfile.svelte:519",
             "components_mobile/home/user_profile/ChatsAndVideo.svelte:124",
         ],
         ...both(THEME),
@@ -338,7 +338,7 @@ export const rows = [
     {
         id: "profile-signin-methods",
         capability: "See the ways you can sign in to your account",
-        legacy: ["components/home/profile/UserProfile.svelte:391"],
+        legacy: ["components/home/profile/UserProfile.svelte:394"],
         desktop: UNLINK,
         mobile: LINKED_PASSKEY,
     },
@@ -352,7 +352,7 @@ export const rows = [
     {
         id: "profile-link-device",
         capability: "Get a code to sign in to this account on another device",
-        legacy: ["components/home/profile/UserProfile.svelte:648"],
+        legacy: ["components/home/profile/UserProfile.svelte:662"],
         desktop:
             "a code from a signed-in account links a phone to it, whose own passkey then signs in",
         mobile: { missing: "#11013" },
@@ -372,14 +372,14 @@ export const rows = [
     {
         id: "profile-storage",
         capability: "See the storage your files use against your allowance",
-        legacy: ["components/home/profile/UserProfile.svelte:531"],
+        legacy: ["components/home/profile/UserProfile.svelte:545"],
         ...both(STORAGE),
     },
     {
         id: "profile-clear-cache",
         capability: "Clear the cached data and restart the app",
         legacy: [
-            "components/home/profile/UserProfile.svelte:626",
+            "components/home/profile/UserProfile.svelte:640",
             "components_mobile/home/user_profile/ClearCache.svelte:47",
         ],
         ...both(
@@ -390,7 +390,7 @@ export const rows = [
         id: "profile-bot-config",
         capability: "Copy the connection details a bot developer needs",
         legacy: [
-            "components/home/profile/UserProfile.svelte:635",
+            "components/home/profile/UserProfile.svelte:649",
             "components_mobile/home/user_profile/BotConfig.svelte:25",
         ],
         ...both(STORAGE),
@@ -399,7 +399,7 @@ export const rows = [
         id: "profile-about",
         capability: "See the app's version and open its About pages",
         legacy: [
-            "components/home/profile/UserProfile.svelte:610",
+            "components/home/profile/UserProfile.svelte:624",
             "components_mobile/home/user_profile/About.svelte:106",
         ],
         desktop: ABOUT,
@@ -409,7 +409,7 @@ export const rows = [
         id: "profile-delete-account",
         capability: "Delete your account, signing in again to confirm",
         legacy: [
-            "components/home/profile/UserProfile.svelte:660",
+            "components/home/profile/UserProfile.svelte:674",
             "components_mobile/home/user_profile/DeleteAccount.svelte:68",
         ],
         ...both(
@@ -432,7 +432,7 @@ export const rows = [
         capability:
             "Verify humanity from your profile (the DecideAI unique person check), and be shown as verified",
         legacy: [
-            "components/home/profile/UserProfile.svelte:374",
+            "components/home/profile/UserProfile.svelte:377",
             "components/home/Home.svelte:871",
             "components_mobile/home/user_profile/Verify.svelte:12",
         ],
@@ -515,8 +515,8 @@ export const rows = [
         capability:
             "A suspended user can still delete their account, and link another sign-in method or an email",
         legacy: [
-            "components/home/profile/UserProfile.svelte:641",
-            "components/home/profile/UserProfile.svelte:382",
+            "components/home/profile/UserProfile.svelte:655",
+            "components/home/profile/UserProfile.svelte:385",
         ],
         desktop:
             "a suspended user can still link a passkey and delete their account from the profile",
@@ -528,7 +528,7 @@ export const rows = [
             "A guest has settings: font size, Clear cache, the app's version and the bot connection details",
         legacy: [
             "components/home/nav/LeftNav.svelte:154",
-            "components/home/profile/UserProfile.svelte:301",
+            "components/home/profile/UserProfile.svelte:304",
         ],
         desktop: {
             difference: "a guest sees Sign in where the profile was",
@@ -557,7 +557,7 @@ export const rows = [
     {
         id: "profile-help-link",
         capability: "Get help: settings link to OpenChat's help channel",
-        legacy: ["components_mobile/home/user_profile/AppSettings.svelte:28"],
+        legacy: ["components_mobile/home/user_profile/AppSettings.svelte:33"],
         desktop: {
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -568,7 +568,7 @@ export const rows = [
         id: "profile-crash-log",
         capability: "Tap the version five times to see the crash log, and copy or clear it",
         legacy: [
-            "components/home/profile/UserProfile.svelte:166",
+            "components/home/profile/UserProfile.svelte:169",
             "components_mobile/home/user_profile/About.svelte:49",
         ],
         desktop: { missing: "#10987" },

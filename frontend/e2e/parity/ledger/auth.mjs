@@ -35,7 +35,7 @@ export const rows = [
         legacy: [
             "components/onboard/ModeSelection.svelte:24",
             "components/onboard/SignUp.svelte:64",
-            "components_mobile/onboard/OnboardModal.svelte:169",
+            "components_mobile/onboard/OnboardModal.svelte:172",
             "components_mobile/onboard/SignUp.svelte:70",
         ],
         ...both(SIGN_UP_AND_IN),
@@ -45,7 +45,7 @@ export const rows = [
         capability: "Sign in with a passkey, on another device too, reaching the same account",
         legacy: [
             "components/onboard/SignIn.svelte:95",
-            "components_mobile/onboard/OnboardModal.svelte:56",
+            "components_mobile/onboard/OnboardModal.svelte:59",
         ],
         ...both(SIGN_UP_AND_IN),
     },
@@ -54,7 +54,7 @@ export const rows = [
         capability: "Signing in with a passkey that has no account goes on to making the account",
         legacy: [
             "components/home/Home.svelte:689",
-            "components_mobile/onboard/OnboardModal.svelte:60",
+            "components_mobile/onboard/OnboardModal.svelte:63",
         ],
         ...both(WALK_AWAY),
     },
@@ -208,7 +208,7 @@ export const rows = [
         id: "auth-linking-code",
         capability:
             "Sign in on a phone with the code from the website's profile (Link a device), making a passkey there",
-        legacy: ["components_mobile/onboard/OnboardModal.svelte:73"],
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:76"],
         desktop: { missing: "#11013" },
         mobile: "a code from a signed-in account links a phone to it, whose own passkey then signs in",
     },
@@ -244,7 +244,7 @@ export const rows = [
             "Look around as a guest, and be asked to sign in when something needs an account, carrying on once signed in",
         legacy: [
             "components/home/Home.svelte:345",
-            "components_mobile/onboard/OnboardModal.svelte:91",
+            "components_mobile/onboard/OnboardModal.svelte:94",
         ],
         desktop: GUEST,
         mobile: { missing: "#11015" },
@@ -255,7 +255,7 @@ export const rows = [
         id: "auth-passkey-dismissed",
         capability:
             "A passkey prompt dismissed at sign-in goes straight on to signing in with a linking code",
-        legacy: ["components_mobile/onboard/OnboardModal.svelte:56"],
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:59"],
         desktop: {
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -268,7 +268,7 @@ export const rows = [
     {
         id: "auth-signup-lands",
         capability: "A new account lands on the page of communities to join",
-        legacy: ["components_mobile/onboard/OnboardModal.svelte:87"],
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:90"],
         desktop: {
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",
@@ -282,7 +282,7 @@ export const rows = [
         id: "auth-passkey-explained",
         capability:
             "The sign-in screen says OpenChat uses passkeys, with a link to oc.app to find out more",
-        legacy: ["components_mobile/onboard/OnboardModal.svelte:172"],
+        legacy: ["components_mobile/onboard/OnboardModal.svelte:180"],
         desktop: {
             difference: "the old desktop UI never had it",
             decided: "nothing to carry over (triage, 2026-12-21)",

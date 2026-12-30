@@ -288,7 +288,11 @@
         "toDesktopSite": "切换到桌面版网站",
         "toDesktopSiteHelp": "在此设备上以适合大屏幕的布局重新加载 OpenChat。",
         "toMobileSite": "切换到移动版网站",
-        "toMobileSiteHelp": "在此设备上以适合手机的布局重新加载 OpenChat。"
+        "toMobileSiteHelp": "在此设备上以适合手机的布局重新加载 OpenChat。",
+        "toClassic": "使用经典界面",
+        "toClassicHelp": "在此设备上以之前的设计重新加载 OpenChat。您可以在其设置中切换回来。",
+        "toNew": "使用新界面",
+        "toNewHelp": "在此设备上以新设计重新加载 OpenChat。"
     },
     "nativeUpdate": {
         "downloadingTitle": "稍等！正在更新 ...",

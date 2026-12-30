@@ -288,7 +288,11 @@
         "toDesktopSite": "Cambiar a la versión de escritorio",
         "toDesktopSiteHelp": "Vuelve a cargar OpenChat en este dispositivo con el diseño para pantallas grandes.",
         "toMobileSite": "Cambiar a la versión móvil",
-        "toMobileSiteHelp": "Vuelve a cargar OpenChat en este dispositivo con el diseño para teléfonos."
+        "toMobileSiteHelp": "Vuelve a cargar OpenChat en este dispositivo con el diseño para teléfonos.",
+        "toClassic": "Usar la interfaz clásica",
+        "toClassicHelp": "Vuelve a cargar OpenChat en este dispositivo con el diseño anterior. Puedes volver desde sus ajustes.",
+        "toNew": "Usar la nueva interfaz",
+        "toNewHelp": "Vuelve a cargar OpenChat en este dispositivo con el nuevo diseño."
     },
     "nativeUpdate": {
         "downloadingTitle": "¡Un momento! Actualizando ...",
