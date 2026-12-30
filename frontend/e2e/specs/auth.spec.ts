@@ -598,7 +598,10 @@ for (const [chain, wallet, a] of [
             exact: true,
         });
         await expect(again).toBeVisible();
-        await expect(second.page.getByRole("button", { name: /passkey/i })).toHaveCount(0);
+        const passkey = desktop ? "Sign in with Passkey" : "Passkey";
+        await expect(second.page.getByRole("button", { name: passkey, exact: true })).toHaveCount(
+            0,
+        );
         await again.click();
         await second.page.getByRole("button", { name: key.name, exact: true }).click();
         await expect

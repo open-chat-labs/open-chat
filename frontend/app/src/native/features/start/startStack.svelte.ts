@@ -75,6 +75,9 @@ export class StartStack {
     steps = $state<StartStep[]>(["welcome"]);
     change = $state<StartChange>("none");
 
+    /** `restrictTo`: the only ways to sign in to offer, where the link opened names them (`?auth=`). */
+    constructor(readonly restrictTo: string[] = []) {}
+
     get top(): StartStep {
         return this.steps[this.steps.length - 1];
     }

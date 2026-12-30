@@ -6,7 +6,7 @@
      through it too (shell/back.ts). In a phone's browser it has the website's other sign-in methods
      too (#11015), whose code loads as Welcome back opens; the apps never load it. -->
 <script lang="ts">
-    import { querystringStore, selectedAuthProviderStore, type OpenChat } from "@client";
+    import { selectedAuthProviderStore, type OpenChat } from "@client";
     import type { OtherWays } from "@src/logic/auth/otherWays.svelte";
     import { signInWays } from "@src/logic/auth/signInWays";
     import { i18nKey } from "@src/i18n/i18n";
@@ -40,7 +40,7 @@
         signInWays({
             native: client.isNativeApp(),
             webAuthn: "PublicKeyCredential" in window,
-            restrictTo: $querystringStore.getAll("auth"),
+            restrictTo: start.restrictTo,
             last,
         }),
     );

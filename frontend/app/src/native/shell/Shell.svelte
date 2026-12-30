@@ -41,6 +41,7 @@
         messagesRead,
         OpenChat,
         pathContextStore,
+        querystringStore,
         routeStore,
         selectedChatSummaryStore,
         serverGroupChatsStore,
@@ -235,8 +236,9 @@
     // Signed out, the signed-out start shows (features/start): from someone signed out until
     // there's a user, a sign-in or sign-up started there included; a spinner while a session from
     // before loads. It starts again each time it shows (after a sign-out, at Welcome; for an
-    // identity without an account, at Pick a username).
-    const start = new StartStack();
+    // identity without an account, at Pick a username). A link's `?auth=` is read now, before "/"
+    // goes on to the chat list without it (#11015).
+    const start = new StartStack(querystringStore.value.getAll("auth"));
     let onStart = $state(false);
     const entry = $derived(
         startEntry(

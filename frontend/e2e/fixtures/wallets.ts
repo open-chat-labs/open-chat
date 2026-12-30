@@ -141,6 +141,7 @@ export async function signInWithWallet(
     const page = user.page;
     await openOtherWays(user);
     const way = user.tree === "desktop" ? chain : `Sign in with ${chain}`;
-    await page.getByRole("button", { name: way, exact: true }).click();
+    // the last one: used last, it's also on Welcome back, under this screen on a phone
+    await page.getByRole("button", { name: way, exact: true }).last().click();
     await page.getByRole("button", { name: wallet.name, exact: true }).click();
 }
