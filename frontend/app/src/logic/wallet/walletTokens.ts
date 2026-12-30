@@ -10,6 +10,7 @@ import {
     type UserLookup,
     type WalletConfig,
 } from "@client";
+import { unitsInput } from "@openchat/ui/src/lib/amount";
 import { AVATAR_GRADIENTS } from "@openchat/ui/src/lib/avatarGradients";
 import type {
     WalletActivity,
@@ -98,6 +99,7 @@ export function walletToken(
         grad: AVATAR_GRADIENTS[swatchFor(token.ledger)],
         logo: token.logo || undefined,
         held: wholeTokens(token.balance, token.decimals),
+        heldText: unitsInput(token.balance, token.decimals),
         price: usd,
         dp: displayDecimals(token.decimals, usd),
         // Send takes what's typed, not just the places shown (#11423)

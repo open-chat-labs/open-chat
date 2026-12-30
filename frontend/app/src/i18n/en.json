@@ -52,6 +52,7 @@
         "gate": "Access gate",
         "gateCheckFailed": "Access gate not met",
         "refusedRequirement": "Not met when you tried to join",
+        "joinedCommunityNotChannel": "You've joined {community}, but not {channel}. Trying again joins only the channel.",
         "channelTakesLifetimeDiamond": "The channel also accepts lifetime Diamond.",
         "confirmNeuron": {
             "any": "I hold a neuron in {name}.",
@@ -1540,7 +1541,7 @@
         "recoveryPhrase": {
             "invalid": "That isn't a recovery phrase. Check the spelling and order of the words.",
             "notFound": "No account uses that recovery phrase.",
-            "oldStillLinked": "Your new phrase works, but the old one couldn't be removed. Try again to remove it."
+            "oldStillLinked": "The old phrase couldn't be removed, so you don't have your new one yet. Try again."
         },
         "recoveryEmail": {
             "add": "Add a recovery email",
@@ -1561,7 +1562,7 @@
             "tryAnother": "Try another"
         },
         "proceed": "Proceed",
-        "signIn_approver": "Sign in with the identity provider that you are currently using",
+        "signIn_approver": "To approve your new sign-in method, sign in with the one you already use.",
         "signIn_initiator": "Sign in with the identity provider that you would like to link to your OpenChat account",
         "signInCurrent": "Sign in with the identity provider that you are currently using",
         "signInNext": "Create or signin with the internet identity that you would like to link to your OpenChat account",
@@ -2790,7 +2791,7 @@
             "historyHidden": "Hidden from new members",
             "viewAll": "View all · {count}",
             "muteEveryone": "Mute @everyone",
-            "muteEveryoneHelp": "Messages that mention @everyone don't notify you.",
+            "muteEveryoneHelp": "While this chat is muted, messages that mention @everyone don't notify you either.",
             "rules": "Rules",
             "manage": {
                 "title": "Manage",
@@ -3840,9 +3841,7 @@
         "reinstallTitle": "Please reinstall OpenChat",
         "reinstallMessage": "This copy of OpenChat can no longer be updated and will stop working at some point. Download the current version to keep receiving updates.",
         "reinstallUninstallOld": "Once you have installed it, uninstall this one. Running both means every notification arrives twice.",
-        "reinstallDownload": "Download the current version",
-        "failedTitle": "Update failed",
-        "failedMessage": "The update could not be downloaded. OpenChat keeps working as it is and will try again in a minute."
+        "reinstallDownload": "Download the current version"
     },
     "fullScreenCalls": {
         "title": "Full-screen calls",

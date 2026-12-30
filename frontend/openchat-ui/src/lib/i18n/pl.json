@@ -332,6 +332,7 @@
       "signIn": "Zaloguj się",
       "signInPasskey": "Zaloguj się kluczem dostępu",
       "signInTitle": "Zaloguj się do OpenChat",
+      "confirmTitle": "Potwierdź, że to Ty",
       "signInWith": "Zaloguj się przez {name}",
       "signupFailed": "Nie udało się utworzyć konta. Spróbuj ponownie.",
       "taken": "Zajęta",
@@ -687,6 +688,7 @@
       "title": "Oglądasz podgląd: {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, nowe",
       "everyoneMuted": "Wzmianki @everyone wyciszone",
       "hidePanel": "Ukryj panel boczny",
       "inFavourites": "W twoich ulubionych",
@@ -938,7 +940,7 @@
       },
       "rules": {
         "clear": "Wyczyść",
-        "enable": "Włącz zasady grupy",
+        "enable": "Włącz zasady",
         "enableHint": "Nowi członkowie muszą zaakceptować zasady przed dołączeniem.",
         "error": "Zasady są włączone — wpisz je tutaj albo je wyłącz.",
         "help": "Pole powiększa się podczas pisania.",
@@ -1035,13 +1037,13 @@
       "inProgress": "W toku",
       "nextIn": "Następna łamigłówka za {countdown}",
       "options": "Opcje łamigłówki",
+      "play": "Graj",
       "remind": "Przypominaj codziennie",
       "reminderOn": "Codzienne przypomnienie włączone",
       "solved": "Rozwiązana",
       "teaser": "5-minutowa łamigłówka logiczna",
       "title": "Dzisiejsza łamigłówka · Mosty",
       "titleToday": "Dzisiejsza łamigłówka",
-      "tryIt": "Spróbuj",
       "unavailable": "Dziś nie ma łamigłówki. Zajrzyj jutro.",
       "view": "Zobacz"
     },
@@ -2264,6 +2266,12 @@
       "reactTip": "Zareaguj",
       "removeReaction": "Usuń {emoji}"
     },
+    "messageStatus": {
+      "sending": "Wysyłanie",
+      "sent": "Wysłana",
+      "read": "Przeczytana",
+      "failed": "Niewysłana"
+    },
     "miniCall": {
       "backToCall": "Wróć do rozmowy",
       "joining": "Dołączanie…",
@@ -2302,6 +2310,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Usuń"
+      },
+      "updateRow": {
+        "updating": "Aktualizowanie OpenChat",
+        "ready": "Aktualizacja gotowa",
+        "reload": "Odśwież"
       }
     },
     "navRail": {
@@ -2541,10 +2554,11 @@
       "generate": "Wygeneruj frazę odzyskiwania",
       "warning": "Zapisz te 12 słów po kolei i przechowuj je w bezpiecznym miejscu. Każdy, kto je ma, może wejść na twoje konto i do twojego portfela.",
       "once": "Nie będzie można ponownie zobaczyć tej frazy. Jeśli ją zgubisz, możesz wygenerować nową, dopóki jesteś na swoim koncie.",
-      "next": "Teraz zaloguj się ponownie, aby potwierdzić. Do tego czasu fraza nie będzie działać.",
+      "next": "Zalogujesz się ponownie, aby potwierdzić tożsamość, a potem zobaczysz swoje 12 słów.",
+      "confirm": "Zaloguj się ponownie, a utworzymy Twoją frazę odzyskiwania i pokażemy Ci 12 słów.",
       "copy": "Kopiuj frazę",
       "saved": "Fraza zapisana",
-      "placeholder": "12 słów oddzielonych spacjami",
+      "paste": "Możesz wkleić wszystkie 12 słów w dowolne pole.",
       "recover": "Odzyskaj konto",
       "use": "Użyj frazy odzyskiwania",
       "recoverTitle": "Odzyskaj swoje konto",
@@ -3599,12 +3613,12 @@
       "numbersOnly": "Tylko cyfry",
       "optional": "· OPCJONALNIE",
       "pickAtLeastOne": "Wybierz co najmniej jeden token — portfel jest pusty.",
-      "pinBlurb": "Sześć cyfr, wymaganych, zanim cokolwiek opuści portfel. Odbieranie i wymiany bez zmian.",
+      "pinBlurb": "Sześć cyfr, wymaganych, zanim cokolwiek opuści portfel, także przy wymianie. Odbieranie bez zmian.",
       "pinConfirmBlurb": "Wpisz te same sześć cyfr ponownie — literówka zablokowałaby ci przelewy.",
       "pinMismatch": "Nie pasują do siebie — zacznij od nowa.",
       "pinNotSet": "NIEUSTAWIONY",
       "pinOffDesc": "Włącz, aby dodać sześciocyfrowy krok, zanim cokolwiek opuści portfel.",
-      "pinOnDesc": "Sześć cyfr, wymaganych, zanim cokolwiek opuści portfel. Odbieranie i wymiany bez zmian.",
+      "pinOnDesc": "Sześć cyfr, wymaganych, zanim cokolwiek opuści portfel, także przy wymianie. Odbieranie bez zmian.",
       "pinOnTransfers": "PIN przy przelewach",
       "pinRejected": "Ten PIN nie został zaakceptowany. Spróbuj ponownie.",
       "pinSaveFailed": "Nie udało się zapisać PIN-u. Spróbuj ponownie.",

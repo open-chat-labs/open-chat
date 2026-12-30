@@ -1446,10 +1446,13 @@ impl GroupChatCore {
         if self.history_visible_to_new_joiners {
             self.min_visible_indexes_for_new_members.unwrap_or_default()
         } else {
-            // If there is only an initial "group created" event then allow these users
-            // to see the "group created" event by starting min_visible_* at zero
+            // If no message has been sent, and there is at most one event after the initial "group
+            // created" event, then allow these users to see the "group created" event by starting
+            // min_visible_* at zero
             let events_reader = self.events.main_events_reader();
-            if events_reader.latest_event_index().unwrap_or_default() > EventIndex::from(1) {
+            if events_reader.latest_event_index().unwrap_or_default() > EventIndex::from(1)
+                || events_reader.next_message_index() > MessageIndex::default()
+            {
                 (events_reader.next_event_index(), events_reader.next_message_index())
             } else {
                 (EventIndex::default(), MessageIndex::default())
@@ -2664,6 +2667,23 @@ mod tests {
         assert_eq!(sorted(result.users_to_notify), sorted(vec![owner, muted_member]));
     }
 
+    // The parity ledger's `group-mute-everyone`. In a group whose notifications aren't muted, a message
+    // mentioning @everyone still notifies as any other does
+    #[test]
+    fn a_muted_member_who_also_mutes_everyone_mentions_is_not_notified_of_them() {
+        let (mut chat, owner, muted_member) = setup();
+        chat.members
+            .toggle_notifications_muted(muted_member, None, Some(true), 5)
+            .unwrap();
+
+        let result = send_bot_message(&mut chat, "@everyone hello", false);
+
+        assert_eq!(result.users_to_notify, vec![owner]);
+        let mentions = |user_id| chat.most_recent_mentions(&chat.members.get(&user_id).unwrap(), None).len();
+        assert_eq!(mentions(owner), 1);
+        assert_eq!(mentions(muted_member), 0);
+    }
+
     #[test]
     fn finalising_suppressed_bot_message_notifies_no_one() {
         let (mut chat, _, _) = setup();
@@ -2971,6 +2991,39 @@ mod tests {
             now,
         )
         .unwrap()
+    }
+
+    // Invariant 1 (#11473): someone who joins a chat which hides its history sees no message sent
+    // before they were invited or joined, the first one included
+    #[test]
+    fn hidden_history_includes_the_first_message() {
+        let (mut chat, owner, _) = setup();
+        chat.history_visible_to_new_joiners = false;
+        send_as(&mut chat, owner, None, 1, &[], 10);
+        assert_eq!(chat.events.main_events_list().latest_event_index(), Some(1.into()));
+
+        assert_eq!(chat.min_visible_indexes_for_new_members(), (2.into(), 1.into()));
+        assert_eq!(invite(&mut chat, owner, user_id(4)), (2.into(), 1.into()));
+    }
+
+    // Invariant 2 (#11473): someone who joins before anything has been sent sees everything from
+    // then on, and still sees the "group created" event if others have only been invited
+    #[test]
+    fn hidden_history_starts_at_the_created_event_until_a_message_is_sent() {
+        let (mut chat, owner, _) = setup();
+        chat.history_visible_to_new_joiners = false;
+
+        for invited in [user_id(4), user_id(5)] {
+            assert_eq!(invite(&mut chat, owner, invited), (0.into(), 0.into()));
+        }
+    }
+
+    // Returns the first event and message the invited user can see
+    fn invite(chat: &mut GroupChatCore, invited_by: UserId, invited: UserId) -> (EventIndex, MessageIndex) {
+        let caller = Caller::User(UserIdAndPrincipal::new(invited_by, invited_by.as_principal()));
+        chat.invite_users(caller, vec![invited], 20).unwrap();
+        let invitation = chat.invited_users.get(&invited).unwrap();
+        (invitation.min_visible_event_index, invitation.min_visible_message_index)
     }
 
     // Sends an unfinalised bot message, then finalises it with the given text

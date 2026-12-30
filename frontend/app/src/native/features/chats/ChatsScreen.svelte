@@ -356,13 +356,16 @@
             case "new_group":
                 context.push({ kind: "new_group" });
                 break;
-            case "mark_all_read":
+            case "mark_all_read": {
+                // read first: marking them changes it
+                const hadUnread = anyUnread;
                 // what the tab lists, whatever the route's scope
                 for (const { chat } of listed) client.markAllRead(chat);
                 context.toast(
-                    $_(anyUnread ? "native.chats.toast.allRead" : "native.chats.toast.caughtUp"),
+                    $_(hadUnread ? "native.chats.toast.allRead" : "native.chats.toast.caughtUp"),
                 );
                 break;
+            }
         }
     }
 

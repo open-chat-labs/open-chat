@@ -52,6 +52,7 @@
         "gate": "שער גישה",
         "gateCheckFailed": "שער הגישה לא נפגש",
         "refusedRequirement": "לא התקיים כשניסית להצטרף",
+        "joinedCommunityNotChannel": "הצטרפת אל {community}, אבל לא אל {channel}. ניסיון נוסף יצרף אותך לערוץ בלבד.",
         "channelTakesLifetimeDiamond": "הערוץ מקבל גם חברות Diamond לכל החיים.",
         "confirmNeuron": {
             "any": "יש לי נוירון ב-{name}.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "נא להתקין מחדש את OpenChat",
         "reinstallMessage": "לא ניתן עוד לעדכן את העותק הזה של OpenChat והוא יפסיק לעבוד בשלב מסוים. הורד את הגרסה הנוכחית כדי להמשיך לקבל עדכונים.",
         "reinstallUninstallOld": "לאחר התקנת הגרסה החדשה, הסר את זו. אם שתיהן מותקנות, כל התראה מגיעה פעמיים.",
-        "reinstallDownload": "הורד את הגרסה הנוכחית",
-        "failedTitle": "העדכון נכשל",
-        "failedMessage": "לא ניתן היה להוריד את העדכון. OpenChat ממשיך לפעול כרגיל וינסה שוב בעוד דקה."
+        "reinstallDownload": "הורד את הגרסה הנוכחית"
     },
     "fullScreenCalls": {
         "title": "שיחות במסך מלא",
@@ -1581,7 +1580,7 @@
         "recoveryPhrase": {
             "invalid": "זה לא ביטוי שחזור. כדאי לבדוק את האיות ואת סדר המילים.",
             "notFound": "אין חשבון שמשתמש בביטוי השחזור הזה.",
-            "oldStillLinked": "הביטוי החדש פועל, אבל לא היה אפשר להסיר את הישן. יש לנסות שוב כדי להסיר אותו."
+            "oldStillLinked": "לא היה אפשר להסיר את הביטוי הישן, ולכן הביטוי החדש עדיין לא אצלך. יש לנסות שוב."
         },
         "recoveryEmail": {
             "add": "הוספת אימייל לשחזור",
@@ -1602,7 +1601,7 @@
             "tryAnother": "לנסות אחר"
         },
         "proceed": "להמשיך",
-        "signIn_approver": "היכנס עם ספק הזהות שבו אתה משתמש כעת",
+        "signIn_approver": "כדי לאשר את דרך ההתחברות החדשה, יש להתחבר בדרך שכבר משמשת אותך.",
         "signIn_initiator": "היכנס עם ספק הזהות שברצונך לקשר לחשבון OpenChat שלך",
         "signInCurrent": "היכנס עם ספק הזהות שבו אתה משתמש כעת",
         "signInNext": "צור או היכנס עם הזהות האינטרנטית שברצונך לקשר לחשבון OpenChat שלך",
@@ -2897,7 +2896,7 @@
             "historyHidden": "מוסתרת מחברים חדשים",
             "viewAll": "הצגת הכול · {count}",
             "muteEveryone": "השתקת @everyone",
-            "muteEveryoneHelp": "הודעות שמזכירות את @everyone לא שולחות לכם התראה.",
+            "muteEveryoneHelp": "כשהצ'אט הזה מושתק, גם הודעות שמזכירות את @everyone לא שולחות לכם התראה.",
             "rules": "כללים",
             "manage": {
                 "title": "ניהול",

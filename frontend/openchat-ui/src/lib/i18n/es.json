@@ -332,6 +332,7 @@
       "signIn": "Iniciar sesión",
       "signInPasskey": "Iniciar sesión con clave de acceso",
       "signInTitle": "Inicia sesión en OpenChat",
+      "confirmTitle": "Confirma que eres tú",
       "signInWith": "Iniciar sesión con {name}",
       "signupFailed": "No se pudo crear tu cuenta. Inténtalo de nuevo.",
       "taken": "No disponible",
@@ -687,6 +688,7 @@
       "title": "Estás viendo una vista previa de {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, nuevo",
       "everyoneMuted": "Menciones a @everyone silenciadas",
       "hidePanel": "Ocultar panel lateral",
       "inFavourites": "En tus favoritos",
@@ -938,7 +940,7 @@
       },
       "rules": {
         "clear": "Borrar",
-        "enable": "Activar normas para el grupo",
+        "enable": "Activar las normas",
         "enableHint": "Los nuevos miembros tienen que aceptar las normas antes de unirse.",
         "error": "Las normas están activadas — escríbelas aquí o desactívalas.",
         "help": "El campo crece a medida que escribes.",
@@ -1035,13 +1037,13 @@
       "inProgress": "En curso",
       "nextIn": "Siguiente puzle en {countdown}",
       "options": "Opciones del puzle",
+      "play": "Jugar",
       "remind": "Recordármelo cada día",
       "reminderOn": "Recordatorio diario activado",
       "solved": "Resuelto",
       "teaser": "Un puzle de lógica de 5 minutos",
       "title": "El puzle de hoy · Bridges",
       "titleToday": "El puzle de hoy",
-      "tryIt": "Probar",
       "unavailable": "Hoy no hay puzle. Vuelve mañana.",
       "view": "Ver"
     },
@@ -2264,6 +2266,12 @@
       "reactTip": "Reaccionar",
       "removeReaction": "Quitar {emoji}"
     },
+    "messageStatus": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "read": "Leído",
+      "failed": "No enviado"
+    },
     "miniCall": {
       "backToCall": "Volver a la llamada",
       "joining": "Uniéndote…",
@@ -2302,6 +2310,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Eliminar"
+      },
+      "updateRow": {
+        "updating": "Actualizando OpenChat",
+        "ready": "Actualización lista",
+        "reload": "Recargar"
       }
     },
     "navRail": {
@@ -2541,10 +2554,11 @@
       "generate": "Generar frase de recuperación",
       "warning": "Anota estas 12 palabras en orden y guárdalas en un lugar seguro. Quien las tenga puede entrar en tu cuenta y en tu monedero.",
       "once": "No podrás volver a ver esta frase. Si la pierdes, puedes generar una nueva mientras tengas la sesión iniciada.",
-      "next": "Ahora vuelve a iniciar sesión para confirmar. La frase no funcionará hasta que lo hagas.",
+      "next": "Volverás a iniciar sesión para confirmar que eres tú y después verás tus 12 palabras.",
+      "confirm": "Vuelve a iniciar sesión y crearemos tu frase de recuperación y te mostraremos las 12 palabras.",
       "copy": "Copiar la frase",
       "saved": "He guardado mi frase",
-      "placeholder": "12 palabras, separadas por espacios",
+      "paste": "Puedes pegar las 12 palabras en cualquier casilla.",
       "recover": "Recuperar la cuenta",
       "use": "Usar una frase de recuperación",
       "recoverTitle": "Recupera tu cuenta",
@@ -3599,12 +3613,12 @@
       "numbersOnly": "Solo números",
       "optional": "· OPCIONAL",
       "pickAtLeastOne": "Elige al menos un token — la billetera está vacía.",
-      "pinBlurb": "Seis dígitos que se piden antes de que salga nada de la billetera. Recibir e intercambiar no se ven afectados.",
+      "pinBlurb": "Seis dígitos que se piden antes de que salga nada de la billetera, también al intercambiar. Recibir no se ve afectado.",
       "pinConfirmBlurb": "Escribe de nuevo los mismos seis dígitos — una errata aquí te bloquearía las transferencias.",
       "pinMismatch": "No coinciden — empieza de nuevo.",
       "pinNotSet": "SIN CONFIGURAR",
       "pinOffDesc": "Actívalo para añadir un paso de seis dígitos antes de que salga nada de la billetera.",
-      "pinOnDesc": "Seis dígitos que se piden antes de que salga nada de la billetera. Recibir e intercambiar no se ven afectados.",
+      "pinOnDesc": "Seis dígitos que se piden antes de que salga nada de la billetera, también al intercambiar. Recibir no se ve afectado.",
       "pinOnTransfers": "PIN en las transferencias",
       "pinRejected": "Ese PIN no se ha aceptado. Inténtalo de nuevo.",
       "pinSaveFailed": "No se pudo guardar el PIN. Inténtalo de nuevo.",

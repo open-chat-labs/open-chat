@@ -2230,6 +2230,13 @@
 - `MessageGroup`: the name is centred on its badges. It sat at the top of their line, 3.75px too high.
 - Not in the design export: to take back to it.
 
+## 2026-12-23 — UpdateRow: the app's own update above the tab bar, by hand (#10566)
+- `UpdateRow` (new, native): a 48px row at the top of the bottom chrome while the app updates over the air (the design's OTA Update Options 3a). `update` is `{ kind: 'downloading', percent }` ("Updating OpenChat", the percent, a 2px accent line along the top edge) or `{ kind: 'ready' }` ("Update ready" with a Reload pill, `onReload`), or undefined for none. `UpdateRowState`, `UPDATE_ROW_HEIGHT` (`native/updateRow.ts`). `meta.json`.
+- `tokens.css`: `--tab-bar-h` counts in `--update-row`, the row's height, which the host sets on the native root (0 while closed). The screens, the FAB, toasts and the call pill already sit above `--tab-bar-h`, so they move up with it. Registered as a length by the component, it opens and closes over 0.32s (none with reduced motion).
+- Strings: `ui.native.updateRow.updating`, `.ready`, `.reload`, in every locale.
+- Used by the app: v3 mobile's shell.
+- Not in the design export: to take back to it.
+
 ## 2026-12-26 — AuthDialog and ProfileDialog: a recovery phrase (#11407), by hand
 - `AuthDialog`: `onRecoveryPhrase` (optional). "Use a recovery phrase" under the methods opens a field for the 12 words. With `methods` empty it's the only way offered.
 - `ProfileDialog`: `onLinkPhrase` and `newPhrase` (optional). Sign-in providers lists a recovery phrase (`SigninMethod` type `phrase`), and generates one: the words are shown once, with Copy.
@@ -2273,3 +2280,76 @@
 - `WalletSend`: what's typed is searched again when `onSearchUsers` is a new function. Give it a new one when the people change, and the same one otherwise.
 - `WalletSettingsDialog`: its title is its accessible name.
 - Used by the app: the web's wallet. Not in the design export: to take back to it.
+
+## 2026-12-26 — DailyPuzzleCard: Play, and How to play beside it, by hand
+- `DailyPuzzleCard`: a new puzzle's button is Play, in the accent (was Try it, in grey). How to play is an info button beside Play or Continue, no longer an item of the "⋯" menu, which keeps Remind me daily and Hide. `how` (default true) leaves the button out. The design's Puzzle Entry Options 1a.
+- `ChitDialog`: `puzzleHow` passes it on. `meta.json`.
+- Strings: `ui.dailyPuzzleCard.play` in place of `.tryIt`, in every locale.
+- Used by the app: the web's CHIT dialog, which has no "⋯" menu now (it offered How to play alone).
+
+## 2026-12-27 — ProfileDialog: a recovery phrase is linked before its words are shown (#11407), by hand
+- `ProfileDialog`: "Generate recovery phrase" calls `onLinkPhrase` straight away, and the words show once it resolves. "I've saved my phrase" only closes them. Their title says it's linked, with no toast, which covered that button. No prop changes. `meta.json`.
+- `ui.recoveryPhrase.next` reworded in every locale: it's said before Generate now.
+- Used by the app: the web's profile. v3 mobile's sheet uses the strings. Not in the design export: to take back to it.
+
+## 2026-12-27 — PhraseBoxes: a recovery phrase in 12 boxes (#11407), by hand
+- `PhraseBoxes` (new): the 12 words in numbered boxes, to type or paste into or, `readonly`, to show. A whole phrase pasted into any box fills them all (`lib/phraseBoxes.ts`). `size`: `md` | `lg`. `columns`. It exports `focus()`. Exported from `lib/index.ts`; `meta.json` (new entry).
+- `AuthDialog`: "Use a recovery phrase" has the boxes in place of the text box. `ProfileDialog`: a new phrase's words are shown in them. No prop changes.
+- `ui.recoveryPhrase.placeholder` is gone, and `ui.recoveryPhrase.paste` new, in every locale.
+- Used by the app: the web's sign-in and profile, v3 mobile's Recover account, sign-in again and new phrase sheets. Not in the design export: to take back to it.
+
+## 2026-12-27 — AuthDialog: signing in again says why (#11407), by hand
+- `AuthDialog`: `confirming` (optional) titles it "Confirm it's you" and drops the grid's minimum height, which left one button above an empty card. `meta.json`.
+- New strings: `ui.authDialog.confirmTitle` and `ui.recoveryPhrase.confirm`, in every locale.
+- Used by the app: every time the web asks the user to sign in again. v3 mobile's new phrase uses the strings. Not in the design export: to take back to it.
+
+## 2026-12-28 — MediaViewer: a click hides the chrome, by hand
+- `MediaViewer`, with a mouse: a click on an image or GIF, zoomed or not, hides all the chrome: the header, arrows and dots too, which stay when it fades by itself after 3s. It hides at once, over 0.15s (the fade after 3s keeps its 0.3s). Moving the mouse more than 12px from the click, clicking again, a wheel zoom, or a key other than ←/→ brings it back. A double click zooms and counts as one click for the chrome; a press that moves more than 4px is a drag, not a click (`lib/mediaPress.ts`). A press on the media no longer brings a faded bar back by itself.
+- A video's clicks stay its own: its play button, then its controls. `touch` is unchanged. No prop changes. `meta.json`.
+- Used by the app: the web conversation's viewer (`core/MediaViewer`). Not in the design export: to take back to it.
+
+## 2026-12-28 — PrizeMessage: a prize ends on time (#11517), by hand
+- `PrizeMessage`: says "Ended" once `endsIn` is empty, whatever its status (`prizeOver` in `lib/prizeCard.ts`). No prop changes.
+- Used by the app: the web's and v3 mobile's prize cards. Not in the design export: to take back to it.
+
+## 2026-12-28 — WalletSettingsDialog, ConversationHeader, CreateGroupDialog: small faults (#10550), by hand
+- `WalletSettingsDialog`: the automatic list is `walletHoldings`' (`lib/wallet.ts`), so a token's exact value is compared with the minimum, not its value rounded to a dollar. No prop changes.
+- `ConversationHeader`: `verified` shows for a group or channel too, and the check has its accessible name.
+- Strings reworded in every locale: `ui.walletSettingsDialog.pinOnDesc` and `pinBlurb` (a swap asks for the PIN too), `ui.createGroupDialog.rules.enable` ("Enable rules", whatever is being created).
+- Used by the app: the web's wallet settings, chat header and Create dialogs. Not in the design export: to take back to it.
+
+## 2026-12-28 — WalletSwap: an amount's decimals; NavRail: the unread dot's name (#10550), by hand
+- `WalletSwap`: the balance and minimum checks (`swapAmountBlock`, new in `lib/wallet.ts`), the minimum's text and the "You pay" amount use `WalletToken.decimals`. Without it, `dp`, as before. No prop changes.
+- `NavRail`: a pin with `dot` is named "{name}, new" (`ui.native.tabBar.new`). No prop changes.
+- Used by the app: the web's Swap and rail. Not in the design export: to take back to it.
+
+## 2026-12-28 — WalletSwap: Max is the whole balance (#11465), by hand
+- `WalletSwap`: the quick picks (`swapPick`, new in `lib/wallet.ts`) round down to `WalletToken.decimals`, not `dp`, and Max is all of the balance. "You pay" shows every digit of the amount. No prop changes.
+- `WalletToken.heldText` (optional, new): the balance as exact digits, for a balance a float can't hold.
+- Used by the app: the web's Swap. Not in the design export: to take back to it.
+
+## 2026-12-28 — JoinGateDialog: the host's notice (#11454), by hand
+- `JoinGateDialog`: `notice` (optional), the host's text shown above the requirements (`role="status"`), for a join that got the user into the community but not its channel. `meta.json`.
+- Used by the app: the web's join dialog. Not in the design export: to take back to it.
+
+## 2026-12-28 — DiamondContent: the host says when a plan ends (#11484), by hand
+- `DiamondContent`, `DiamondDialog`: `planEnd` (required, new) gives the end of a plan bought now, from the current membership's end when it's extended. The dialog no longer adds calendar months itself. `meta.json`.
+- Used by the app: the web's Diamond dialog and `/diamond`. Not in the design export: to take back to it.
+
+## 2026-12-28 — MessageComposer and ConversationHeader: the host can open the GIF tab, or focus the search (#11488), by hand
+- `MessageComposer` (and `ComposerBar`, which passes it on): `gifSearch` (optional) `{ key, query }`: each new `key` opens the picker's GIF tab on `query`, in its search field ("" for the trending GIFs). Needs `gifs`. `meta.json`.
+- After a command is picked, the text box takes the focus back unless the picker, the host's emoji surface or a search field outside a dialog has it.
+- `ConversationHeader`: `HeaderSearch` takes an optional `asked`, how many times the host has asked for the search: each new one puts the caret in the field, open already or not.
+- Used by the app: the web's `/gif` and `/search`. Not in the design export: to take back to it.
+
+## 2026-12-28 — CreateGroupDialog: a public community's channel only invites (#11464); ProfileDialog: a username checked as it's typed (#11475), by hand
+- `CreateGroupDialog`: `canAddMembers` (default true). False, for a channel, leaves out the choice between adding and inviting, and its tab is Invite, not Members. `meta.json`.
+- `ProfileDialog`: `onHandleInput` (optional) hears the username as it's typed, and `handleError` (optional) is shown under it. A field can't be typed in while it's saved, and typing clears the last save's error. `meta.json`.
+- Used by the app: the web's New channel and profile. Not in the design export: to take back to it.
+
+## 2026-12-29 — Message ticks and unread pins have names; WebhookDialog: the guide's link (#11500), by hand
+- `ChatBubble`, `MediaMessage`, `MessageStamp`: a sent message's tick has an accessible name (`STATUS_LABEL`, new in `MessageStamp`). Nothing looks different.
+- `ConversationHeader`: an action with `dot` is named "{label}, new".
+- `WebhookDialog`: `guideUrl` (required, new), the bots developer guide its explainer links to. It linked to "#". `meta.json`.
+- New strings: `ui.messageStatus.*` and `ui.conversationHeader.actionNew`, in every locale.
+- Used by the app: the web's conversation and webhook dialog, and v3 mobile's messages. Not in the design export: to take back to it.

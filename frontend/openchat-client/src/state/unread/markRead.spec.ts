@@ -286,6 +286,36 @@ describe("mark messages read", () => {
         });
     });
 
+    // #11505 invariant 1
+    describe("the first unread mention is the oldest, then the next oldest", () => {
+        const firstUnread = (messageIndexes: number[]) =>
+            markRead.getFirstUnreadMention({
+                kind: "group_chat",
+                id: abcId,
+                membership: {
+                    mentions: messageIndexes.map((i) => ({
+                        messageId: BigInt(i),
+                        messageIndex: i,
+                        eventIndex: i,
+                    })),
+                },
+            } as unknown as ChatSummary)?.messageIndex;
+
+        test.each([
+            ["newest first", [30, 20, 10]],
+            ["oldest first", [10, 20, 30]],
+            ["mixed", [20, 10, 30]],
+        ])("held %s", (_, held) => {
+            expect(firstUnread(held)).toBe(10);
+            markRead.markReadUpTo({ chatId: abcId }, 10);
+            expect(firstUnread(held)).toBe(20);
+            markRead.markReadUpTo({ chatId: abcId }, 20);
+            expect(firstUnread(held)).toBe(30);
+            markRead.markReadUpTo({ chatId: abcId }, 30);
+            expect(firstUnread(held)).toBeUndefined();
+        });
+    });
+
     describe("combined unread count for chats", () => {
         function chat(
             groupId: string,

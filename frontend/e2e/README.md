@@ -11,7 +11,7 @@ The same spec runs on both. Where the trees differ (a route, Enter versus the se
 
 ## Running it
 
-The suite has a replica of its own on port 8090, so your replica on 8080 and its data are left alone. It runs in a checkout of its own, `../oc-e2e-replica` beside this one, because dfx keeps a project's replica in that project's `.dfx`. Before each run the suite restores it from a snapshot in `../oc-e2e-snapshots`: OpenChat deployed, with a pool of 300 users already signed up, the first 110 of them lifetime Diamond members (one run of both trees leases about 65 of them and about 125 of the others; a test that asks for a Diamond member when none is left fails). A test signs in as pool users nobody else in the run has (`users.signedIn`), which takes about 3s against about 10s for a sign-up, and creates no user canister. The restore takes about 10s, plus about 20s for the first sign-in while the canisters load.
+The suite has a replica of its own on port 8090, so your replica on 8080 and its data are left alone. It runs in a checkout of its own, `../oc-e2e-replica` beside this one, because dfx keeps a project's replica in that project's `.dfx`. Before each run the suite restores it from a snapshot in `../oc-e2e-snapshots`: OpenChat deployed, with a pool of 420 users already signed up, the first 150 of them lifetime Diamond members (one run of both trees leases about 65 of them and about 180 of the others; a test that asks for a Diamond member when none is left fails). A test signs in as pool users nobody else in the run has (`users.signedIn`), which takes about 3s against about 10s for a sign-up, and creates no user canister. The restore takes about 10s, plus about 20s for the first sign-in while the canisters load.
 
 The snapshots are made in two steps, from `frontend/e2e`:
 
@@ -19,12 +19,12 @@ The snapshots are made in two steps, from `frontend/e2e`:
 npm install
 npx playwright install chromium
 npm run seed:base   # once: the NNS canisters. Needs port 8080, so stop your replica first (dfx stop)
-npm run seed        # OpenChat and the user pool, about 20 minutes. Again when the canisters change
+npm run seed        # OpenChat and the user pool, about 25 minutes. Again when the canisters change
 ```
 
 `seed:base` needs 8080 because the NNS extension installs nowhere else. Stop your replica with `dfx stop` and start it again afterwards with `dfx start --background`. Leave out `--clean` and it keeps its state. `seed` deploys the latest master wasms on the base snapshot. Set `OC_E2E_WASMS=<commit>` for others, `OC_E2E_POOL_SIZE` for a different pool, and `OC_E2E_DIAMOND_COUNT` for a different number of Diamond members. A Diamond member is funded with test ICP from the replica's own dfx identity, which the NNS install gave the ledger's ICP, and pays for lifetime Diamond in the app. When `backend/` has changed since the snapshot's wasms, the suite warns you to run `seed` again.
 
-`seed` also makes `OC_E2E_MODERATOR_COUNT` (10) pool users platform moderators, and installs the sample bots from `../open-chat-bots` when that checkout is there. They build with the dfx version that repo's `rs/dfx.json` pins, so install it too (`dfxvm install <version>`). For the Internet Identity sign-in test it reinstalls Internet Identity with the "test" build of [release-2026-02-28](https://github.com/dfinity/internet-identity/releases/tag/release-2026-02-28), CAPTCHA off. Download `internet_identity_test.wasm.gz` from that release into `ii-release-2026-02-28/` in the snapshots directory (`../oc-e2e-snapshots` beside the checkout, or `OC_E2E_SNAPSHOTS_DIR`) (or point `OC_E2E_II_WASM` at it), checking its SHA-256 against the release notes. Without it the seed keeps dfx's own Internet Identity, which asks for a CAPTCHA, and the test is skipped.
+`seed` also makes `OC_E2E_MODERATOR_COUNT` (15) pool users platform moderators, and installs the sample bots from `../open-chat-bots` when that checkout is there. They build with the dfx version that repo's `rs/dfx.json` pins, so install it too (`dfxvm install <version>`). For the Internet Identity sign-in test it reinstalls Internet Identity with the "test" build of [release-2026-02-28](https://github.com/dfinity/internet-identity/releases/tag/release-2026-02-28), CAPTCHA off. Download `internet_identity_test.wasm.gz` from that release into `ii-release-2026-02-28/` in the snapshots directory (`../oc-e2e-snapshots` beside the checkout, or `OC_E2E_SNAPSHOTS_DIR`) (or point `OC_E2E_II_WASM` at it), checking its SHA-256 against the release notes. Without it the seed keeps dfx's own Internet Identity, which asks for a CAPTCHA, and the test is skipped.
 
 Then:
 
@@ -62,7 +62,7 @@ If tests time out now and then while a page loads, check WSL's network. The page
 `frontend/e2e/parity` holds the switchover checks (#10550). They're run from `frontend/`:
 
 - `npm run parity:reach` lists the client methods the old trees call that the new ones don't (#10554).
-- `npm run parity:ledger` checks the capability ledger (`parity/ledger/<area>.mjs`): for each thing the old UI does, each new tree names a test that runs on it, a difference someone decided, or says it's `missing` (not built) or `untested`. It lists every row that isn't covered yet. A test that's renamed without its ledger rows fails it.
+- `npm run parity:ledger` checks the capability ledger (`parity/ledger/<area>.mjs`): for each thing the old UI does, each new tree names a test that runs on it, a unit test file that pins it (`covered`), why a person has to check it instead (`byHand`), or a difference someone decided, or says it's `missing` (not built) or `untested`. It lists every row that isn't covered yet. A test that's renamed without its ledger rows fails it.
 
 ## The hook
 

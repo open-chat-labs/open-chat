@@ -40,6 +40,8 @@
         packs: readonly CustomEmojiPack[];
         /** GIFs may be sent here. */
         gifs: boolean;
+        /** Shows the GIFs for these words, as it opens or while it's open; "" the trending ones. */
+        gifSearch: { words: string } | undefined;
         /** The search field has the keyboard, and how the panel shows it (the slot's). */
         search: Search;
         /** Types into the draft at the caret ("\b" deletes). */
@@ -57,6 +59,7 @@
         userId,
         packs,
         gifs,
+        gifSearch,
         search: searchMode,
         onInsert,
         onCustom,
@@ -135,15 +138,25 @@
 
     // switching tabs blurs the field, clears the query and leaves any search, the sheet keeping
     // its size (07 "Top row")
-    function switchTo(next: "emoji" | "gif") {
+    function switchTo(next: "emoji" | "gif", words = "") {
         if (next === tab) return;
         if (document.activeElement === field) leaveSearch("keep");
         tab = next;
-        query = "";
+        query = words;
         emoji.clearSearch();
         clearTimeout(searchTimer);
-        if (next === "gif") void feed?.search("");
+        if (next === "gif") void feed?.search(words);
     }
+
+    $effect(() => {
+        const asked = gifSearch;
+        if (asked === undefined) return;
+        untrack(() => {
+            if (!offersGifs) return;
+            if (tab === "gif") searchTerm(asked.words);
+            else switchTo("gif", asked.words);
+        });
+    });
 
     // the size the sheet had as the emoji search started, for when it's over
     let beforeSearch: "rest" | "open" = "rest";

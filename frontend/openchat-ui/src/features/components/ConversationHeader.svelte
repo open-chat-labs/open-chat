@@ -18,6 +18,8 @@
   /** Search in this chat, drawn in the header in place of its buttons while `open`. */
   export type HeaderSearch = {
     open: boolean;
+    /** How many times the host has asked for it: each new one puts the caret in the field, open already or not. */
+    asked?: number;
     /** What's typed. */
     query: string;
     status: HeaderSearchStatus;
@@ -49,7 +51,7 @@
   type ActionItem = MenuItem & { id?: string };
 
   /** `label`: the button's accessible name and tooltip, a resource key (or literal text); IconButton's own for the
-      icon without it. `dot`: an unread dot on its corner (unread pinned messages, say). */
+      icon without it. `dot`: an unread dot on its corner (unread pinned messages, say), which its name says too. */
   type Action = string | { icon: string; label?: string; dot?: boolean; minVw?: number; maxVw?: number; onPress?: () => void };
 
   interface Props {
@@ -227,15 +229,19 @@
     search?.onClose();
   }
 
-  // the caret goes into the field as it opens; as the user closes it, focus goes back to where it
-  // was (else the field, gone inert, drops it to the page)
+  // the caret goes into the field as it opens, and each time it's asked for while open; as the user
+  // closes it, focus goes back to where it was (else the field, gone inert, drops it to the page)
   let wasOpen = false;
+  let lastAsked: number | undefined;
   $effect(() => {
     const open = searching;
-    if (open && !wasOpen) {
-      const active = document.activeElement;
-      opener = active instanceof HTMLElement && active !== document.body ? active : undefined;
-      closedByUser = false;
+    const asked = search?.asked;
+    if (open && (!wasOpen || asked !== lastAsked)) {
+      if (!wasOpen) {
+        const active = document.activeElement;
+        opener = active instanceof HTMLElement && active !== document.body ? active : undefined;
+        closedByUser = false;
+      }
       void tick().then(() => searchInput?.focus());
     } else if (!open && wasOpen) {
       const active = document.activeElement;
@@ -245,6 +251,7 @@
       closedByUser = false;
     }
     wasOpen = open;
+    lastAsked = asked;
   });
 
   const searchCount = $derived.by(() => {
@@ -314,8 +321,8 @@
         {:else}
           <span class="title">{channel ? '#' : ''}{title}</span>
         {/if}
-        {#if verified && user}
-          <span class="badge"><Badge variant="verified" /></span>
+        {#if verified}
+          <span class="badge"><Badge variant="verified" label="ui.exploreCommunities.verified" /></span>
         {/if}
         {#if userBadges && user && !titleLoading}
           <span class="badge"><UserBadges {...userBadges} variant="chips" mine={userBadgesMine} /></span>
@@ -359,7 +366,7 @@
     {/if}
     {#each loading ? [] : shownActions as action}
       <div class="slot action">
-        <IconButton variant="ghost" size="lg" icon={action.icon} label={action.label} onClick={action.onPress} />
+        <IconButton variant="ghost" size="lg" icon={action.icon} label={action.dot ? t('ui.conversationHeader.actionNew', { label: t(action.label ?? '') }) : action.label} onClick={action.onPress} />
         {#if action.dot}<span class="dot"></span>{/if}
       </div>
     {/each}

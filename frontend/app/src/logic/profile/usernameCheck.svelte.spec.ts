@@ -75,6 +75,29 @@ describe("a username being typed", () => {
         expect(check.error).toBe("register.usernameTaken");
     });
 
+    /** #11475 invariants 1 and 2 */
+    test("a taken or invalid name says why as it's typed, until the name changes", async () => {
+        const answers: Record<string, CheckUsernameResponse> = {
+            someone: "username_taken",
+            refused: "username_invalid",
+        };
+        const check = new UsernameCheck(
+            client(async (name) => answers[name] ?? "success"),
+            () => "julian",
+            { ownName: true },
+        );
+        const reasonFor = async (name: string) => {
+            check.set(name);
+            expect(check.reason?.key).not.toBe("register.usernameTaken");
+            await vi.runAllTimersAsync();
+            return check.reason?.key;
+        };
+        expect(await reasonFor("someone")).toBe("register.usernameTaken");
+        expect(await reasonFor("refused")).toBe("register.usernameInvalid");
+        expect(await reasonFor("a b c d e")).toBe(check.problem("a b c d e")?.key);
+        expect(await reasonFor("someone_else")).toBeUndefined();
+    });
+
     test("a name that isn't one isn't sent", () => {
         const c = client(async () => "success");
         const check = new UsernameCheck(c, () => "julian", { ownName: true });

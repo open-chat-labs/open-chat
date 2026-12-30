@@ -47,10 +47,11 @@
 
 <script lang="ts">
   import { getI18n, useT } from '../../lib/i18n';
-  import { amountText, cleanAmount, floorTo, parseAmount, toUnits } from '../../lib/amount';
+  import { cleanAmount, formatUnits, parseAmount, textUnits } from '../../lib/amount';
   import { onDestroy, untrack } from 'svelte';
   import { swapStepState } from '../../lib/swapSteps';
   import type { WalletToken } from '../../lib/types';
+  import { swapAmountBlock, swapPick } from '../../lib/wallet';
   import AmountCard from '../../lib/components/AmountCard.svelte';
   import Banner from '../../lib/components/Banner.svelte';
   import DetailRow from '../../lib/components/DetailRow.svelte';
@@ -180,13 +181,11 @@
   const impactPct = $derived(quote?.impactPct ?? 0);
   const out = $derived(received ?? quote?.out ?? 0);
   const slip = $derived(slippagePct ?? SLIPS[slipIdx]);
-  // compared in whole units, so Max (the balance to its last decimal) is never "over" by a float hair
-  const over = $derived(!!f && toUnits(n, f.dp) > toUnits(f.held, f.dp));
-  // the host's minimum; else the approve and pull fees come out of the amount, and what's left must still be more than a fee
-  const feeUnits = $derived(f ? toUnits(f.fee ?? 0, f.dp) : 0n);
-  const tooSmall = $derived(
-    !!f && n > 0 && (minFees === undefined ? toUnits(n, f.dp) <= 3n * feeUnits : toUnits(n, f.dp) < BigInt(minFees) * feeUnits),
-  );
+  // decimals the minimum is said with, as the amount is counted
+  const dec = $derived(f ? (f.decimals ?? f.dp) : 0);
+  const block = $derived(f ? swapAmountBlock(n, f, minFees) : undefined);
+  const over = $derived(block === 'over');
+  const tooSmall = $derived(block === 'small');
   const ok = $derived(n > 0 && !over && !tooSmall && !!onQuote && !restricted && hasTarget);
   const dexName = $derived(quote?.dex ?? '');
   const quoting = $derived(stage === 'quoting');
@@ -198,7 +197,8 @@
   // a quote without an expiry stays live until it's dropped
   const expires = $derived(quote?.expiresAt !== undefined);
   const live = $derived(quoted && (!expires || left > 0) && (!quote?.warning || warningConfirmed));
-  const amtIn = $derived(`${n > 0 ? fmt(n, f.dp) : '0'} ${f?.symbol}`);
+  // the digits that are swapped, every one of them (18: the most decimals a ledger has)
+  const amtIn = $derived(`${formatUnits(textUnits(amt, 18), 18, 18, i18n.locale ?? 'en')} ${f?.symbol}`);
   const amtOut = $derived(`${n > 0 ? fmt(out, t.dp) : '0'} ${t?.symbol}`);
 
   const ctaText = $derived(
@@ -400,7 +400,7 @@
   function chooseAmount(k: number) {
     if (stage === 'quoting') return;
     drop();
-    amt = amountText(floorTo(f.held * k, f.dp), f.dp);
+    amt = swapPick(f, k);
   }
 
   // picking the other side's token flips the pair; paying with a token you don't hold keeps the pay side
@@ -483,7 +483,7 @@
                   amt = cleanAmount(e.currentTarget.value);
                 }}
                 tone={over || tooSmall ? 'danger' : 'default'}
-                note={over ? tr('ui.walletSwap.overBalance') : tooSmall ? (minFees === undefined ? tr('ui.walletSwap.tooSmall', { min: fmt(3 * (f.fee ?? 0), f.dp), symbol: f.symbol }) : tr('ui.walletSwap.belowMinimum', { min: fmt(minFees * (f.fee ?? 0), f.dp), symbol: f.symbol })) : `≈ ${usd(usdIn)}`}
+                note={over ? tr('ui.walletSwap.overBalance') : tooSmall ? (minFees === undefined ? tr('ui.walletSwap.tooSmall', { min: fmt(3 * (f.fee ?? 0), dec), symbol: f.symbol }) : tr('ui.walletSwap.belowMinimum', { min: fmt(minFees * (f.fee ?? 0), dec), symbol: f.symbol })) : `≈ ${usd(usdIn)}`}
                 symbol={f.symbol}
                 mark={f.mark}
                 gradient={f.grad}

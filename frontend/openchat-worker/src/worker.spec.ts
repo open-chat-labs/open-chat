@@ -183,6 +183,17 @@ describe("worker", () => {
         expect(mocks.storageSet).not.toHaveBeenCalled();
     });
 
+    test("a request which needs no agent is answered after a logout", async () => {
+        await signIn("alice");
+        await send({ kind: "logout" });
+
+        await expect(send({ kind: "abortInFlightQueries" })).resolves.toBeUndefined();
+        expect(await webAuthnKey()).toBeUndefined();
+        await expect(currentUser()).rejects.toMatchObject({
+            message: "Worker has no agent to handle request: getCurrentUser",
+        });
+    });
+
     test("a logout overtaken by a sign-in leaves the new user signed in", async () => {
         await signIn("alice");
         const slow = deferred<void>();

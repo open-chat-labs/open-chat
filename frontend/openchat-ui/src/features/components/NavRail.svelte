@@ -205,6 +205,13 @@
     return out;
   }
 
+  // the dot is drawn only: a screen reader hears "new", as on the native tab bar
+  function pinLabel(pin: Pin, i: number): string {
+    const name = pin.label ? t(pin.label) : pin.name || t('ui.navRail.communityN', { n: i + 1 });
+    const label = pin.verified ? `${name}, ${t('ui.exploreCommunities.verified')}` : name;
+    return pin.dot ? t('ui.native.tabBar.new', { label }) : label;
+  }
+
   function hasMenu(pin: Pin) {
     return (pin.menu?.length ?? 0) > 0 || reorderable;
   }
@@ -622,7 +629,7 @@
             role="button"
             tabindex="0"
             aria-haspopup={withMenu ? 'menu' : undefined}
-            aria-label={`${pin.label ? t(pin.label) : pin.name || t('ui.navRail.communityN', { n: i + 1 })}${pin.verified ? `, ${t('ui.exploreCommunities.verified')}` : ''}`}
+            aria-label={pinLabel(pin, i)}
             aria-current={selected ? 'page' : undefined}
           >
             <span class="slot">
@@ -637,7 +644,7 @@
                   <span class="pin-eye" title={t('ui.navRail.previewing')}><span class="pin-eye-icon"></span></span>
                 {/if}
                 {#if pin.dot}
-                  <span class="pin-dot"></span>
+                  <span class="pin-dot" aria-hidden="true"></span>
                 {/if}
               </span>
             </span>

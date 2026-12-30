@@ -28,6 +28,9 @@ export const ANDROID_APK_URL = "https://github.com/open-chat-labs/open-chat/rele
 export const ANDROID_PLAY_STORE_URL =
     "https://play.google.com/store/apps/details?id=com.oclabs.openchat";
 
+/** How to build bots, and to post to webhooks. */
+export const BOTS_GUIDE_URL = "https://github.com/open-chat-labs/open-chat-bots";
+
 export function addQueryStringParam(name: string, val: string): string {
     const path = window.location.pathname;
     const qs = new URLSearchParams(window.location.search);

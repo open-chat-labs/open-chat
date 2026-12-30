@@ -5,6 +5,7 @@ use crate::{CanisterIds, TestEnv, User, client};
 use candid::Principal;
 use constants::CHAT_TRANSFER_FEE;
 use icrc_ledger_types::icrc1::account::Account;
+use local_user_index_canister::group_and_community_summary_updates_v2 as summary_updates;
 use pocket_ic::PocketIc;
 use std::collections::HashMap;
 use std::ops::Deref;
@@ -701,6 +702,88 @@ fn invited_users_pass_composite_gate_then_expire_later(container_type: Container
 
 // Members lapse in a timer job in the group or community canister, which may first check the gate
 // with another canister, so this can take a few rounds after the clock moves
+// #11514: each run of the job unlapses one member in test mode
+#[test_case(ContainerType::Community)]
+#[test_case(ContainerType::Channel)]
+#[test_case(ContainerType::Group)]
+fn members_unlapsed_in_a_later_batch_are_told_of_it(container_type: ContainerType) {
+    let mut wrapper = ENV.deref().get();
+    let TestEnv {
+        env,
+        canister_ids,
+        controller,
+        ..
+    } = wrapper.env();
+
+    let gate_config = AccessGateConfig {
+        gate: AccessGate::DiamondMember,
+        expiry: Some(15 * DAY_IN_MS),
+    };
+    let TestData { owner, users, container } =
+        init_test_data(env, canister_ids, *controller, gate_config, 8, container_type, false);
+    env.advance_time(Duration::from_millis(46 * DAY_IN_MS));
+    tick_many(env, 5);
+    for user in users.iter() {
+        wait_for_user_to_lapse(env, user, &container);
+    }
+    tick_many(env, 10);
+    env.advance_time(Duration::from_secs(60));
+
+    update_container_gate(env, owner.principal, &container, None);
+    // Long enough for the report of the gate being removed to reach the LocalUserIndex
+    tick_many(env, 3);
+
+    let user = users
+        .iter()
+        .find(|u| has_user_lapsed(env, u, &container))
+        .expect("Every member was unlapsed already");
+    let (canister_id, is_community, last_updated) = match container {
+        Container::Community(c) | Container::Channel(c, _) => (
+            Principal::from(c),
+            true,
+            client::community::happy_path::summary(env, user.principal, c).last_updated,
+        ),
+        Container::Group(g) => (
+            Principal::from(g),
+            false,
+            client::group::happy_path::summary(env, user.principal, g).last_updated,
+        ),
+    };
+
+    env.advance_time(Duration::from_secs(1));
+    tick_many(env, 15);
+    assert!(!has_user_lapsed(env, user, &container));
+
+    let summary_updates::Response::Success(result) = client::local_user_index::group_and_community_summary_updates_v2(
+        env,
+        user.principal,
+        canister_ids.local_user_index(env, canister_id),
+        &summary_updates::Args {
+            requests: vec![summary_updates::SummaryUpdatesArgs {
+                canister_id,
+                is_community,
+                invite_code: None,
+                updates_since: Some(last_updated),
+            }],
+            max_c2c_calls: 10,
+        },
+    );
+    assert!(
+        result.updates.iter().any(|u| match u {
+            summary_updates::SummaryUpdatesResponse::SuccessCommunityUpdates(s) =>
+                s.membership.as_ref().is_some_and(|m| m.lapsed == Some(false))
+                    || s.channels_updated
+                        .iter()
+                        .any(|c| c.membership.as_ref().is_some_and(|m| m.lapsed == Some(false))),
+            summary_updates::SummaryUpdatesResponse::SuccessGroupUpdates(s) =>
+                s.membership.as_ref().is_some_and(|m| m.lapsed == Some(false)),
+            _ => false,
+        }),
+        "The LocalUserIndex didn't tell the member they're no longer lapsed: {:?}",
+        result.updates
+    );
+}
+
 fn wait_for_user_to_lapse(env: &mut PocketIc, user: &User, container: &Container) {
     for _ in 0..30 {
         if has_user_lapsed(env, user, container) {

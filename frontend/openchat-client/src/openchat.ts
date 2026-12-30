@@ -177,7 +177,9 @@ import {
     type ClientJoinCommunityResponse,
     type ClientJoinGroupResponse,
     type GateCheckSucceeded,
+    type GateChecksByLevel,
     type JoinOutcome,
+    type JoinedCommunityOnly,
     type RulesAgreedChange,
     type RulesToAccept,
     type JoinCommunity,
@@ -530,6 +532,7 @@ import {
     pinNumberRequiredStore,
     pinNumberResolverStore,
     pinnedChatsStore,
+    platformModeratorStore,
     platformOperatorStore,
     premiumItemsStore,
     querystringCodeStore,
@@ -1063,7 +1066,7 @@ type ReAuthIdentity = {
 };
 
 // joining a channel joined its community, but not the channel
-type JoinedCommunityOnly = {
+type JoinedCommunityNotChannel = {
     kind: "joined_community_not_channel";
     community: CommunityIdentifier;
     channelFailure: ClientJoinGroupResponse;
@@ -1089,6 +1092,7 @@ export class OpenChat {
     // identity loads so far, so only the latest one reports a failure; and the stored identity's
     // load while it's going on (#startUp)
     #identityLoads = 0;
+    #sessionTimer: number | undefined;
     #startingUp: Promise<void> | undefined = undefined;
     #userLocation: string | undefined;
     #logger: Logger;
@@ -1488,8 +1492,8 @@ export class OpenChat {
         return this.#startUp();
     }
 
-    // Every identity load clears identityLoadFailedStore, and sets it if it fails while still the
-    // latest load (`attempt`): one a sign-in has since replaced isn't what's showing.
+    // An identity load clears identityLoadFailedStore, and sets it if it fails, while it's the latest
+    // load (`attempt`): one a sign-in has since replaced isn't what's showing.
     async #loadedAuthenticationIdentity(
         identityKeyAndChain: IdentityKeyAndChain | undefined,
         authProvider: AuthProvider | undefined,
@@ -1497,7 +1501,8 @@ export class OpenChat {
         attempt: number = ++this.#identityLoads,
         fromStorage: boolean = false,
     ): Promise<IdentityLoad> {
-        identityLoadFailedStore.set(false);
+        const overtaken = () => attempt !== this.#identityLoads;
+        if (!overtaken()) identityLoadFailedStore.set(false);
         let result: IdentityLoad | "threw" = "threw";
         try {
             result = await this.#loadIdentity(
@@ -1505,6 +1510,7 @@ export class OpenChat {
                 authProvider,
                 registering,
                 fromStorage,
+                overtaken,
             );
             return result;
         } finally {
@@ -1514,13 +1520,18 @@ export class OpenChat {
         }
     }
 
+    // Whatever a load does it does to the whole client, so one that a newer load has `overtaken` may
+    // do nothing more: it would replace the newer one's user with its own, or sign them out.
     async #loadIdentity(
         identityKeyAndChain: IdentityKeyAndChain | undefined,
         authProvider: AuthProvider | undefined,
         registering: boolean,
         // the session stored from before: the page loading (#loadStoredIdentity)
         fromStorage: boolean,
+        overtaken: () => boolean,
     ): Promise<IdentityLoad> {
+        // the stored session can take longer to read than a sign-in takes to start
+        if (overtaken()) return "overtaken";
         const anon = identityKeyAndChain === undefined;
         const identity = anon
             ? new AnonymousIdentity()
@@ -1535,7 +1546,11 @@ export class OpenChat {
         this.#stopWatchingForResume = undefined;
         this.#dailyPuzzlePoller?.stop();
         this.#authPrincipalLinkPoller?.stop();
-        if (typeof window !== "undefined") window.clearTimeout(this.#dailyPuzzleRolloverTimer);
+        if (typeof window !== "undefined") {
+            window.clearTimeout(this.#dailyPuzzleRolloverTimer);
+            // or the session being replaced would sign the new one out when it expired
+            window.clearTimeout(this.#sessionTimer);
+        }
         currentUserStore.set(anonymousUser());
         this.#resetChatsSession(true);
         const authPrincipal = identity.getPrincipal().toString();
@@ -1556,6 +1571,7 @@ export class OpenChat {
                 : undefined,
             isIIPrincipal: authProvider == AuthProvider.II,
         });
+        if (overtaken()) return "overtaken";
 
         this.#startRegistryPoller();
 
@@ -1567,6 +1583,7 @@ export class OpenChat {
         const resumedCredentialId = await this.#signUpCredentialFor(
             anon ? undefined : authPrincipal,
         );
+        if (overtaken()) return "overtaken";
 
         if (!anon) {
             const ocIdentity = await openChatIdentityOrSignOut(
@@ -1578,6 +1595,7 @@ export class OpenChat {
                             resumedCredentialId ?? this.#webAuthnKey?.credentialId,
                     }),
                 (reason) => {
+                    if (overtaken()) return;
                     const signsOut = loadWithoutOpenChatIdentity(registering) === "sign_out";
                     this.#logger.error(
                         signsOut
@@ -1597,6 +1615,7 @@ export class OpenChat {
                     }
                 },
             );
+            if (overtaken()) return "overtaken";
             if (ocIdentity === undefined) {
                 if (loadWithoutOpenChatIdentity(registering) === "sign_out") return "signed_out";
                 // The sign-up's passkey identity stays, without an account: signUp says the
@@ -1614,6 +1633,7 @@ export class OpenChat {
 
             createdUser = await this.getCurrentUser()
                 .then((user) => {
+                    if (overtaken()) return undefined;
                     switch (user.kind) {
                         case "created_user":
                             void this.#forgetSignUpPasskey();
@@ -1624,6 +1644,7 @@ export class OpenChat {
                     }
                 })
                 .catch((e) => {
+                    if (overtaken()) return undefined;
                     if (e.code === 403) {
                         // This happens locally if you run a new instance of the IC and have an identity based on the
                         // previous version's root key in the cache
@@ -1636,6 +1657,7 @@ export class OpenChat {
                     }
                     return undefined;
                 });
+            if (overtaken()) return "overtaken";
         }
 
         this.onCreatedUser(createdUser ?? anonymousUser());
@@ -1965,7 +1987,10 @@ export class OpenChat {
                     " based on expiry in ",
                     durationUntilSessionExpireMS,
                 );
-                window.setTimeout(timeout, Math.min(MAX_TIMEOUT_MS, durationUntilLogoutMs));
+                this.#sessionTimer = window.setTimeout(
+                    timeout,
+                    Math.min(MAX_TIMEOUT_MS, durationUntilLogoutMs),
+                );
             }
         });
     }
@@ -2528,12 +2553,15 @@ export class OpenChat {
             case "group_chat":
                 return this.#worker
                     .send({ kind: "getPublicGroupSummary", chatId })
-                    .then((resp) => {
+                    .then(async (resp) => {
                         if (resp.kind === "success" && chatRestricted(resp.group)) {
                             publish("restrictedContent");
                             return CommonResponses.failure();
                         }
-                        if (resp.kind === "success" && !resp.group.frozen) {
+                        if (
+                            resp.kind === "success" &&
+                            (!resp.group.frozen || (await this.#canOpenFrozen(chatId)))
+                        ) {
                             this.#addGroupPreview(resp.group);
                             this.#getLatestMessagesBridgedUsers([resp.group]);
                             return CommonResponses.success();
@@ -2577,6 +2605,16 @@ export class OpenChat {
                     })
                     .catch(CommonResponses.failure);
         }
+    }
+
+    // A frozen group is only for its members, and the platform moderators, who may unfreeze it. The
+    // summary doesn't say whether the user is a member, and the chats may not hold a group joined
+    // just before a reload until they've caught up with the server (#11511)
+    async #canOpenFrozen(chatId: GroupChatIdentifier): Promise<boolean> {
+        if (platformModeratorStore.value) return true;
+        await this.#catchUp.whenCaughtUp(CATCH_UP_WAIT_MS);
+        const held = allChatsStore.value.get(chatId);
+        return held !== undefined && !isPreviewing(held);
     }
 
     // The chat list's updates can bring the chat in, with the user a member, while its preview is
@@ -3396,24 +3434,7 @@ export class OpenChat {
             case "success":
                 this.#gateApprovalsUsed(this.#gateCanisterId(chat));
                 this.#miniApps?.joinedChat(chat.id);
-                // a new membership (after being removed, say): its rules are asked for afresh
-                rulesAcceptedInSessionStore.update((s) => withoutChat(s, chat.id));
-                if (agreedRules !== undefined) {
-                    void this.#updateRulesAgreed({
-                        kind: "agreed",
-                        chat:
-                            agreedRules.chat !== undefined
-                                ? {
-                                      key: chatIdentifierToString(chat.id),
-                                      text: agreedRules.chat.text,
-                                  }
-                                : undefined,
-                        community:
-                            chat.id.kind === "channel" && agreedRules.community !== undefined
-                                ? { id: chat.id.communityId, text: agreedRules.community.text }
-                                : undefined,
-                    });
-                }
+                this.#rulesAgreedForChat(chat, agreedRules);
                 // a channel's join joins its community too
                 if (chat.id.kind === "channel") {
                     this.#dropPreviewOrigin({
@@ -3437,12 +3458,89 @@ export class OpenChat {
         }
     }
 
+    // the user is now in the chat: the rules they agreed to are recorded
+    #rulesAgreedForChat(chat: MultiUserChat, agreedRules: RulesToAccept | undefined): void {
+        // a new membership (after being removed, say): its rules are asked for afresh
+        rulesAcceptedInSessionStore.update((s) => withoutChat(s, chat.id));
+        if (agreedRules === undefined) return;
+        void this.#updateRulesAgreed({
+            kind: "agreed",
+            chat:
+                agreedRules.chat !== undefined
+                    ? { key: chatIdentifierToString(chat.id), text: agreedRules.chat.text }
+                    : undefined,
+            community:
+                chat.id.kind === "channel" && agreedRules.community !== undefined
+                    ? { id: chat.id.communityId, text: agreedRules.community.text }
+                    : undefined,
+        });
+    }
+
+    /**
+     * Joins a channel and, if the user isn't in it yet, its community first: two joins, each with
+     * its own level's `checks`. The community's payment is approved and taken before the channel's
+     * is approved, so neither join can take the other's. `joinGroup` joins both with one request,
+     * whose one `compositeGateIndex` the backend drops, taking whichever payment the approvals
+     * cover (#11454). The channel isn't tried unless the user is in the community, and calling
+     * this again once they are joins only the channel. Rejects if the user cancels the PIN prompt
+     * for the community's payment.
+     */
+    async joinCommunityThenChannel(
+        channel: ChannelSummary,
+        checks: GateChecksByLevel,
+        agreedRules?: RulesToAccept,
+    ): Promise<JoinOutcome | JoinedCommunityOnly> {
+        const nothing: GateCheckSucceeded = { credentials: [], paymentApprovals: new Map() };
+        const community = communitiesStore.value.get({
+            kind: "community",
+            communityId: channel.id.communityId,
+        });
+        if (community === undefined) {
+            return {
+                kind: "failed",
+                message: joinGroupFailureMessage(CommonResponses.failure(), channel.level),
+            };
+        }
+
+        const first = await this.joinCommunity(community, checks.community ?? nothing, agreedRules);
+        if (first.kind === "gate_check_failed") {
+            // still in neither, so the channel's gates are still to meet too
+            return { ...first, gates: this.accessGatesForChat(channel) };
+        }
+        if (first.kind !== "success" && first.kind !== "skipped") return first;
+        const joinedNow = first.kind === "success";
+
+        // a community's join brings those of its public channels whose gates the user meets
+        if (joinedNow && this.#inGroup(channel)) {
+            this.#rulesAgreedForChat(channel, agreedRules);
+            return first;
+        }
+
+        const joinedOnly = (failure: JoinedCommunityOnly["failure"]): JoinedCommunityOnly => ({
+            kind: "joined_community_only",
+            community: community.name,
+            gates: this.accessGatesForChat(channel, true),
+            failure,
+        });
+        let second: JoinOutcome;
+        try {
+            second = await this.joinGroup(channel, checks.channel ?? nothing, agreedRules);
+        } catch (err) {
+            // the PIN prompt for the channel's payment was dismissed
+            if (!joinedNow) throw err;
+            return joinedOnly({ kind: "cancelled" });
+        }
+        return joinedNow && (second.kind === "gate_check_failed" || second.kind === "failed")
+            ? joinedOnly(second)
+            : second;
+    }
+
     async #sendJoinGroup(
         chat: MultiUserChat,
         credentials: string[],
         paymentApprovals: PaymentGateApprovals,
         compositeGateIndex?: number,
-    ): Promise<ClientJoinGroupResponse | JoinedCommunityOnly> {
+    ): Promise<ClientJoinGroupResponse | JoinedCommunityNotChannel> {
         const approveResponse = await this.approveAccessGatePayments(chat, paymentApprovals);
         if (approveResponse.kind !== "success") {
             return approveResponse;
@@ -3465,6 +3563,7 @@ export class OpenChat {
                                 map.set(serverChat.id, serverChat),
                             );
                         } else {
+                            this.#addToHeldCommunity(serverChat);
                             serverCommunitiesStore.update((map) => {
                                 const community = map.get({
                                     kind: "community",
@@ -3543,6 +3642,19 @@ export class OpenChat {
             .catch(CommonResponses.failure);
     }
 
+    // A community joined (or rejoined after lapsing) a moment ago is held here, over the synced one
+    // once the chats updates have brought it: a channel then joined is added to the one held, or it
+    // would show without its community, or as not joined, for up to a minute
+    #addToHeldCommunity(channel: ChannelSummary): void {
+        const id = { kind: "community", communityId: channel.id.communityId } as const;
+        const community = communitiesStore.value.get(id);
+        if (community === undefined || isPreviewingCommunity(community)) return;
+        // none held: the synced one, which has the channel added to it, is what shows
+        if (community.channels === serverCommunitiesStore.value.get(id)?.channels) return;
+        const others = community.channels.filter((c) => !chatIdentifiersEqual(c.id, channel.id));
+        localUpdates.addCommunity({ ...community, channels: [...others, channel] });
+    }
+
     #buildVerifiedCredentialArgs(credentials: string[]): VerifiedCredentialArgs | undefined {
         if (credentials.length === 0) return undefined;
 
@@ -3594,6 +3706,10 @@ export class OpenChat {
             });
     }
 
+    // the follows and unfollows on their way for each thread, one at a time so that it ends up as
+    // last chosen (#11499)
+    #threadFollows = new MessageContextMap<Semaphore>();
+
     followThread(chatId: ChatIdentifier, message: Message, follow: boolean): Promise<boolean> {
         const threadRootMessageIndex = message.messageIndex;
 
@@ -3602,14 +3718,20 @@ export class OpenChat {
 
         const newAchievement = !achievementsStore.value.has("followed_thread");
 
-        return this.#worker
-            .send({
-                kind: "followThread",
-                chatId,
-                threadRootMessageIndex,
-                follow,
-                newAchievement,
-            })
+        const thread = { chatId, threadRootMessageIndex };
+        const changes = this.#threadFollows.get(thread) ?? new Semaphore(1);
+        this.#threadFollows.set(thread, changes);
+
+        return changes
+            .execute(() =>
+                this.#worker.send({
+                    kind: "followThread",
+                    chatId,
+                    threadRootMessageIndex,
+                    follow,
+                    newAchievement,
+                }),
+            )
             .then((resp) => {
                 if (resp.kind !== "success") {
                     undo();
@@ -5672,9 +5794,9 @@ export class OpenChat {
                         intent: "auto",
                     });
                     return;
-                } else {
-                    publish("navigateTo", { url: routeForChatIdentifier("chats", chatId) });
                 }
+                // The route is already the chat's: navigating to it again would close any dialog
+                // opened over it meanwhile (#11494)
             } else if (chatId.kind === "group_chat" || chatId.kind === "channel") {
                 autojoin = querystringStore.value.has("autojoin");
 
@@ -5716,7 +5838,10 @@ export class OpenChat {
                         });
                     }
                 } else if (preview.kind === "failure") {
-                    publish("notFound");
+                    // The user may have moved on while the preview was in flight
+                    if (chatIdentifiersEqual(chatId, selectedChatIdStore.value)) {
+                        publish("notFound");
+                    }
                     return;
                 }
             }
@@ -9795,10 +9920,11 @@ export class OpenChat {
         // the forms only offer sign-up once the terms are agreed to (the old ones' box ticked, the
         // new web UI's form sent under its notice); this is the backstop
         if (!termsAccepted) return { kind: "failed", reason: i18nKey("unexpectedError") };
-        selectedAuthProviderStore.set(AuthProvider.PASSKEY);
         // a passkey already made for this sign-up isn't made again
         let passkeyMadeThisTry = false;
         if (identityStateStore.value.kind !== "registering" && !this.#passkeyMadeForSignUp) {
+            // the way last signed in: an identity already signed in keeps the one it used
+            selectedAuthProviderStore.set(AuthProvider.PASSKEY);
             try {
                 await (this.isNativeApp()
                     ? this.signUpWithAndroidWebAuthn(true, username)
@@ -9875,7 +10001,13 @@ export class OpenChat {
         try {
             const stored = await this.#authIdentityStorage.getKeyAndChain();
             if (stored === undefined) return false;
-            await this.#loadedAuthenticationIdentity(stored, AuthProvider.PASSKEY, true);
+            const load = await this.#loadedAuthenticationIdentity(
+                stored,
+                AuthProvider.PASSKEY,
+                true,
+            );
+            // the OpenChat identity there is now would be the newer sign-in's
+            if (load === "overtaken") return false;
         } catch (err) {
             this.logError("Unable to load the signed-up identity again", err);
             return false;
@@ -9930,12 +10062,18 @@ export class OpenChat {
     }
 
     getCurrentUser(): Promise<CurrentUserResponse> {
+        const identityLoad = this.#identityLoads;
         return new Promise((resolve, reject) => {
             let resolved = false;
             this.#worker.stream({ kind: "getCurrentUser" }).subscribe({
                 onResult: (user) => {
-                    // If the id has changed, the session restarts under the new one
-                    if (user.kind === "created_user" && !this.#currentUserIdChanged(user.userId)) {
+                    // An answer for a user someone else has since signed in over changes nothing. If
+                    // the id has changed, the session restarts under the new one.
+                    if (
+                        identityLoad === this.#identityLoads &&
+                        user.kind === "created_user" &&
+                        !this.#currentUserIdChanged(user.userId)
+                    ) {
                         userCreatedStore.set(true);
                         currentUserStore.set(user);
                         this.#setDiamondStatus(user.diamondStatus);
@@ -12079,13 +12217,8 @@ export class OpenChat {
                     map.delete(id);
                     return map;
                 });
-                localUpdates.undoAddCommunity(id);
+                this.#dropHeldCommunity(id);
                 localUpdates.removeCommunityPreview(id);
-                for (const chatId of [...localUpdates.groupChatPreviews.value.keys()]) {
-                    if (chatId.kind === "channel" && chatId.communityId === id.communityId) {
-                        localUpdates.removeGroupPreview(chatId);
-                    }
-                }
                 rulesAcceptedInSessionStore.update((s) => withoutCommunity(s, id.communityId));
             } else {
                 serverGroupChatsStore.update((map) => {
@@ -15693,6 +15826,17 @@ export class OpenChat {
         }
     }
 
+    // The user is no longer in a community: if they joined it a moment ago, it and its channels are
+    // still held here, the open one as a preview perhaps (#keepOpenChannel)
+    #dropHeldCommunity(id: CommunityIdentifier): void {
+        localUpdates.undoAddCommunity(id);
+        for (const chatId of [...localUpdates.groupChatPreviews.value.keys()]) {
+            if (chatId.kind === "channel" && chatId.communityId === id.communityId) {
+                localUpdates.removeGroupPreview(chatId);
+            }
+        }
+    }
+
     deleteCommunity(id: CommunityIdentifier): Promise<boolean> {
         const community = communitiesStore.value.get(id);
         if (community === undefined) return Promise.resolve(false);
@@ -15704,6 +15848,8 @@ export class OpenChat {
             .then((resp) => {
                 if (resp.kind !== "success") {
                     undo?.();
+                } else {
+                    this.#dropHeldCommunity(id);
                 }
                 return resp.kind === "success";
             })
@@ -15725,6 +15871,7 @@ export class OpenChat {
                 if (resp.kind !== "success") {
                     undo?.();
                 } else {
+                    this.#dropHeldCommunity(id);
                     void this.#updateRulesAgreed({
                         kind: "forget_community",
                         communityId: id.communityId,
@@ -16403,7 +16550,7 @@ export class OpenChat {
                     : `[🤔 FAQ: ${this.config.i18nFormatter(`faq.${topic}_q`)}](${url})`;
             this.sendMessageWithAttachment(context, msg, false, undefined, []);
         } else if (bot.command.name === "search" && bot.command.arguments[0]?.kind === "string") {
-            publish("searchChat", bot.command.arguments[0]?.value ?? "");
+            publish("searchChat", [context, bot.command.arguments[0]?.value ?? ""]);
         }
         return Promise.resolve("success");
     }

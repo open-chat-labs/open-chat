@@ -1,5 +1,5 @@
 // Shared wallet helpers.
-import { parseAmount } from './amount';
+import { parseAmount, shareUnits, textUnits, toUnits, unitsInput } from './amount';
 import type { WalletActivity, WalletPanelSettings, WalletToken, WalletTokenAction } from './types';
 
 /** Whether a token offers an action: those its host lists (a disabled token isn't received or swapped), any without a list. */
@@ -222,6 +222,36 @@ export function shareOf(value: number, total: number): number {
 /** A holding's share as the token page reads it: "62.3%". */
 export function formatShare(value: number, total: number): string {
   return total ? `${((value / total) * 100).toFixed(1)}%` : '0%';
+}
+
+// ---- Swap's amount
+
+/** What stops an amount from being swapped: it's over the balance, or too small (under `minFees` of the token's fees;
+ *  without it, the approve and pull fees come out of it, and what's left must still be more than a fee). Counted in
+ *  whole units of the token's decimals, not the places shown: a small amount isn't cut to 0, and Max is never over
+ *  by a float hair. */
+export function swapAmountBlock(
+  amount: number,
+  token: Pick<WalletToken, 'held' | 'heldText' | 'fee' | 'dp' | 'decimals'>,
+  minFees?: number,
+): 'over' | 'small' | undefined {
+  if (!(amount > 0)) return undefined;
+  const units = (x: number) => toUnits(x, token.decimals ?? token.dp);
+  // read as the amount is, so all of it is never over
+  const held = token.heldText === undefined ? token.held : parseAmount(token.heldText);
+  if (units(amount) > units(held)) return 'over';
+  const fee = units(token.fee ?? 0);
+  const small = minFees === undefined ? units(amount) <= 3n * fee : units(amount) < BigInt(minFees) * fee;
+  return small ? 'small' : undefined;
+}
+
+/** What Swap's quick picks fill in: a share of the balance, rounded down to the token's decimals (not the places
+ *  shown), or for Max (1) all of it, as Send's Max leaves nothing. Never above the share. */
+export function swapPick(token: Pick<WalletToken, 'held' | 'heldText' | 'dp' | 'decimals'>, share: number): string {
+  const dec = token.decimals ?? token.dp;
+  if (token.heldText === undefined) return unitsInput(shareUnits(toUnits(token.held, dec), share, dec, dec), dec);
+  const places = Math.max(dec, token.heldText.split('.')[1]?.length ?? 0);
+  return unitsInput(shareUnits(textUnits(token.heldText, places), share, places, dec), places);
 }
 
 // ---- A token page's buttons and menu

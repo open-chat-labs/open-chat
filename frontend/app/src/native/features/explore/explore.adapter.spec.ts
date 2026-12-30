@@ -1,4 +1,4 @@
-import type { CommunityMatch } from "@client";
+import { ModerationFlags, type CommunityMatch } from "@client";
 import {
     exploreFlags,
     exploreNeedsSearch,
@@ -52,6 +52,19 @@ describe("Explore (#10375)", () => {
             new Set<string>(),
         );
         expect(rows.map((r) => r.verified)).toEqual([true, false]);
+    });
+
+    test("a community's moderation flags are its labels: adult, offensive and under review", () => {
+        const { Adult, Offensive, UnderReview } = ModerationFlags;
+        const [row] = exploreRows(
+            [{ ...match("a"), flags: Adult | Offensive | UnderReview }],
+            new Set<string>(),
+        );
+        expect(row.flags.map((f) => f.key)).toEqual([
+            "communities.adult",
+            "communities.offensive",
+            "communities.underReview",
+        ]);
     });
 
     test("invariant 5: the languages picked are what's searched, and picking others searches again", () => {

@@ -16,6 +16,7 @@ import type {
     P2PSwapContentInitial,
     PriceSubject,
     PrizeContentInitial,
+    ResourceKey,
     RulesToAccept,
 } from "@client";
 import type { DialogStack } from "../../shell/dialogStack.svelte";
@@ -143,7 +144,8 @@ export type LocalDialog =
     // the requirements joining a group, channel or community has (`gates`, a level at a time),
     // paid for and met before the join is carried on (8b); `name` is what "You joined …" names;
     // `refusal`, why the backend refused the join, when it did (the requirement it names not met);
-    // `evaluation`, the one under way, when the Diamond dialog hands back to it
+    // `evaluation`, the one under way, when the Diamond dialog hands back to it; `notice`, what
+    // it says of a join that got the user into only the channel's community, kept likewise
     | {
           kind: "join_gate";
           target: JoinTarget;
@@ -151,6 +153,7 @@ export type LocalDialog =
           name: string;
           refusal?: GateCheckFailedReason;
           evaluation?: GateEvaluation;
+          notice?: ResourceKey;
       }
     // Diamond, from the join gate dialog's "Get Diamond", in its place over the same backdrop
     // (DialogStack.handOff), its back arrow handing back to `back`; `offer`, the plans that suit

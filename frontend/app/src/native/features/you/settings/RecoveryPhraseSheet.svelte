@@ -1,47 +1,55 @@
-<!-- A new recovery phrase (native design notes §3.11): what it's for, then, once asked for, its 12
-     words with a Copy button, shown this once. "I've saved my phrase" goes on to confirm and link
-     it. The words live only in this component while it's mounted: they're never stored. -->
+<!-- A new recovery phrase (native design notes §3.11): what it's for, with "Generate", which the
+     host confirms and links it for; then, opened again with the `phrase` it linked, its 12 words
+     with a Copy button, shown this once. They're never stored. -->
 <script lang="ts">
-    import { generateRecoveryPhrase } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import CopyButton from "@openchat/ui/src/lib/components/CopyButton.svelte";
+    import PhraseBoxes from "@openchat/ui/src/lib/components/PhraseBoxes.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { _ } from "svelte-i18n";
 
-    type Props = { open: boolean; replacing: boolean; onSaved: (phrase: string) => void; onClose: () => void };
-    let { open, replacing, onSaved, onClose }: Props = $props();
-
-    let phrase = $state<string>();
+    type Props = {
+        open: boolean;
+        replacing: boolean;
+        /** The words, once they're linked. */
+        phrase?: string;
+        onGenerate: () => void;
+        onClose: () => void;
+    };
+    let { open, replacing, phrase, onGenerate, onClose }: Props = $props();
 </script>
 
-<BottomSheet {open} {onClose} title={$_("ui.recoveryPhrase.name")}>
+<BottomSheet
+    {open}
+    {onClose}
+    title={phrase === undefined
+        ? $_("ui.recoveryPhrase.name")
+        : $_("ui.profileDialog.signin.linked", {
+              values: { method: $_("ui.recoveryPhrase.name") },
+          })}>
     <div class="body">
         {#if phrase === undefined}
             <p>{$_("ui.recoveryPhrase.about")}</p>
             {#if replacing}<p>{$_("ui.recoveryPhrase.aboutReplace")}</p>{/if}
+            <p>{$_("ui.recoveryPhrase.next")}</p>
             <Button
                 label={$_("ui.recoveryPhrase.generate")}
                 icon="key"
                 size="lg"
                 fullWidth
-                onClick={() => (phrase = generateRecoveryPhrase())} />
+                onClick={onGenerate} />
         {:else}
             <p>{$_("ui.recoveryPhrase.warning")}</p>
-            <div class="words">
-                {#each phrase.split(" ") as word, i (i)}
-                    <span class="word"><span class="n">{i + 1}</span>{word}</span>
-                {/each}
-            </div>
+            <PhraseBoxes value={phrase} label="ui.recoveryPhrase.name" size="lg" readonly />
             <div class="copy">
                 <CopyButton value={phrase} variant="text" label="ui.recoveryPhrase.copy" />
             </div>
             <p class="strong">{$_("ui.recoveryPhrase.once")}</p>
-            <p>{$_("ui.recoveryPhrase.next")}</p>
             <Button
                 label={$_("ui.recoveryPhrase.saved")}
                 size="lg"
                 fullWidth
-                onClick={() => phrase !== undefined && onSaved(phrase)} />
+                onClick={onClose} />
         {/if}
     </div>
 </BottomSheet>
@@ -69,25 +77,5 @@
 
     .copy {
         align-self: center;
-    }
-
-    .words {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: var(--space-8);
-        color: var(--ink);
-    }
-
-    .word {
-        display: flex;
-        gap: var(--space-6);
-        padding: var(--space-12) var(--space-10);
-        border-radius: var(--radius-lg);
-        background: var(--overlay-1);
-        font: var(--weight-semibold) text-size(14px) / 1 var(--font-sans);
-    }
-
-    .n {
-        color: var(--ink-4);
     }
 </style>

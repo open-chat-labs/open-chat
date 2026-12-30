@@ -332,6 +332,7 @@
       "signIn": "Anmelden",
       "signInPasskey": "Mit Passkey anmelden",
       "signInTitle": "Bei OpenChat anmelden",
+      "confirmTitle": "Bestätige, dass du es bist",
       "signInWith": "Mit {name} anmelden",
       "signupFailed": "Dein Konto konnte nicht erstellt werden. Versuche es erneut.",
       "taken": "Vergeben",
@@ -687,6 +688,7 @@
       "title": "Du siehst eine Vorschau von {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, neu",
       "everyoneMuted": "@everyone-Erwähnungen stummgeschaltet",
       "hidePanel": "Seitenleiste ausblenden",
       "inFavourites": "In deinen Favoriten",
@@ -938,7 +940,7 @@
       },
       "rules": {
         "clear": "Leeren",
-        "enable": "Regeln für die Gruppe aktivieren",
+        "enable": "Regeln aktivieren",
         "enableHint": "Neue Mitglieder müssen den Regeln zustimmen, bevor sie beitreten.",
         "error": "Regeln sind aktiviert – schreib sie hier hinein oder schalte die Regeln aus.",
         "help": "Das Feld wächst beim Tippen mit.",
@@ -1035,13 +1037,13 @@
       "inProgress": "Läuft",
       "nextIn": "Nächstes Rätsel in {countdown}",
       "options": "Rätseloptionen",
+      "play": "Spielen",
       "remind": "Täglich erinnern",
       "reminderOn": "Tägliche Erinnerung an",
       "solved": "Gelöst",
       "teaser": "Ein 5-Minuten-Logikrätsel",
       "title": "Heutiges Rätsel · Brücken",
       "titleToday": "Heutiges Rätsel",
-      "tryIt": "Ausprobieren",
       "unavailable": "Heute kein Rätsel. Schau morgen wieder vorbei.",
       "view": "Ansehen"
     },
@@ -2264,6 +2266,12 @@
       "reactTip": "Reagieren",
       "removeReaction": "{emoji} entfernen"
     },
+    "messageStatus": {
+      "sending": "Wird gesendet",
+      "sent": "Gesendet",
+      "read": "Gelesen",
+      "failed": "Nicht gesendet"
+    },
     "miniCall": {
       "backToCall": "Zurück zum Anruf",
       "joining": "Wird beigetreten …",
@@ -2302,6 +2310,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Löschen"
+      },
+      "updateRow": {
+        "updating": "OpenChat wird aktualisiert",
+        "ready": "Update bereit",
+        "reload": "Neu laden"
       }
     },
     "navRail": {
@@ -2541,10 +2554,11 @@
       "generate": "Wiederherstellungsphrase erzeugen",
       "warning": "Schreib diese 12 Wörter der Reihe nach auf und bewahre sie sicher auf. Wer sie hat, kommt in dein Konto und an deine Wallet.",
       "once": "Du kannst diese Phrase nicht noch einmal ansehen. Wenn du sie verlierst, kannst du eine neue erzeugen, solange du angemeldet bist.",
-      "next": "Melde dich als Nächstes zur Bestätigung noch einmal an. Vorher funktioniert die Phrase nicht.",
+      "next": "Du meldest dich zur Bestätigung noch einmal an und siehst dann deine 12 Wörter.",
+      "confirm": "Melde dich noch einmal an, dann erstellen wir deine Wiederherstellungsphrase und zeigen dir die 12 Wörter.",
       "copy": "Phrase kopieren",
       "saved": "Ich habe meine Phrase gespeichert",
-      "placeholder": "12 Wörter, durch Leerzeichen getrennt",
+      "paste": "Du kannst alle 12 Wörter in ein beliebiges Feld einfügen.",
       "recover": "Konto wiederherstellen",
       "use": "Wiederherstellungsphrase verwenden",
       "recoverTitle": "Stell dein Konto wieder her",
@@ -3599,12 +3613,12 @@
       "numbersOnly": "Nur Ziffern",
       "optional": "· OPTIONAL",
       "pickAtLeastOne": "Wähle mindestens einen Token – die Wallet ist leer.",
-      "pinBlurb": "Sechs Ziffern, abgefragt, bevor etwas die Wallet verlässt. Empfangen und Tauschen sind nicht betroffen.",
+      "pinBlurb": "Sechs Ziffern, abgefragt, bevor etwas die Wallet verlässt, auch beim Tauschen. Empfangen ist nicht betroffen.",
       "pinConfirmBlurb": "Gib dieselben sechs Ziffern noch einmal ein – ein Tippfehler hier würde dich von Überweisungen aussperren.",
       "pinMismatch": "Die stimmen nicht überein – fang noch einmal an.",
       "pinNotSet": "NICHT FESTGELEGT",
       "pinOffDesc": "Schalte das ein, um einen sechsstelligen Schritt hinzuzufügen, bevor etwas die Wallet verlässt.",
-      "pinOnDesc": "Sechs Ziffern, abgefragt, bevor etwas die Wallet verlässt. Empfangen und Tauschen sind nicht betroffen.",
+      "pinOnDesc": "Sechs Ziffern, abgefragt, bevor etwas die Wallet verlässt, auch beim Tauschen. Empfangen ist nicht betroffen.",
       "pinOnTransfers": "PIN bei Überweisungen",
       "pinRejected": "Diese PIN wurde nicht akzeptiert. Versuche es erneut.",
       "pinSaveFailed": "Die PIN konnte nicht gespeichert werden. Versuche es erneut.",

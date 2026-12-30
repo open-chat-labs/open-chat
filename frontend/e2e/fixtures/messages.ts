@@ -8,10 +8,20 @@ const MENU_ITEMS = {
     delete: { desktop: "Delete", mobile: "Delete" },
     forward: { desktop: "Forward", mobile: "Forward" },
     thread: { desktop: "Reply in thread", mobile: "Reply in thread" },
+    followThread: { desktop: "Follow this thread", mobile: "Follow this thread" },
+    unfollowThread: { desktop: "Unfollow this thread", mobile: "Unfollow this thread" },
     pin: { desktop: "Pin", mobile: "Pin" },
     unpin: { desktop: "Unpin", mobile: "Unpin" },
     tip: { desktop: "Tip", mobile: "Tip" },
     report: { desktop: "Report", mobile: "Report" },
+    replyPrivately: { desktop: "Reply privately", mobile: "Reply privately" },
+    copy: { desktop: "Copy", mobile: "Copy" },
+    copyLink: { desktop: "Copy message url", mobile: "Copy link" },
+    share: { desktop: "Share", mobile: "Share" },
+    translate: { desktop: "Translate", mobile: "Translate" },
+    untranslate: { desktop: "Untranslate", mobile: "Untranslate" },
+    // a phone only: desktop shows it on the message
+    info: { desktop: "Info", mobile: "Info" },
 } satisfies Record<string, Record<Tree, string>>;
 
 export type MessageMenuItem = keyof typeof MENU_ITEMS;
@@ -74,6 +84,16 @@ export async function messageAction(
     }
 }
 
+/** Picks `item` from the menu of a message that isn't offered a reply: deleted, hidden or never sent. */
+export async function pickFrom(user: User, row: Locator, item: string): Promise<void> {
+    const entry = user.page.getByRole("menuitem", { name: item, exact: true });
+    await expect(async () => {
+        if (!(await entry.isVisible())) await row.click({ button: "right" });
+        await expect(entry).toBeVisible({ timeout: 2_000 });
+    }).toPass();
+    await entry.click();
+}
+
 /**
  * Waits for the backend to have confirmed the message `text`, which it shows by offering a reply.
  * The message showing, for its sender or anyone else, doesn't say so: it can come straight from the
@@ -83,6 +103,13 @@ export async function expectConfirmed(user: User, text: string): Promise<void> {
     await openMessageMenu(user, text, menuItem(user, "reply"));
     await user.page.keyboard.press("Escape");
     await expect(messageMenu(user)).toHaveCount(0);
+}
+
+/** The quick reactions of the message menu that's open. */
+export function quickReaction(user: User): Locator {
+    return user.page.getByRole(user.tree === "desktop" ? "menuitemcheckbox" : "button", {
+        name: /^(React|Remove) \S+$/,
+    });
 }
 
 /**
@@ -96,8 +123,8 @@ export async function react(
     remove = false,
 ): Promise<void> {
     // desktop's reactions are in the menu; mobile's in a bar above it
-    // the app's emoji data comes from a CDN, whose emoji may or may not end in U+FE0F (1.9.0 dropped
-    // it from 👍), so `emoji` is given without it and matched either way
+    // emoji data differs on whether an emoji ends in U+FE0F, so `emoji` is given without it and
+    // matched either way
     const reaction = user.page.getByRole(user.tree === "desktop" ? "menuitemcheckbox" : "button", {
         name: new RegExp(`^${remove ? "Remove" : "React"} ${emoji}\uFE0F?$`, "u"),
     });
@@ -125,6 +152,26 @@ export async function replyTo(user: User, text: string, reply: string): Promise<
     await submit(user);
 }
 
+/** What `copy` puts on the open page's clipboard. */
+export async function copied({ context, page }: User, copy: () => Promise<void>): Promise<string> {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate(() => navigator.clipboard.writeText("nothing copied"));
+    await copy();
+    const text = () => page.evaluate(() => navigator.clipboard.readText());
+    await expect.poll(text).not.toBe("nothing copied");
+    return text();
+}
+
+/** Sends the invite link desktop's open Share link page shows to the chat named `chatName`. */
+export async function shareLinkToChat({ page }: User, chatName: string): Promise<void> {
+    await page.getByRole("button", { name: "Share to chat" }).click();
+    const dialog = page.getByRole("dialog", { name: "Share invite link" });
+    await dialog.getByRole("searchbox", { name: "Search chats" }).fill(chatName);
+    await dialog.getByRole("option", { name: chatName }).click();
+    await dialog.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText(`Invite link sent to ${chatName}`)).toBeVisible();
+}
+
 /** Forwards the message whose Forward was just picked to the chat named `chatName`. */
 export async function forwardTo(user: User, chatName: string): Promise<void> {
     const dialog = user.page.getByRole("dialog", { name: "Forward" });
@@ -149,8 +196,35 @@ const PHOTO_PNG = Buffer.from(
 /** A photo for a file picker. */
 export const PHOTO = { name: "photo.png", mimeType: "image/png", buffer: PHOTO_PNG };
 
+/** A photo like no other, for what the backend tells apart by content, such as reported media. */
+export async function uniquePhoto({ page }: User): Promise<typeof PHOTO> {
+    const url = await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        const context = canvas.getContext("2d")!;
+        for (let i = 0; i < 64; i++) {
+            context.fillStyle = `hsl(${Math.random() * 360} 80% 50%)`;
+            context.fillRect((i % 8) * 8, Math.floor(i / 8) * 8, 8, 8);
+        }
+        return canvas.toDataURL("image/png");
+    });
+    return { ...PHOTO, buffer: Buffer.from(url.split(",")[1], "base64") };
+}
+
+/** Picks a picture with a phone's `button`, as it's cropped in the sheet that opens. */
+export async function pickCropped(user: User, button: string): Promise<void> {
+    const { page } = user;
+    const picture = await uniquePhoto(user);
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: button }).click();
+    await (await chooser).setFiles(picture);
+    const done = page.getByRole("dialog").getByRole("button", { name: "Done", exact: true });
+    await done.click();
+    await expect(done).toHaveCount(0);
+}
+
 /** Sends a photo with `caption` in the open chat, picked through the composer's attach menu. */
-export async function sendPhoto(user: User, caption: string): Promise<void> {
+export async function sendPhoto(user: User, caption: string, photo = PHOTO): Promise<void> {
     const page = user.page;
     await page.getByRole("button", { name: "Add to message" }).click();
     const chooser = page.waitForEvent("filechooser");
@@ -159,14 +233,39 @@ export async function sendPhoto(user: User, caption: string): Promise<void> {
     } else {
         await page.getByRole("button", { name: "Photos & videos" }).click();
     }
-    await (await chooser).setFiles(PHOTO);
-    const box = page.getByRole("textbox", { name: /caption/i });
+    await (await chooser).setFiles(photo);
+    await sendCaptioned(user, caption);
+}
+
+/** Pastes, or drops, `file` on `target`, as from another app. */
+export async function giveFile(
+    target: Locator,
+    how: "paste" | "drop",
+    file: { name: string; mimeType: string; buffer: Buffer },
+): Promise<void> {
+    await target.evaluate(
+        (el, { how, name, type, base64 }) => {
+            const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+            const data = new DataTransfer();
+            data.items.add(new File([bytes], name, { type }));
+            const init = { bubbles: true, cancelable: true };
+            if (how === "paste") {
+                el.dispatchEvent(new ClipboardEvent("paste", { ...init, clipboardData: data }));
+            } else {
+                el.dispatchEvent(new DragEvent("dragover", { ...init, dataTransfer: data }));
+                el.dispatchEvent(new DragEvent("drop", { ...init, dataTransfer: data }));
+            }
+        },
+        { how, name: file.name, type: file.mimeType, base64: file.buffer.toString("base64") },
+    );
+}
+
+/** Sends what's attached in the open chat's composer with `caption`. */
+export async function sendCaptioned(user: User, caption: string): Promise<void> {
+    const box = user.page.getByRole("textbox", { name: /caption/i });
     await box.fill(caption);
-    if (user.tree === "desktop") {
-        await box.press("Enter");
-    } else {
-        await page.getByRole("button", { name: "Send message" }).click();
-    }
+    if (user.tree === "desktop") await box.press("Enter");
+    else await user.page.getByRole("button", { name: "Send message" }).click();
 }
 
 /** Confirms deleting a message. */
@@ -184,6 +283,16 @@ export async function sendText(user: User, text: string): Promise<void> {
 }
 
 /**
+ * Sends a message taller than the screen, to put what's before it out of view, and waits for the
+ * backend to have it: messages sent one straight after another can swap places.
+ */
+export async function sendTallText(user: User): Promise<void> {
+    const first = `tall ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    await sendText(user, [first, ...Array<string>(60).fill("and on")].join("\n"));
+    await expectConfirmed(user, first);
+}
+
+/**
  * Waits for the message `text` to show in the open chat's conversation (not just in the chat
  * list's preview of it).
  */
@@ -193,10 +302,11 @@ export async function expectMessage(user: User, text: string): Promise<void> {
 
 /**
  * The composer's text box: the rich-text editor (#10576), or the plain text box it stands in for
- * until its code has loaded. Both are named by the placeholder.
+ * until its code has loaded. Both are named by the placeholder, which in a bot's chat is about its
+ * commands.
  */
 export function composer(user: User): Locator {
-    return user.page.getByRole("textbox", { name: /message/i });
+    return user.page.getByRole("textbox", { name: /message|select a command/i });
 }
 
 /** The text in the composer's text box, whichever it is. */

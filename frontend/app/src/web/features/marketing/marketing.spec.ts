@@ -2,6 +2,7 @@ import type { CommunitySummary, RouteParams } from "@client";
 import { vi } from "vitest";
 import { resolve } from "@src/utils/routeTable.testing";
 import {
+    diamondUpgradeStep,
     docPageFor,
     docPagePath,
     isEmailLinkPage,
@@ -162,5 +163,22 @@ describe("Landing's featured communities", () => {
         ranked.onOpen?.();
         pinnedLandingCommunity(openChat, "/avatar/oc", onOpen).onOpen?.();
         expect(onOpen.mock.calls).toEqual([["abc"], ["oc"]]);
+    });
+});
+
+describe("Upgrade on /diamond", () => {
+    test("Invariant 1 (#11461): someone signed in isn't asked to sign in, however soon they press it", () => {
+        expect(diamondUpgradeStep({ kind: "loading_user", registering: false }, false)).toBe(
+            "wait",
+        );
+        expect(diamondUpgradeStep({ kind: "logged_in" }, false)).toBe("open_app");
+        // a session that can't be loaded isn't no session: the app says so, with a retry
+        expect(diamondUpgradeStep({ kind: "loading_user", registering: false }, true)).toBe(
+            "open_app",
+        );
+    });
+
+    test("Invariant 2 (#11461): a signed-out visitor is asked to sign in", () => {
+        expect(diamondUpgradeStep({ kind: "anon" }, false)).toBe("sign_in");
     });
 });

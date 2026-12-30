@@ -332,6 +332,7 @@
       "signIn": "Đăng nhập",
       "signInPasskey": "Đăng nhập bằng khóa truy cập",
       "signInTitle": "Đăng nhập vào OpenChat",
+      "confirmTitle": "Xác nhận đó là bạn",
       "signInWith": "Đăng nhập bằng {name}",
       "signupFailed": "Không tạo được tài khoản. Hãy thử lại.",
       "taken": "Đã có người dùng",
@@ -687,6 +688,7 @@
       "title": "Bạn đang xem trước {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, mới",
       "everyoneMuted": "Đã tắt thông báo nhắc @everyone",
       "hidePanel": "Ẩn bảng bên",
       "inFavourites": "Trong mục yêu thích của bạn",
@@ -938,7 +940,7 @@
       },
       "rules": {
         "clear": "Xóa",
-        "enable": "Bật quy tắc cho nhóm",
+        "enable": "Bật quy tắc",
         "enableHint": "Thành viên mới phải đồng ý với quy tắc trước khi tham gia.",
         "error": "Quy tắc đang bật — hãy viết chúng ở đây, hoặc tắt quy tắc.",
         "help": "Ô nhập sẽ mở rộng khi bạn gõ.",
@@ -1035,13 +1037,13 @@
       "inProgress": "Đang chơi",
       "nextIn": "Câu đố tiếp theo sau {countdown}",
       "options": "Tùy chọn câu đố",
+      "play": "Chơi",
       "remind": "Nhắc tôi hằng ngày",
       "reminderOn": "Đã bật nhắc hằng ngày",
       "solved": "Đã giải",
       "teaser": "Câu đố logic 5 phút",
       "title": "Câu đố hôm nay · Bridges",
       "titleToday": "Câu đố hôm nay",
-      "tryIt": "Thử ngay",
       "unavailable": "Hôm nay không có câu đố. Hãy quay lại vào ngày mai.",
       "view": "Xem"
     },
@@ -2264,6 +2266,12 @@
       "reactTip": "Bày tỏ cảm xúc",
       "removeReaction": "Gỡ {emoji}"
     },
+    "messageStatus": {
+      "sending": "Đang gửi",
+      "sent": "Đã gửi",
+      "read": "Đã đọc",
+      "failed": "Chưa gửi"
+    },
     "miniCall": {
       "backToCall": "Quay lại cuộc gọi",
       "joining": "Đang tham gia…",
@@ -2302,6 +2310,11 @@
       "pinPad": {
         "label": "Mã PIN",
         "delete": "Xóa"
+      },
+      "updateRow": {
+        "updating": "Đang cập nhật OpenChat",
+        "ready": "Bản cập nhật đã sẵn sàng",
+        "reload": "Tải lại"
       }
     },
     "navRail": {
@@ -2541,10 +2554,11 @@
       "generate": "Tạo cụm từ khôi phục",
       "warning": "Hãy ghi lại 12 từ này theo đúng thứ tự và cất ở nơi an toàn. Bất kỳ ai có chúng đều vào được tài khoản và ví của bạn.",
       "once": "Bạn sẽ không thể xem lại cụm từ này. Nếu làm mất, bạn có thể tạo cụm từ mới khi vẫn đang đăng nhập.",
-      "next": "Tiếp theo, hãy đăng nhập lại để xác nhận. Cụm từ chỉ hoạt động sau bước đó.",
+      "next": "Bạn sẽ đăng nhập lại để xác nhận, sau đó sẽ thấy 12 từ của mình.",
+      "confirm": "Hãy đăng nhập lại, chúng tôi sẽ tạo cụm từ khôi phục và hiện 12 từ cho bạn.",
       "copy": "Sao chép cụm từ",
       "saved": "Tôi đã lưu cụm từ",
-      "placeholder": "12 từ, cách nhau bằng dấu cách",
+      "paste": "Bạn có thể dán cả 12 từ vào bất kỳ ô nào.",
       "recover": "Khôi phục tài khoản",
       "use": "Dùng cụm từ khôi phục",
       "recoverTitle": "Khôi phục tài khoản của bạn",
@@ -3599,12 +3613,12 @@
       "numbersOnly": "Chỉ nhập số",
       "optional": "· KHÔNG BẮT BUỘC",
       "pickAtLeastOne": "Hãy chọn ít nhất một token — ví đang trống.",
-      "pinBlurb": "Sáu chữ số, được hỏi trước khi bất cứ thứ gì rời khỏi ví. Việc nhận và hoán đổi không bị ảnh hưởng.",
+      "pinBlurb": "Sáu chữ số, được hỏi trước khi bất cứ thứ gì rời khỏi ví, kể cả khi hoán đổi. Việc nhận không bị ảnh hưởng.",
       "pinConfirmBlurb": "Nhập lại đúng sáu chữ số đó — gõ nhầm ở đây sẽ khiến bạn không thể chuyển tiền.",
       "pinMismatch": "Hai mã không khớp — hãy bắt đầu lại.",
       "pinNotSet": "CHƯA ĐẶT",
       "pinOffDesc": "Bật tính năng này để thêm bước nhập sáu chữ số trước khi bất cứ thứ gì rời khỏi ví.",
-      "pinOnDesc": "Sáu chữ số, được hỏi trước khi bất cứ thứ gì rời khỏi ví. Việc nhận và hoán đổi không bị ảnh hưởng.",
+      "pinOnDesc": "Sáu chữ số, được hỏi trước khi bất cứ thứ gì rời khỏi ví, kể cả khi hoán đổi. Việc nhận không bị ảnh hưởng.",
       "pinOnTransfers": "Mã PIN khi chuyển tiền",
       "pinRejected": "Mã PIN đó không được chấp nhận. Hãy thử lại.",
       "pinSaveFailed": "Không lưu được mã PIN. Hãy thử lại.",

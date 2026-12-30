@@ -16,6 +16,8 @@ export async function createCommunity(
         invitees?: string[];
         membersMakePrivateChannels?: boolean;
         gate?: Record<string, unknown>;
+        language?: string;
+        description?: string;
     } = {},
 ): Promise<string> {
     const asked = {
@@ -25,10 +27,21 @@ export async function createCommunity(
         invitees: [] as string[],
         membersMakePrivateChannels: false,
         gate: { kind: "no_gate" } as Record<string, unknown>,
+        language: "en",
+        description: `${name}, made by the e2e suite`,
         ...settings,
     };
     const outcome = await owner.page.evaluate(async (asked) => {
-        const { name, public: open, rules, invitees, membersMakePrivateChannels, gate } = asked;
+        const {
+            name,
+            public: open,
+            rules,
+            invitees,
+            membersMakePrivateChannels,
+            gate,
+            language,
+            description,
+        } = asked;
         const client = window.__ocTest!.client;
         const MEMBER = 1;
         const ADMIN = 3;
@@ -37,7 +50,7 @@ export async function createCommunity(
             kind: "community",
             id: { kind: "community", communityId: "" },
             name,
-            description: `${name}, made by the e2e suite`,
+            description,
             memberCount: 1,
             avatar: {},
             banner: {},
@@ -68,7 +81,7 @@ export async function createCommunity(
                 rulesAccepted: false,
                 lapsed: false,
             },
-            primaryLanguage: "en",
+            primaryLanguage: language,
             metrics: {},
             userGroups: new Map(),
             localUserIndex: "",
@@ -84,6 +97,25 @@ export async function createCommunity(
     }, asked);
     expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
     return outcome.id!.communityId;
+}
+
+/** Joins the community from its preview, opened by its URL, agreeing to its rules if it has any. */
+export async function joinCommunity(user: User, communityId: string, name: string, rules = false) {
+    const { page } = user;
+    const agree = () => page.getByRole("button", { name: "Agree and join", exact: true }).click();
+    await page.goto(`/community/${communityId}`);
+    if (user.tree === "desktop") {
+        await page
+            .getByRole("region", { name: new RegExp(`^Previewing ${name}`) })
+            .getByRole("button", { name: "Join community", exact: true })
+            .click();
+        if (rules) await agree();
+        await expect(page.getByText(`You joined ${name}`).first()).toBeVisible();
+    } else {
+        await page.getByRole("button", { name: "Join community", exact: true }).click();
+        if (rules) await agree();
+        await expect(page.getByRole("button", { name: "Join community" })).toHaveCount(0);
+    }
 }
 
 /**
@@ -131,6 +163,27 @@ export async function createChannel(
     );
     expect(outcome.kind, JSON.stringify(outcome)).toBe("created");
     return outcome.chatId!.channelId;
+}
+
+/** Changes who the channel lets in, through the client of `owner`, its owner. */
+export async function setChannelGate(
+    owner: User,
+    id: { kind: "channel"; communityId: string; channelId: number },
+    gateConfig: Record<string, unknown>,
+): Promise<void> {
+    const outcome = await owner.page.evaluate(
+        ({ id, gateConfig }) => {
+            const client = window.__ocTest!.client;
+            // only what differs between the two is sent, and these always do
+            const original = { ...client.createCandidateGroup("group", false), id };
+            return client.updateGroup(
+                { ...original, gateConfig: { gate: { kind: "no_gate" }, expiry: undefined } },
+                { ...original, gateConfig },
+            );
+        },
+        { id, gateConfig },
+    );
+    expect(outcome.kind, JSON.stringify(outcome)).toBe("success");
 }
 
 /** As `createChannel`, one that shows `externalUrl` in place of messages. */

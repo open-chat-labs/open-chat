@@ -123,6 +123,9 @@
     /** What the GIF tab is to show, as it opens and as its search changes: "" for the trending GIFs, else the words
      *  typed (once typing pauses, from 3 characters), a category's (Reactions → "reactions" …) or a related term picked. */
     onGifSearch?: (query: string) => void;
+    /** Opens the picker's GIF tab from the host (a command's): each new `key` shows the GIFs for `query`, in its search
+     *  field ("" for the trending ones). Needs `gifs`. */
+    gifSearch?: { key: string | number; query: string };
     /** The GIF grid was scrolled near its end: the next page of the same search. */
     onMoreGifs?: () => void;
     /** A GIF picked from `gifs`: the picker closes and the text box takes the focus (the host may attach it, the
@@ -230,6 +233,7 @@
     onGif,
     gifs,
     onGifSearch,
+    gifSearch,
     onMoreGifs,
     onPickGif,
     onVoice,
@@ -505,6 +509,14 @@
     untrack(() => onCommandQuery?.(query));
   });
 
+  // whether what a command opened has the focus: the GIF picker, the host's emoji surface, or a search field elsewhere
+  // in the page (a dialog's own field doesn't count: the command's arguments were asked for in it)
+  function focusTaken(): boolean {
+    if (menu === 'picker' || hostPanelOn) return true;
+    const el = document.activeElement;
+    return el instanceof HTMLInputElement && !root?.contains(el) && !el.closest('[aria-modal="true"]');
+  }
+
   async function pickCommand(c: ComposerCommand) {
     if (picking) return;
     const at = draft;
@@ -522,7 +534,7 @@
       if (draft === at) setDraft('');
       await tick();
       grow();
-      focusField();
+      if (!focusTaken()) focusField();
     } else dismissedCommand = draft;
   }
 
@@ -816,6 +828,23 @@
     query = term;
     askGifs(term);
   }
+
+  // the host opens the GIF tab on a search
+  let lastGifSearch = untrack(() => gifSearch?.key);
+  $effect(() => {
+    const next = gifSearch;
+    if (!next || next.key === lastGifSearch) return;
+    lastGifSearch = next.key;
+    untrack(async () => {
+      if (!takesGifs || !gifs) return;
+      menu = 'picker';
+      picked = 1;
+      gifCat = 0;
+      searchTerm(next.query);
+      await tick();
+      search?.focus({ preventScroll: true });
+    });
+  });
 
   // the picker closes and the text box takes the focus, for a caption should the host attach the GIF
   function pickGif(gif: ComposerGif) {

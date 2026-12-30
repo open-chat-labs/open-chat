@@ -17,6 +17,8 @@ import {
   recipientSendOpensForm,
   returnPlace,
   sendingNote,
+  swapAmountBlock,
+  swapPick,
   tokenMenuFlows,
   tokenOffers,
   tokenPageActions,
@@ -36,6 +38,7 @@ describe('the display currency', () => {
   test('the currencies priced, in order, and the next one round to the first', () => {
     const currencies = displayCurrencies({ USD: 1, ICP: 5, BTC: 80_000 });
     expect(currencies).toEqual(['USD', 'BTC', 'ICP']);
+    expect(displayCurrencies({ USD: 1, ETH: 3_000 })).toEqual(['USD', 'ETH']);
     expect(nextCurrency('ICP', currencies)).toBe('USD');
     expect(nextCurrency('ETH', currencies)).toBe('USD');
   });
@@ -75,6 +78,12 @@ describe("the wallet's holdings", () => {
     expect(h.floor).toBe(1);
   });
 
+  test('automatic: a token worth just under the minimum is a small balance, not rounded up to it', () => {
+    const h = walletHoldings([tok('CHAT', 7, 0.1), tok('ICP', 3, 5)], { autoConfig: true, minBalance: '1' });
+    expect(h.held.map((t) => t.symbol)).toEqual(['ICP']);
+    expect(h.small.map((t) => t.symbol)).toEqual(['CHAT']);
+  });
+
   test('manual: only the chosen tokens, no small balances', () => {
     const h = walletHoldings(tokens, { autoConfig: false, tokens: ['chat'] });
     expect(h.held.map((t) => t.symbol)).toEqual(['CHAT']);
@@ -89,6 +98,30 @@ describe("the wallet's holdings", () => {
   test('a share as the token page reads it', () => {
     expect(formatShare(25, 100)).toBe('25.0%');
     expect(formatShare(1, 0)).toBe('0%');
+  });
+});
+
+test("a swap's amount is checked in the token's decimals, not the places shown", () => {
+  const sol = { held: 1.00001, fee: 0.000005, dp: 4, decimals: 8 };
+  // the minimum, ten fees, is 0.00005
+  expect(swapAmountBlock(0.00004, sol, 10)).toBe('small');
+  expect(swapAmountBlock(0.00005, sol, 10)).toBeUndefined();
+  expect(swapAmountBlock(1.00002, sol, 10)).toBe('over');
+  expect(swapAmountBlock(1.00001, sol, 10)).toBeUndefined();
+});
+
+describe("Swap's quick picks (#11465)", () => {
+  test('Max is all of the balance, past the places shown and past what a float holds', () => {
+    const token = { held: 2, heldText: '1.999999999999999999', dp: 4, decimals: 8 };
+    expect(swapPick(token, 1)).toBe('1.999999999999999999');
+    expect(swapAmountBlock(Number(swapPick(token, 1)), token)).toBeUndefined();
+    expect(swapPick({ held: 1.23456789, dp: 4, decimals: 8 }, 1)).toBe('1.23456789');
+  });
+
+  test("a share is rounded down to the token's decimals", () => {
+    expect(swapPick({ held: 0.00000003, heldText: '0.00000003', dp: 4, decimals: 8 }, 0.5)).toBe('0.00000001');
+    expect(swapPick({ held: 2, heldText: '1.999999999999999999', dp: 4, decimals: 8 }, 0.5)).toBe('0.99999999');
+    expect(swapPick({ held: 1.23456789, dp: 4, decimals: 8 }, 0.25)).toBe('0.30864197');
   });
 });
 

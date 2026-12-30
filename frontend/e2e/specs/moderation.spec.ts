@@ -1,17 +1,24 @@
+import { mkdirSync, rmdirSync } from "node:fs";
+import path from "node:path";
 import type { Locator } from "@playwright/test";
 import { chatMenuItem, openChatMenu } from "../fixtures/chatMenu";
-import { createCommunity } from "../fixtures/communities";
+import { createChannel, createCommunity, createExternalChannel } from "../fixtures/communities";
 import { createPublicGroup, groupOfTwo } from "../fixtures/groups";
 import {
     composer,
     expectConfirmed,
     expectMessage,
     messageAction,
+    messageRow,
+    pickFrom,
+    sendPhoto,
+    uniquePhoto,
     sendText,
 } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { openDirectChat, openGroup } from "../fixtures/routes";
 import { userIdOf, type User } from "../fixtures/users";
+import { addPlatformOperator, leasesDir } from "../replica/replica.mjs";
 
 // Reporting and moderation (#10550 phase 3). The seed makes some pool users platform moderators
 // (replica/seed.mjs). Moderators act from a phone too (#11014), so every test runs on both trees.
@@ -115,7 +122,10 @@ test(
     },
 );
 
-test("a group a moderator freezes is frozen for its members", async ({ pair, moderator }) => {
+test("a group a moderator freezes is frozen for its members, until it's unfrozen", async ({
+    pair,
+    moderator,
+}) => {
     const { a, b } = pair; // a, a Diamond member, owns a public group, which b joins
     const name = unique("freeze");
     const groupId = await createPublicGroup(a, name);
@@ -127,16 +137,125 @@ test("a group a moderator freezes is frozen for its members", async ({ pair, mod
     await openGroup(moderator, groupId);
     await chatMenuItem(moderator, "Freeze group");
     const confirm = moderator.page.getByRole("dialog", { name: /Freeze group/ });
+    await confirm.getByRole("textbox").fill("e2e: spam");
     await confirm.getByRole("button", { name: "Freeze", exact: true }).click();
 
     await openGroup(b, groupId);
     await expect(b.page.getByText("This chat has been frozen").first()).toBeVisible({
         timeout: 60_000,
     });
+    // its timeline says who did, and why
+    const event = b.page.getByText(`Chat frozen by ${moderator.username}`).first();
+    await expect(event).toBeVisible();
+    await expect(b.page.getByText("Reason: e2e: spam").first()).toBeVisible();
+    await expect(composer(b)).toHaveCount(0);
+
+    // a moderator can still open it, though they aren't in it (#11511)
+    await openGroup(moderator, groupId);
+    await chatMenuItem(moderator, "Unfreeze group");
+    await expect(async () => {
+        await openGroup(b, groupId);
+        await expect(
+            b.page.getByText(`Chat unfrozen by ${moderator.username}`).first(),
+        ).toBeVisible({ timeout: 5_000 });
+        await expect(composer(b)).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
 });
 
-// The words are harmless: nothing on the suite's replica classifies them or sends them on (it has no
-// OpenAI key and no moderation channel)
+test("a community a moderator freezes has its embedded channel's page taken away and its channels closed to messages, until it's unfrozen", async ({
+    users,
+    moderator,
+}) => {
+    // their own person: a user can only ever make 10 communities
+    const owner = await users.signedIn("owner", { diamond: true });
+    const url = "https://example.com/embedded";
+    await owner.context.route("https://example.com/**", (route) =>
+        route.fulfill({ contentType: "text/html", body: "<p>an embedded page</p>" }),
+    );
+    const communityId = await createCommunity(owner, unique("embeds"));
+    const channelId = await createExternalChannel(owner, communityId, unique("embedded"), url);
+    const frame = owner.page.locator('iframe[aria-label="External Content"]');
+    const taken = owner.page.getByText("External content has been frozen by a platform moderator");
+    const open = (id = channelId) => owner.page.goto(`/community/${communityId}/channel/${id}`);
+    const talk = await createChannel(owner, communityId, unique("talk"));
+    const frozen = owner.page.getByText("This chat has been frozen");
+    await open(talk);
+    await expect(composer(owner)).toBeVisible();
+    await open();
+    await expect(frame).toBeVisible();
+
+    /** Picks a platform moderator's item from the community's preview. */
+    const pick = async (item: string) => {
+        const { page, tree } = moderator;
+        await page.goto(`/community/${communityId}`);
+        if (tree === "desktop") await expect(page).toHaveURL(/\/channel\/\d+/);
+        await page
+            .getByRole("button", {
+                name: tree === "desktop" ? "More options" : /^(Community|Chat) options$/,
+            })
+            .first()
+            .click();
+        await page.getByRole("menuitem", { name: item }).click();
+    };
+    await pick("Freeze community");
+    await moderator.page
+        .getByRole("dialog", { name: /Freeze community/ })
+        .getByRole("button", { name: "Freeze", exact: true })
+        .click();
+    await expect(async () => {
+        await open();
+        await expect(taken).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(frame).toHaveCount(0);
+    // and nobody can send in its other channels
+    await open(talk);
+    await expect(frozen.first()).toBeVisible();
+    await expect(composer(owner)).toHaveCount(0);
+
+    await pick("Unfreeze community");
+    await expect(async () => {
+        await open();
+        await expect(frame).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(taken).toHaveCount(0);
+    await open(talk);
+    await expect(composer(owner)).toBeVisible();
+});
+
+test(
+    "a moderator can delete a frozen group from the browser's console",
+    { tag: "@desktop-only" },
+    async ({ pair, moderator }) => {
+        const { a } = pair;
+        const name = unique("delete frozen");
+        const groupId = await createPublicGroup(a, name);
+        await openGroup(a, groupId);
+        await expect(composer(a)).toBeVisible();
+        await openGroup(moderator, groupId);
+        await chatMenuItem(moderator, "Freeze group");
+        await moderator.page
+            .getByRole("dialog", { name: /Freeze group/ })
+            .getByRole("button", { name: "Freeze", exact: true })
+            .click();
+        await expect(moderator.page.getByText(/has been frozen/).first()).toBeVisible();
+
+        await moderator.page.evaluate(
+            (id) => window.platformModerator!.deleteFrozenGroup(id),
+            groupId,
+        );
+        // gone, even for its owner, who's told so
+        await expect(async () => {
+            await a.page.goto("/");
+            await expect(
+                a.page.getByText(`The public group "${name}" was deleted`).first(),
+            ).toBeVisible({ timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
+        await expect(a.page.getByRole("button", { name: new RegExp(`^${name}`) })).toHaveCount(0);
+    },
+);
+
+// The words are harmless: nothing on the suite's replica classifies them (it has no OpenAI key). Its
+// card can reach the moderators' channel another test sets for a while, which looks for its own
 test("a message reported as child sexual content is gone for everyone at once, and the form says so first", async ({
     pair,
     moderator,
@@ -284,17 +403,25 @@ test("nobody can message someone who's suspended, who can send again once a mode
         b.page.getByText("This user's account is suspended. You can't send them messages."),
     ).toBeVisible();
     await expect(composer(b)).toHaveCount(0);
+    // under their name in the header
+    await expect(b.page.getByText("Account suspended", { exact: true })).toBeVisible();
 
     await openDirectChat(moderator, id);
     await chatMenuItem(moderator, "Un-suspend user");
     await expect(moderator.page.getByText(/un-suspended$/).first()).toBeVisible();
 
-    // to a, who hasn't met them: it can be a minute before b's app hears it was lifted
-    await openDirectChat(suspended, idA);
+    // it can be a minute before their app hears it was lifted. It can start again as it hears, losing
+    // what's being typed
     const text = unique("back again");
-    await sendText(suspended, text);
+    suspended.page.setDefaultTimeout(15_000);
+    await expect(async () => {
+        await openDirectChat(suspended, idA);
+        await sendText(suspended, text);
+    }).toPass({ timeout: 90_000 });
+    // a's app may have heard of the suspension, and hides what they send until it hears it was lifted.
+    // It asks once a minute from when it starts, so it's left open rather than loaded again
     await openDirectChat(a, id);
-    await expectMessage(a, text);
+    await expect(messageRow(a, text)).toBeVisible({ timeout: 90_000 });
 });
 
 test("someone you've blocked can't reach you, and the setting hides them in groups too", async ({
@@ -347,8 +474,264 @@ test("someone you've blocked can't reach you, and the setting hides them in grou
     await expectMessage(reader, own);
     await expect(reader.page.getByText(inGroup)).toHaveCount(0);
     // #11427 invariant 1: it says one's hidden, not deleted
-    await expect(
-        reader.page.getByRole("button", { name: "1 message hidden", exact: true }),
-    ).toBeVisible();
+    const hidden = reader.page.getByRole("button", { name: "1 message hidden", exact: true });
+    await expect(hidden).toBeVisible();
     await expect(reader.page.getByText(/message deleted/i)).toHaveCount(0);
+    // and it can be looked at all the same
+    await hidden.click();
+    await expect(messageRow(reader, "Message hidden")).toBeVisible();
+    await expect(reader.page.getByText(inGroup)).toHaveCount(0);
+    await pickFrom(reader, messageRow(reader, "Message hidden"), "Reveal message");
+    await expectMessage(reader, inGroup);
+});
+
+/**
+ * Runs `body` while no other test has the platform's one moderation channel: the other tree's
+ * worker, whose channel would get this one's report cards.
+ */
+async function withModerationChannel(body: () => Promise<void>): Promise<void> {
+    const lock = path.join(leasesDir, "moderation-channel");
+    await expect
+        .poll(
+            () => {
+                try {
+                    mkdirSync(lock);
+                    return true;
+                } catch {
+                    return false;
+                }
+            },
+            { timeout: 300_000 },
+        )
+        .toBe(true);
+    try {
+        await body();
+    } finally {
+        rmdirSync(lock);
+    }
+}
+
+// The photos are a 16x16 square: nothing here is, or looks like, what it's reported as. Without
+// text there's nothing to classify, so a report of one goes to the moderators at once
+test("moderators judge a report from its card, once they've seen its media, and an operator records its filing with the NCA", async ({
+    users,
+    pair,
+    moderator,
+}) => {
+    test.setTimeout(600_000);
+    const { a, nameA } = pair; // reports
+    // operators, for good: two, as one proposes what another confirms. One of them sends what's
+    // reported, and is suspended for it
+    const [operator, sender] = [
+        await users.signedIn("operator"),
+        await users.signedIn("sender", { diamond: true }),
+    ];
+    const [idSender, idModerator] = [(await userIdOf(sender))!, (await userIdOf(moderator))!];
+    for (const user of [operator, sender]) addPlatformOperator((await userIdOf(user))!);
+    const mobile = moderator.tree === "mobile";
+    const text = unique("not what it's reported as");
+
+    await withModerationChannel(async () => {
+        const communityId = await createCommunity(sender, unique("moderation"));
+        const channelId = await createChannel(sender, communityId, unique("reports"));
+        const cards = `/community/${communityId}/channel/${channelId}`;
+        for (const user of [moderator, operator]) {
+            await user.page.goto(cards);
+            const join = user.page.getByRole("button", { name: "Join community", exact: true });
+            // a phone has the community's page under the channel's
+            await join.last().click();
+            await expect(composer(user)).toBeVisible();
+        }
+        const actions = await operator.page.evaluate(
+            async ({ communityId, channelId, idModerator }) => {
+                const client = window.__ocTest!.client;
+                const channel = await client.proposeSetInternalModerationChannel({
+                    communityId,
+                    channelId,
+                });
+                const reviewers = await client.proposeSetVaultReviewers([idModerator]);
+                return [channel?.actionId, reviewers?.actionId];
+            },
+            { communityId, channelId, idModerator },
+        );
+        for (const id of actions) {
+            const confirmed = await sender.page.evaluate(
+                (id) => window.__ocTest!.client.confirmProtectedAction(id!),
+                id,
+            );
+            expect(confirmed.kind).toBe("success");
+        }
+
+        // two photos are reported as something the rules forbid, another as child sexual content
+        const groupId = await createPublicGroup(a, unique("reported"));
+        await openGroup(sender, groupId);
+        await sender.page.getByRole("button", { name: "Join group", exact: true }).click();
+        await expect(composer(sender)).toBeVisible();
+        // with no caption, its row has only its time
+        const photo = a.page.getByRole("group").filter({ hasText: /^\s*\d\d:\d\d/ });
+        const report = async (reason: string) => {
+            const form = a.page.getByRole("dialog", { name: "Report message" });
+            await form.getByText(reason).click();
+            await form.getByRole("button", { name: "Report", exact: true }).click();
+            await expect(form).toHaveCount(0);
+            // sent: the page reloads next
+            await expect(
+                a.page.getByText(
+                    mobile
+                        ? "Message reported"
+                        : "The message has been reported to the platform moderators",
+                    { exact: true },
+                ),
+            ).toBeVisible();
+        };
+        const reportItem = a.page.getByRole("menuitem", { name: "Report", exact: true });
+        const [scams, violence] = [
+            "Message promotes a financial scam",
+            "Message contains excessive violence",
+        ];
+        for (const [i, reason] of [scams, violence].entries()) {
+            // each its own, as what's been quarantined can't be posted again
+            await openGroup(sender, groupId);
+            await sendPhoto(sender, "", await uniquePhoto(sender));
+            await openGroup(a, groupId);
+            await expect(photo).toHaveCount(i + 1);
+            // the newest comes first
+            await expect(async () => {
+                if (!(await reportItem.isVisible())) await photo.first().click({ button: "right" });
+                await reportItem.click({ timeout: 2_000 });
+            }).toPass({ timeout: 60_000 });
+            await report(reason);
+        }
+        await openGroup(sender, groupId);
+        await sendPhoto(sender, text, await uniquePhoto(sender));
+        await openGroup(a, groupId);
+        await messageAction(a, text, "report");
+        await report("Message contains child sexual content");
+
+        // all reach the moderators' channel
+        const { page } = moderator;
+        const card = (user: User, reason: string) =>
+            user.page
+                .getByRole("group")
+                .filter({ hasText: "Moderation report" })
+                .filter({ hasText: sender.username! })
+                .filter({ hasText: reason })
+                .last();
+        const [scam, violent, csam] = [
+            card(moderator, scams),
+            card(moderator, violence),
+            card(moderator, "Quarantined content"),
+        ];
+        await page.goto(cards);
+        for (const c of [scam, violent, csam]) {
+            await expect(c).toContainText(sender.username!, { timeout: 60_000 });
+            await expect(c).toContainText(nameA);
+        }
+        await expect(scam.getByRole("link", { name: "View message" })).toHaveAttribute(
+            "href",
+            new RegExp(groupId),
+        );
+        await expect(csam).toContainText(text);
+        await expect(csam).toContainText("sexual/minors");
+        await expect(csam).toContainText("Message link unavailable for CSAM reports");
+
+        // no verdict before the media's been seen
+        const see = async (c: Locator, title: string) => {
+            const review = c.getByRole("button", { name: "Review media" });
+            await expect(review).toBeVisible();
+            await expect(c.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
+            await review.click();
+            const viewer = page.getByRole("dialog", { name: title });
+            await viewer.getByRole("button", { name: "Review", exact: true }).click();
+            await expect(viewer.getByRole("img").or(viewer.locator("img")).first()).toBeVisible();
+            await viewer.getByRole("button", { name: "Close", exact: true }).last().click();
+            await expect(viewer).toHaveCount(0);
+        };
+        await see(scam, "Reported media review");
+        await scam.getByRole("button", { name: "Dismiss" }).click();
+        await expect(scam).toContainText(`Resolved by ${moderator.username}`);
+        await see(csam, "Quarantined media review");
+        // who has looked is on record
+        await csam.getByRole("button", { name: /access log/i }).click();
+        const log = page.getByRole("dialog", { name: /access log/i });
+        await expect(
+            log.getByText(new RegExp(`\\(${moderator.username}\\)`)).first(),
+        ).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(log).toHaveCount(0);
+        await csam.getByRole("switch", { name: "Imminent threat to a child" }).click();
+        await csam.getByRole("button", { name: "CSAM", exact: true }).click();
+        await expect(csam).toContainText("Upheld as CSAM");
+        await expect(csam).toContainText("URGENT: imminent threat");
+        // and its sender is suspended, which the app looks up again once a minute
+        await openDirectChat(a, idSender);
+        await expect(
+            a.page.getByText("This user's account is suspended. You can't send them messages."),
+        ).toBeVisible({ timeout: 120_000 });
+
+        await see(violent, "Reported media review");
+        await violent.getByRole("button", { name: "Uphold", exact: true }).click();
+        await expect(violent).toContainText(/^(?!.*Upheld as CSAM).*Upheld/s);
+
+        // the checklist for filing it by hand is the moderators' and operators' alone
+        const checklist = (await csam
+            .getByRole("link", { name: "Manual filing checklist" })
+            .getAttribute("href"))!;
+        const index = new URL(checklist, page.url()).searchParams.get("report")!;
+        await page.goto(checklist);
+        await expect(
+            page.getByText(new RegExp(`Report #${index} · 0 items checked`)),
+        ).toBeVisible();
+        const item = page.getByRole("checkbox", { name: /designated vault reviewer/ });
+        await item.check();
+        await page.reload();
+        await expect(item).toBeChecked();
+        await a.page.goto(checklist);
+        await expect(a.page.getByText(/report directly to the police/)).toBeVisible();
+        await expect(a.page.getByRole("checkbox")).toHaveCount(0);
+
+        // an operator, whose app knows they're one once it starts again, records the filing
+        const reference = unique("URN").replace(" ", "-");
+        const register = async (row: string) => {
+            await operator.page.goto("/admin/reports");
+            await expect(
+                operator.page.getByRole("row", { name: new RegExp(`#${index}\\b.*${row}`) }),
+            ).toBeVisible();
+        };
+        if (!mobile) await register("urgent");
+        await operator.page.goto(cards);
+        const theirs = card(operator, "Upheld as CSAM");
+        await theirs.getByRole("button", { name: /^(File with the NCA|Record filing)$/ }).click();
+        const filing = operator.page.getByRole("dialog");
+        // where the platform can file it itself, by hand is the other choice
+        const byHand = filing.getByRole("tab", { name: "Record filing" });
+        await expect(byHand).toBeVisible();
+        await byHand.click();
+        await filing.getByRole("textbox", { name: "Portal reference (URN)" }).fill(reference);
+        await filing.getByRole("button", { name: "Record", exact: true }).click();
+        await expect(theirs).toContainText(`Authority report filed: ${reference}`);
+        await page.goto(cards);
+        await expect(csam).toContainText(`Authority report filed: ${reference}`, {
+            timeout: 60_000,
+        });
+        if (mobile) return;
+
+        // the operators' console: the register, when messages go for review, and a legal hold
+        await register(reference);
+        await operator.page.goto("/admin/moderation");
+        const console = operator.page.getByRole("main");
+        const threshold = console.getByRole("textbox").first();
+        await threshold.fill("2");
+        await expect(console.getByRole("button", { name: "Apply" })).toBeDisabled();
+        await threshold.fill("0.9");
+        await console.getByRole("button", { name: "Apply" }).click();
+        await expect(console.getByText("Moderation referral config updated")).toBeVisible();
+        await threshold.fill("");
+        await console.getByRole("button", { name: "Apply" }).click();
+        await expect(console.getByText("Moderation referral disabled")).toBeVisible();
+        await console.getByRole("textbox", { name: "Report index" }).fill(index);
+        await console.getByRole("textbox", { name: "Request reference" }).fill(reference);
+        await console.getByRole("button", { name: "Set hold" }).click();
+        await expect(console.getByText("Legal hold set")).toBeVisible();
+    });
 });

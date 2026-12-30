@@ -52,6 +52,7 @@
         "gate": "门禁",
         "gateCheckFailed": "未满足访问门禁",
         "refusedRequirement": "你尝试加入时未满足此要求",
+        "joinedCommunityNotChannel": "你已加入 {community}，但未加入 {channel}。重试只会加入该频道。",
         "channelTakesLifetimeDiamond": "该频道也接受终身钻石会员。",
         "confirmNeuron": {
             "any": "我在 {name} 中持有神经元。",
@@ -302,9 +303,7 @@
         "reinstallTitle": "请重新安装 OpenChat",
         "reinstallMessage": "此 OpenChat 副本已无法更新，并将在某个时候停止工作。请下载当前版本以继续接收更新。",
         "reinstallUninstallOld": "安装新版本后，请卸载此版本。同时保留两个版本会导致每条通知重复出现。",
-        "reinstallDownload": "下载当前版本",
-        "failedTitle": "更新失败",
-        "failedMessage": "无法下载更新。OpenChat 会照常运行，并将在一分钟后重试。"
+        "reinstallDownload": "下载当前版本"
     },
     "fullScreenCalls": {
         "title": "全屏来电",
@@ -1581,7 +1580,7 @@
         "recoveryPhrase": {
             "invalid": "这不是恢复短语。请检查单词的拼写和顺序。",
             "notFound": "没有账户使用该恢复短语。",
-            "oldStillLinked": "新短语已生效，但旧短语未能移除。请重试以将其移除。"
+            "oldStillLinked": "旧短语未能移除，因此你还没有拿到新短语。请重试。"
         },
         "recoveryEmail": {
             "add": "添加恢复邮箱",
@@ -1602,7 +1601,7 @@
             "tryAnother": "换一个"
         },
         "proceed": "继续",
-        "signIn_approver": "使用您当前正在使用的身份提供商登录",
+        "signIn_approver": "要批准新的登录方式，请用你现有的方式登录。",
         "signIn_initiator": "使用您想要链接到 OpenChat 帐户的身份提供商登录",
         "signInCurrent": "使用您当前正在使用的身份提供商登录",
         "signInNext": "创建或使用您想要链接到 OpenChat 帐户的互联网身份登录",
@@ -2897,7 +2896,7 @@
             "historyHidden": "新成员不可见",
             "viewAll": "查看全部 · {count}",
             "muteEveryone": "静音 @everyone",
-            "muteEveryoneHelp": "提及 @everyone 的消息不会通知你。",
+            "muteEveryoneHelp": "当此聊天静音时，提及 @everyone 的消息也不会通知你。",
             "rules": "规则",
             "manage": {
                 "title": "管理",

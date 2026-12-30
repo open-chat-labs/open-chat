@@ -52,6 +52,7 @@
         "gate": "Cancello di accesso",
         "gateCheckFailed": "Cancello di accesso non rispettato",
         "refusedRequirement": "Non soddisfatto quando hai provato a unirti",
+        "joinedCommunityNotChannel": "Ti sei unito a {community}, ma non a {channel}. Riprovando ti unirai solo al canale.",
         "channelTakesLifetimeDiamond": "Il canale accetta anche l'abbonamento Diamond a vita.",
         "confirmNeuron": {
             "any": "Possiedo un neurone in {name}.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "Reinstalla OpenChat",
         "reinstallMessage": "Questa copia di OpenChat non può più essere aggiornata e a un certo punto smetterà di funzionare. Scarica la versione attuale per continuare a ricevere gli aggiornamenti.",
         "reinstallUninstallOld": "Dopo aver installato quella nuova, disinstalla questa. Se restano entrambe, ogni notifica arriva due volte.",
-        "reinstallDownload": "Scarica la versione attuale",
-        "failedTitle": "Aggiornamento non riuscito",
-        "failedMessage": "Non è stato possibile scaricare l'aggiornamento. OpenChat continua a funzionare così com'è e riproverà tra un minuto."
+        "reinstallDownload": "Scarica la versione attuale"
     },
     "fullScreenCalls": {
         "title": "Chiamate a schermo intero",
@@ -1581,7 +1580,7 @@
         "recoveryPhrase": {
             "invalid": "Questa non è una frase di recupero. Controlla l'ortografia e l'ordine delle parole.",
             "notFound": "Nessun account usa questa frase di recupero.",
-            "oldStillLinked": "La nuova frase funziona, ma non è stato possibile rimuovere quella vecchia. Riprova per rimuoverla."
+            "oldStillLinked": "Non è stato possibile rimuovere la vecchia frase, quindi non hai ancora quella nuova. Riprova."
         },
         "recoveryEmail": {
             "add": "Aggiungi un'email di recupero",
@@ -1602,7 +1601,7 @@
             "tryAnother": "Prova un'altra"
         },
         "proceed": "Procedere",
-        "signIn_approver": "Accedi con il provider di identità che stai utilizzando attualmente",
+        "signIn_approver": "Per approvare il nuovo metodo di accesso, accedi con quello che usi già.",
         "signIn_initiator": "Accedi con il provider di identità che desideri collegare al tuo account OpenChat",
         "signInCurrent": "Accedi con il provider di identità che stai attualmente utilizzando",
         "signInNext": "Crea o accedi con l'identità Internet che desideri collegare al tuo account OpenChat",
@@ -2897,7 +2896,7 @@
             "historyHidden": "Nascosta ai nuovi membri",
             "viewAll": "Vedi tutti · {count}",
             "muteEveryone": "Silenzia @everyone",
-            "muteEveryoneHelp": "I messaggi che menzionano @everyone non ti inviano notifiche.",
+            "muteEveryoneHelp": "Quando questa chat è silenziata, nemmeno i messaggi che menzionano @everyone ti inviano notifiche.",
             "rules": "Regole",
             "manage": {
                 "title": "Gestisci",

@@ -1,4 +1,5 @@
 import { groupOfTwo } from "../fixtures/groups";
+import { messageAction, messageRow, sendText } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { poll, pollAnswer, postPoll } from "../fixtures/polls";
 import { openGroup } from "../fixtures/routes";
@@ -17,7 +18,8 @@ function builder(user: User) {
 }
 
 async function openBuilder(user: User) {
-    await user.page.getByRole("button", { name: "Add to message" }).click();
+    // a thread's composer comes after the chat's
+    await user.page.getByRole("button", { name: "Add to message" }).last().click();
     if (user.tree === "mobile") {
         await user.page
             .getByRole("group", { name: "Attach" })
@@ -40,8 +42,14 @@ const publish = (user: User) =>
                 : "Publish",
     });
 
+type Setting =
+    | "Public votes"
+    | "Allow multiple answers"
+    | "Lock votes"
+    | "Hide results until it ends";
+
 // the settings expand in place in v3 desktop, and open in a sheet in v3 mobile
-async function allowMultipleAnswers(user: User) {
+async function turnOn(user: User, names: Setting[]) {
     await builder(user)
         .getByRole("button", { name: /Settings/ })
         .click();
@@ -49,7 +57,7 @@ async function allowMultipleAnswers(user: User) {
         user.tree === "mobile"
             ? user.page.getByRole("dialog", { name: "Settings" })
             : builder(user);
-    await settings.getByRole("switch", { name: "Allow multiple answers" }).click();
+    for (const name of names) await settings.getByRole("switch", { name }).click();
     if (user.tree === "mobile") {
         await settings.getByRole("button", { name: "Done" }).click();
         await expect(settings).toBeHidden();
@@ -69,7 +77,7 @@ test("a poll made in the builder reaches the group with its question, answers an
     await builder(a).getByRole("textbox", { name: "Answer 1" }).fill("Red");
     await builder(a).getByRole("textbox", { name: "Answer 2" }).fill("Blue");
     await builder(a).getByRole("radio", { name: "1 week" }).click();
-    await allowMultipleAnswers(a);
+    await turnOn(a, ["Allow multiple answers"]);
     await publish(a).click();
     await expect(builder(a)).toBeHidden();
     // v3 mobile: back in the chat, the attach panel has gone too
@@ -81,6 +89,119 @@ test("a poll made in the builder reaches the group with its question, answers an
     await expect(pollAnswer(b, question, "Red", "checkbox")).toBeVisible();
     await expect(pollAnswer(b, question, "Blue", "checkbox")).toBeVisible();
     await expect(poll(b, question)).toContainText("Pick any");
+});
+
+test("a poll in a thread has the order, length and settings it was made with, and is voted on there", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const { page } = a;
+    const [root, question] = [unique("root"), unique("which way")];
+    const groupId = await groupOfTwo(a, b, idB, unique("polls"));
+    await openGroup(a, groupId);
+    await sendText(a, root);
+    await messageAction(a, root, "thread");
+    await expect(page.getByRole("textbox", { name: /^Reply to/ })).toBeVisible();
+
+    await openBuilder(a);
+    const form = builder(a);
+    await form.getByRole("textbox", { name: "Poll question" }).fill(question);
+    const answers = ["North", "South", "East"];
+    for (const [i, answer] of answers.entries()) {
+        await form.getByRole("textbox", { name: `Answer ${i + 1}` }).fill(answer);
+    }
+    // East is dragged by its handle to the top
+    const handle = async (n: number) => {
+        const box = await form
+            .getByRole("button", { name: new RegExp(`^Move answer ${n}\\b`) })
+            .boundingBox();
+        return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+    };
+    // hovered first, which waits until the list has stopped moving
+    await form.getByRole("button", { name: /^Move answer 3\b/ }).hover();
+    const [from, to] = [await handle(3), await handle(1)];
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await page.mouse.up();
+    await expect(form.getByRole("textbox", { name: "Answer 1" })).toHaveValue("East");
+    await form.getByRole("radio", { name: "1 hour" }).click();
+    await turnOn(a, ["Public votes", "Lock votes", "Hide results until it ends"]);
+    await publish(a).click();
+    await expect(form).toBeHidden();
+
+    await openGroup(b, groupId);
+    await messageRow(b, root)
+        .getByRole("button", { name: /^Open thread/ })
+        .click();
+    const card = poll(b, question);
+    await expect(card.getByRole("radio")).toHaveText([/^\s*East/, /^\s*North/, /^\s*South/]);
+    for (const rule of ["Public votes", "Pick one", "Can't change vote"]) {
+        await expect(card).toContainText(rule);
+    }
+    await expect(card).toContainText("Results hidden until it ends");
+    await expect(card).toContainText(/ends in (1 hour|1h|60 min|59 ?m)/);
+    await pollAnswer(b, question, "North").click();
+    await expect(poll(a, question)).toContainText("1 vote ·");
+});
+
+test("polls kept for admins in threads are offered to a member in the chat, not in its threads", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const { page, tree } = b;
+    const [MEMBER, ADMIN] = [1, 3];
+    const root = unique("root");
+    const groupId = await groupOfTwo(a, b, idB, unique("polls"), {
+        threadPermissions: { default: MEMBER, poll: ADMIN },
+    });
+    await openGroup(b, groupId);
+    await sendText(b, root);
+    /** What the composer on top offers to add, once it's all there. */
+    const offered = async (polls: 0 | 1) => {
+        await page.getByRole("button", { name: "Add to message" }).last().click();
+        const attach =
+            tree === "mobile"
+                ? page.getByRole("group", { name: "Attach" }).last()
+                : page.getByRole("menu").last();
+        const item = (name: string) =>
+            attach.getByRole(tree === "mobile" ? "button" : "menuitem", { name });
+        await expect(item("Send crypto")).toBeVisible();
+        await expect(item("Poll")).toHaveCount(polls);
+        await page.keyboard.press("Escape");
+    };
+    await offered(1);
+    await openGroup(b, groupId);
+    await messageAction(b, root, "thread");
+    await expect(page.getByRole("textbox", { name: /^Reply to/ })).toBeVisible();
+    await offered(0);
+});
+
+test("a poll that's ended takes no more votes and shows the results it kept hidden", async ({
+    pair,
+}) => {
+    const { a, b, idB } = pair;
+    const question = unique("quick one");
+    const groupId = await groupOfTwo(a, b, idB, unique("polls"));
+    await openGroup(b, groupId);
+    // long enough to open it and vote
+    await postPoll(a, groupId, question, ["Tea", "Coffee"], true, 25_000);
+    const card = poll(b, question);
+    await expect(card).toContainText(/ends in /);
+    await pollAnswer(b, question, "Tea").click();
+    await expect(card).toContainText("1 vote ·");
+    await expect(pollAnswer(b, question, "Tea")).not.toHaveAccessibleName(/100%/);
+
+    // the canister closes it on its own time, and everyone hears
+    await openGroup(a, groupId);
+    for (const user of [a, b]) {
+        await expect(poll(user, question)).toContainText("1 vote · closed", { timeout: 90_000 });
+        await expect(pollAnswer(user, question, "Tea")).toHaveAccessibleName(/100%/);
+    }
+    // a hasn't voted, and can't now
+    await pollAnswer(a, question, "Coffee").click();
+    await expect(pollAnswer(a, question, "Coffee")).not.toBeChecked();
+    await expect(poll(a, question)).toContainText("1 vote · closed");
 });
 
 test("a vote reaches the poll's author, and so does changing it", async ({ pair }) => {

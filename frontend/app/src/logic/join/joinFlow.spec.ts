@@ -7,8 +7,14 @@ import {
     type OpenChat,
     type RulesToAccept,
 } from "@client";
-import { describe, expect, test, vi } from "vitest";
-import { JoinFlow, joinStep, rulesToAcceptSections } from "./joinFlow.svelte";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import {
+    groupJoin,
+    JoinFlow,
+    joinStep,
+    rulesToAcceptSections,
+    submitGatesByLevel,
+} from "./joinFlow.svelte";
 
 type JoinClient = Pick<OpenChat, "joinGroup" | "joinCommunity">;
 
@@ -174,6 +180,75 @@ describe("the join flow", () => {
         expect(join.evaluating).toBe(chat);
         join.reset();
         expect(join.gateCheckFailed).toEqual([]);
+    });
+});
+
+// #11454
+describe("submitting the gates of a channel and its community", () => {
+    const channel = {
+        kind: "channel" as const,
+        id: { kind: "channel" as const, communityId: "c", channelId: 1 },
+        name: "ch",
+    } as MultiUserChat;
+    const checks = { community: gateCheck, channel: { ...gateCheck, compositeGateIndex: 1 } };
+
+    async function evaluating(target: MultiUserChat) {
+        const joinGroup = vi.fn<OpenChat["joinGroup"]>(async () => ({
+            kind: "needs_gate_evaluation",
+            gates: [gate],
+        }));
+        const joinCommunityThenChannel = vi.fn<OpenChat["joinCommunityThenChannel"]>();
+        const client = { joinGroup, joinCommunity: vi.fn(), joinCommunityThenChannel };
+        await groupJoin.join(client, target);
+        joinGroup.mockClear();
+        const submit = () =>
+            submitGatesByLevel(client, { kind: "group", chat: target }, gateCheck, checks);
+        return { joinGroup, joinCommunityThenChannel, submit };
+    }
+
+    afterEach(() => groupJoin.reset());
+
+    test("invariant 1: a channel's join is sent with each level's check, and a group's as ever", async () => {
+        const inChannel = await evaluating(channel);
+        inChannel.joinCommunityThenChannel.mockResolvedValue({ kind: "success" });
+        expect(await inChannel.submit()).toEqual({ kind: "joined" });
+        expect(inChannel.joinCommunityThenChannel).toHaveBeenCalledWith(channel, checks, undefined);
+        expect(inChannel.joinGroup).not.toHaveBeenCalled();
+
+        const group = { ...chat, kind: "group_chat" } as MultiUserChat;
+        const inGroup = await evaluating(group);
+        inGroup.joinGroup.mockResolvedValue({ kind: "success" });
+        expect(await inGroup.submit()).toEqual({ kind: "joined" });
+        expect(inGroup.joinGroup).toHaveBeenCalledWith(group, gateCheck, undefined);
+    });
+
+    test("a second press sends nothing while the join is on its way", async () => {
+        const { joinCommunityThenChannel, submit } = await evaluating(channel);
+        let answer: (outcome: JoinOutcome) => void = () => {};
+        joinCommunityThenChannel.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+        const first = submit();
+        expect(await submit()).toEqual({ kind: "cancelled" });
+        answer({ kind: "success" });
+
+        expect(await first).toEqual({ kind: "joined" });
+        expect(joinCommunityThenChannel).toHaveBeenCalledOnce();
+    });
+
+    test("a join that got the user into only the community is kept, to try the channel again", async () => {
+        const { joinCommunityThenChannel, submit } = await evaluating(channel);
+        const only = {
+            kind: "joined_community_only" as const,
+            community: "c",
+            gates: [gate],
+            failure: { kind: "cancelled" as const },
+        };
+        joinCommunityThenChannel.mockResolvedValueOnce(only).mockResolvedValueOnce({
+            kind: "success",
+        });
+
+        expect(await submit()).toEqual(only);
+        expect(await submit()).toEqual({ kind: "joined" });
     });
 });
 

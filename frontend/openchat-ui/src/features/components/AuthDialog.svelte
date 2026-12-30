@@ -70,6 +70,7 @@
   import Translate from '../../lib/components/Translate.svelte';
   import Logo from '../../lib/components/Logo.svelte';
   import CopyButton from '../../lib/components/CopyButton.svelte';
+  import PhraseBoxes from '../../lib/components/PhraseBoxes.svelte';
   import { onMount, untrack } from 'svelte';
   import { ReferralLookup } from '../../lib/referralLookup.svelte';
 
@@ -91,6 +92,8 @@
     variant?: 'stack' | 'grid' | 'split';
     /** Render in place instead of as a modal. */
     inline?: boolean;
+    /** Signing in again to confirm it's the user: titled so, and only as tall as what it offers. Say what for in `reason`. */
+    confirming?: boolean;
     /** Subtitle, e.g. why sign-in is needed. Resource key (or literal text). */
     reason?: string;
     /** People a new user can name as their referrer (searched by name or handle). */
@@ -148,6 +151,7 @@
     kind = 'login',
     variant = 'grid',
     inline = false,
+    confirming = false,
     reason = '',
     referrers = [],
     searchReferrers,
@@ -402,6 +406,11 @@
     attempt(m, () => onMethod(m, signup ? 'signup' : 'login', wallet.id));
   }
 
+  let phraseBoxes = $state<ReturnType<typeof PhraseBoxes>>();
+  $effect(() => {
+    const boxes = phraseBoxes;
+    untrack(() => boxes?.focus());
+  });
   const phraseOk = $derived(phrase.trim().split(/\s+/).length === 12);
 
   async function submitPhrase() {
@@ -505,7 +514,7 @@
 
 <div class="backdrop" class:inline>
   {#if !inline}<div class="scrim" onclick={close} aria-hidden="true"></div>{/if}
-  <div class="card {variant}" class:signup role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby="oc-auth-title" use:modal={inline ? undefined : close}>
+  <div class="card {variant}" class:signup class:confirming role="dialog" aria-modal={inline ? undefined : 'true'} aria-labelledby="oc-auth-title" use:modal={inline ? undefined : close}>
     {#if variant === 'split'}
       <div class="brand">
         <Logo size={56} />
@@ -519,7 +528,7 @@
       <div class="head">
         {#if variant !== 'split'}<Logo size={48} />{/if}
         <div class="head-text">
-          <h2 id="oc-auth-title">{t(link ? 'ui.authDialog.linkTitle' : signup ? 'ui.authDialog.createAccountTitle' : 'ui.authDialog.signInTitle')}</h2>
+          <h2 id="oc-auth-title">{t(link ? 'ui.authDialog.linkTitle' : signup ? 'ui.authDialog.createAccountTitle' : confirming ? 'ui.authDialog.confirmTitle' : 'ui.authDialog.signInTitle')}</h2>
           <span class="sub">{t(reason || (link ? 'ui.authDialog.linkReason' : 'ui.authDialog.defaultReason'))}</span>
         </div>
         {#if step !== 'methods'}
@@ -616,23 +625,15 @@
           }}
         >
           <span class="wallets-title">{t('ui.recoveryPhrase.recoverSub')}</span>
-          <textarea
-            data-auth-input=""
-            rows="3"
+          <PhraseBoxes
+            bind:this={phraseBoxes}
             bind:value={phrase}
-            oninput={() => (failed = null)}
-            onkeydown={(e) => {
-              if (e.key !== 'Enter') return;
-              e.preventDefault();
-              submitPhrase();
-            }}
-            placeholder={t('ui.recoveryPhrase.placeholder')}
-            aria-label={t('ui.recoveryPhrase.name')}
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
+            label="ui.recoveryPhrase.name"
             disabled={!!waiting}
-          ></textarea>
+            onEdit={() => (failed = null)}
+            onSubmit={submitPhrase}
+          />
+          <span class="phrase-hint">{t('ui.recoveryPhrase.paste')}</span>
           {#if failed}<span class="wait failed" role="alert">{t(failReason ?? 'ui.authDialog.methodFailed')}</span>{/if}
           <button class="continue" class:ready={phraseOk} class:busy={waiting === 'phrase'} type="submit" disabled={!phraseOk || !!waiting} aria-busy={waiting === 'phrase'}
             >{#if waiting === 'phrase'}{@render spinner(16)}{/if}{t('ui.common.continue')}</button
@@ -875,6 +876,10 @@
   .card.grid {
     max-width: 540px;
     min-height: 548px;
+  }
+
+  .card.confirming {
+    min-height: 0;
   }
 
   .card.split {
@@ -1275,16 +1280,9 @@
     margin: 0;
   }
 
-  textarea {
-    padding: 14px 16px;
-    border: 0;
-    outline: 0;
-    resize: none;
-    border-radius: var(--radius-lg);
-    background: var(--field);
-    box-shadow: inset 0 0 0 1px var(--line-2);
-    font: var(--weight-regular) var(--text-base) / 1.6 var(--font-sans);
-    color: var(--ink);
+  .phrase-hint {
+    font: var(--weight-regular) var(--text-sm) / 1.4 var(--font-sans);
+    color: var(--ink-3);
   }
 
   .phrase .continue {

@@ -98,3 +98,39 @@ export async function enterPin(user: User, pin: string) {
     await user.page.keyboard.type(pin, { delay: 50 });
     await expect(prompt).toBeHidden();
 }
+
+/** Buys `user` a month of Diamond with their ICP, through their client. Returns its price in e8s. */
+export async function buyMonth({ page }: User): Promise<bigint> {
+    return page.evaluate(async (ledger) => {
+        const client = window.__ocTest!.client;
+        const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
+        const bought = await client.payForDiamondMembership(
+            ledger,
+            "one_month",
+            false,
+            fees.oneMonth,
+        );
+        if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
+        return fees.oneMonth;
+    }, ICP_LEDGER);
+}
+
+/**
+ * Prices ICP at $2 and CHAT at $0.10 in `user`'s pages from their next load on, standing in for
+ * OpenChat's price service, which is on the internet. Returns what takes them off again, for a person
+ * other tests share.
+ */
+export async function fixPrices({ context }: User): Promise<() => Promise<void>> {
+    const service = "**/v1/prices";
+    await context.route(service, (route) =>
+        route.fulfill({
+            headers: { "access-control-allow-origin": "*" },
+            json: {
+                prices: { [ICP_LEDGER]: { usd: 2 }, [CHAT_LEDGER]: { usd: 0.1 } },
+                coins: {},
+                sources: {},
+            },
+        }),
+    );
+    return () => context.unroute(service);
+}

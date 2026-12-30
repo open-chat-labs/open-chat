@@ -52,6 +52,7 @@
         "gate": "cổng ra vào",
         "gateCheckFailed": "Cổng truy cập không được đáp ứng",
         "refusedRequirement": "Chưa đáp ứng khi bạn thử tham gia",
+        "joinedCommunityNotChannel": "Bạn đã tham gia {community}, nhưng chưa tham gia {channel}. Thử lại sẽ chỉ tham gia kênh.",
         "channelTakesLifetimeDiamond": "Kênh này cũng chấp nhận tư cách thành viên Kim cương trọn đời.",
         "confirmNeuron": {
             "any": "Tôi có một neuron trong {name}.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "Vui lòng cài đặt lại OpenChat",
         "reinstallMessage": "Bản OpenChat này không thể cập nhật được nữa và sẽ ngừng hoạt động vào một lúc nào đó. Hãy tải phiên bản hiện tại để tiếp tục nhận cập nhật.",
         "reinstallUninstallOld": "Sau khi cài bản mới, hãy gỡ bản này. Nếu giữ cả hai, mỗi thông báo sẽ đến hai lần.",
-        "reinstallDownload": "Tải phiên bản hiện tại",
-        "failedTitle": "Cập nhật thất bại",
-        "failedMessage": "Không thể tải bản cập nhật. OpenChat vẫn hoạt động như cũ và sẽ thử lại sau một phút."
+        "reinstallDownload": "Tải phiên bản hiện tại"
     },
     "fullScreenCalls": {
         "title": "Cuộc gọi toàn màn hình",
@@ -1581,7 +1580,7 @@
         "recoveryPhrase": {
             "invalid": "Đó không phải là cụm từ khôi phục. Hãy kiểm tra chính tả và thứ tự các từ.",
             "notFound": "Không có tài khoản nào dùng cụm từ khôi phục đó.",
-            "oldStillLinked": "Cụm từ mới đã hoạt động, nhưng không thể gỡ cụm từ cũ. Hãy thử lại để gỡ cụm từ đó."
+            "oldStillLinked": "Không thể gỡ cụm từ cũ nên bạn chưa có cụm từ mới. Hãy thử lại."
         },
         "recoveryEmail": {
             "add": "Thêm email khôi phục",
@@ -1602,7 +1601,7 @@
             "tryAnother": "Thử email khác"
         },
         "proceed": "Tiếp tục",
-        "signIn_approver": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",
+        "signIn_approver": "Để chấp thuận cách đăng nhập mới, hãy đăng nhập bằng cách bạn đang dùng.",
         "signIn_initiator": "Đăng nhập bằng nhà cung cấp danh tính mà bạn muốn liên kết với tài khoản OpenChat của mình",
         "signInCurrent": "Đăng nhập bằng nhà cung cấp danh tính mà bạn hiện đang sử dụng",
         "signInNext": "Tạo hoặc đăng nhập bằng danh tính internet mà bạn muốn liên kết với tài khoản OpenChat của mình",
@@ -2897,7 +2896,7 @@
             "historyHidden": "Ẩn với thành viên mới",
             "viewAll": "Xem tất cả · {count}",
             "muteEveryone": "Tắt tiếng @everyone",
-            "muteEveryoneHelp": "Tin nhắn nhắc đến @everyone sẽ không thông báo cho bạn.",
+            "muteEveryoneHelp": "Khi cuộc trò chuyện này đã tắt tiếng, tin nhắn nhắc đến @everyone cũng sẽ không thông báo cho bạn.",
             "rules": "Quy tắc",
             "manage": {
                 "title": "Quản lý",

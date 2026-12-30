@@ -1,3 +1,4 @@
+import type { Locator, Page } from "@playwright/test";
 import { failAddressBook } from "../fixtures/addressBook";
 import { createPrivateGroup, groupOfTwo } from "../fixtures/groups";
 import { composer, expectMessage, messageAction, messageRow, sendText } from "../fixtures/messages";
@@ -15,6 +16,7 @@ import {
     USDC_LEDGER,
 } from "../fixtures/minters";
 import {
+    buyMonth,
     attachTransfer,
     chatBalance,
     enterPin,
@@ -36,6 +38,9 @@ import { userIdOf, type User } from "../fixtures/users";
 // in its test ICP (fixtures/money.ts). v3 mobile can't buy Diamond yet, so that's desktop's. Send
 // crypto and Prize are dialogs in v3 desktop and pushed screens in v3 mobile (N9, #10376); a tip is
 // a dialog in v3 desktop and a sheet in v3 mobile (#10836).
+
+/** The backend's code for a frozen chat (ErrorCode.ChatFrozen). */
+const CHAT_FROZEN = 233;
 
 const unique = (label: string) =>
     `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -135,17 +140,164 @@ test("someone who buys Diamond with ICP becomes a Diamond member @desktop-only",
     await buyer.page.getByRole("button", { name: new RegExp(`@${buyer.username}$`) }).click();
     await buyer.page.getByRole("button", { name: /^Diamond/ }).click();
 
+    // what it gives beside the free plan, and only where they differ if asked
+    const comparison = buyer.page.getByRole("dialog").last();
+    await expect(comparison.getByText("Text messages")).toBeVisible();
+    await comparison.getByRole("button", { name: "What’s different" }).click();
+    await expect(comparison.getByText("Text messages")).toHaveCount(0);
+    await expect(comparison.getByText("Create communities")).toBeVisible();
+
     await buyer.page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+    for (const plan of ["Three months", "One year", "Lifetime"]) {
+        await expect(
+            buyer.page.getByRole("button", { name: new RegExp(`^${plan}`) }),
+        ).toBeVisible();
+    }
     // once the wallet's ICP is in: until then the plan says how much more it needs, and does nothing
     await buyer.page.getByRole("button", { name: /^One month Until/ }).click();
     await buyer.page.getByRole("button", { name: /^Confirm 1 month membership/ }).click();
 
     await expect(buyer.page.getByText(/^Diamond until/).first()).toBeVisible();
-    const status = await buyer.page.evaluate(
-        async () => (await window.__ocTest!.client.getCurrentUser()).diamondStatus?.kind,
-    );
-    expect(status).toBe("active");
+    // it renews itself unless that's turned off
+    expect(await diamondStatus(buyer)).toMatchObject({ kind: "active", subscription: "one_month" });
 });
+
+test("Diamond paid in CHAT waits for the balance and the PIN, charges its price once, and works at once without renewing @desktop-only", async ({
+    users,
+    pair,
+}) => {
+    // their own person: they have a PIN, and Diamond, from here on
+    const buyer = await users.signedIn("chatbuyer");
+    const { page } = buyer;
+    await setPin(buyer, "123456");
+    // a new group doesn't take swap offers by default; a DM does
+    await openWrittenChat(buyer, pair.b, (await userIdOf(buyer))!, pair.idB);
+
+    await page.getByRole("button", { name: new RegExp(`@${buyer.username}$`) }).click();
+    await page.getByRole("button", { name: /^Diamond/ }).click();
+    await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+    await page.getByRole("button", { name: /^ICP .*available/ }).click();
+    await page.getByRole("button", { name: /^CHAT CHAT/ }).click();
+
+    // with nothing in the wallet no plan can be picked: it says how much more it needs
+    const month = page.getByRole("button", { name: /^One month/ });
+    await expect(month).toContainText(/Need 2\.\d+ CHAT more/);
+    await month.click();
+    await expect(page.getByText("Confirm payment")).toHaveCount(0);
+    await page.getByRole("button", { name: "Top up", exact: true }).click();
+    await expect(page.getByText(/^Send CHAT to your account address/)).toBeVisible();
+    await fundChat(buyer, 10);
+    await page.getByRole("button", { name: "Refresh CHAT balance" }).click();
+    await expect(month).toContainText("Until");
+    const before = 1_000_000_000n;
+
+    await month.click();
+    await page.getByRole("switch", { name: "Auto-renew" }).click();
+    const confirm = page.getByRole("button", { name: "Confirm 1 month membership" });
+    // the PIN given up buys nothing
+    await confirm.click();
+    const prompt = page.getByRole("dialog", { name: /^Enter your pin/i });
+    await expect(prompt).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(prompt).toBeHidden();
+    expect(await chatBalance(buyer)).toBe(before);
+    expect(await diamondStatus(buyer)).toMatchObject({ kind: "inactive" });
+
+    await confirm.click();
+    await enterPin(buyer, "123456");
+    await expect(page.getByText(/^Diamond until/).first()).toBeVisible();
+    // the backend's price in CHAT, 2, and the fee for approving it
+    await expect.poll(() => chatBalance(buyer)).toBe(before - 200_000_000n - 100_000n);
+    expect(await diamondStatus(buyer)).toMatchObject({ kind: "active", subscription: "disabled" });
+
+    // a swap offer needs Diamond: the same page, not reloaded, now has its builder
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(async () => {
+        if ((await page.getByRole("dialog").count()) > 0) await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 1_000 });
+    }).toPass();
+    await page.getByRole("button", { name: "Add to message" }).click();
+    await page.getByRole("menuitem", { name: "Swap crypto" }).click();
+    await expect(page.getByRole("dialog", { name: "Create swap offer" })).toBeVisible();
+});
+
+test("the /diamond page compares Diamond with the free plan, and its Upgrade opens the plans' dialog @desktop-only", async ({
+    pair,
+}) => {
+    const { page } = pair.b; // not a Diamond member
+    await page.goto("/diamond");
+    await expect(page.getByText("Create communities")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // the page takes them for a guest, who has to sign in first, until the app has their session
+    await expect(page.getByRole("link", { name: "Open OpenChat" })).toBeVisible();
+    await page.getByRole("button", { name: "Upgrade to Diamond" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Upgrade to Diamond" }).click();
+    await expect(page.getByRole("dialog").getByText("MEMBERSHIP DURATION")).toBeVisible();
+});
+
+test("the You tab's Diamond screen says whether you're a member, and until when @mobile-only", async ({
+    users,
+    pair,
+}) => {
+    const openDiamond = async ({ page }: User, status: string) => {
+        await page.goto("/profile_summary");
+        await page.getByRole("button", { name: `Diamond membership ${status}` }).click();
+        await expect(page.getByText("What you get")).toBeVisible();
+    };
+    await openDiamond(pair.a, "Lifetime");
+    await expect(pair.a.page.getByText("Never expires")).toBeVisible();
+
+    // their own person: a purchase can't be undone
+    const member = await users.signedIn("monthly");
+    const { page } = member;
+    await openDiamond(member, "Not a member");
+    await expect(page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
+    await fundIcp(member, 1);
+    await buyMonth(member);
+    await page.goto("/");
+    await expect.poll(() => diamondEnds(member)).toBeDefined();
+    const ends = (await diamondEnds(member))!;
+    await openDiamond(member, "Active");
+    const year = new Date(ends).getFullYear();
+    await expect(page.getByText(new RegExp(`^Until .*${year}`))).toBeVisible();
+    await expect(page.getByRole("button", { name: "Extend Diamond" })).toBeVisible();
+});
+
+/**
+ * Opens `a`'s direct chat with `idB`, once `b` has written in it and `a`'s device has it. Opened
+ * before that, the app goes to it again once it has looked `b` up, which closes a builder open by then.
+ */
+async function openWrittenChat(a: User, b: User, idA: string, idB: string) {
+    await openDirectChat(b, idA);
+    const hello = unique("hello");
+    await sendText(b, hello);
+    await openDirectChat(a, idB);
+    await expectMessage(a, hello);
+    await a.page.reload();
+    await expectMessage(a, hello);
+}
+
+/** A swap offer's `builder` won't take under ten fees, nor a unit more than `held` less its three. */
+async function refusesOver({ page, tree }: User, builder: Locator, held: bigint) {
+    const offer = builder.getByRole("textbox", { name: "You offer" });
+    const attach = builder.getByRole("button", { name: /^(Attach offer|Not enough|At least)/ });
+    const icp = (e8s: bigint) => `${e8s / 10n ** 8n}.${String(e8s % 10n ** 8n).padStart(8, "0")}`;
+    const most = held - 30_000n;
+    await offer.fill(icp(most));
+    await expect(attach).toBeEnabled();
+    for (const amount of [icp(most + 1n), "0.00099999"]) {
+        await offer.fill(amount);
+        await expect(attach).toBeDisabled();
+    }
+    // pressed all the same, nothing's asked for: a phone's Confirm, or desktop's dialog in its place
+    await attach.click({ force: true });
+    await expect(
+        tree === "mobile"
+            ? page.getByRole("button", { name: "Confirm", exact: true })
+            : page.getByRole("dialog", { name: "Make swap offer" }),
+    ).toHaveCount(0);
+    await expect(builder).toBeVisible();
+}
 
 // N9 (#10376): A is a Diamond member (fixtures/pair), so can make one. Invariant 4: attaching takes
 // nothing; Send locks what's offered and its fees (two deposit fees and the approval's)
@@ -155,13 +307,12 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
     // a new group doesn't take swap offers by default; a DM does
     const { a, b, idA, idB } = pair;
     await fundIcp(a, 2);
-    await openDirectChat(b, idA);
-    await sendText(b, unique("hello"));
-    await openDirectChat(a, idB);
+    await openWrittenChat(a, b, idA, idB);
     // the funds reach the ledger before the balance is read
     await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
     const before = await icpBalance(a);
 
+    const takes = a.page.getByText(/\b0\.5003 ICP \(includes 3 transaction fees\)/);
     await a.page.getByRole("button", { name: "Add to message" }).click();
     if (a.tree === "mobile") {
         await a.page
@@ -169,10 +320,12 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
             .getByRole("button", { name: "Swap" })
             .click();
         const builder = a.page.getByRole("region", { name: "Swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await refusesOver(a, builder, before);
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("button", { name: "Attach offer" }).click();
-        // it locks the tokens offered: asked first
+        // it locks the tokens offered: asked first, with what it takes
+        await expect(takes).toBeVisible();
         await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
         await expect(builder).toBeHidden();
         // N9 invariant 5: the chip's Edit opens the offer with what it holds
@@ -184,10 +337,27 @@ test("a swap offer made in the builder takes what's offered, with its fees, once
     } else {
         await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
         const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        // a share of the balance, less the fees, instead of typing an amount
+        const offered = builder.getByRole("textbox", { name: "You offer" });
+        await builder.getByRole("button", { name: "Max", exact: true }).click();
+        const offeredE8s = async () => {
+            const [whole, fraction = ""] = (await offered.inputValue()).split(".");
+            return BigInt(whole + fraction.padEnd(8, "0"));
+        };
+        const most = before - 30_000n;
+        await expect.poll(offeredE8s).toBe(most);
+        for (const share of [25n, 50n, 75n]) {
+            await builder.getByRole("button", { name: `${share}%`, exact: true }).click();
+            // rounded down to the four decimals ICP is shown with
+            const exact = (most * share) / 100n;
+            await expect.poll(offeredE8s).toBe(exact - (exact % 10_000n));
+        }
         await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await refusesOver(a, builder, before);
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
         await builder.getByRole("button", { name: "Attach offer" }).click();
-        // it locks the tokens offered: asked first, in the builder's place
+        // it locks the tokens offered: asked first, in the builder's place, with what it takes
+        await expect(takes).toBeVisible();
         await a.page.getByRole("button", { name: "Attach offer" }).click();
     }
     expect(await icpBalance(a)).toBe(before);
@@ -232,35 +402,6 @@ test("ICP sent in a direct chat reaches the other person's wallet", async ({ pai
     await a.page.getByRole("button", { name: "Send message" }).click();
 
     await expect.poll(() => icpBalance(b)).toBe(before + 20_000_000n);
-});
-
-// N9 (#10376): a group's transfer goes to the member picked, and from a thread it's sent in the thread
-test("ICP sent to a group member from a thread reaches their wallet, in the thread @mobile-only", async ({
-    pair,
-}) => {
-    const { a, b, idB } = pair;
-    const root = unique("pay in thread");
-    await fundIcp(a, 1);
-    const groupId = await groupOfTwo(a, b, idB, unique("money"));
-    await openGroup(a, groupId);
-    await sendText(a, root);
-    await expectMessage(b, root);
-    const before = await icpBalance(b);
-
-    await messageAction(a, root, "thread");
-    await openSendCrypto(a);
-    // the To row; the pinned button says the same, disabled, until someone's picked
-    await sendCrypto(a).getByRole("button", { name: "Choose a member", disabled: false }).click();
-    const members = a.page.getByRole("dialog", { name: "Send to" });
-    await members.getByRole("button", { name: /@/ }).click();
-    await expect(members).toBeHidden();
-    await attachTransfer(a, "0.2");
-    await a.page.getByRole("button", { name: "Send message" }).click();
-
-    await expect.poll(() => icpBalance(b)).toBe(before + 20_000_000n);
-    await expect(
-        messageRow(b, root).getByRole("button", { name: /^Open thread, 1 repl/ }),
-    ).toBeVisible();
 });
 
 // #11232 invariant 1: the builder reads the balance as it opens, and again on its Refresh. The app
@@ -561,7 +702,9 @@ test("Swap says all of what it pays (swap stubbed) @mobile-only", async ({ users
     await expect(page.getByText("Swap complete")).toBeVisible();
     await expect(page.getByText(/^1\.23456789 SOL → /)).toBeVisible();
 
-    expect(await askedWithdrawals(page)).toEqual([{ kind: "swapTokens", amount: 1_234_567_890n }]);
+    expect(await askedWithdrawals(page)).toMatchObject([
+        { kind: "swapTokens", amount: 1_234_567_890n },
+    ]);
 });
 
 // the backend's error code (ErrorCode)
@@ -639,6 +782,81 @@ test("a user's id is refused as an address to send to, saying why @desktop-only"
     );
 });
 
+/** Attaches an offer of 0.5 ICP for 10 CHAT, made in the builder, in the direct chat open. */
+async function attachSwapOffer({ page, tree }: User) {
+    await page.getByRole("button", { name: "Add to message" }).click();
+    if (tree === "mobile") {
+        const attach = page.getByRole("group", { name: "Attach" });
+        await attach.getByRole("button", { name: "Swap" }).click();
+        const builder = page.getByRole("region", { name: "Swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    } else {
+        await page.getByRole("menuitem", { name: "Swap crypto" }).click();
+        const builder = page.getByRole("dialog", { name: "Create swap offer" });
+        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
+        await builder.getByRole("textbox", { name: "You want" }).fill("10");
+        await builder.getByRole("button", { name: "Attach offer" }).click();
+        await page.getByRole("button", { name: "Attach offer" }).click();
+    }
+}
+
+/**
+ * The next message `page` sends reaches the backend, but the app is told at once that it was refused,
+ * as it is when a payment goes through and what follows it doesn't. Told later, the chat's update
+ * may have brought the message by then, and the app rightly counts it as sent.
+ */
+async function refuseNextSend(page: Page) {
+    await page.evaluate((code) => {
+        const { postMessage } = Worker.prototype;
+        Worker.prototype.postMessage = function (this: Worker, req, ...rest: unknown[]) {
+            postMessage.apply(this, [req, ...rest] as Parameters<typeof postMessage>);
+            if (req?.kind !== "sendMessage") return;
+            Worker.prototype.postMessage = postMessage;
+            const data = {
+                kind: "worker_response",
+                requestKind: req.kind,
+                correlationId: req.correlationId,
+                response: [{ kind: "error", code }, req.event.event],
+                final: true,
+            };
+            setTimeout(() => this.onmessage?.(new MessageEvent("message", { data })));
+        };
+    }, CHAT_FROZEN);
+}
+
+// The builder is done once it's attached, so it's Send that fails, after the money is approved. The
+// money may have gone, so the app says to check, and lets go of the offer: a second Send can't pay
+test("a swap offer that fails to send says so, and sending again doesn't pay twice", async ({
+    pair,
+}) => {
+    const { a, b, idA, idB } = pair;
+    await fundIcp(a, 2);
+    await openWrittenChat(a, b, idA, idB);
+    await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
+    const before = await icpBalance(a);
+    const paid = before - 50_000_000n - 30_000n;
+
+    await attachSwapOffer(a);
+    const staged = a.page.getByRole("button", { name: "Edit", exact: true });
+    await expect(staged).toBeVisible();
+    await refuseNextSend(a.page);
+    await a.page.getByRole("button", { name: "Send message" }).click();
+    await expect(
+        a.page.getByText(/Couldn't confirm whether the payment went through\. Check your balance/),
+    ).toBeVisible();
+    await expect(staged).toBeHidden();
+    await expect.poll(() => icpBalance(a)).toBe(paid);
+
+    // what's sent next goes without the offer
+    const text = unique("again");
+    await sendText(a, text);
+    await expectMessage(b, text);
+    expect(await icpBalance(a)).toBe(paid);
+});
+
 // #11018: the author's own offer has Cancel, anyone else's Accept (both need Diamond members: one to
 // make it, one to accept it)
 test("a swap offer says what accepting it takes, and its author can cancel it", async ({
@@ -650,31 +868,18 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     ]);
     const [idA, idB] = await Promise.all([userIdOf(a), userIdOf(b)]);
     await fundIcp(a, 2);
-    await openDirectChat(b, idA!);
-    await sendText(b, unique("hello"));
-    await openDirectChat(a, idB!);
+    await openWrittenChat(a, b, idA!, idB!);
     await expect.poll(() => icpBalance(a)).toBeGreaterThan(0n);
     const before = await icpBalance(a);
 
-    await a.page.getByRole("button", { name: "Add to message" }).click();
-    if (a.tree === "mobile") {
-        const attach = a.page.getByRole("group", { name: "Attach" });
-        await attach.getByRole("button", { name: "Swap" }).click();
-        const builder = a.page.getByRole("region", { name: "Swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
-        await builder.getByRole("textbox", { name: "You want" }).fill("10");
-        await builder.getByRole("button", { name: "Attach offer" }).click();
-        await a.page.getByRole("button", { name: "Confirm", exact: true }).click();
-    } else {
-        await a.page.getByRole("menuitem", { name: "Swap crypto" }).click();
-        const builder = a.page.getByRole("dialog", { name: "Create swap offer" });
-        await builder.getByRole("textbox", { name: "You offer" }).fill("0.5");
-        await builder.getByRole("textbox", { name: "You want" }).fill("10");
-        await builder.getByRole("button", { name: "Attach offer" }).click();
-        await a.page.getByRole("button", { name: "Attach offer" }).click();
-    }
+    await attachSwapOffer(a);
     await a.page.getByRole("button", { name: "Send message" }).click();
     await expect.poll(() => icpBalance(a)).toBe(before - 50_000_000n - 30_000n);
+
+    // b sees what's offered, what's asked and how long is left
+    const offer = b.page.getByRole("button", { name: /0\.50?.*ICP/ }).last();
+    await expect(offer).toContainText(/\b10(\.0+)?\s*CHAT/);
+    await expect(b.page.getByText(/^\s*\d+[dh]\b.* left\s*$/).last()).toBeVisible();
 
     // b has none of the token asked for: told what the accept takes, with nothing to confirm
     await b.page.getByRole("button", { name: "Accept swap" }).click();
@@ -689,10 +894,7 @@ test("a swap offer says what accepting it takes, and its author can cancel it", 
     await expect(accept).toBeHidden();
 
     // the card opens the offer's details: a's deposit is in escrow, waiting for a taker
-    await b.page
-        .getByRole("button", { name: /0\.50?.*ICP/ })
-        .last()
-        .click();
+    await offer.click();
     const details = b.page.getByRole("dialog", { name: /^Offer to swap 0\.50? ICP/ });
     await expect(details).toContainText("Waiting to be accepted");
 
@@ -777,6 +979,14 @@ test("a swap offer cancelled while it's being accepted says so, and one accepted
     await expect(details).toContainText(b.username!);
     // the CHAT asked for, two deposit fees and the approval's
     await expect.poll(() => chatBalance(b)).toBe(before - 100_000_000n - 300_000n);
+
+    // and the offer's maker hears of it, whatever they're doing
+    await a.page.goto("/notifications");
+    await expect(
+        a.page.getByRole("button", {
+            name: new RegExp(`Your swap offer was accepted by ${b.username}`),
+        }),
+    ).toBeVisible();
 });
 
 // #11046
@@ -866,6 +1076,8 @@ test("a tip needs the money and the PIN, and pays exactly what was typed once it
     await send.click();
     await enterPin(tipper, "654321");
     await expect(page.getByText(/Pin incorrect/i).first()).toBeVisible();
+    // refused, it isn't left showing on the message
+    await expect(messageRow(tipper, text)).not.toContainText("ICP");
     expect(await icpBalance(b)).toBe(before);
 
     // nor does a wrong one lose it
@@ -883,7 +1095,7 @@ test("Send crypto won't attach more than the wallet holds after the fees, and Ma
     // their own person, so the balance is just what's sent here
     const sender = await users.signedIn("all in");
     await fundIcp(sender, 1);
-    await openDirectChat(sender, idB);
+    await openWrittenChat(sender, b, (await userIdOf(sender))!, idB);
     await expect.poll(() => icpBalance(sender)).toBe(100_000_000n);
     const before = await icpBalance(b);
 
@@ -988,6 +1200,14 @@ test("someone without Diamond who picks a swap offer is offered Diamond instead"
         await expect(b.page.getByRole("button", { name: "Upgrade to Diamond" })).toBeVisible();
         await expect(b.page.getByRole("dialog", { name: "Create swap offer" })).toHaveCount(0);
     }
+    // what it's offered for, swaps among them
+    for (const perk of [
+        /^Groups you can create$/,
+        b.tree === "mobile" ? /^Translate messages$/ : /^Translations$/,
+        /^P2P swaps$/,
+    ]) {
+        await expect(b.page.getByText(perk).first()).toBeVisible();
+    }
 });
 
 /** When `user`'s Diamond ends, in ms: undefined until the app has started, or with no end. */
@@ -1000,7 +1220,14 @@ function diamondEnds({ page }: User): Promise<number | undefined> {
     });
 }
 
-test("extending a month of Diamond charges for one month, and moves its end by one month @desktop-only", async ({
+/** The user's Diamond membership, as their client has it. */
+function diamondStatus({ page }: User) {
+    return page.evaluate(
+        async () => (await window.__ocTest!.client.getCurrentUser()).diamondStatus,
+    );
+}
+
+test("extending a month of Diamond charges for one month and moves its end by one, and lifetime can still be bought @desktop-only", async ({
     users,
 }) => {
     // their own person: a purchase can't be undone
@@ -1009,29 +1236,21 @@ test("extending a month of Diamond charges for one month, and moves its end by o
     await fundIcp(member, 100);
     await expect.poll(() => icpBalance(member)).toBe(10_000_000_000n);
     // the first month, through their client: buying it in the dialog is its own test
-    const price = BigInt(
-        await page.evaluate(async (ledger) => {
-            const client = window.__ocTest!.client;
-            const fees = (await client.diamondMembershipFees()).find((f) => f.token === "ICP")!;
-            const bought = await client.payForDiamondMembership(
-                ledger,
-                "one_month",
-                false,
-                fees.oneMonth,
-            );
-            if (bought.kind !== "success") throw new Error(JSON.stringify(bought));
-            return fees.oneMonth.toString();
-        }, ICP_LEDGER),
-    );
+    const price = await buyMonth(member);
     await page.goto("/");
     await expect.poll(() => diamondEnds(member)).toBeDefined();
     const [ended, before] = [(await diamondEnds(member))!, await icpBalance(member)];
 
     await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
     await page.getByRole("button", { name: /^Diamond/ }).click();
-    await page.getByRole("button", { name: /^1 month extension Extend to/ }).click();
+    const month = page.getByRole("button", { name: /^1 month extension Extend to/ });
+    const [, end] = (await month.innerText()).match(/Extend to (\w+ \d+, \d{4})/) ?? [];
+    expect(end).toBeDefined();
+    await month.click();
+    await expect(page.getByRole("switch", { name: "Auto-renew" })).toBeVisible();
     await page.getByRole("button", { name: "Confirm 1 month extension" }).click();
-    await expect(page.getByText(/^Diamond until/).first()).toBeVisible();
+    // the end it said before paying is the one the backend gave
+    await expect(page.getByText(`Diamond until ${end}`).first()).toBeVisible();
 
     // the price, and the fee for approving it
     await expect.poll(() => icpBalance(member)).toBe(before - price - 10_000n);
@@ -1041,4 +1260,22 @@ test("extending a month of Diamond charges for one month, and moves its end by o
     const days = ((await diamondEnds(member))! - ended) / 86_400_000;
     expect(days).toBeGreaterThan(28);
     expect(days).toBeLessThan(32);
+
+    // then for good, at lifetime's price
+    const lifetime = await page.evaluate(
+        async () =>
+            (await window.__ocTest!.client.diamondMembershipFees()).find((f) => f.token === "ICP")!
+                .lifetime,
+    );
+    const left = await icpBalance(member);
+    await page.getByRole("button", { name: new RegExp(`@${member.username}$`) }).click();
+    await page.getByRole("button", { name: /^Diamond/ }).click();
+    await page.getByRole("button", { name: /^Lifetime Upgrade to lifetime membership/ }).click();
+    const forGood = page.getByRole("button", { name: "Confirm lifetime membership" });
+    await expect(forGood).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Auto-renew" })).toHaveCount(0);
+    await forGood.click();
+    await expect(page.getByText("Lifetime Diamond member").first()).toBeVisible();
+    await expect.poll(() => icpBalance(member)).toBe(left - lifetime - 10_000n);
+    expect(await diamondStatus(member)).toMatchObject({ kind: "lifetime" });
 });

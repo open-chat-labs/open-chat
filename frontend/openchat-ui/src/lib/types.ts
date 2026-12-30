@@ -617,11 +617,14 @@ export interface WalletToken {
   logo?: string;
   /** Balance, in whole tokens. */
   held: number;
+  /** The balance as plain digits, to the ledger's last decimal ("1.999999999999999999"), when `held`, a float, can't
+   *  hold it exactly: Swap's quick picks are taken from it. */
+  heldText?: string;
   /** USD per token. */
   price: number;
   /** Decimal places shown for amounts. */
   dp: number;
-  /** Decimal places Send counts in and accepts, when more than are shown; defaults to dp. */
+  /** Decimal places Send counts in and accepts, and Swap checks its amount in, when more than are shown; defaults to dp. */
   decimals?: number;
   /** Decimal places the amount input accepts, when fewer than dp (e.g. 8 for an 18-decimal token); defaults to dp. */
   inputDp?: number;

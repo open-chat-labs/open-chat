@@ -1,4 +1,4 @@
-use crate::activity_notifications::extract_activity;
+use crate::activity_notifications::{extract_activity, handle_activity_notification};
 use crate::jobs::unlapse_members;
 use crate::model::channels::Channel;
 use crate::model::events::{CommunityEventInternal, GroupImportedInternal};
@@ -518,6 +518,9 @@ pub(crate) fn mark_import_complete(group_id: ChatId, channel_id: ChannelId) {
         state.push_event_to_local_user_index(local_user_index_canister::CommunityEvent::GroupImportComplete(Box::new(
             event,
         )));
+        // Otherwise the LocalUserIndex tells the members' devices which already have the community
+        // that nothing in it has changed, so they never ask for the channel
+        handle_activity_notification(state);
     });
 
     info!(%group_id, "'mark_import_complete' completed");

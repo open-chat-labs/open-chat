@@ -9,6 +9,7 @@
 <script lang="ts">
     import { AuthProvider, isRecoveryPhrase, signInOptions, type OpenChat, type ResourceKey } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
+    import PhraseBoxes from "@openchat/ui/src/lib/components/PhraseBoxes.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
     import { recoveryPhraseOffer } from "@src/logic/auth/recoveryPhrase";
@@ -55,19 +56,27 @@
     );
     let phraseOffer = $state<"none" | "offered" | "only">("none");
     let phrase = $state("");
+    // the user chose the phrase over the other ways: its boxes, in their place
+    let withWords = $state(false);
     onMount(async () => {
         void reAuth.loadProviders();
         phraseOffer = await recoveryPhraseOffer(client, sessionsOwn);
     });
 
     async function withPhrase() {
-        if (busy || working || !isRecoveryPhrase(phrase)) return;
+        if (busy || working) return;
+        if (!isRecoveryPhrase(phrase)) {
+            failure = i18nKey("identity.recoveryPhrase.invalid");
+            return;
+        }
         busy = true;
         failure = undefined;
         try {
             const success = await reAuth.withRecoveryPhrase(phrase);
-            phrase = "";
-            if (success !== undefined) await signedIn(success);
+            if (success !== undefined) {
+                phrase = "";
+                await signedIn(success);
+            }
         } finally {
             busy = false;
         }
@@ -171,57 +180,64 @@
                 onClick={() => reAuth.cancelEmail()} />
         {:else}
             <p class="lead">{lead}</p>
-            {#each options as provider (provider)}
-                {#if provider === AuthProvider.EMAIL}
-                    <label class="field">
-                        <input
-                            type="email"
-                            value={email}
-                            oninput={(e) => (email = e.currentTarget.value)}
-                            placeholder={$_("native.you.account.emailPlaceholder")}
-                            aria-label={$_("native.you.account.email")}
-                            autocomplete="email"
-                            autocapitalize="none" />
-                    </label>
-                    <Button
-                        label={$_("native.you.account.sendLink")}
-                        icon="mail"
-                        variant="secondary"
-                        size="lg"
-                        fullWidth
-                        disabled={busy || !email.includes("@")}
-                        onClick={() => void signIn(provider)} />
+            {#if !withWords}
+                {#each options as provider (provider)}
+                    {#if provider === AuthProvider.EMAIL}
+                        <label class="field">
+                            <input
+                                type="email"
+                                value={email}
+                                oninput={(e) => (email = e.currentTarget.value)}
+                                placeholder={$_("native.you.account.emailPlaceholder")}
+                                aria-label={$_("native.you.account.email")}
+                                autocomplete="email"
+                                autocapitalize="none" />
+                        </label>
+                        <Button
+                            label={$_("native.you.account.sendLink")}
+                            icon="mail"
+                            variant="secondary"
+                            size="lg"
+                            fullWidth
+                            disabled={busy || !email.includes("@")}
+                            onClick={() => void signIn(provider)} />
+                    {:else}
+                        <Button
+                            label={$_(LABELS[provider])}
+                            icon={provider === AuthProvider.PASSKEY ? "passkey" : "key"}
+                            variant={provider === options[0] ? "primary" : "secondary"}
+                            size="lg"
+                            fullWidth
+                            disabled={busy}
+                            onClick={() => void signIn(provider)} />
+                    {/if}
                 {:else}
-                    <Button
-                        label={$_(LABELS[provider])}
-                        icon={provider === AuthProvider.PASSKEY ? "passkey" : "key"}
-                        variant={provider === options[0] ? "primary" : "secondary"}
-                        size="lg"
-                        fullWidth
-                        disabled={busy}
-                        onClick={() => void signIn(provider)} />
-                {/if}
-            {:else}
-                {#if phraseOffer === "none"}<p class="lead">{noSignIn}</p>{/if}
-            {/each}
-            {#if phraseOffer !== "none"}
-                <label class="field">
-                    <input
-                        type="text"
-                        bind:value={phrase}
-                        placeholder={$_("ui.recoveryPhrase.placeholder")}
-                        aria-label={$_("ui.recoveryPhrase.name")}
-                        autocomplete="off"
-                        autocapitalize="none"
-                        spellcheck="false" />
-                </label>
+                    {#if phraseOffer === "none"}<p class="lead">{noSignIn}</p>{/if}
+                {/each}
+            {/if}
+            {#if phraseOffer === "offered" && !withWords}
                 <Button
-                    label={$_("ui.recoveryPhrase.name")}
+                    label={$_("ui.recoveryPhrase.use")}
                     icon="key"
                     variant="secondary"
                     size="lg"
                     fullWidth
-                    disabled={busy || !isRecoveryPhrase(phrase)}
+                    disabled={busy}
+                    onClick={() => (withWords = true)} />
+            {:else if phraseOffer !== "none"}
+                <PhraseBoxes
+                    bind:value={phrase}
+                    label="ui.recoveryPhrase.name"
+                    size="lg"
+                    disabled={busy}
+                    onEdit={() => (failure = undefined)}
+                    onSubmit={() => void withPhrase()} />
+                <p class="lead">{$_("ui.recoveryPhrase.paste")}</p>
+                <Button
+                    label={$_("ui.common.continue")}
+                    size="lg"
+                    fullWidth
+                    disabled={busy || phrase.trim().split(/\s+/).length !== 12}
                     onClick={() => void withPhrase()} />
             {/if}
         {/if}

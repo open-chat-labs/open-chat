@@ -27,12 +27,8 @@ export const rows = [
             "components_mobile/home/Home.svelte:528",
             "components_mobile/TermsUpdatedModal.svelte:47",
         ],
-        desktop: {
-            untested: "built: web/features/terms/TermsDialog.svelte (logic/terms/termsPrompt)",
-        },
-        mobile: {
-            untested: "built: native/shell/TermsSheet.svelte (logic/terms/termsPrompt)",
-        },
+        desktop: "someone on older terms accepts the new ones to go on, and is asked once",
+        mobile: "someone on older terms accepts the new ones to go on, and is asked once",
     },
     {
         id: "app-new-version",
@@ -44,8 +40,8 @@ export const rows = [
             "components/App.svelte:323",
             "components_mobile/App.svelte:246",
         ],
-        desktop: { untested: "built: web/shell/NewVersionBanner.svelte (logic/version)" },
-        mobile: { untested: "built: native/shell/NewVersionBanner.svelte (logic/version)" },
+        desktop: { covered: "app/src/logic/version/newVersionNotice.svelte.spec.ts" },
+        mobile: { covered: "app/src/logic/version/newVersionNotice.svelte.spec.ts" },
     },
     {
         id: "app-suspended-at-start",
@@ -71,10 +67,8 @@ export const rows = [
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
-        desktop: {
-            untested:
-                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: userSuspensionChanged reloads)",
-        },
+        desktop:
+            "someone a moderator suspends can't send, is told why, and can ask for a human review",
         mobile: "the app starts again when its user is suspended while it's open",
     },
     {
@@ -96,10 +90,7 @@ export const rows = [
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
-        desktop: {
-            untested:
-                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: the join outcome starts logic/join)",
-        },
+        desktop: "a link with ?autojoin joins the group it opens",
         mobile: {
             difference: "the link opens the chat, and the user presses Join",
             decided: "Julian 2026-12-22",
@@ -107,17 +98,25 @@ export const rows = [
     },
     {
         id: "app-send-failed",
-        capability: "A poll or swap offer that fails to send says so, rather than vanishing",
+        capability: "A poll that fails to send says so, rather than vanishing",
         legacy: [
             "logic/appEvents/appEvents.ts:88",
             "components/home/Home.svelte:221",
             "components_mobile/home/Home.svelte:151",
         ],
-        desktop: {
-            untested:
-                "built: web/features/app/AppScreen.svelte (subscribeAppEvents: a failed send's toast)",
-        },
-        mobile: { untested: "built: native/shell/Shell.svelte (logic/appEvents)" },
+        desktop: "a poll that can't be sent says so",
+        mobile: "a poll that can't be sent says so",
+    },
+    {
+        id: "app-swap-offer-failed",
+        capability: "A swap offer that fails to send says so, rather than vanishing",
+        legacy: [
+            "logic/appEvents/appEvents.ts:88",
+            "components/home/Home.svelte:221",
+            "components_mobile/home/Home.svelte:151",
+        ],
+        desktop: "a swap offer that fails to send says so, and sending again doesn't pay twice",
+        mobile: "a swap offer that fails to send says so, and sending again doesn't pay twice",
     },
     {
         id: "app-unarchive-failed",
@@ -127,9 +126,7 @@ export const rows = [
             "components_mobile/home/Home.svelte:171",
             "components_mobile/home/Home.svelte:246",
         ],
-        desktop: {
-            untested: "built: web/features/app/AppScreen.svelte (unarchiveChatFailed's toast)",
-        },
+        desktop: "an archived chat opened to write in that won't come out of the archive says so",
         mobile: {
             difference:
                 "a chat that fails to come out of the archive as you write in it says nothing",
@@ -139,16 +136,45 @@ export const rows = [
     {
         id: "app-mention-profile",
         capability:
-            "An @mention opens that person's profile wherever a message shows: pinned messages, message info, details, rules",
+            "An @mention opens that person's profile, in a message and in a group's description",
+        legacy: [
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:348",
+        ],
+        desktop: "a mention in a message or a group's description opens that person's profile",
+        mobile: {
+            difference: "an @mention opens a profile in a conversation only",
+            decided: "Julian 2026-12-22",
+        },
+    },
+    {
+        id: "app-mention-profile-pinned",
+        capability: "An @mention opens that person's profile in a pinned message's text",
         legacy: [
             "components/home/Home.svelte:279",
             "components_mobile/home/Home.svelte:178",
             "components_mobile/home/Home.svelte:348",
         ],
         desktop: {
-            untested:
-                "built: web/features/app/DialogHost.svelte (profile-clicked, listened for on the body)",
+            difference:
+                "links in the pinned list are off, as they were in the old list: Go to message takes you to the message, where they work",
+            decided: "Julian 2026-12-18 (#11187)",
         },
+        mobile: {
+            difference: "an @mention opens a profile in a conversation only",
+            decided: "Julian 2026-12-22",
+        },
+    },
+    {
+        id: "app-mention-profile-rules",
+        capability: "An @mention written into a group's rules opens that person's profile",
+        legacy: [
+            "components/home/Home.svelte:279",
+            "components_mobile/home/Home.svelte:178",
+            "components_mobile/home/Home.svelte:348",
+        ],
+        desktop: { untested: "built: web/features/group/ManageSettings.svelte (formatted)" },
         mobile: {
             difference: "an @mention opens a profile in a conversation only",
             decided: "Julian 2026-12-22",
@@ -161,7 +187,7 @@ export const rows = [
             "Arriving from outside (a notification tap, a deep link, an answered ring) leaves no sheet behind to take Android's next back",
         legacy: ["components_mobile/home/SlidingModals.svelte:232"],
         desktop: APPS,
-        mobile: { untested: "built: native/shell/overlays.svelte.ts (ScreenOverlays)" },
+        mobile: { covered: "app/src/native/shell/overlays.svelte.spec.ts" },
     },
 
     // ── updates in the apps ── (a store build's own notice is store-update, store.mjs)
@@ -175,10 +201,7 @@ export const rows = [
             "utils/version.svelte.ts:65",
         ],
         desktop: APPS,
-        mobile: {
-            untested:
-                "built: native/shell/AppUpdateSheet.svelte (downloading; utils/version.svelte.spec.ts, native/shell/appUpdate.adapter.spec.ts)",
-        },
+        mobile: { covered: "app/src/logic/appUpdate/bundleUpdate.svelte.spec.ts" },
     },
     {
         id: "app-ota-incompatible",
@@ -186,10 +209,7 @@ export const rows = [
             "An app that can't run the new release (a major bump) is stopped by an update required sheet that leads to the store",
         legacy: ["components_mobile/NativeUpgradeBanner.svelte:32", "utils/version.svelte.ts:30"],
         desktop: APPS,
-        mobile: {
-            untested:
-                "built: native/shell/AppUpdateSheet.svelte (required, locked, with a button to the store or, on iOS, the website: #11277; native/shell/appUpdate.adapter.spec.ts)",
-        },
+        mobile: { covered: "app/src/native/shell/appUpdate.adapter.spec.ts" },
     },
     {
         id: "app-ota-failed",
@@ -197,25 +217,29 @@ export const rows = [
             "A download that fails is tried again, the app carrying on with the bundle it has",
         legacy: ["utils/version.svelte.ts:85"],
         desktop: APPS,
-        mobile: {
-            untested:
-                "built: native/shell/AppUpdateSheet.svelte (failed, with Retry; utils/version.svelte.spec.ts)",
-        },
+        mobile: { covered: "app/src/utils/version.svelte.spec.ts" },
     },
     {
         id: "app-shell-update",
-        capability:
-            "The app says when a newer app is published, only when its native side changed, and can be dismissed",
+        capability: "The app says when a newer app is published, only when its native side changed",
         legacy: [
             "components_mobile/NativeUpgradeBanner.svelte:58",
             "logic/appUpdate/updateNotices.svelte.ts:72",
             "utils/shellUpdate.ts:1",
         ],
         desktop: APPS,
-        mobile: {
-            untested:
-                "built: native/shell/AppUpdateSheet.svelte (available; utils/shellUpdate.spec.ts)",
-        },
+        mobile: { covered: "app/src/utils/shellUpdate.spec.ts" },
+    },
+    {
+        id: "app-shell-update-dismissed",
+        capability: "The notice of a newer app can be dismissed, and stays away until the next one",
+        legacy: [
+            "components_mobile/NativeUpgradeBanner.svelte:58",
+            "logic/appUpdate/updateNotices.svelte.ts:72",
+            "utils/shellUpdate.ts:1",
+        ],
+        desktop: APPS,
+        mobile: { covered: "app/src/logic/appUpdate/updateNotices.svelte.spec.ts" },
     },
     {
         id: "app-legacy-install",
@@ -227,10 +251,7 @@ export const rows = [
             "components_mobile/home/Home.svelte:471",
         ],
         desktop: APPS,
-        mobile: {
-            untested:
-                "built: native/shell/AppUpdateSheet.svelte (reinstall; logic/appUpdate/updateNotices.svelte.spec.ts)",
-        },
+        mobile: { covered: "app/src/logic/appUpdate/updateNotices.svelte.spec.ts" },
     },
     {
         // the old tree's back is the browser's history; it asks the shell for no listener
@@ -239,7 +260,7 @@ export const rows = [
             "The iOS app starts without asking the shell for Android's system back, and without the error that brings",
         legacy: ["components_mobile/home/SlidingModals.svelte:232"],
         desktop: APPS,
-        mobile: { untested: "built: native/shell/systemBack.ts (listenForSystemBack)" },
+        mobile: { covered: "app/src/native/shell/systemBack.spec.ts" },
     },
 
     // ── browser push and the service worker ── (the profile's switch is profile-notifications)
@@ -248,8 +269,9 @@ export const rows = [
         capability:
             "A signed-in browser that allows notifications is subscribed to push once the chats are in",
         legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
-        desktop: { untested: "built: logic/notifications/webPush.ts" },
-        mobile: { untested: "built: logic/notifications/webPush.ts" },
+        desktop:
+            "a browser that allows notifications is subscribed to push, and a notification clicked opens its chat",
+        mobile: "a browser that allows notifications is subscribed to push, and a notification clicked opens its chat",
     },
     {
         id: "app-push-prompt",
@@ -269,8 +291,9 @@ export const rows = [
         id: "app-push-click",
         capability: "Clicking a notification while a tab is open takes that tab to the chat",
         legacy: ["components/home/Home.svelte:278", "components_mobile/home/Home.svelte:177"],
-        desktop: { untested: "built: logic/notifications/webPush.ts" },
-        mobile: { untested: "built: logic/notifications/webPush.ts" },
+        desktop:
+            "a browser that allows notifications is subscribed to push, and a notification clicked opens its chat",
+        mobile: "a browser that allows notifications is subscribed to push, and a notification clicked opens its chat",
     },
     {
         id: "app-push-refresh",
@@ -280,8 +303,8 @@ export const rows = [
             "components/home/Home.svelte:278",
             "components_mobile/home/Home.svelte:177",
         ],
-        desktop: { untested: "built: logic/notifications/webPush.ts" },
-        mobile: { untested: "built: native/shell/Shell.svelte" },
+        desktop: { untested: "built: OpenChat.notificationReceived refreshes the chat" },
+        mobile: { untested: "built: OpenChat.notificationReceived refreshes the chat" },
     },
     {
         id: "app-service-worker-cache",
@@ -298,8 +321,8 @@ export const rows = [
             "components/home/CurrentChat.svelte:181",
             "components_mobile/home/CurrentChat.svelte:113",
         ],
-        desktop: { untested: "built: logic/notifications/webPush.ts" },
-        mobile: { untested: "built: logic/notifications/webPush.ts" },
+        desktop: { covered: "app/src/logic/notifications/webPush.spec.ts" },
+        mobile: { covered: "app/src/logic/notifications/webPush.spec.ts" },
     },
 
     // ── the browser tab ──
@@ -335,7 +358,7 @@ export const rows = [
             difference: "v3 desktop sets nothing against the zoom",
             decided: "Julian 2026-12-22",
         },
-        mobile: { untested: "built: native/viewport.ts (maximum-scale=1 on iOS)" },
+        mobile: { covered: "app/src/native/viewport.spec.ts" },
     },
     {
         id: "app-install-prompt",
@@ -372,8 +395,8 @@ export const rows = [
             decided: "Julian 2026-12-22",
         },
         mobile: {
-            untested:
-                "built: native/App.svelte (Try again and Reload, without the error's text; utils/native/nativeApp.spec.ts)",
+            difference: "the crash screen shows a fixed message, not the error's text",
+            decided: "Julian 2026-12-28",
         },
     },
     {
@@ -394,9 +417,7 @@ export const rows = [
         id: "app-not-found",
         capability: "An unknown URL says Page not found, with a way back to the chats",
         legacy: ["components_mobile/Router.svelte:232", "components_mobile/NotFound.svelte:15"],
-        desktop: {
-            untested: "built: web/features/app/RouteScreen.svelte (pageNotFound, with Home)",
-        },
+        desktop: "an unknown URL says Page not found, with a way back to the chats",
         mobile: "an unknown URL says Page not found, with a way back to the chats",
     },
 
@@ -411,10 +432,8 @@ export const rows = [
             "components_mobile/home/Home.svelte:224",
             "components_mobile/ShareMessageModal.svelte:28",
         ],
-        desktop: {
-            untested: "built: web/router/Router.svelte (isShareRoute opens the chat picker)",
-        },
-        mobile: "text shared to the installed web app goes to the chat picked, once",
+        desktop: "text shared to the installed web app goes to the chat picked",
+        mobile: "text shared to the installed web app goes to the chat picked",
     },
 
     // ── embedded in a partner's site ──
@@ -466,7 +485,8 @@ export const rows = [
             "components/landingpages/Intro.svelte:9",
         ],
         desktop: {
-            untested: "built: web/router/regions.ts (/ signed out is the marketing Landing)",
+            difference: "a phone never gets the desktop tree at / (utils/layout.ts selectLayout)",
+            decided: "#10366 (N3): phones get the native tree",
         },
         mobile: { missing: "#11247" },
     },

@@ -6,6 +6,7 @@
 <script lang="ts">
     import {
         chatsInitialisedStore,
+        identityLoadFailedStore,
         identityStateStore,
         platformModeratorStore,
         platformOperatorStore,
@@ -13,6 +14,7 @@
         routeForScope,
         routerNavigationStore,
         selectedAuthProviderStore,
+        storageUnavailableStore,
         type OpenChat,
         type RouteParams,
     } from "@client";
@@ -53,6 +55,7 @@
     import { cseaDoc } from "./csea";
     import { FeaturedCommunities } from "./featuredCommunities.svelte";
     import {
+        diamondUpgradeStep,
         docPageFor,
         docPagePath,
         isEmailLinkPage,
@@ -128,9 +131,12 @@
     });
 
     // leaving the page mid sign-in (Back, a link) walks away from it, as closing its dialog does;
-    // a page left because its sign-in went through has nothing going
-    onDestroy(() => {
+    // a page left because its sign-in went through has nothing going. Asked in an $effect.pre's
+    // teardown, which goes before the dialog's: its unmount ends the wait for an emailed link (#11471)
+    $effect.pre(() => () => {
         if (pageSignIns.left()) auth.cancel();
+    });
+    onDestroy(() => {
         auth.dispose();
         featured.dispose();
     });
@@ -238,10 +244,24 @@
         onEnterApp: openDiamondDialog,
         appHref: "/",
     }));
-    function startDiamondUpgrade() {
-        if (signedIn) openDiamondDialog();
-        else diamondSignIn.open("login");
-    }
+    // pressed before the stored session has loaded, it goes on once that has (diamondUpgradeStep),
+    // unless they've gone to another page by then
+    let upgradeAsked = $state(false);
+    const startDiamondUpgrade = () => (upgradeAsked = true);
+    $effect(() => {
+        if (!upgradeAsked) return;
+        if (docPage !== "diamond") {
+            upgradeAsked = false;
+            return;
+        }
+        const step = diamondUpgradeStep(
+            $identityStateStore,
+            $identityLoadFailedStore || $storageUnavailableStore,
+        );
+        if (step === "wait") return;
+        upgradeAsked = false;
+        untrack(() => (step === "open_app" ? openDiamondDialog() : diamondSignIn.open("login")));
+    });
     const landing = $derived(
         route.kind === "home_route" ||
             route.kind === "home_landing_route" ||

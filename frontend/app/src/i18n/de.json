@@ -52,6 +52,7 @@
         "gate": "Zugangstor",
         "gateCheckFailed": "Zugangstor nicht erreicht",
         "refusedRequirement": "Beim Beitrittsversuch nicht erfüllt",
+        "joinedCommunityNotChannel": "Du bist {community} beigetreten, aber nicht {channel}. Ein erneuter Versuch betrifft nur den Kanal.",
         "channelTakesLifetimeDiamond": "Der Kanal akzeptiert auch eine lebenslange Diamond-Mitgliedschaft.",
         "confirmNeuron": {
             "any": "Ich halte ein Neuron in {name}.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "Bitte installieren Sie OpenChat neu",
         "reinstallMessage": "Diese Kopie von OpenChat kann nicht mehr aktualisiert werden und wird irgendwann nicht mehr funktionieren. Laden Sie die aktuelle Version herunter, um weiterhin Updates zu erhalten.",
         "reinstallUninstallOld": "Deinstallieren Sie diese Version, sobald Sie die neue installiert haben. Wenn beide laufen, kommt jede Benachrichtigung doppelt an.",
-        "reinstallDownload": "Aktuelle Version herunterladen",
-        "failedTitle": "Update fehlgeschlagen",
-        "failedMessage": "Das Update konnte nicht heruntergeladen werden. OpenChat läuft wie bisher weiter und versucht es in einer Minute erneut."
+        "reinstallDownload": "Aktuelle Version herunterladen"
     },
     "fullScreenCalls": {
         "title": "Anrufe im Vollbild",
@@ -1581,7 +1580,7 @@
         "recoveryPhrase": {
             "invalid": "Das ist keine Wiederherstellungsphrase. Prüfe die Schreibweise und Reihenfolge der Wörter.",
             "notFound": "Kein Konto verwendet diese Wiederherstellungsphrase.",
-            "oldStillLinked": "Deine neue Phrase funktioniert, aber die alte konnte nicht entfernt werden. Versuche es noch einmal, um sie zu entfernen."
+            "oldStillLinked": "Die alte Phrase konnte nicht entfernt werden, deshalb hast du deine neue noch nicht. Versuche es noch einmal."
         },
         "recoveryEmail": {
             "add": "Wiederherstellungs-E-Mail hinzufügen",
@@ -1602,7 +1601,7 @@
             "tryAnother": "Andere versuchen"
         },
         "proceed": "Fortfahren",
-        "signIn_approver": "Melden Sie sich mit dem Identitätsanbieter an, den Sie aktuell verwenden",
+        "signIn_approver": "Um deine neue Anmeldemethode zu bestätigen, melde dich mit der an, die du bereits verwendest.",
         "signIn_initiator": "Melden Sie sich mit dem Identitätsanbieter an, den Sie mit Ihrem OpenChat-Konto verknüpfen möchten",
         "signInCurrent": "Melden Sie sich mit dem Identitätsanbieter an, den Sie aktuell verwenden",
         "signInNext": "Erstellen Sie die Internetidentität, die Sie mit Ihrem OpenChat-Konto verknüpfen möchten, oder melden Sie sich damit an.",
@@ -2897,7 +2896,7 @@
             "historyHidden": "Für neue Mitglieder verborgen",
             "viewAll": "Alle anzeigen · {count}",
             "muteEveryone": "@everyone stummschalten",
-            "muteEveryoneHelp": "Nachrichten, die @everyone erwähnen, benachrichtigen dich nicht.",
+            "muteEveryoneHelp": "Solange dieser Chat stummgeschaltet ist, benachrichtigen dich auch Nachrichten, die @everyone erwähnen, nicht.",
             "rules": "Regeln",
             "manage": {
                 "title": "Verwalten",

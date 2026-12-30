@@ -203,6 +203,7 @@ const cryptoMembers = [
 // DiamondDialog: the backend's own prices in CHAT and ICP (only those offered), each token's approval fee, and a
 // purchase that resolves with the new membership end
 const diamondDemo = {
+  planEnd: (plan: string, now: number, from = now) => from + (plan === '1y' ? 365 : plan === '3m' ? 91 : 30) * 864e5,
   prices: { '1m': 2, '3m': 5, '1y': 15, life: 60 },
   tokenPrices: { CHAT: { '1m': 2, '3m': 5, '1y': 15, life: 60 }, ICP: { '1m': 0.15, '3m': 0.35, '1y': 1, life: 4 } },
   approvalFees: { CHAT: 0.001, ICP: 0.0001 },
@@ -695,6 +696,7 @@ export const samples: Record<string, Record<string, unknown>> = {
   WebhookDialog: {
     dialogMode: 'edit',
     webhook: { id: 'wh-ci', name: 'ci_builds', color: 'blue', url: 'https://oc.app/webhook/eypkj-sqjl7-lhksa-5j6vq/155810f3b90cb851aa633fc4aa435482' },
+    guideUrl: 'https://github.com/open-chat-labs/open-chat-bots',
     takenNames: ['ci_builds', 'monitoring_alerts'],
     nameMin: 3,
     nameMax: 15,

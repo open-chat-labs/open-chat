@@ -619,6 +619,19 @@ describe("signing in", () => {
             expect(register).toHaveBeenCalledOnce();
         });
 
+        /** The last way signed in is the one used: a passkey only when the sign-up made one. */
+        test("the last sign-in method is the wallet that signed in, not a passkey", async () => {
+            set({ kind: "registering" });
+            selectedAuthProviderStore.set(AuthProvider.ETH);
+            await client.signUp("newperson", undefined, true);
+            expect(selectedAuthProviderStore.value).toBe(AuthProvider.ETH);
+
+            set({ kind: "anon" });
+            await client.signUp("another", undefined, true);
+            expect(passkey).toHaveBeenCalledOnce();
+            expect(selectedAuthProviderStore.value).toBe(AuthProvider.PASSKEY);
+        });
+
         /** Invariant 8: one sign-up never makes a second passkey, even when the first left no
          * identity to make the account with. */
         test("never makes a second passkey", async () => {

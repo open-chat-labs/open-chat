@@ -332,6 +332,7 @@
       "signIn": "Sign in",
       "signInPasskey": "Sign in with Passkey",
       "signInTitle": "Sign in to OpenChat",
+      "confirmTitle": "Confirm it's you",
       "signInWith": "Sign in with {name}",
       "signupFailed": "Couldn’t create your account. Try again.",
       "taken": "Taken",
@@ -687,6 +688,7 @@
       "title": "You're previewing {name}"
     },
     "conversationHeader": {
+      "actionNew": "{label}, new",
       "everyoneMuted": "@everyone mentions muted",
       "hidePanel": "Hide side panel",
       "inFavourites": "In your favourites",
@@ -938,7 +940,7 @@
       },
       "rules": {
         "clear": "Clear",
-        "enable": "Enable rules for the group",
+        "enable": "Enable rules",
         "enableHint": "New members have to agree to the rules before they join.",
         "error": "Rules are enabled — write them here, or turn rules off.",
         "help": "The field grows as you type.",
@@ -1035,13 +1037,13 @@
       "inProgress": "In progress",
       "nextIn": "Next puzzle in {countdown}",
       "options": "Puzzle options",
+      "play": "Play",
       "remind": "Remind me daily",
       "reminderOn": "Daily reminder on",
       "solved": "Solved",
       "teaser": "A 5-minute logic puzzle",
       "title": "Today's puzzle · Bridges",
       "titleToday": "Today's puzzle",
-      "tryIt": "Try it",
       "unavailable": "No puzzle today. Check back tomorrow.",
       "view": "View"
     },
@@ -2264,6 +2266,12 @@
       "reactTip": "React",
       "removeReaction": "Remove {emoji}"
     },
+    "messageStatus": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "read": "Read",
+      "failed": "Not sent"
+    },
     "miniCall": {
       "backToCall": "Back to call",
       "joining": "Joining…",
@@ -2302,6 +2310,11 @@
       "pinPad": {
         "label": "PIN",
         "delete": "Delete"
+      },
+      "updateRow": {
+        "updating": "Updating OpenChat",
+        "ready": "Update ready",
+        "reload": "Reload"
       }
     },
     "navRail": {
@@ -2541,10 +2554,11 @@
       "generate": "Generate recovery phrase",
       "warning": "Write these 12 words down in order and keep them somewhere safe. Anyone who has them can get into your account and your wallet.",
       "once": "You won't be able to see this phrase again. If you lose it, you can generate a new one while you're signed in.",
-      "next": "Next, sign in again to confirm. The phrase won't work until you do.",
+      "next": "You'll sign in again to confirm it's you, then see your 12 words.",
+      "confirm": "Sign in again and we'll create your recovery phrase and show you the 12 words.",
       "copy": "Copy phrase",
       "saved": "I've saved my phrase",
-      "placeholder": "12 words, with spaces between",
+      "paste": "You can paste all 12 words into any box.",
       "recover": "Recover account",
       "use": "Use a recovery phrase",
       "recoverTitle": "Recover your account",
@@ -3599,12 +3613,12 @@
       "numbersOnly": "Numbers only",
       "optional": "· OPTIONAL",
       "pickAtLeastOne": "Pick at least one token — the wallet is empty.",
-      "pinBlurb": "Six digits, asked for before anything leaves the wallet. Receiving and swapping stay unaffected.",
+      "pinBlurb": "Six digits, asked for before anything leaves the wallet, swaps included. Receiving stays unaffected.",
       "pinConfirmBlurb": "Type the same six digits again — a typo here would lock you out of transfers.",
       "pinMismatch": "Those did not match — start again.",
       "pinNotSet": "NOT SET",
       "pinOffDesc": "Turn this on to add a six-digit step before anything leaves the wallet.",
-      "pinOnDesc": "Six digits, asked for before anything leaves the wallet. Receiving and swapping are unaffected.",
+      "pinOnDesc": "Six digits, asked for before anything leaves the wallet, swaps included. Receiving is unaffected.",
       "pinOnTransfers": "PIN on transfers",
       "pinRejected": "That PIN wasn't accepted. Try again.",
       "pinSaveFailed": "Couldn't save the PIN. Try again.",

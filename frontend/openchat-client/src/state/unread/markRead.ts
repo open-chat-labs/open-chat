@@ -452,10 +452,18 @@ export class MessageReadTracker {
         return undefined;
     }
 
+    // The oldest unread mention, whatever order they're held in
     getFirstUnreadMention(chat: ChatSummary): Mention | undefined {
-        return chat.membership.mentions.find(
-            (m) => !this.isRead({ chatId: chat.id }, m.messageIndex, m.messageId),
-        );
+        let first: Mention | undefined;
+        for (const m of chat.membership.mentions) {
+            if (
+                (first === undefined || m.messageIndex < first.messageIndex) &&
+                !this.isRead({ chatId: chat.id }, m.messageIndex, m.messageId)
+            ) {
+                first = m;
+            }
+        }
+        return first;
     }
 
     markAllRead(chat: ChatSummary) {

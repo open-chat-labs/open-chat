@@ -10,6 +10,7 @@ import {
 } from "@playwright/test";
 import { lease } from "../replica/pool.mjs";
 import { leasesDir, ownReplica, poolDir } from "../replica/replica.mjs";
+import { standInForEmojiCdn } from "./emoji";
 
 /** The new UI's two trees: src/web (desktop) and src/native (mobile: phones and the native apps). */
 export type Tree = "desktop" | "mobile";
@@ -74,6 +75,7 @@ export async function newUser(
     await context.addInitScript((key) => {
         if (localStorage.getItem(key) === null) localStorage.setItem(key, "false");
     }, "openchat_chit_popup");
+    await standInForEmojiCdn(context);
     const page = await context.newPage();
     countViteReloads(page);
     // the passkey lives on this session: read it (passkeyOf) before the page closes
@@ -213,11 +215,17 @@ export async function signInPooled(
     user.username = pooled.username;
 }
 
-/** The passkey a user signed up with. */
-export async function passkeyOf(user: User): Promise<Credential> {
+/** Every passkey a user's authenticator holds. */
+export async function passkeysOf(user: User): Promise<Credential[]> {
     const { credentials } = await user.cdp.send("WebAuthn.getCredentials", {
         authenticatorId: user.authenticatorId,
     });
+    return credentials;
+}
+
+/** The passkey a user signed up with. */
+export async function passkeyOf(user: User): Promise<Credential> {
+    const credentials = await passkeysOf(user);
     expect(credentials).toHaveLength(1);
     return credentials[0];
 }

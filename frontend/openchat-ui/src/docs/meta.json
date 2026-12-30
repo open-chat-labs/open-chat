@@ -3748,6 +3748,17 @@
         "doc": ""
       },
       {
+        "name": "gifSearch",
+        "type": "ComposerProps['gifSearch']",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": ""
+      },
+      {
         "name": "onMoreGifs",
         "type": "ComposerProps['onMoreGifs']",
         "default": null,
@@ -6394,6 +6405,106 @@
       }
     ],
     "group": "library"
+  },
+  {
+    "name": "PhraseBoxes",
+    "source": "by hand (2026-12-27)",
+    "hash": "",
+    "description": "A recovery phrase's 12 words, each in a numbered box, to type or paste into or, `readonly`, to show. A whole phrase pasted into any box fills them all; a space or Enter moves on to the next. The sign-in dialog, the profile's new phrase and v3 mobile's.",
+    "preview": {
+      "width": 420,
+      "height": 190
+    },
+    "props": [
+      {
+        "name": "value",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "The words, a space between boxes. Bindable."
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": true,
+        "doc": "Resource key (or literal text): what the words are, for a screen reader. Each box's name is this and its number."
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "false",
+        "required": false,
+        "doc": "Shows the words, with nothing to type into."
+      },
+      {
+        "name": "size",
+        "type": "'md' | 'lg'",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "'md'",
+        "required": false,
+        "doc": "md for a desktop dialog, lg for a phone."
+      },
+      {
+        "name": "columns",
+        "type": "number",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "3",
+        "required": false,
+        "doc": "Boxes in a row."
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": "false",
+        "required": false,
+        "doc": ""
+      },
+      {
+        "name": "onEdit",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": false,
+        "doc": "The words were changed by the user."
+      },
+      {
+        "name": "onSubmit",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "componentDefault": null,
+        "required": false,
+        "doc": "Enter, with every box filled."
+      }
+    ]
   },
   {
     "name": "PinBoxes",
@@ -9698,6 +9809,17 @@
         "doc": "Render in place instead of as a modal."
       },
       {
+        "name": "confirming",
+        "type": "boolean",
+        "default": false,
+        "editor": "boolean",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "false",
+        "doc": "Signing in again to confirm it's the user: titled so, and only as tall as what it offers. Say what for in `reason`."
+      },
+      {
         "name": "reason",
         "type": "string",
         "default": "",
@@ -11684,6 +11806,17 @@
         "doc": "DailyPuzzleCard's \"⋯\" menu (see there)."
       },
       {
+        "name": "puzzleHow",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The puzzle card's How to play button (see DailyPuzzleCard's `how`)."
+      },
+      {
         "name": "puzzleCountdown",
         "type": "string",
         "default": null,
@@ -12590,6 +12723,17 @@
         "doc": "Channels: people to invite from outside the community (or use onSearchPeople)."
       },
       {
+        "name": "canAddMembers",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "Channels: false when the community's members can't be added directly (a public community's): they're invited like anyone else, with no choice between the two."
+      },
+      {
         "name": "preselected",
         "type": "string[]",
         "default": null,
@@ -12950,7 +13094,18 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "The \"⋯\" menu's items, by their action; defaults to all three. With none, there's no menu."
+        "doc": "The \"⋯\" menu's items, by their action; defaults to both (Remind me, Hide). With none, there's no menu."
+      },
+      {
+        "name": "how",
+        "type": "boolean",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": "true",
+        "doc": "New / progress: the How to play button (onAction('puzzleHow'))."
       },
       {
         "name": "onAction",
@@ -13076,6 +13231,17 @@
         "required": true,
         "componentDefault": null,
         "doc": "Plan prices in CHAT, from the backend. Plans without a price aren't offered."
+      },
+      {
+        "name": "planEnd",
+        "type": "(plan: PlanKey, now: number, memberUntil?: number) => number | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "When a plan bought now ends, in ms: the backend's own length for it, from the end of the membership being extended (`memberUntil`, in ms) when there is one. Nothing for lifetime."
       },
       {
         "name": "chatUsd",
@@ -16687,6 +16853,17 @@
         "doc": "The join's payments recur: the host's text saying so and how often (a resource key or literal text), shown with the charges."
       },
       {
+        "name": "notice",
+        "type": "string",
+        "default": null,
+        "editor": "text",
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "What to know before trying again: the host's text (a resource key or literal text), shown above the requirements, e.g. that the community was joined but not the channel."
+      },
+      {
         "name": "ownerShare",
         "type": "number",
         "default": 0.98,
@@ -17938,7 +18115,7 @@
     "name": "MediaViewer",
     "source": "lib/MediaViewer.dc.html",
     "hash": "70bfbc8d",
-    "description": "A photo, video or GIF full screen: the sender, time and Download / Reply / Forward / Close on top; ‹ › and ←/→, dots and \"2 / 5\" for several items; the caption, quick reactions (with EmojiPicker over the viewer) and the zoom pill under it. Zoom 1×–4× (wheel, double click, pinch, + − 0), pan where the image overflows, with a rubber-band edge. The bar fades after 3s idle. `touch`: drag between items, a tap shows or hides the chrome. `index` is bindable, and each item may carry its own message's sender, time, caption and reactions, so a host can page through several messages.",
+    "description": "A photo, video or GIF full screen: the sender, time and Download / Reply / Forward / Close on top; ‹ › and ←/→, dots and \"2 / 5\" for several items; the caption, quick reactions (with EmojiPicker over the viewer) and the zoom pill under it. Zoom 1×–4× (wheel, double click, pinch, + − 0), pan where the image overflows, with a rubber-band edge. The bar fades after 3s idle. A click on an image or GIF hides all the chrome until the mouse moves off, a click, a wheel zoom or a key. `touch`: drag between items, a tap shows or hides the chrome. `index` is bindable, and each item may carry its own message's sender, time, caption and reactions, so a host can page through several messages.",
     "preview": {
       "width": 900,
       "height": 640
@@ -18621,6 +18798,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "What the GIF tab is to show, as it opens and as its search changes: \"\" for the trending GIFs, else the words typed (once typing pauses, 500ms, from 3 characters), a category's (Reactions → \"reactions\", Celebrate, Crypto, Thanks → \"thank you\") or a related term picked (by hand)."
+      },
+      {
+        "name": "gifSearch",
+        "type": "{ key: string | number; query: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Opens the picker's GIF tab from the host (a command's): each new `key` shows the GIFs for `query`, in its search field (\"\" for the trending ones). Needs `gifs` (by hand)."
       },
       {
         "name": "onMoreGifs",
@@ -21220,6 +21408,28 @@
         "doc": "Why a username typed can't be one (resource key or literal text), or nothing when it can: shown as it's typed, and nothing is saved until it can. Without it, the dialog's own check (3+ letters, numbers and underscores)."
       },
       {
+        "name": "onHandleInput",
+        "type": "(handle: string) => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "The username being typed (trimmed), from when its editor opens: for the host to check whether it's free."
+      },
+      {
+        "name": "handleError",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Why the username being typed can't be used, once the host knows (resource key or literal text): shown under it. Nothing while the host is finding out."
+      },
+      {
         "name": "onPreviewRingtone",
         "type": "(tone) => void | (() => void)",
         "default": null,
@@ -21250,7 +21460,7 @@
         "section": null,
         "required": false,
         "componentDefault": null,
-        "doc": "Link a new recovery phrase, in place of the account's old one (the host also confirms with the current method). Hidden without it."
+        "doc": "Link a new recovery phrase, in place of the account's old one (the host also confirms with the current method). Its words are shown once this resolves. Hidden without it."
       },
       {
         "name": "newPhrase",
@@ -27060,6 +27270,17 @@
         "doc": ""
       },
       {
+        "name": "guideUrl",
+        "type": "string",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The bots developer guide the explainer links to."
+      },
+      {
         "name": "takenNames",
         "type": "string[]",
         "default": null,
@@ -29551,5 +29772,40 @@
       }
     ],
     "group": "pages"
+  },
+  {
+    "name": "UpdateRow",
+    "source": "Native Prototype.dc.html, by hand (2026-12-23)",
+    "hash": "",
+    "description": "The over-the-air update's 48px row above the tab bar: the download's progress as a line along its top edge, then Update ready with a Reload pill. Its height is the host's `--update-row`, which `--tab-bar-h` counts in.",
+    "preview": {
+      "width": 402,
+      "height": 48
+    },
+    "group": "native",
+    "props": [
+      {
+        "name": "update",
+        "type": "UpdateRowState | undefined",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "The update to show, or undefined for none (the host closes the row with `--update-row`)."
+      },
+      {
+        "name": "onReload",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": true,
+        "componentDefault": null,
+        "doc": "Reload was pressed."
+      }
+    ]
   }
 ]

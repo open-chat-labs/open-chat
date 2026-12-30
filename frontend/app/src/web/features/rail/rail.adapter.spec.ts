@@ -146,9 +146,12 @@ describe("a rail item's unread mark", () => {
         ).toEqual({ dot: false });
     });
 
-    test("shows a mention alone as a dot with no number", () => {
+    test("shows a mention alone as a dot with no number, in a muted chat too", () => {
         expect(
-            railItemUnread("chats", unread({ directAndGroup: chats({ mentions: true }) })),
+            railItemUnread(
+                "chats",
+                unread({ directAndGroup: chats({ muted: 1, mentions: true }) }),
+            ),
         ).toEqual({ dot: true });
     });
 

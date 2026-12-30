@@ -52,6 +52,7 @@
         "gate": "Brama dostępowa",
         "gateCheckFailed": "Brama dostępu nie została spełniona",
         "refusedRequirement": "Niespełnione podczas próby dołączenia",
+        "joinedCommunityNotChannel": "Dołączono do {community}, ale nie do {channel}. Kolejna próba dotyczy tylko kanału.",
         "channelTakesLifetimeDiamond": "Kanał akceptuje też dożywotnie członkostwo Diamentowe.",
         "confirmNeuron": {
             "any": "Mam neuron w {name}.",
@@ -302,9 +303,7 @@
         "reinstallTitle": "Zainstaluj ponownie OpenChat",
         "reinstallMessage": "Ta kopia OpenChat nie może być już aktualizowana i w pewnym momencie przestanie działać. Pobierz aktualną wersję, aby nadal otrzymywać aktualizacje.",
         "reinstallUninstallOld": "Po zainstalowaniu nowej odinstaluj tę. Jeśli obie są zainstalowane, każde powiadomienie przychodzi dwa razy.",
-        "reinstallDownload": "Pobierz aktualną wersję",
-        "failedTitle": "Aktualizacja nie powiodła się",
-        "failedMessage": "Nie udało się pobrać aktualizacji. OpenChat działa dalej bez zmian i spróbuje ponownie za minutę."
+        "reinstallDownload": "Pobierz aktualną wersję"
     },
     "fullScreenCalls": {
         "title": "Połączenia na pełnym ekranie",
@@ -1581,7 +1580,7 @@
         "recoveryPhrase": {
             "invalid": "To nie jest fraza odzyskiwania. Sprawdź pisownię i kolejność słów.",
             "notFound": "Żadne konto nie używa tej frazy odzyskiwania.",
-            "oldStillLinked": "Nowa fraza działa, ale nie udało się usunąć starej. Spróbuj ponownie, aby ją usunąć."
+            "oldStillLinked": "Nie udało się usunąć starej frazy, więc nie masz jeszcze nowej. Spróbuj ponownie."
         },
         "recoveryEmail": {
             "add": "Dodaj e-mail odzyskiwania",
@@ -1602,7 +1601,7 @@
             "tryAnother": "Spróbuj innego"
         },
         "proceed": "Przystępować",
-        "signIn_approver": "Zaloguj się przy użyciu aktualnie używanego dostawcy tożsamości",
+        "signIn_approver": "Aby zatwierdzić nową metodę logowania, zaloguj się tą, której już używasz.",
         "signIn_initiator": "Zaloguj się przy użyciu dostawcy tożsamości, którego chcesz połączyć ze swoim kontem OpenChat",
         "signInCurrent": "Zaloguj się przy użyciu dostawcy tożsamości, którego aktualnie używasz",
         "signInNext": "Utwórz lub zaloguj się przy użyciu tożsamości internetowej, którą chcesz połączyć ze swoim kontem OpenChat",
@@ -2897,7 +2896,7 @@
             "historyHidden": "Ukryta przed nowymi członkami",
             "viewAll": "Pokaż wszystko · {count}",
             "muteEveryone": "Wycisz @everyone",
-            "muteEveryoneHelp": "Wiadomości ze wzmianką @everyone nie wysyłają ci powiadomień.",
+            "muteEveryoneHelp": "Gdy ten czat jest wyciszony, wiadomości ze wzmianką @everyone też nie wysyłają ci powiadomień.",
             "rules": "Zasady",
             "manage": {
                 "title": "Zarządzaj",
