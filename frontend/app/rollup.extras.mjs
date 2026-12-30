@@ -348,6 +348,10 @@ const MOUNTS_NATIVE_LAYOUT = `(function () {
         return (coarse && !hover && width < 1024) || (width < 768 && !(!coarse && hover));
     })()`;
 
+// Whether the page is the website's home page: "/" for someone signed out (`isWebsitePage` in
+// utils/layout.ts), which a browser shows in the desktop site. `signedIn` is the script's.
+const HOME_PAGE = `(!signedIn && location.pathname === "/" && !${IS_NATIVE_APP})`;
+
 // Whether the user picked the classic interface (`interfaceChoiceOf` in utils/layout.ts), which counts
 // both new UIs as left out of the build
 const PICKED_CLASSIC = `(function () {
@@ -473,7 +477,7 @@ export function generateStartupScript({
     const mobile = `${mobileLayout} === "v2" && narrow`;
     const mounts = nativeLayout
         ? {
-              native: `!classic && ${MOUNTS_NATIVE_LAYOUT}`,
+              native: `!classic && !${HOME_PAGE} && ${MOUNTS_NATIVE_LAYOUT}`,
               mobile: `classic && ${mobile}`,
               web: `!classic && !native && ${webLayout}`,
           }
@@ -492,15 +496,21 @@ export function generateStartupScript({
 
     return `(function () {
     var narrow = window.innerWidth < 768;
+    // whether someone is signed in here, as signedInHere in openchat-client goes by it
+    var signedIn = false;
+    try {
+        var recorded = localStorage.getItem("openchat_signed_in");
+        signedIn = recorded === null
+            ? localStorage.getItem("openchat_selected_auth_provider") !== null
+            : recorded === "true";
+    } catch (e) {}
     var classic = ${webLayout || nativeLayout ? PICKED_CLASSIC : "false"};
     var native = ${mounts.native};
     var mobile = ${mounts.mobile};
     var web = ${mounts.web};
     var mode;
-    var signedInBefore = false;
     try {
         mode = localStorage.getItem("openchat_startup_theme_mode");
-        signedInBefore = localStorage.getItem("openchat_selected_auth_provider") !== null;
     } catch (e) {}
     if (mode ? mode === "dark" : mobile || window.matchMedia("(prefers-color-scheme: dark)").matches) {
         document.documentElement.style.backgroundColor = "${STARTUP_DARK_BACKGROUND}";
@@ -511,8 +521,8 @@ export function generateStartupScript({
         link.href = "/" + file;
         document.head.appendChild(link);
     }
-    // someone who hasn't signed in here, unless they followed a link to a chat
-    var visitor = !signedInBefore && location.pathname.split("/").filter(Boolean).length < 2;
+    // someone who isn't signed in here, unless they followed a link to a chat
+    var visitor = !signedIn && location.pathname.split("/").filter(Boolean).length < 2;
     (native ? (${native}) : mobile ? ${startChunks("mobile")} : web ? (${web}) : ${startChunks("desktop")}).forEach(preload);
     var locales = ${JSON.stringify(locales)};
     var uiLocales = ${JSON.stringify(uiLocales)};

@@ -10,6 +10,7 @@ export { createSetStore } from "./stores/setStore";
 export type { TypersByKey } from "./stores/typing";
 export { builtinBot } from "./utils/builtinBotCommands";
 export * from "./utils/restrictedContent";
+export { signedInHere } from "./utils/signedInHere";
 export {
     ApproveError,
     EXTERNAL_WALLETS_ENABLED,

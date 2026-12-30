@@ -920,6 +920,7 @@ import {
     formatTimeRemaining,
 } from "./utils/time";
 import { initialiseTracking, startTrackingSession, trackEvent } from "./utils/tracking";
+import { recordSignedInHere } from "./utils/signedInHere";
 import { startSwCheckPoller } from "./utils/updateSw";
 import { addQueryStringParam } from "./utils/url";
 import {
@@ -1426,6 +1427,10 @@ export class OpenChat {
     }
 
     updateIdentityState(newState: IdentityState) {
+        // before the stores' subscribers, which may load the page by it. Not for a sign-up under way
+        // ("registering"): the home page would load again before the account is made
+        if (newState.kind === "anon") recordSignedInHere(false);
+        if (newState.kind === "logged_in") recordSignedInHere(true);
         identityStateStore.update((previous) => {
             return {
                 ...newState,
@@ -2456,6 +2461,7 @@ export class OpenChat {
                 );
             }
         } finally {
+            recordSignedInHere(false);
             window.location.replace("/");
         }
     }

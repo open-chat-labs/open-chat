@@ -1,6 +1,6 @@
 import { sendText } from "../fixtures/messages";
 import { openDirectChat } from "../fixtures/routes";
-import { expect, freshUsername, signUp, test, userIdOf } from "../fixtures/users";
+import { expect, freshUsername, MOBILE_START, signUp, test, userIdOf } from "../fixtures/users";
 
 // The Getting started card at the top of a new account's Chats (#10835). The pool's users are
 // more than 14 days old by the time a run uses them, so this one signs up.
@@ -38,7 +38,7 @@ test("a new account's Getting started card ticks its steps off, and once closed 
         async () => (await window.__ocTest!.client.createAccountLinkingCode())?.value,
     );
     const phone = await users.add("phone");
-    await phone.page.goto("/");
+    await phone.page.goto(MOBILE_START);
     await phone.page.getByRole("button", { name: "I already have an account" }).click();
     await phone.page.getByRole("button", { name: /^Link with existing account/ }).click();
     await phone.page.getByRole("textbox", { name: "Linking code" }).fill(code!);

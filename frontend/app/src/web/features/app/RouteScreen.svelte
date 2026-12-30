@@ -7,6 +7,7 @@
         identityStateStore,
         querystringStore,
         routeStore,
+        signedInHere,
         identityLoadFailedStore,
         storageUnavailableStore,
         type OpenChat,
@@ -15,6 +16,11 @@
     import EmptyState from "@openchat/ui/src/lib/components/EmptyState.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import { navigate } from "@src/utils/navigation";
+    import {
+        loadsAnotherTree,
+        STARTUP_LAYOUT_CONTEXT,
+        type StartupLayout,
+    } from "@src/utils/layout";
     import { getContext, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { LazyModule } from "../../lazyModule.svelte";
@@ -39,6 +45,23 @@
     const regions = $derived(
         regionsFor($routeStore, signedOut, $querystringStore, $anonUserStore),
     );
+
+    // Someone who signs in on the home page at "/" in a phone's browser goes on in the native tree,
+    // whose "/" it is now (#11247): the page loads again rather than show the app here
+    const startup = getContext<StartupLayout | undefined>(STARTUP_LAYOUT_CONTEXT);
+    const leaving = $derived.by(() => {
+        // the record is made as the identity changes
+        void $identityStateStore;
+        return (
+            regions.area === "app" &&
+            $routeStore.kind === "home_route" &&
+            startup !== undefined &&
+            loadsAnotherTree(startup, window.location.pathname, signedInHere())
+        );
+    });
+    $effect(() => {
+        if (leaving) window.location.reload();
+    });
 
     const gate = $derived(
         appGate(
@@ -85,6 +108,8 @@
             actionLabel="ui.navRail.home"
             actionHandler={() => navigate("/")} />
     </div>
+{:else if leaving}
+    <div class="page"></div>
 {:else if gate === "loading"}
     <div class="page">
         <!-- a normal start is over within a second: until then only the background shows -->
