@@ -4,6 +4,9 @@ interface ImportMetaEnv {
     readonly OC_ACCOUNT_LINKING_CODES_ENABLED: string;
     readonly OC_AIRDROP_BOT_CANISTER: string;
     readonly OC_ALCHEMY_API_KEY: string;
+    // Which app build this is ("android-full", "android-store", "ios-store"), "" for the website and
+    // the over-the-air updates cut from it, and undefined on a dev server. A build-time constant.
+    readonly OC_APP_BUILD: string | undefined;
     readonly OC_APP_STORE: string;
     readonly OC_APP_TYPE: "android" | "ios" | "web" | undefined;
     readonly OC_MOBILE_LAYOUT: "v1" | "v2";

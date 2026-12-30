@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, transformWithEsbuild } from "vite";
 import { ocPackageAliases } from "./oc-package-aliases.mjs";
+import { appBuildName } from "./rollup-plugin-android-bundle.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -59,7 +60,11 @@ for (const target of targets) {
         // separate frontend/app/public asset source.
         publicDir: false,
         resolve: { alias: ocPackageAliases },
-        define: { "process.env.NODE_ENV": JSON.stringify("production") },
+        define: {
+            "process.env.NODE_ENV": JSON.stringify("production"),
+            // the worker has a logger of its own
+            "import.meta.env.OC_APP_BUILD": JSON.stringify(appBuildName()),
+        },
         build: {
             outDir: path.resolve(__dirname, target.outDir),
             emptyOutDir: false,

@@ -9,7 +9,10 @@
 // The URLs registered here must match what `normaliseSourceMapUrls` in openchat-shared's
 // logging.ts rewrites each stack frame to. Change one and you must change the other.
 //
-// Usage: node scripts/upload-source-maps.mjs <version>
+// Usage: node scripts/upload-source-maps.mjs <version> [dir]
+// `dir` holds the maps, frontend/app/build by default. The app release workflows pass
+// frontend/app/app_source_maps, where each app build leaves its maps in a folder of its own name
+// (rollup-plugin-android-bundle.mjs).
 // Requires OC_ROLLBAR_SERVER_TOKEN - a post_server_item token from Rollbar's
 // Settings -> Project Access Tokens. The client token in OC_ROLLBAR_ACCESS_TOKEN is a
 // post_client_item token and the endpoint rejects it. Read from the environment, falling back
@@ -23,7 +26,7 @@ const ENDPOINT = "https://api.rollbar.com/api/1/sourcemap";
 const DYNAMIC_HOST = "http://dynamichost";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const buildDir = path.join(repoRoot, "frontend/app/build");
+const buildDir = path.resolve(process.argv[3] ?? path.join(repoRoot, "frontend/app/build"));
 
 // Same as the build's dotenv.config(): fills in what the shell has not set, never overrides.
 try {
@@ -43,10 +46,12 @@ if (!version) {
 // The deploy scripts run this between the build and the dfx deploy, and the build is still there
 // when it fails, so a rerun needn't build the whole site again
 function exitWithRerunHint() {
-    console.error(
-        `  Once fixed, to finish without building again, rerun "node scripts/upload-source-maps.mjs ${version}",\n` +
-            "  then the deploy script's dfx deploy command.",
-    );
+    if (process.argv[3] === undefined) {
+        console.error(
+            `  Once fixed, to finish without building again, rerun "node scripts/upload-source-maps.mjs ${version}",\n` +
+                "  then the deploy script's dfx deploy command.",
+        );
+    }
     process.exit(1);
 }
 

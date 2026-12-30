@@ -20,7 +20,7 @@ import { visualizer } from "rollup-plugin-visualizer";
 import styles from "rollup-styles";
 import svelteConfig from "./svelte.config.js";
 import { sourcemapNewline } from "../sourcemapNewline.mjs";
-import { androidBundlePlugin } from "./rollup-plugin-android-bundle.mjs";
+import { androidBundlePlugin, appBuildName } from "./rollup-plugin-android-bundle.mjs";
 import { ocPackageAliases } from "./oc-package-aliases.mjs";
 import {
     __dirname,
@@ -238,6 +238,7 @@ export default {
                 "OC_OTA_UPDATES",
                 JSON.stringify(process.env.OC_OTA_UPDATES),
             ),
+            "import.meta.env.OC_APP_BUILD": JSON.stringify(appBuildName()),
             "import.meta.env.OC_BUILD_ENV": JSON.stringify(process.env.OC_BUILD_ENV),
             // Only the e2e suite's dev server exposes the client (#10550): never a built bundle
             "import.meta.env.OC_E2E": JSON.stringify("false"),

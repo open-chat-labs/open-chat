@@ -291,3 +291,10 @@ jobs:
               env:
                   APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
                   APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+
+            # Last, so that a failed upload doesn't hold up the release: it only
+            # leaves this build's crash reports in Rollbar unreadable.
+            - name: Upload source maps to Rollbar
+              run: node ../scripts/upload-source-maps.mjs "$VERSION" app/app_source_maps
+              env:
+                  OC_ROLLBAR_SERVER_TOKEN: ${{ secrets.OC_ROLLBAR_SERVER_TOKEN }}

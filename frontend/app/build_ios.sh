@@ -74,5 +74,3 @@ fi
 echo "DEBUG: OC_APP_STORE is set to: '$OC_APP_STORE'"
 
 npx rollup -c
-
-cp -r ./public/* ./build

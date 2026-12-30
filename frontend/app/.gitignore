@@ -1,4 +1,5 @@
 build
+app_source_maps
 public/public-key
 bundle_stats.html
 public/daily/
