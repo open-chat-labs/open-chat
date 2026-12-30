@@ -1,7 +1,7 @@
 import { generateKeyPairSync, sign } from "node:crypto";
 // from the frontend's node_modules, where wagmi brings it: Node has no keccak or secp256k1 recovery
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import type { User } from "./users";
+import { openOtherWays, type User } from "./users";
 
 // Stand-in browser wallets holding a throwaway key, for signing in with Ethereum and Solana. The
 // page gets a wallet object that answers the app the way a real wallet extension does, and its
@@ -139,8 +139,8 @@ export async function signInWithWallet(
     wallet: Wallet,
 ): Promise<void> {
     const page = user.page;
-    await page.goto("/home");
-    await page.getByRole("button", { name: "Sign in" }).first().click();
-    await page.getByRole("button", { name: chain, exact: true }).click();
+    await openOtherWays(user);
+    const way = user.tree === "desktop" ? chain : `Sign in with ${chain}`;
+    await page.getByRole("button", { name: way, exact: true }).click();
     await page.getByRole("button", { name: wallet.name, exact: true }).click();
 }

@@ -23,7 +23,7 @@
         type AuthDialogKind,
     } from "@src/logic/auth/authFlow";
     import { AuthDialogProps } from "@src/logic/auth/authDialog.svelte";
-    import { createAuth, signInAbandoned, type Auth } from "./signIn";
+    import { createAuth, signInAbandoned, type Auth } from "@src/logic/auth/signIn";
 
     const client = getContext<OpenChat>("client");
 

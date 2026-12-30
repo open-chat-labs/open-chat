@@ -18,11 +18,16 @@
     import AppearanceMenu from "./AppearanceMenu.svelte";
     import LanguageSheet from "./LanguageSheet.svelte";
     import { messageParts } from "./start.adapter";
-    import type { StartStack } from "./startStack.svelte";
+    import type { StartStack, StartStep } from "./startStack.svelte";
 
-    type Props = { start: StartStack; overlays: Overlays };
+    type Props = {
+        start: StartStack;
+        overlays: Overlays;
+        /** Where Create account goes. */
+        createAccount: StartStep;
+    };
 
-    let { start, overlays }: Props = $props();
+    let { start, overlays, createAccount }: Props = $props();
     const client = getContext<OpenChat>("client");
 
     // the Appearance menu or the language sheet: one at a time
@@ -137,7 +142,7 @@
             icon="passkey"
             size="lg"
             fullWidth
-            onClick={() => start.go("sign_up")}
+            onClick={() => start.go(createAccount)}
         />
         <Button
             label={$_("native.start.welcome.haveAccount")}

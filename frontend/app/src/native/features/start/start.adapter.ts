@@ -1,6 +1,8 @@
 import { type DirectChatIdentifier, type RouteParams, type UserSummary } from "@client";
 import { languageFlag } from "@openchat/ui/src/lib/languages";
 import type { UsernameStatus } from "@src/logic/profile/usernameCheck.svelte";
+import type { WalletChain } from "@src/logic/auth/signInMethods";
+import type { OtherWay } from "@src/logic/auth/signInWays";
 import type { FormReferrer } from "@src/logic/auth/signUpForm.svelte";
 
 // The signed-out start's words and rows from the shared state (logic/auth, the app's languages):
@@ -176,4 +178,47 @@ export function languageRows(
                 (row.english?.toLowerCase().includes(q) ?? false) ||
                 row.code.toLowerCase() === q,
         );
+}
+
+/** A wallet's chain by its product name, as AuthDialog names it. */
+export function walletChainName(chain: WalletChain): string {
+    return chain === "eth" ? "Ethereum" : "Solana";
+}
+
+/** The card for one of the website's other ways to sign in: its label and its icon. */
+export function otherWayCard(
+    way: OtherWay,
+    translate: (key: string) => string,
+): { key: string; values?: Record<string, string>; icon: string } {
+    const signInWith = (name: string) => ({
+        key: "ui.authDialog.signInWith",
+        values: { name },
+        icon: way,
+    });
+    switch (way) {
+        case "email":
+            return { key: "ui.authDialog.emailPlaceholder", icon: "mail" };
+        case "ii":
+            return signInWith("Internet Identity");
+        case "nfid":
+            return signInWith(translate("ui.authDialog.nfidLegacy"));
+        case "eth":
+        case "sol":
+            return signInWith(walletChainName(way));
+    }
+}
+
+/** What to do meanwhile, for a sign-in that's finished somewhere else. */
+export function otherWayWait(way: OtherWay, walletPicked: boolean): string | undefined {
+    switch (way) {
+        case "ii":
+            return "ui.authDialog.waitIi";
+        case "nfid":
+            return "ui.authDialog.waitNfid";
+        case "eth":
+        case "sol":
+            return walletPicked ? "ui.authDialog.waitWallet" : undefined;
+        case "email":
+            return undefined;
+    }
 }

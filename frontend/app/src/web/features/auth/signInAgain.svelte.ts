@@ -16,7 +16,7 @@ import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
 import { recoveryPhraseOffer } from "@src/logic/auth/recoveryPhrase";
 import { configKeys } from "@shared";
 import { i18nKey } from "@src/i18n/i18n";
-import { signInMethod } from "./signIn";
+import { signInMethod } from "@src/logic/auth/signIn";
 
 // Signing in again to prove it's the user, in AuthDialog (SignInAgainDialog): before resetting a
 // forgotten pin, before deleting the account. The client signs in (reAuthenticate) and refuses

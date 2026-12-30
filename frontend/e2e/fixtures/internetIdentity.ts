@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { Credential, User } from "./users";
+import { openOtherWays, type Credential, type User } from "./users";
 
 // Signing in with Internet Identity. The e2e seed installs II's test build with its CAPTCHA off
 // (replica/replica.mjs installInternetIdentity); it asks for a passkey, which a virtual
@@ -38,10 +38,13 @@ export async function signInWithInternetIdentity(
     passkey?: Credential,
 ): Promise<Credential> {
     const page = user.page;
-    await page.goto("/home");
-    await page.getByRole("button", { name: "Sign in" }).first().click();
+    await openOtherWays(user);
     const popupOpened = page.waitForEvent("popup");
-    await page.getByRole("button", { name: "Internet ID" }).click();
+    await page
+        .getByRole("button", {
+            name: user.tree === "desktop" ? "Internet ID" : "Sign in with Internet Identity",
+        })
+        .click();
     const popup = await popupOpened;
     const { cdp, authenticatorId } = await authenticatorOn(user, popup, passkey);
 

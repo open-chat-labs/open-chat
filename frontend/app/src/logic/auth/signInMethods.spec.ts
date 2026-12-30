@@ -1,4 +1,4 @@
-import { uniqueWallets } from "./auth.adapter";
+import { uniqueWallets } from "./signInMethods";
 
 describe("the Ethereum wallets", () => {
     test("are wagmi's connectors, one per name, with our icons for the configured ones", () => {

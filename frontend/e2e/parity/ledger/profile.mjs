@@ -478,11 +478,8 @@ export const rows = [
             "components_mobile/home/profile/ReAuthenticate.svelte:76",
         ],
         desktop:
-            "someone new signs up with an Ethereum wallet, signs back in with it on another device, and deletes the account with it @desktop-only",
-        mobile: {
-            difference: "wallet sign-in is not offered for signing in again",
-            decided: "Julian 2026-12-22",
-        },
+            "someone new signs up with an Ethereum wallet, signs back in with it on another device, and deletes the account with it",
+        mobile: "someone new signs up with an Ethereum wallet, signs back in with it on another device, and deletes the account with it",
     },
     {
         id: "profile-recovery-email-no-passkey",
@@ -494,10 +491,7 @@ export const rows = [
             "components_mobile/home/profile/AddRecoveryEmail.svelte:88",
         ],
         desktop: { covered: "app/src/logic/auth/recoveryEmail.svelte.spec.ts" },
-        mobile: {
-            difference: "a recovery email is offered only to sessions signed in with a passkey",
-            decided: "Julian 2026-12-22",
-        },
+        mobile: { covered: "app/src/logic/auth/recoveryEmail.svelte.spec.ts" },
     },
     {
         id: "profile-one-signin-warning",

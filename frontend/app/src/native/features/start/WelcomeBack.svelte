@@ -2,28 +2,49 @@
      14px apart: Sign in with passkey (accent, "Fastest"), Recover account (with the account's recovery
      phrase, RecoverAccount), and Link with existing account; "New to
      OpenChat? Create an account" under them, and "Use the classic interface"
-     (ClassicInterface). No Internet Identity or email sign-in in the app.
+     (ClassicInterface). No Internet Identity or email sign-in in the app; a
+     phone's browser also has the website's other methods (#11015, logic/auth/signInWays): the one
+     last used first, and the rest behind a last card (OtherWaysScreen). A link whose `?auth=` leaves
+     passkeys out has only the ways it names here, and no way on to a sign-up, which makes a passkey:
+     someone new signs in and goes on to it.
      A passkey sign-in is the client's (signIn): signed in, the app takes over; a passkey with no account goes on to
      Pick a username; a failure says why. -->
 <script lang="ts">
     import Logo from "@openchat/ui/src/lib/components/Logo.svelte";
-    import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
+    import type { OtherWays } from "@src/logic/auth/otherWays.svelte";
+    import { asksFirst, type OtherWay, type SignInWays } from "@src/logic/auth/signInWays";
     import { resumeSignIn } from "@src/logic/auth/signUp";
     import { toastStore } from "@src/stores/toast";
     import { AuthProvider, type OpenChat } from "@client";
     import { getContext } from "svelte";
     import { _ } from "svelte-i18n";
     import ClassicInterface from "../ClassicInterface.svelte";
+    import OtherWayCard from "./OtherWayCard.svelte";
+    import OtherWaysStatus from "./OtherWaysStatus.svelte";
+    import SignInWay from "./SignInWay.svelte";
     import type { StartStack } from "./startStack.svelte";
 
-    type Props = { start: StartStack; back: () => void };
+    type Props = {
+        start: StartStack;
+        back: () => void;
+        ways: SignInWays;
+        /** The website's other methods, in a browser once they've loaded. */
+        otherWays: OtherWays | undefined;
+    };
 
-    let { start, back }: Props = $props();
+    let { start, back, ways, otherWays }: Props = $props();
 
     const client = getContext<OpenChat>("client");
 
     let signingIn = $state(false);
+    const busy = $derived(signingIn || otherWays?.waiting !== undefined);
+
+    // Internet Identity's and NFID's window opens from this tap; the rest ask something first
+    function pickOther(way: OtherWay) {
+        if (asksFirst(way)) start.go("other");
+        void otherWays?.pick(way);
+    }
 
     async function passkey() {
         if (signingIn) return;
@@ -55,54 +76,67 @@
         <p>{$_("native.start.welcomeBack.sub")}</p>
     </div>
     <div class="ways">
-        <button type="button" class="way" disabled={signingIn} onclick={passkey}>
-            <span class="tile accent"><span class="glyph passkey"></span></span>
-            <span class="text">
-                <span class="label">
-                    {$_("native.start.welcomeBack.passkey")}
-                    <span class="fastest">{$_("native.start.welcomeBack.fastest")}</span>
-                </span>
-                <span class="sub">{$_("native.start.welcomeBack.passkeySub")}</span>
-            </span>
-            {#if signingIn}
-                <span class="busy"><Spinner /></span>
-            {:else}
-                <span class="chevron"></span>
+        {#if ways.first !== undefined}
+            {@render other(ways.first)}
+        {/if}
+        {#if ways.passkey}
+            <SignInWay
+                label={$_("native.start.welcomeBack.passkey")}
+                sub={$_("native.start.welcomeBack.passkeySub")}
+                icon="passkey"
+                accent
+                badge={$_("native.start.welcomeBack.fastest")}
+                busy={signingIn}
+                disabled={busy}
+                onClick={passkey} />
+        {/if}
+        {#if ways.recoveryPhrase}
+            <SignInWay
+                label={$_("ui.recoveryPhrase.recover")}
+                sub={$_("ui.recoveryPhrase.recoverSub")}
+                icon="key"
+                disabled={busy}
+                onClick={() => start.go("recover")} />
+        {/if}
+        {#if ways.passkey}
+            <SignInWay
+                label={$_("native.start.welcomeBack.link")}
+                sub={$_("native.start.welcomeBack.linkSub")}
+                icon="link"
+                disabled={busy}
+                onClick={() => start.go("link")} />
+            {#if ways.others.length > 0}
+                <SignInWay
+                    label={$_("loginDialog.showMore")}
+                    icon="more"
+                    disabled={busy || otherWays === undefined}
+                    onClick={() => start.go("other")} />
             {/if}
-        </button>
-        <button
-            type="button"
-            class="way"
-            disabled={signingIn}
-            onclick={() => start.go("recover")}>
-            <span class="tile"><span class="glyph key"></span></span>
-            <span class="text">
-                <span class="label">{$_("ui.recoveryPhrase.recover")}</span>
-                <span class="sub">{$_("ui.recoveryPhrase.recoverSub")}</span>
-            </span>
-            <span class="chevron"></span>
-        </button>
-        <button
-            type="button"
-            class="way"
-            disabled={signingIn}
-            onclick={() => start.go("link")}>
-            <span class="tile"><span class="glyph link"></span></span>
-            <span class="text">
-                <span class="label">{$_("native.start.welcomeBack.link")}</span>
-                <span class="sub">{$_("native.start.welcomeBack.linkSub")}</span>
-            </span>
-            <span class="chevron"></span>
-        </button>
+        {:else}
+            {#each ways.others as way (way)}
+                {@render other(way)}
+            {/each}
+        {/if}
+        {#if otherWays !== undefined}<OtherWaysStatus ways={otherWays} />{/if}
     </div>
     <ClassicInterface />
 </div>
-<p class="new">
-    {$_("native.start.welcomeBack.newHere")}
-    <button type="button" onclick={() => start.go("sign_up")}>
-        {$_("native.start.welcomeBack.create")}
-    </button>
-</p>
+{#if ways.passkey}
+    <p class="new">
+        {$_("native.start.welcomeBack.newHere")}
+        <button type="button" onclick={() => start.go("sign_up")}>
+            {$_("native.start.welcomeBack.create")}
+        </button>
+    </p>
+{/if}
+
+{#snippet other(way: OtherWay)}
+    <OtherWayCard
+        {way}
+        busy={otherWays?.waiting === way}
+        disabled={busy || otherWays === undefined}
+        onClick={() => pickOther(way)} />
+{/snippet}
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
@@ -148,113 +182,6 @@
         display: flex;
         flex-direction: column;
         gap: var(--space-14);
-    }
-
-    .way {
-        display: flex;
-        align-items: center;
-        gap: var(--space-14);
-        padding: var(--space-16);
-        border: 0;
-        border-radius: 20px;
-        background: var(--overlay-1);
-        color: var(--ink);
-        text-align: start;
-        cursor: pointer;
-        -webkit-tap-highlight-color: transparent;
-
-        &:active:not(:disabled) {
-            background: var(--overlay-2);
-        }
-
-        &:disabled {
-            cursor: default;
-            opacity: 0.6;
-        }
-
-        &:focus-visible {
-            @include focus-ring;
-        }
-    }
-
-    .tile {
-        flex: none;
-        width: 48px;
-        height: 48px;
-        border-radius: var(--radius-lg);
-        @include flex-center;
-        background: var(--overlay-2);
-        color: var(--ink);
-
-        &.accent {
-            background: var(--accent);
-            color: var(--on-accent);
-        }
-    }
-
-    .glyph {
-        width: 22px;
-        height: 22px;
-        background: currentColor;
-
-        &.passkey {
-            mask: var(--icon-passkey) center/contain no-repeat;
-        }
-
-        &.key {
-            mask: var(--icon-key) center/contain no-repeat;
-        }
-
-        &.link {
-            mask: var(--icon-link) center/contain no-repeat;
-        }
-    }
-
-    .text {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-    }
-
-    .label {
-        display: flex;
-        align-items: center;
-        gap: var(--space-8);
-        font: var(--weight-bold) text-size(16px) / 1.2 var(--font-sans);
-    }
-
-    .fastest {
-        height: 20px;
-        padding: 0 7px;
-        border-radius: var(--radius-pill);
-        display: inline-flex;
-        align-items: center;
-        background: var(--accent-soft);
-        color: var(--accent-bright);
-        font: var(--weight-semibold) text-size(11px) / 1 var(--font-sans);
-    }
-
-    .sub {
-        font: var(--weight-medium) text-size(13px) / 1.45 var(--font-sans);
-        color: var(--ink-3);
-        text-wrap: pretty;
-    }
-
-    .chevron {
-        @include icon(chevron-right, 14px, var(--ink-4));
-
-        &:dir(rtl) {
-            transform: scaleX(-1);
-        }
-    }
-
-    .busy {
-        flex: none;
-        display: flex;
-        width: 20px;
-        height: 20px;
     }
 
     .new {

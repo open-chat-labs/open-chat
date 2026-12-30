@@ -1,16 +1,9 @@
 import { AuthProvider, identityStateStore, type OpenChat, type SignInMethod } from "@client";
-import type {
-    AuthFailure,
-    AuthMethod,
-    EmailLinkResult,
-    EmailLinkSent,
-    SignupDetails,
-} from "@openchat/ui/src/features/components/AuthDialog.svelte";
 import { configKeys, type SignInOutcome } from "@shared";
 import { CANCELLED } from "@openchat/ui/src/lib/behaviours/optimistic.svelte";
 import type { PageAuth } from "@openchat/ui/src/pages/pageAuth.svelte";
-import type { AuthDialogHost } from "@src/logic/auth/authDialog.svelte";
-import { onAuthClosed, type SignedIn } from "@src/logic/auth/authFlow";
+import type { AuthDialogHost } from "./authDialog.svelte";
+import { onAuthClosed, type SignedIn } from "./authFlow";
 import {
     abandonSignIn,
     Referral,
@@ -18,18 +11,34 @@ import {
     resumeSignIn,
     searchReferrers,
     signUp,
-} from "@src/logic/auth/signUp";
-import { emailLinkResult, OPTIONS, person, PROVIDERS, WALLETS } from "./auth.adapter";
+} from "./signUp";
+import {
+    emailLinkResult,
+    OPTIONS,
+    person,
+    PROVIDERS,
+    WALLETS,
+    type AuthFailure,
+    type AuthMethod,
+    type AuthWallet,
+    type EmailLinkResult,
+    type EmailLinkSent,
+    type SignupDetails,
+    type WalletChain,
+} from "./signInMethods";
 
 // AuthDialog's host callbacks, on the client's operations: a sign-in settles with client.signIn's
 // outcome, an emailed link with client.requestEmailSignIn's, a sign-up with client.signUp's
 // (DATA.md, Auth). The sign-up, the referrer and a sign-in walked away from are the shared ones
-// (logic/auth/signUp.ts), as the native tree's signed-out start has them too.
+// (signUp.ts), as the native tree's signed-out start has them too. In a phone's browser that start
+// signs in with these callbacks as well (otherWays.svelte.ts).
 
-export { signInAbandoned } from "@src/logic/auth/signUp";
+export { signInAbandoned } from "./signUp";
 
 /** AuthDialog's host callbacks (what its props are made from), and the hosts' own steps. */
-export type Auth = AuthDialogHost & {
+export type Auth = Omit<AuthDialogHost, "onMethod" | "onRequestEmailLink"> & {
+    onMethod: (method: AuthMethod, kind: "login" | "signup", wallet?: string) => Promise<SignedIn>;
+    onRequestEmailLink: (address: string) => Promise<EmailLinkSent>;
     /** The email link page's code: completes the sign-in the link belongs to. */
     onLinkCode: (querystring: string, code: string) => Promise<EmailLinkResult>;
     /** Stops waiting for an emailed link to be followed. */
@@ -54,13 +63,20 @@ export type AuthOptions = {
 };
 
 /**
- * AuthDialog's wallets, as the old UI lists them: for Ethereum the configured ones and those the
- * browser announces (EIP-6963), for Solana the wallet adapters. Each one's wallet code (wagmi,
+ * The wallets to pick from, as the old UI lists them: for Ethereum the configured ones and those
+ * the browser announces (EIP-6963), for Solana the wallet adapters. Each one's wallet code (wagmi,
  * the adapters) is loaded when it's picked.
  */
+export async function loadWallets(chain: WalletChain): Promise<AuthWallet[]> {
+    return chain === "eth"
+        ? (await import("./ethWallet")).ethWallets()
+        : (await import("./solWallet")).solanaWalletList();
+}
+
+/** AuthDialog's wallets. */
 export const AUTH_WALLETS: NonNullable<PageAuth["wallets"]> = {
-    eth: async () => (await import("./ethWallet")).ethWallets(),
-    sol: async () => (await import("./solWallet")).solanaWalletList(),
+    eth: () => loadWallets("eth"),
+    sol: () => loadWallets("sol"),
 };
 
 /**

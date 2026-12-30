@@ -1,15 +1,28 @@
 import { AuthProvider, type HandleMagicLinkResponse, type UserSummary } from "@client";
-import type {
-    AuthMethod,
-    AuthOption,
-    AuthPerson,
-    AuthWallet,
-    EmailLinkResult,
-} from "@openchat/ui/src/features/components/AuthDialog.svelte";
+import type { PageAuth } from "@openchat/ui/src/pages/pageAuth.svelte";
 import { ETH_WALLET_ICONS, ethWalletIcon, uniqueByName } from "@src/utils/ethWallets";
 
 // Mapping between the client's sign-in (identity states, providers, responses) and AuthDialog's
-// props. The calls themselves are in signIn.ts.
+// props, whose names for them the native tree's sign-in uses too. The calls themselves are in
+// signIn.ts.
+
+/** A way to sign in, as AuthDialog names it: a method, or the emailed link. */
+export type AuthOption = NonNullable<PageAuth["methods"]>[number];
+export type AuthMethod = Exclude<AuthOption, "email">;
+export type AuthPerson = NonNullable<PageAuth["referrer"]>;
+export type SignupDetails = Parameters<NonNullable<PageAuth["onSignup"]>>[0];
+/** The two kinds of wallet to sign in with. */
+export type WalletChain = keyof NonNullable<PageAuth["wallets"]>;
+/** A wallet to pick: its id, its name and its icon. */
+export type AuthWallet = Extract<
+    NonNullable<PageAuth["wallets"]>[WalletChain],
+    readonly unknown[]
+>[number];
+/** What became of an email link's code: signed in here, on the page that asked for it, or not. */
+export type EmailLinkResult = "signed_in" | "elsewhere" | "expired" | "invalid";
+/** Why a sign-in failed, in words to show. */
+export type AuthFailure = { reason: string };
+export type EmailLinkSent = { code: string };
 
 export const PROVIDERS: Record<AuthMethod, AuthProvider> = {
     passkey: AuthProvider.PASSKEY,
@@ -44,7 +57,7 @@ export function uniqueWallets(
     }));
 }
 
-export const WALLETS: Record<"eth" | "sol", AuthWallet[]> = {
+export const WALLETS: Record<WalletChain, AuthWallet[]> = {
     // wagmi connector ids
     eth: [
         { id: "metaMaskSDK", name: "MetaMask", icon: ETH_WALLET_ICONS.metaMaskSDK },

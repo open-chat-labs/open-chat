@@ -9,7 +9,7 @@
 const SIGN_UP_AND_IN =
     "a new user signs up with a passkey and signs back in with it on another device";
 const II =
-    "someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only";
+    "someone new signs up with Internet Identity, and signs back in with it on another device";
 
 const LANGUAGE =
     "a language picked in the sign-in dialog keeps what was typed, and is the app's once signed up";
@@ -20,9 +20,9 @@ const REFERRED =
 const GUEST =
     "a guest looks around, is offered only the way in a link names, and signs in for a page that needs it";
 const ETH =
-    "someone new signs up with an Ethereum wallet, signs back in with it on another device, and deletes the account with it @desktop-only";
+    "someone new signs up with an Ethereum wallet, signs back in with it on another device, and deletes the account with it";
 const SOL =
-    "someone new signs up with a Solana wallet, signs back in with it on another device, and deletes the account with it @desktop-only";
+    "someone new signs up with a Solana wallet, signs back in with it on another device, and deletes the account with it";
 
 const both = (entry) => ({ desktop: entry, mobile: entry });
 
@@ -143,8 +143,7 @@ export const rows = [
             "components/onboard/SignIn.svelte:107",
             "components/home/profile/ChooseSignInOption.svelte:93",
         ],
-        desktop: II,
-        mobile: { missing: "#11015" },
+        ...both(II),
     },
     {
         id: "auth-nfid",
@@ -156,22 +155,22 @@ export const rows = [
         desktop: {
             byHand: "NFID is an outside service, and a local build has no working URL for it",
         },
-        mobile: { missing: "#11015" },
+        mobile: {
+            byHand: "NFID is an outside service, and a local build has no working URL for it",
+        },
     },
     {
         id: "auth-eth",
         capability:
             "Sign in with an Ethereum wallet, picking the wallet, by signing the SIWE message",
         legacy: ["components/onboard/SignIn.svelte:131", "components/home/SigninWithEth.svelte:29"],
-        desktop: ETH,
-        mobile: { missing: "#11015" },
+        ...both(ETH),
     },
     {
         id: "auth-sol",
         capability: "Sign in with a Solana wallet, picking the wallet, by signing the SIWS message",
         legacy: ["components/onboard/SignIn.svelte:137", "components/home/SigninWithSol.svelte:41"],
-        desktop: SOL,
-        mobile: { missing: "#11015" },
+        ...both(SOL),
     },
     {
         id: "auth-email-link",
@@ -183,15 +182,14 @@ export const rows = [
             "components/SignInWithMagicLink.svelte:43",
         ],
         desktop: { byHand: "the local sign_in_with_email canister has no email sender" },
-        mobile: { missing: "#11015" },
+        mobile: { byHand: "the local sign_in_with_email canister has no email sender" },
     },
     {
         id: "auth-external-signup",
         capability:
             "Someone new who signs in another way (Internet Identity, a wallet, an emailed link) then makes the account: username, recovery email, referrer",
         legacy: ["components/home/Home.svelte:689", "components/onboard/OnboardModal.svelte:84"],
-        desktop: II,
-        mobile: { missing: "#11015" },
+        ...both(II),
     },
     {
         id: "auth-linked-signin",
@@ -219,7 +217,7 @@ export const rows = [
         capability: "A link with ?auth= offers only the sign-in methods it names",
         legacy: ["components/onboard/SignIn.svelte:38"],
         desktop: GUEST,
-        mobile: { missing: "#11015" },
+        mobile: "a link that names ways to sign in has a phone's browser offer only those",
     },
     {
         id: "auth-last-method",
@@ -228,8 +226,7 @@ export const rows = [
             "components/home/profile/ChooseSignInOption.svelte:49",
             "components/home/profile/ChooseSignInOption.svelte:105",
         ],
-        desktop: ETH,
-        mobile: { missing: "#11015" },
+        ...both(ETH),
     },
     {
         id: "auth-language",

@@ -18,6 +18,15 @@ describe("the signed-out start's stack", () => {
         expect(start.steps).toEqual(["welcome"]);
     });
 
+    test("a sign-in from the other ways that has no account goes on to the username, Back to Welcome", () => {
+        const start = new StartStack();
+        start.go("welcome_back");
+        start.go("other");
+        expect(start.steps).toEqual(["welcome", "welcome_back", "other"]);
+        start.go("sign_up");
+        expect(start.steps).toEqual(["welcome", "sign_up"]);
+    });
+
     test("Create an account from Welcome back replaces it, so Back goes to Welcome", () => {
         const start = new StartStack();
         start.go("welcome_back");

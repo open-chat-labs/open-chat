@@ -10,7 +10,7 @@ import { afterAbandoned, referralCode, type ReferralLookup } from "./authFlow";
 import { signedUpWithRecoveryEmail } from "./recoveryEmail.svelte";
 
 // Sign-up and the sign-ins around it, for every tree that signs people in: src/web's AuthDialog
-// hosts (features/auth/signIn.ts) and the native tree's signed-out start. The account is the
+// hosts (signIn.ts) and the native tree's signed-out start. The account is the
 // client's operation (client.signUp); what's here is what goes with it in a host: the referrer
 // (the referral link's, or one picked), and a sign-in someone walked away from.
 
