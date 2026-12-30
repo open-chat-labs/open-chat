@@ -2307,3 +2307,49 @@
 - `MediaViewer`, with a mouse: a click on an image or GIF, zoomed or not, hides all the chrome: the header, arrows and dots too, which stay when it fades by itself after 3s. It hides at once, over 0.15s (the fade after 3s keeps its 0.3s). Moving the mouse more than 12px from the click, clicking again, a wheel zoom, or a key other than ←/→ brings it back. A double click zooms and counts as one click for the chrome; a press that moves more than 4px is a drag, not a click (`lib/mediaPress.ts`). A press on the media no longer brings a faded bar back by itself.
 - A video's clicks stay its own: its play button, then its controls. `touch` is unchanged. No prop changes. `meta.json`.
 - Used by the app: the web conversation's viewer (`core/MediaViewer`). Not in the design export: to take back to it.
+
+## 2026-12-28 — PrizeMessage: a prize ends on time (#11517), by hand
+- `PrizeMessage`: says "Ended" once `endsIn` is empty, whatever its status (`prizeOver` in `lib/prizeCard.ts`). No prop changes.
+- Used by the app: the web's and v3 mobile's prize cards. Not in the design export: to take back to it.
+
+## 2026-12-28 — WalletSettingsDialog, ConversationHeader, CreateGroupDialog: small faults (#10550), by hand
+- `WalletSettingsDialog`: the automatic list is `walletHoldings`' (`lib/wallet.ts`), so a token's exact value is compared with the minimum, not its value rounded to a dollar. No prop changes.
+- `ConversationHeader`: `verified` shows for a group or channel too, and the check has its accessible name.
+- Strings reworded in every locale: `ui.walletSettingsDialog.pinOnDesc` and `pinBlurb` (a swap asks for the PIN too), `ui.createGroupDialog.rules.enable` ("Enable rules", whatever is being created).
+- Used by the app: the web's wallet settings, chat header and Create dialogs. Not in the design export: to take back to it.
+
+## 2026-12-28 — WalletSwap: an amount's decimals; NavRail: the unread dot's name (#10550), by hand
+- `WalletSwap`: the balance and minimum checks (`swapAmountBlock`, new in `lib/wallet.ts`), the minimum's text and the "You pay" amount use `WalletToken.decimals`. Without it, `dp`, as before. No prop changes.
+- `NavRail`: a pin with `dot` is named "{name}, new" (`ui.native.tabBar.new`). No prop changes.
+- Used by the app: the web's Swap and rail. Not in the design export: to take back to it.
+
+## 2026-12-28 — WalletSwap: Max is the whole balance (#11465), by hand
+- `WalletSwap`: the quick picks (`swapPick`, new in `lib/wallet.ts`) round down to `WalletToken.decimals`, not `dp`, and Max is all of the balance. "You pay" shows every digit of the amount. No prop changes.
+- `WalletToken.heldText` (optional, new): the balance as exact digits, for a balance a float can't hold.
+- Used by the app: the web's Swap. Not in the design export: to take back to it.
+
+## 2026-12-28 — JoinGateDialog: the host's notice (#11454), by hand
+- `JoinGateDialog`: `notice` (optional), the host's text shown above the requirements (`role="status"`), for a join that got the user into the community but not its channel. `meta.json`.
+- Used by the app: the web's join dialog. Not in the design export: to take back to it.
+
+## 2026-12-28 — DiamondContent: the host says when a plan ends (#11484), by hand
+- `DiamondContent`, `DiamondDialog`: `planEnd` (required, new) gives the end of a plan bought now, from the current membership's end when it's extended. The dialog no longer adds calendar months itself. `meta.json`.
+- Used by the app: the web's Diamond dialog and `/diamond`. Not in the design export: to take back to it.
+
+## 2026-12-28 — MessageComposer and ConversationHeader: the host can open the GIF tab, or focus the search (#11488), by hand
+- `MessageComposer` (and `ComposerBar`, which passes it on): `gifSearch` (optional) `{ key, query }`: each new `key` opens the picker's GIF tab on `query`, in its search field ("" for the trending GIFs). Needs `gifs`. `meta.json`.
+- After a command is picked, the text box takes the focus back unless the picker, the host's emoji surface or a search field outside a dialog has it.
+- `ConversationHeader`: `HeaderSearch` takes an optional `asked`, how many times the host has asked for the search: each new one puts the caret in the field, open already or not.
+- Used by the app: the web's `/gif` and `/search`. Not in the design export: to take back to it.
+
+## 2026-12-28 — CreateGroupDialog: a public community's channel only invites (#11464); ProfileDialog: a username checked as it's typed (#11475), by hand
+- `CreateGroupDialog`: `canAddMembers` (default true). False, for a channel, leaves out the choice between adding and inviting, and its tab is Invite, not Members. `meta.json`.
+- `ProfileDialog`: `onHandleInput` (optional) hears the username as it's typed, and `handleError` (optional) is shown under it. A field can't be typed in while it's saved, and typing clears the last save's error. `meta.json`.
+- Used by the app: the web's New channel and profile. Not in the design export: to take back to it.
+
+## 2026-12-29 — Message ticks and unread pins have names; WebhookDialog: the guide's link (#11500), by hand
+- `ChatBubble`, `MediaMessage`, `MessageStamp`: a sent message's tick has an accessible name (`STATUS_LABEL`, new in `MessageStamp`). Nothing looks different.
+- `ConversationHeader`: an action with `dot` is named "{label}, new".
+- `WebhookDialog`: `guideUrl` (required, new), the bots developer guide its explainer links to. It linked to "#". `meta.json`.
+- New strings: `ui.messageStatus.*` and `ui.conversationHeader.actionNew`, in every locale.
+- Used by the app: the web's conversation and webhook dialog, and v3 mobile's messages. Not in the design export: to take back to it.
