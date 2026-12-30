@@ -16,6 +16,17 @@ import type { NativeOs } from "../platform";
 // Which of the two comes last depends on when the plugins load, so the shell listens to both:
 // whichever takes the press sends one event, never both.
 
+let stopListening: (() => Promise<void>) | undefined;
+
+/**
+ * Stops listening before the page loads another UI. Android's shell keeps a listener when the page
+ * goes, and with one for Tauri's `back-button` it no longer takes the WebView back by itself, which
+ * the old mobile UI counts on.
+ */
+export async function releaseSystemBack(): Promise<void> {
+    await stopListening?.();
+}
+
 /**
  * Listens for Android's system back; returns what stops listening. Only the Android app has one:
  * the iOS app's shell has no back button command, so asking it fails (#11202), and a browser's
@@ -35,7 +46,9 @@ export async function listenForSystemBack(
         if (result.status === "fulfilled") listeners.push(result.value);
         else console.error("Couldn't listen for the system back", result.reason);
     }
-    return () => {
-        for (const listener of listeners) void listener.unregister();
+    const stop = async () => {
+        await Promise.allSettled(listeners.map((listener) => listener.unregister()));
     };
+    stopListening = stop;
+    return () => void stop();
 }

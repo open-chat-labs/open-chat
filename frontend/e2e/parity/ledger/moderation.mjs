@@ -225,7 +225,7 @@ export const rows = [
         id: "mod-suspended-profile",
         capability: "A suspended user can't edit their profile",
         legacy: [
-            "components/home/profile/UserProfile.svelte:133",
+            "components/home/profile/UserProfile.svelte:136",
             "components_mobile/home/user_profile/UserInformation.svelte:29",
         ],
         ...both(READ_ONLY),

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { linkFonts } from "./fonts";
-import { selectLayout, type LayoutInputs } from "./layout";
+import { interfaceChoiceOf, selectLayout, type LayoutInputs } from "./layout";
 
 // vitest resolves with the "browser" condition, which maps the bare "url" import in
 // rollup.extras.mjs to a polyfill without fileURLToPath.
@@ -115,6 +115,7 @@ function layoutInputs(
     width: number,
     nativeApp: boolean,
     override?: LayoutInputs["override"],
+    interfaceChoice: LayoutInputs["interfaceChoice"] = "new",
 ): LayoutInputs {
     return {
         mobileLayoutFlag: flag,
@@ -125,6 +126,7 @@ function layoutInputs(
         canHover: pointer.hover,
         nativeApp,
         override,
+        interfaceChoice,
         websitePage: false,
     };
 }
@@ -268,6 +270,43 @@ describe("the startup script in index.html", () => {
                 expect(run(withLayouts(true, true))[0], `${override}, ${width}px`).toBe(
                     `/${app}.js`,
                 );
+            }
+        }
+    });
+
+    // the classic interface gets the old UI alone: neither new one is asked for
+    test("#11530 invariant 5: goes by the stored interface choice, as selectLayout does", () => {
+        const trees = { v1: "desktop", v2: "mobile", v3: "web", v4: "native" };
+        for (const stored of ["classic", "anything else"]) {
+            for (const [flag, width, nativeApp] of [
+                ["v1", 1200, false],
+                ["v1", 390, false],
+                ["v2", 390, true],
+            ] as const) {
+                document.head.innerHTML = "";
+                localStorage.setItem("openchat_interface", stored);
+                configure(flag, width, nativeApp);
+                pointer.coarse = width === 390;
+                pointer.hover = width !== 390;
+                const app =
+                    trees[
+                        selectLayout(
+                            layoutInputs(
+                                flag,
+                                true,
+                                true,
+                                width,
+                                nativeApp,
+                                undefined,
+                                interfaceChoiceOf(stored),
+                            ),
+                        )
+                    ];
+                const asked = run(withLayouts(true, true));
+                expect(asked[0], `${stored}, ${width}px`).toBe(`/${app}.js`);
+                for (const other of Object.values(trees)) {
+                    if (other !== app) expect(asked).not.toContain(`/${other}.js`);
+                }
             }
         }
     });

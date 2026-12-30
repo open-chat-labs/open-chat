@@ -1617,7 +1617,11 @@
         "toDesktopSite": "Switch to desktop site",
         "toDesktopSiteHelp": "Reloads OpenChat on this device with the layout for bigger screens.",
         "toMobileSite": "Switch to mobile site",
-        "toMobileSiteHelp": "Reloads OpenChat on this device with the layout for phones."
+        "toMobileSiteHelp": "Reloads OpenChat on this device with the layout for phones.",
+        "toClassic": "Use the classic interface",
+        "toClassicHelp": "Reloads OpenChat on this device with the design it had before. You can come back from its settings.",
+        "toNew": "Use the new interface",
+        "toNewHelp": "Reloads OpenChat on this device with its new design."
     },
     "learnToEarn": {
         "accepted_swap_offer": "Accept a swap offer",

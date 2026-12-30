@@ -288,7 +288,11 @@
         "toDesktopSite": "デスクトップ版サイトに切り替え",
         "toDesktopSiteHelp": "このデバイスで、大きな画面向けのレイアウトで OpenChat を再読み込みします。",
         "toMobileSite": "モバイル版サイトに切り替え",
-        "toMobileSiteHelp": "このデバイスで、スマートフォン向けのレイアウトで OpenChat を再読み込みします。"
+        "toMobileSiteHelp": "このデバイスで、スマートフォン向けのレイアウトで OpenChat を再読み込みします。",
+        "toClassic": "クラシック画面を使う",
+        "toClassicHelp": "このデバイスで、以前のデザインで OpenChat を再読み込みします。その設定から元に戻せます。",
+        "toNew": "新しい画面を使う",
+        "toNewHelp": "このデバイスで、新しいデザインで OpenChat を再読み込みします。"
     },
     "nativeUpdate": {
         "downloadingTitle": "少々お待ちください！更新中 ...",

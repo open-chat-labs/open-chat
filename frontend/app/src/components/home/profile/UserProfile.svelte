@@ -33,6 +33,7 @@
     } from "@client";
     import { ownAccountAccess } from "@src/logic/profile/ownAccountAccess";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
+    import { switchInterface, useInterfaceSwitch } from "@src/logic/layout/siteSwitch";
     import { clearCacheAndRestart } from "@src/utils/clearCache";
     import { getContext, onDestroy, onMount } from "svelte";
     import { _, locale } from "svelte-i18n";
@@ -108,6 +109,8 @@
     import VideoCallSettings from "./VideoCallSettings.svelte";
 
     const client = getContext<OpenChat>("client");
+    // for someone who picked the classic interface
+    const interfaceSwitch = useInterfaceSwitch();
 
     interface Props {
         user: UserSummary;
@@ -432,6 +435,17 @@
                     <Legend label={i18nKey("fontSize")} />
                     <FontSize />
                 </div>
+
+                {#if interfaceSwitch === "new"}
+                    <div class="para">
+                        <Legend
+                            label={i18nKey("layoutSwitch.toNew")}
+                            rules={i18nKey("layoutSwitch.toNewHelp")} />
+                        <Button onClick={() => switchInterface("new")}>
+                            <Translatable resourceKey={i18nKey("layoutSwitch.toNew")} />
+                        </Button>
+                    </div>
+                {/if}
             </CollapsibleCard>
         </div>
         {#if !$anonUserStore}

@@ -16,6 +16,7 @@
         Title,
     } from "component-lib";
     import { identityStateStore, OpenChat } from "@client";
+    import { switchInterface, useInterfaceSwitch } from "@src/logic/layout/siteSwitch";
     import { navigate } from "@utils/navigation";
     import { getContext, onMount } from "svelte";
     import { _ } from "svelte-i18n";
@@ -42,6 +43,8 @@
     let error: string | undefined = $state(undefined);
     let signUpError: string | undefined = $state(undefined);
     const checker = new VersionChecker();
+    // for someone who picked the classic interface
+    const interfaceSwitch = useInterfaceSwitch();
 
     let outdated = $derived(checker.versionState.kind !== "up_to_date");
 
@@ -169,6 +172,11 @@
         <Button disabled={outdated} onClick={signUp} secondary>
             <Translatable resourceKey={i18nKey("Create new account")} />
         </Button>
+        {#if interfaceSwitch === "new"}
+            <Button onClick={() => switchInterface("new")} secondary>
+                <Translatable resourceKey={i18nKey("layoutSwitch.toNew")} />
+            </Button>
+        {/if}
         <BodySmall colour={"textSecondary"} align={"center"} width={"hug"} fontWeight={"bold"}>
             <Markdown
                 text={interpolate(

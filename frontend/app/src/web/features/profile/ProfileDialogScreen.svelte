@@ -59,7 +59,12 @@
         themePrefOf,
     } from "@src/logic/profile/appearance";
     import { ProfileForm } from "@src/logic/profile/profileForm.svelte";
-    import { switchSite, useSiteSwitch } from "@src/logic/layout/siteSwitch";
+    import {
+        switchInterface,
+        switchSite,
+        useInterfaceSwitch,
+        useSiteSwitch,
+    } from "@src/logic/layout/siteSwitch";
     import {
         chitPopup,
         convertEmoticons,
@@ -158,6 +163,7 @@
 
     // "Switch to mobile site", in a build with the native tree
     const mobileSite = useSiteSwitch() === "mobile";
+    const classicInterface = useInterfaceSwitch() === "classic";
 
     // Tokens sent to a user id are lost, so warn before copying it: the copy waiting on that answer
     let copyUserId: (() => void) | undefined = $state(undefined);
@@ -869,6 +875,14 @@
           }
         : undefined}
     onSiteSwitch={mobileSite ? () => switchSite("mobile") : undefined}
+    interfaceSwitchText={classicInterface
+        ? {
+              title: $_("layoutSwitch.toClassic"),
+              hint: $_("layoutSwitch.toClassicHelp"),
+              action: $_("layoutSwitch.reload"),
+          }
+        : undefined}
+    onInterfaceSwitch={classicInterface ? () => switchInterface("classic") : undefined}
     {onClose}
     onBack={back}
     onDiamond={() => openFromDialog({ kind: "diamond" })}

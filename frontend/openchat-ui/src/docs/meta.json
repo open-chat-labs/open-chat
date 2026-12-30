@@ -21298,6 +21298,17 @@
         "doc": "Literal text (the host's translation) for Appearance's switch to the host's other site (with onSiteSwitch)."
       },
       {
+        "name": "interfaceSwitchText",
+        "type": "{ title: string; hint: string; action: string }",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Literal text for Appearance's switch to another version of the host's interface (with onInterfaceSwitch)."
+      },
+      {
         "name": "storageUsedMB",
         "type": "number",
         "default": null,
@@ -21846,6 +21857,17 @@
         "required": false,
         "componentDefault": null,
         "doc": "Switch to the host's other site (its layout for phones, say). Without it, or siteSwitchText, Appearance has no such row."
+      },
+      {
+        "name": "onInterfaceSwitch",
+        "type": "() => void",
+        "default": null,
+        "editor": null,
+        "options": null,
+        "section": null,
+        "required": false,
+        "componentDefault": null,
+        "doc": "Switch to another version of the host's interface. Without it, or interfaceSwitchText, Appearance has no such row."
       },
       {
         "name": "onClearCache",

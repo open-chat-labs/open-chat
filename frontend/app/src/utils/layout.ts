@@ -5,6 +5,9 @@ export type AppLayout = "v1" | "v2" | "v3" | "v4";
 /** The device's own pick between the native tree and the desktop site, kept in this browser. */
 export type LayoutOverride = "mobile" | "desktop";
 
+/** Which UI the user picked on this device (#11530): nothing stored is the new one. */
+export type InterfaceChoice = "classic" | "new";
+
 /** What `selectLayout` decides from, all read once at load (main.ts). */
 export type LayoutInputs = {
     /** OC_MOBILE_LAYOUT: "v2" mounts components_mobile on narrow viewports. */
@@ -23,6 +26,8 @@ export type LayoutInputs = {
     nativeApp: boolean;
     /** "Switch to desktop site / mobile site", if the user picked one on this device. */
     override: LayoutOverride | undefined;
+    /** "Use the classic interface", if the user picked it on this device. */
+    interfaceChoice: InterfaceChoice;
     /** The URL is one of the website's own pages (Landing, Learn, the terms …: isLandingPagePath). */
     websitePage: boolean;
 };
@@ -58,8 +63,14 @@ export const TABLET_LANDSCAPE_WIDTH = 1024;
 //   the desktop site shows them at any width. Going between them and the app in a browser that
 //   gets the native tree loads the page again (`loadsAnotherTree`).
 // The desktop site is the new web UI in a build with it, else components.
+//
+// Someone who picked the classic interface (`interfaceChoice`, #11530) gets what a build without
+// either new UI gives them: the two flags count as off, and so the override does nothing.
 export function selectLayout(inputs: LayoutInputs): AppLayout {
-    const { mobileLayoutFlag, webLayoutFlag, nativeLayoutFlag, nativeApp } = inputs;
+    const { mobileLayoutFlag, nativeApp } = inputs;
+    const classic = inputs.interfaceChoice === "classic";
+    const webLayoutFlag = classic ? undefined : inputs.webLayoutFlag;
+    const nativeLayoutFlag = classic ? undefined : inputs.nativeLayoutFlag;
     const narrow = inputs.width < NARROW_WIDTH;
     if (nativeLayoutFlag === "v4") {
         if (nativeApp || (!inputs.websitePage && prefersNative(inputs))) return "v4";
@@ -94,6 +105,11 @@ export function layoutOverrideOf(stored: string | null | undefined): LayoutOverr
     return stored === "mobile" || stored === "desktop" ? stored : undefined;
 }
 
+/** The stored interface choice: the new one for nothing stored or a value that isn't one. */
+export function interfaceChoiceOf(stored: string | null | undefined): InterfaceChoice {
+    return stored === "classic" ? "classic" : "new";
+}
+
 /** The tree main.ts mounted and what it picked it from. Every tree gets it as context. */
 export type StartupLayout = { layout: AppLayout; inputs: LayoutInputs };
 
@@ -108,6 +124,20 @@ export function siteSwitchOffered({ layout, inputs }: StartupLayout): LayoutOver
     // settings are the app's, wherever the page was loaded
     const next = selectLayout({ ...inputs, websitePage: false, override: other });
     return next !== layout && isNewTree(next) ? other : undefined;
+}
+
+/**
+ * The interface settings offer to switch to (#11530): the classic one in a new tree, and the new
+ * one in an old tree, if the classic choice is what keeps this device from it. So a build without
+ * the new UIs offers neither.
+ */
+export function interfaceSwitchOffered({
+    layout,
+    inputs,
+}: StartupLayout): InterfaceChoice | undefined {
+    if (isNewTree(layout)) return "classic";
+    const next = selectLayout({ ...inputs, websitePage: false, interfaceChoice: "new" });
+    return isNewTree(next) ? "new" : undefined;
 }
 
 export const STARTUP_LAYOUT_CONTEXT = "startupLayout";

@@ -81,4 +81,6 @@ export const configKeys = {
     // "Switch to desktop site / mobile site": read by selectLayout (main.ts) and, by its literal
     // value, by the startup script in index.html (rollup.extras.mjs)
     layoutOverride: "openchat_layout_override",
+    // "Use the classic interface" (#11530), read by the same two
+    interfaceChoice: "openchat_interface",
 };

@@ -21,12 +21,12 @@ import {
 import { linkFonts } from "./utils/fonts";
 import { isLandingPagePath } from "./utils/landingPagePaths";
 import {
+    interfaceChoiceOf,
     isNewTree,
     layoutOverrideOf,
     selectLayout,
     STARTUP_LAYOUT_CONTEXT,
     type LayoutInputs,
-    type LayoutOverride,
     type StartupLayout,
 } from "./utils/layout";
 
@@ -61,7 +61,8 @@ const layoutInputs: LayoutInputs = {
     coarsePointer: matchesMedia("(pointer: coarse)"),
     canHover: matchesMedia("(hover: hover)"),
     nativeApp: isTauriApp(),
-    override: storedLayoutOverride(),
+    override: layoutOverrideOf(stored(configKeys.layoutOverride)),
+    interfaceChoice: interfaceChoiceOf(stored(configKeys.interfaceChoice)),
     websitePage: isLandingPagePath(window.location.pathname),
 };
 const layout = selectLayout(layoutInputs);
@@ -71,12 +72,12 @@ function matchesMedia(query: string): boolean {
     return window.matchMedia?.(query).matches ?? false;
 }
 
-function storedLayoutOverride(): LayoutOverride | undefined {
+function stored(key: string): string | null {
     try {
-        return layoutOverrideOf(localStorage.getItem(configKeys.layoutOverride));
+        return localStorage.getItem(key);
     } catch {
-        // without storage there's no override
-        return undefined;
+        // without storage nothing was picked
+        return null;
     }
 }
 

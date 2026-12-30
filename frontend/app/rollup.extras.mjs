@@ -348,6 +348,16 @@ const MOUNTS_NATIVE_LAYOUT = `(function () {
         return (coarse && !hover && width < 1024) || (width < 768 && !(!coarse && hover));
     })()`;
 
+// Whether the user picked the classic interface (`interfaceChoiceOf` in utils/layout.ts), which counts
+// both new UIs as left out of the build
+const PICKED_CLASSIC = `(function () {
+        try {
+            return localStorage.getItem("openchat_interface") === "classic";
+        } catch (e) {
+            return false;
+        }
+    })()`;
+
 // The fonts of the existing App trees and of the new web UI (src/web). Built in as
 // import.meta.env.OC_APP_FONTS_URL / OC_WEB_FONTS_URL for main.ts.
 export const APP_FONTS_URL =
@@ -460,16 +470,17 @@ export function generateStartupScript({
 
     // The trees as selectLayout picks them: with the native tree in the build, a browser that doesn't
     // get it gets the desktop site (the new web UI if the build has it), whatever its width
+    const mobile = `${mobileLayout} === "v2" && narrow`;
     const mounts = nativeLayout
         ? {
-              native: MOUNTS_NATIVE_LAYOUT,
-              mobile: "false",
-              web: `!native && ${webLayout}`,
+              native: `!classic && ${MOUNTS_NATIVE_LAYOUT}`,
+              mobile: `classic && ${mobile}`,
+              web: `!classic && !native && ${webLayout}`,
           }
         : {
               native: "false",
-              mobile: `${mobileLayout} === "v2" && narrow`,
-              web: webLayout ? MOUNTS_WEB_LAYOUT : "false",
+              mobile,
+              web: webLayout ? `!classic && ${MOUNTS_WEB_LAYOUT}` : "false",
           };
 
     const web = webLayout
@@ -481,6 +492,7 @@ export function generateStartupScript({
 
     return `(function () {
     var narrow = window.innerWidth < 768;
+    var classic = ${webLayout || nativeLayout ? PICKED_CLASSIC : "false"};
     var native = ${mounts.native};
     var mobile = ${mounts.mobile};
     var web = ${mounts.web};

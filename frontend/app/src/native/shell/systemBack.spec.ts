@@ -28,7 +28,7 @@ vi.mock("@utils/native/notification_channels", () => ({
     }),
 }));
 
-const { listenForSystemBack } = await import("./systemBack");
+const { listenForSystemBack, releaseSystemBack } = await import("./systemBack");
 
 beforeEach(() => {
     registered.tauri = [];
@@ -60,6 +60,14 @@ describe("Android's system back", () => {
         const stop = await listenForSystemBack("android", vi.fn());
         stop();
         await Promise.resolve();
+        expect(registered.unregistered.sort()).toEqual(["oc", "tauri"]);
+    });
+
+    // #11530: Android's shell keeps a listener when the page goes, and the old mobile UI has none
+    // for Tauri's back button, so its Back would do nothing
+    test("lets go of both before another UI loads", async () => {
+        await listenForSystemBack("android", vi.fn());
+        await releaseSystemBack();
         expect(registered.unregistered.sort()).toEqual(["oc", "tauri"]);
     });
 
