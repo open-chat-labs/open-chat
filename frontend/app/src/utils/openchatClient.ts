@@ -54,6 +54,7 @@ export function createOpenChatClient(
         translationsCanister: import.meta.env.OC_TRANSLATIONS_CANISTER!,
         registryCanister: import.meta.env.OC_REGISTRY_CANISTER!,
         internetIdentityUrl: import.meta.env.OC_INTERNET_IDENTITY_URL!,
+        internetIdentityCanister: import.meta.env.OC_INTERNET_IDENTITY_CANISTER_ID!,
         nfidUrl: import.meta.env.OC_NFID_URL!,
         userGeekApiKey: import.meta.env.OC_USERGEEK_APIKEY!,
         videoBridgeUrl: import.meta.env.OC_VIDEO_BRIDGE_URL!,

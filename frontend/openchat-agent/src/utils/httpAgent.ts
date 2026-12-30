@@ -233,7 +233,7 @@ export const TIME_RESYNC_MIN_INTERVAL_MS = 5_000;
 // a request turned down for that was never accepted, by it or by any replica before it.
 const MAX_EXPIRY_AHEAD_MS = 5 * 60 * 1000;
 
-function isExpiryRejection(err: unknown): err is AgentError {
+export function isExpiryRejection(err: unknown): err is AgentError {
     return err instanceof AgentError && err.hasCode(IngressExpiryInvalidErrorCode);
 }
 

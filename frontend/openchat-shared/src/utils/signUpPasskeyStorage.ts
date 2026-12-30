@@ -1,4 +1,4 @@
-import type { AuthClientStorage } from "@icp-sdk/auth/client";
+import type { KeyValueStore } from "./keyValueStore";
 
 // A passkey sign-up stores its delegation as soon as the passkey is made, but the account comes
 // after: the OpenChat identity, created with the passkey's credential id, then the user. A reload
@@ -16,7 +16,7 @@ export type SignUpPasskey = {
 };
 
 export async function storeSignUpPasskey(
-    storage: AuthClientStorage,
+    storage: KeyValueStore,
     passkey: SignUpPasskey,
 ): Promise<void> {
     await storage.set(
@@ -29,9 +29,7 @@ export async function storeSignUpPasskey(
 }
 
 /** The sign-up passkey stored, if any; one that can't be read counts as none. */
-export async function getSignUpPasskey(
-    storage: AuthClientStorage,
-): Promise<SignUpPasskey | undefined> {
+export async function getSignUpPasskey(storage: KeyValueStore): Promise<SignUpPasskey | undefined> {
     const json = await storage.get(KEY_STORAGE_SIGN_UP_PASSKEY);
     if (typeof json !== "string") return undefined;
     try {
@@ -48,7 +46,7 @@ export async function getSignUpPasskey(
     }
 }
 
-export async function removeSignUpPasskey(storage: AuthClientStorage): Promise<void> {
+export async function removeSignUpPasskey(storage: KeyValueStore): Promise<void> {
     await storage.remove(KEY_STORAGE_SIGN_UP_PASSKEY);
 }
 
@@ -56,12 +54,12 @@ export async function removeSignUpPasskey(storage: AuthClientStorage): Promise<v
  * A sign-up that couldn't be carried on after a reload was signed out: kept over the sign-out's
  * navigation, so the page that follows can say why (takeSignUpInterrupted).
  */
-export async function storeSignUpInterrupted(storage: AuthClientStorage): Promise<void> {
+export async function storeSignUpInterrupted(storage: KeyValueStore): Promise<void> {
     await storage.set(KEY_STORAGE_SIGN_UP_INTERRUPTED, "true");
 }
 
 /** Whether a sign-up was signed out for being interrupted (storeSignUpInterrupted); once. */
-export async function takeSignUpInterrupted(storage: AuthClientStorage): Promise<boolean> {
+export async function takeSignUpInterrupted(storage: KeyValueStore): Promise<boolean> {
     const interrupted = (await storage.get(KEY_STORAGE_SIGN_UP_INTERRUPTED)) !== null;
     if (interrupted) await storage.remove(KEY_STORAGE_SIGN_UP_INTERRUPTED);
     return interrupted;

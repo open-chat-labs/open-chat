@@ -15,12 +15,6 @@ vi.hoisted(() => {
     });
 });
 
-// The constructor starts an auth client against IndexedDB; keep it inert
-vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    AuthClient: { create: () => new Promise(() => {}) },
-}));
-
 import { Principal } from "@icp-sdk/core/principal";
 import {
     ChatMap,
@@ -168,6 +162,7 @@ function config(): OpenChatConfig {
         translationsCanister: canister,
         registryCanister: canister,
         internetIdentityUrl: "",
+        internetIdentityCanister: "",
         nfidUrl: "",
         userGeekApiKey: "",
         videoBridgeUrl: "",

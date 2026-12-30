@@ -16,12 +16,6 @@ vi.hoisted(() => {
         }) as unknown as MediaQueryList) as typeof window.matchMedia;
 });
 
-// The constructor starts an auth client against IndexedDB; keep it inert
-vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    AuthClient: { create: () => new Promise(() => {}) },
-}));
-
 // jsdom has no AudioContext to work the waveform out with
 vi.mock("./utils/media", async (importOriginal) => ({
     ...(await importOriginal<object>()),

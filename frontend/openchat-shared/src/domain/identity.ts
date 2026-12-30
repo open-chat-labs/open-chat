@@ -114,7 +114,9 @@ export type ApproveIdentityLinkResponse = Success | OCError;
 export type LinkIdentitiesResponse =
     | InitiateIdentityLinkResponse
     | ApproveIdentityLinkResponse
-    | "principal_mismatch";
+    | "principal_mismatch"
+    // one of the two sign-ins made for the link ran out before it was used
+    | "sign_in_ran_out";
 
 export type AuthenticationPrincipal = {
     principal: string;
@@ -162,9 +164,27 @@ export type FinaliseAccountLinkingResponse = { kind: "success" } | OCError;
 export type IdentityKeyAndChain = {
     key: ECDSAKeyIdentity;
     delegation: DelegationChain;
+    // An Internet Identity sign-in only: its delegations last minutes, and this gets the next one
+    session?: IdentitySession;
+};
+
+/**
+ * An Internet Identity session: a key and the delegation Internet Identity gave it at sign-in.
+ * It can call nothing but Internet Identity, to ask for a short-lived delegation for the account
+ * (the one OpenChat's canisters see), for as long as the session lasts.
+ */
+export type IdentitySession = {
+    key: ECDSAKeyIdentity;
+    delegation: DelegationChain;
 };
 
 export type JsonnableIdentityKeyAndChain = {
+    key: CryptoKeyPair;
+    delegation: JsonnableDelegationChain;
+    session?: JsonnableIdentitySession;
+};
+
+export type JsonnableIdentitySession = {
     key: CryptoKeyPair;
     delegation: JsonnableDelegationChain;
 };

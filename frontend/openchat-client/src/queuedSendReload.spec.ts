@@ -16,12 +16,6 @@ vi.hoisted(() => {
         }) as unknown as MediaQueryList) as typeof window.matchMedia;
 });
 
-// The constructor starts an auth client against IndexedDB; keep it inert
-vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    AuthClient: { create: () => new Promise(() => {}) },
-}));
-
 // Each client's offline send queue, in the order the clients were made
 const queues = vi.hoisted(() => [] as { start(): void; stop(): void }[]);
 vi.mock("./utils/offlineSendQueue", async (importOriginal) => {

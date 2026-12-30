@@ -45,7 +45,9 @@ async function setup() {
         reSignInWithCurrentWebAuthnIdentity: vi.fn(),
         // the session's kept passkey sign-in: none unless the test gives one
         sessionPasskeySignIn: vi.fn(
-            async (): Promise<Required<Omit<LinkingIdentity, "provider">> | undefined> => undefined,
+            async (): Promise<
+                Required<Omit<LinkingIdentity, "provider" | "session">> | undefined
+            > => undefined,
         ),
     };
     const onLinked = vi.fn();

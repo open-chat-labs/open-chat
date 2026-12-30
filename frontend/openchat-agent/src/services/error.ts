@@ -8,6 +8,7 @@ import {
 } from "@icp-sdk/core/agent";
 import { ResponseTooLargeError } from "@shared";
 import {
+    asRenewingIdentity,
     getSessionExpiryMs,
     HttpError,
     ICErrorCode,
@@ -124,6 +125,13 @@ function classifyError(
 
     let code = 500;
 
+    // An identity renewed from a session (Internet Identity) whose session is over: it can sign
+    // nothing more, so this is a sign-out whatever the request failed with
+    const renewing = asRenewingIdentity(identity);
+    if (renewing?.sessionGone) {
+        return new SessionExpiryError(401, error);
+    }
+
     if (destinationInvalid(error)) {
         return new DestinationInvalidError(error);
     }
@@ -162,6 +170,13 @@ function classifyError(
             );
             return new SessionExpiryError(code, error);
         } else if (invalidDelegation(error)) {
+            // For an identity renewed from a session, what's refused is the delegation it holds
+            // for a few minutes, which a device whose clock runs slow goes on signing with after
+            // it has run out. That is no reason to sign out: it gets another for its next request.
+            if (renewing !== undefined) {
+                renewing.delegationRefused();
+                return new HttpError(code, error);
+            }
             return new InvalidDelegationError(error);
         }
     }

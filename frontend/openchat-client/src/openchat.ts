@@ -1,6 +1,5 @@
 import type { ApnsDevice } from "@shared";
 /* eslint-disable no-case-declarations */
-import { AuthClient, type AuthClientLoginOptions } from "@icp-sdk/auth/client";
 import { AnonymousIdentity, DER_COSE_OID, unwrapDER, type SignIdentity } from "@icp-sdk/core/agent";
 import {
     DelegationChain,
@@ -344,7 +343,6 @@ import {
     type ReAuthOutcome,
     type EmailReAuthRequest,
     type ResourceKey,
-    InMemoryAuthClientStorage,
     type SendMessageResponse,
     type SendMessageSuccess,
     type SetDisplayNameResponse,
@@ -430,6 +428,9 @@ import {
     typedMentions,
     paymentSpenderAccount,
     type RulesRefusedSend,
+    identityFromJsonnable,
+    toJsonnableIdentity,
+    type IdentitySession,
 } from "@shared";
 import { tick } from "svelte";
 import { locale } from "svelte-i18n";
@@ -780,7 +781,13 @@ import { communityPreviewOriginStore, type CommunityPreviewFrom } from "./stores
 import { currentTip, tipResult } from "./utils/tip";
 import { cryptoTransferResult } from "./utils/cryptoTransfer";
 import {
-    authProviderUrl,
+    internetIdentityAuthorizeUrl,
+    signInForInternetIdentitySession,
+    signInWithAuthorizeWindow,
+    type ProviderWindowSignIn,
+} from "./utils/providerWindow";
+import {
+    nfidSignInUrl,
     emailLinkFailure,
     isOwnPrincipal,
     linkedPrincipalProvider,
@@ -938,6 +945,9 @@ import { WorkerAgent } from "./workerAgent";
 export const DEFAULT_WORKER_TIMEOUT = 1000 * 90;
 const MARK_ONLINE_INTERVAL = 61 * 1000;
 const SESSION_TIMEOUT_NANOS = BigInt(30 * 24 * 60 * 60 * 1000 * 1000 * 1000); // 30 days
+// A sign-in made for one step, linking it to the account or signing in again, is kept in memory
+// and no longer than this
+const TEMPORARY_SIGN_IN_NANOS = BigInt(60 * 60 * 1000 * 1000 * 1000); // 1 hour
 const MAX_TIMEOUT_MS = Math.pow(2, 31) - 1;
 const CHAT_UPDATE_INTERVAL = 5000;
 // The longest a message window waits for the chats to catch up before loading against what it has
@@ -1087,7 +1097,6 @@ export class OpenChat {
     #authIdentityStorage: IdentityStorage;
     #authPrincipal: string | undefined;
     #ocIdentityPrincipal: string | undefined;
-    #authClient: Promise<AuthClient>;
     #webAuthnKey: WebAuthnKey | undefined = undefined;
     // identity loads so far, so only the latest one reports a failure; and the stored identity's
     // load while it's going on (#startUp)
@@ -1287,13 +1296,6 @@ export class OpenChat {
         initialiseTracking(config);
 
         this.#authIdentityStorage = IdentityStorage.createForAuthIdentity();
-        this.#authClient = AuthClient.create({
-            idleOptions: {
-                disableIdle: true,
-                disableDefaultIdleCallback: true,
-            },
-            storage: this.#authIdentityStorage.storage,
-        });
 
         void this.#startUp();
 
@@ -1453,7 +1455,6 @@ export class OpenChat {
         const attempt = ++this.#identityLoads;
         identityLoadFailedStore.set(false);
         try {
-            await this.#authClient;
             const authIdentity = await this.#authIdentityStorage.getKeyAndChain();
             await this.#noteInterruptedSignUp(authIdentity === undefined);
             await this.#loadedAuthenticationIdentity(authIdentity, undefined, false, attempt, true);
@@ -1563,12 +1564,7 @@ export class OpenChat {
 
         const setAuthIdentityResponse = await this.#worker.send({
             kind: "setAuthIdentity",
-            identity: identityKeyAndChain
-                ? {
-                      key: identityKeyAndChain.key.getKeyPair(),
-                      delegation: identityKeyAndChain.delegation.toJSON(),
-                  }
-                : undefined,
+            identity: identityKeyAndChain ? toJsonnableIdentity(identityKeyAndChain) : undefined,
             isIIPrincipal: authProvider == AuthProvider.II,
         });
         if (overtaken()) return "overtaken";
@@ -1816,54 +1812,119 @@ export class OpenChat {
         this.#logger.debug(message, ...optionalParams);
     }
 
-    getAuthClientOptions(provider: AuthProvider): AuthClientLoginOptions {
-        return {
-            identityProvider: authProviderUrl(provider, this.config),
-            maxTimeToLive: SESSION_TIMEOUT_NANOS,
-            derivationOrigin: this.config.iiDerivationOrigin,
-        };
-    }
-
     login(): void {
-        void this.#loginWithAuthClient();
+        void this.#loginWithProviderWindow();
     }
 
-    // Signs in through the auth client's window (Internet Identity, NFID): "loaded" once the
-    // identity has loaded, "closed" if the window gave up (closed, or its own error), "load_failed"
-    // if the identity it gave couldn't be loaded, "failed" if the window couldn't be opened
-    async #loginWithAuthClient(): Promise<"loaded" | "closed" | "load_failed" | "failed"> {
+    /**
+     * Signs in with Internet Identity or NFID in their window, without the app taking the sign-in:
+     * for linking it to the account, or signing in again. The window opens on this call, which
+     * must come in the same task as the click that asked for it. Undefined if it didn't go through
+     * (the window closed, the provider refused, or its delegation couldn't be had).
+     */
+    async signInWithProviderWindow(
+        provider: AuthProvider.II | AuthProvider.NFID,
+    ): Promise<IdentityKeyAndChain | undefined> {
+        const signIn = await this.#providerWindowSignIn(provider, TEMPORARY_SIGN_IN_NANOS);
+        if (signIn.kind === "signed_in") return signIn.identity;
+        console.warn(`Unable to sign in with ${provider}`, signIn.error);
+        return undefined;
+    }
+
+    // Signs in through a provider's window. NFID's delegation is for the principal itself and
+    // lasts the whole sign-in. Internet Identity signs a session in: the worker asks it for the
+    // account's first delegation, and for the ones after that for as long as the session lasts.
+    // The window opens before anything is awaited (providerWindow). Never rejects: a throw on the
+    // way to the window (an invalid URL, say) fails the sign-in rather than leaving it waiting.
+    #providerWindowSignIn(
+        provider: AuthProvider.II | AuthProvider.NFID,
+        maxTimeToLive: bigint,
+    ): Promise<ProviderWindowSignIn> {
+        return this.#openProviderWindow(provider, maxTimeToLive).catch((error) => ({
+            kind: "failed",
+            error,
+        }));
+    }
+
+    async #openProviderWindow(
+        provider: AuthProvider.II | AuthProvider.NFID,
+        maxTimeToLive: bigint,
+    ): Promise<ProviderWindowSignIn> {
+        const derivationOrigin = this.config.iiDerivationOrigin;
+        if (provider === AuthProvider.NFID) {
+            const opened = signInWithAuthorizeWindow({
+                identityProviderUrl: nfidSignInUrl(this.config.nfidUrl),
+                derivationOrigin,
+                maxTimeToLive,
+            });
+            try {
+                return { kind: "signed_in", identity: await opened };
+            } catch (error) {
+                return { kind: "closed", error };
+            }
+        }
+
+        const opened = signInForInternetIdentitySession({
+            authorizeUrl: internetIdentityAuthorizeUrl(this.config.internetIdentityUrl),
+            derivationOrigin,
+            maxTimeToLive,
+        });
+        let session: IdentitySession;
+        try {
+            session = await opened;
+        } catch (error) {
+            return { kind: "closed", error };
+        }
+        try {
+            const minted = await this.#worker.send({
+                kind: "mintAccountDelegation",
+                session: {
+                    key: session.key.getKeyPair(),
+                    delegation: session.delegation.toJSON(),
+                },
+            });
+            return { kind: "signed_in", identity: await identityFromJsonnable(minted) };
+        } catch (error) {
+            return { kind: "failed", error };
+        }
+    }
+
+    // Signs in through a provider's window (Internet Identity, NFID): "loaded" once the identity
+    // has loaded, "closed" if the window gave up (closed, or its own error), "load_failed" if the
+    // identity it gave couldn't be loaded, "failed" if its delegation couldn't be had or stored
+    async #loginWithProviderWindow(): Promise<"loaded" | "closed" | "load_failed" | "failed"> {
         this.updateIdentityState({ kind: "logging_in" });
         const authProvider = selectedAuthProviderStore.value!;
+        if (authProvider !== AuthProvider.II && authProvider !== AuthProvider.NFID) {
+            this.updateIdentityState({ kind: "anon" });
+            this.logError("Not a provider with a window of its own", authProvider);
+            return "failed";
+        }
+        // The window opens on this call, before anything is awaited
+        const signIn = await this.#providerWindowSignIn(authProvider, SESSION_TIMEOUT_NANOS);
+        if (signIn.kind !== "signed_in") {
+            this.updateIdentityState({ kind: "anon" });
+            if (signIn.kind === "closed") {
+                console.warn("Login error from the sign-in window: ", signIn.error);
+                return "closed";
+            }
+            this.logError("Unable to get the delegation of the identity signed in", signIn.error);
+            return "failed";
+        }
         try {
-            const c = await this.#authClient;
-            return await new Promise((resolve) => {
-                c.login({
-                    ...this.getAuthClientOptions(authProvider),
-                    onSuccess: () =>
-                        this.#authIdentityStorage
-                            .getKeyAndChain()
-                            .then((identity) =>
-                                this.#loadedAuthenticationIdentity(identity, authProvider),
-                            )
-                            .then(
-                                (load) =>
-                                    resolve(load === "user_load_failed" ? "load_failed" : "loaded"),
-                                (err) => {
-                                    this.logError("Unable to load the signed-in identity", err);
-                                    resolve("load_failed");
-                                },
-                            ),
-                    onError: (err) => {
-                        this.updateIdentityState({ kind: "anon" });
-                        console.warn("Login error from auth client: ", err);
-                        resolve("closed");
-                    },
-                });
-            });
+            const { key, delegation, session } = signIn.identity;
+            await this.#authIdentityStorage.set(key, delegation, undefined, session);
         } catch (err) {
             this.updateIdentityState({ kind: "anon" });
-            this.logError("Unable to open the auth client's window", err);
+            this.logError("Unable to store the signed-in identity", err);
             return "failed";
+        }
+        try {
+            const load = await this.#loadedAuthenticationIdentity(signIn.identity, authProvider);
+            return load === "user_load_failed" ? "load_failed" : "loaded";
+        } catch (err) {
+            this.logError("Unable to load the signed-in identity", err);
+            return "load_failed";
         }
     }
 
@@ -1893,7 +1954,7 @@ export class OpenChat {
                         : this.signInWithWebAuthn());
                     break;
                 case "auth_client": {
-                    const login = await this.#loginWithAuthClient();
+                    const login = await this.#loginWithProviderWindow();
                     if (login === "closed") return { kind: "cancelled" };
                     if (login === "failed") {
                         return { kind: "failed", reason: i18nKey("loginDialog.unexpectedError") };
@@ -2434,11 +2495,11 @@ export class OpenChat {
         // that used to reach the error tracker as an unhandled rejection.
         const teardown = Promise.allSettled([
             this.#worker.send({ kind: "logout" }),
-            this.#authClient.then((c) => c.logout()),
+            this.#authIdentityStorage.remove(),
             // a sign-up's passkey goes with the delegation it was stored for (#10596)
             removeSignUpPasskey(this.#authIdentityStorage.storage),
         ]).then((results) => {
-            const names = ["worker logout", "auth client logout", "sign-up passkey removal"];
+            const names = ["worker logout", "stored sign-in removal", "sign-up passkey removal"];
             results.forEach((r, i) => {
                 if (r.status === "rejected") {
                     this.#logger.error(`Logout: ${names[i]} failed`, r.reason);
@@ -15300,30 +15361,13 @@ export class OpenChat {
             case "auth_client": {
                 // Internet Identity or NFID, in a window of their own: a new key, kept in memory
                 const provider = signInProvider(method);
-                const key = await ECDSAKeyIdentity.generate();
-                const storage = new InMemoryAuthClientStorage();
-                const authClient = await AuthClient.create({ storage, identity: key });
-                return new Promise((resolve) => {
-                    authClient.login({
-                        ...this.getAuthClientOptions(provider),
-                        onSuccess: async () => {
-                            const delegation = await storage.get("delegation");
-                            resolve(
-                                delegation
-                                    ? {
-                                          provider,
-                                          key,
-                                          delegation: DelegationChain.fromJSON(delegation),
-                                      }
-                                    : "failed",
-                            );
-                        },
-                        onError: (err) => {
-                            console.log("Failed to log into approver: ", err);
-                            resolve("failed");
-                        },
-                    });
-                });
+                if (provider !== AuthProvider.II && provider !== AuthProvider.NFID) {
+                    return "failed";
+                }
+                const identity = await this.signInWithProviderWindow(provider);
+                return identity === undefined
+                    ? "failed"
+                    : { provider, key: identity.key, delegation: identity.delegation };
             }
         }
     }
@@ -17063,11 +17107,18 @@ export class OpenChat {
         approverKey: ECDSAKeyIdentity,
         approverDelegation: DelegationChain,
         approverWebAuthnKey?: WebAuthnKey,
+        // an Internet Identity sign-in's session, which gets it another delegation if confirming
+        // takes longer than the one it has lasts
+        initiatorSession?: IdentitySession,
     ): Promise<LinkIdentitiesResponse> {
         return this.#worker.send({
             kind: "linkIdentities",
             initiatorKey: initiatorKey.getKeyPair(),
             initiatorDelegation: initiatorDelegation.toJSON(),
+            initiatorSession: initiatorSession && {
+                key: initiatorSession.key.getKeyPair(),
+                delegation: initiatorSession.delegation.toJSON(),
+            },
             initiatorIsIIPrincipal,
             initiatorWebAuthnKey,
             approverKey: approverKey.getKeyPair(),

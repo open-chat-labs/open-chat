@@ -14,6 +14,7 @@ export type AgentConfig = {
     registryCanister: string;
     identityCanister: string;
     internetIdentityUrl: string;
+    internetIdentityCanister: string;
     nfidUrl: string;
     userGeekApiKey: string;
     enableMultiCrypto?: boolean;

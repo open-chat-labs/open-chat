@@ -1,5 +1,5 @@
 import { routerReadyStore, xframeOverrides, type XFrameOverrides } from "@client";
-import { AuthClient } from "@icp-sdk/auth/client";
+import { IdentityStorage } from "@shared";
 import { navigate } from "@utils/navigation";
 import { get } from "svelte/store";
 import { setModifiedTheme } from "../theme/themes";
@@ -148,9 +148,9 @@ function externalMessage(ev: MessageEvent) {
 
                 case "logout":
                     console.debug("XFRAME_TARGET: logging out");
-                    AuthClient.create().then((auth) => {
-                        return auth.logout().then(() => window.location.replace("/"));
-                    });
+                    IdentityStorage.createForAuthIdentity()
+                        .remove()
+                        .then(() => window.location.replace("/"));
             }
         } catch (err) {
             console.debug(
