@@ -47,6 +47,17 @@ export function withOcConfig(indexHtml, store) {
     return indexHtml.replace("<head>", `<head>${injection}`);
 }
 
+// Leaves the source maps and the type definitions (out/) out of what the apps ship, in the APK, AAB
+// and IPA and in the OTA zips. Nothing in the apps reads them: Rollbar demangles only with the maps
+// uploaded to it (scripts/upload-source-maps.mjs).
+async function removeSourceMapsAndTypes(dir) {
+    await fs.remove(path.join(dir, "out"));
+    const files = await fs.readdir(dir, { recursive: true });
+    await Promise.all(
+        files.filter((f) => f.endsWith(".map")).map((f) => fs.remove(path.join(dir, f))),
+    );
+}
+
 export function androidBundlePlugin({ version, csp }) {
     return {
         name: "android-bundle",
@@ -56,6 +67,7 @@ export function androidBundlePlugin({ version, csp }) {
             // needed and would just bloat the app.
             if (process.env.OC_APP_TYPE === "android" || process.env.OC_APP_TYPE === "ios") {
                 await fs.remove(path.join("build", "downloads"));
+                await removeSourceMapsAndTypes("build");
                 return;
             }
 
@@ -82,15 +94,7 @@ export function androidBundlePlugin({ version, csp }) {
                 // TODO - we can and will revisit whether we need these assets in the bundle _at all_
                 await fs.remove(path.join(distBundleDir, "assets", "screenshots")); // these are all used in the blog section
                 await fs.remove(path.join(distBundleDir, "assets", "blog")); // the app doesn't render the blog
-                await fs.remove(path.join(distBundleDir, "out")); // this is just ts definitions
-
-                // Remove source maps
-                const files = await fs.readdir(distBundleDir, { recursive: true });
-                await Promise.all(
-                    files
-                        .filter((f) => f.endsWith(".map"))
-                        .map((f) => fs.remove(path.join(distBundleDir, f))),
-                );
+                await removeSourceMapsAndTypes(distBundleDir);
 
                 // Inject Android Config
                 const indexHtmlPath = path.join(distBundleDir, "index.html");

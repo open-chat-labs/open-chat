@@ -1,6 +1,10 @@
 // @vitest-environment node
-import { describe, expect, test } from "vitest";
-import { withCsp, withOcConfig } from "./rollup-plugin-android-bundle.mjs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { androidBundlePlugin, withCsp, withOcConfig } from "./rollup-plugin-android-bundle.mjs";
 import { generateCspForScripts } from "./rollup.extras.mjs";
 
 // The OTA zips are cut from the website build's index.html, so they used to carry the
@@ -81,5 +85,55 @@ describe("OTA bundle CSP", () => {
             withOcConfig(indexHtml(otaCsp()), store).match(/OC_OTA_UPDATES: "(\w+)"/)?.[1];
         expect(strategy(true)).toBe("patch");
         expect(strategy(false)).toBe("minor");
+    });
+});
+
+describe("source maps and type definitions (#11324)", () => {
+    const cwd = process.cwd();
+    let dir: string;
+
+    beforeEach(() => {
+        dir = mkdtempSync(path.join(tmpdir(), "oc-android-bundle-"));
+        for (const file of ["main.js", "main.js.map", "nested/lazy.js.map", "out/main.d.ts"]) {
+            const full = path.join(dir, "build", file);
+            mkdirSync(path.dirname(full), { recursive: true });
+            writeFileSync(full, "");
+        }
+        writeFileSync(path.join(dir, "build/index.html"), indexHtml(websiteCsp()));
+        mkdirSync(path.join(dir, "public"));
+        process.chdir(dir);
+    });
+
+    afterEach(() => {
+        process.chdir(cwd);
+        vi.unstubAllEnvs();
+        rmSync(dir, { recursive: true });
+    });
+
+    async function build(appType: string | undefined) {
+        vi.stubEnv("OC_APP_TYPE", appType);
+        await androidBundlePlugin({ version: "2.0.0", csp: otaCsp }).writeBundle();
+        return ["main.js", "main.js.map", "nested/lazy.js.map", "out/main.d.ts"].filter((f) =>
+            existsSync(path.join("build", f)),
+        );
+    }
+
+    test("the Android and iOS app builds leave them out", async () => {
+        expect(await build("android")).toEqual(["main.js"]);
+        expect(await build("ios")).toEqual(["main.js"]);
+    });
+
+    // The deploy scripts upload the maps to Rollbar from build/, and that upload is what demangles
+    // errors from the website and from apps running an OTA update
+    test("invariant 3: the website build keeps its source maps, and its OTA zips leave them out", async () => {
+        const kept = await build(undefined);
+        expect(kept).toContain("main.js.map");
+        expect(kept).toContain("nested/lazy.js.map");
+
+        const zipped = execFileSync("unzip", ["-Z1", "build/downloads/store-2.0.0.zip"], {
+            encoding: "utf8",
+        }).split("\n");
+        expect(zipped).toContain("main.js");
+        expect(zipped.filter((f) => f.endsWith(".map") || f.startsWith("out/"))).toEqual([]);
     });
 });
