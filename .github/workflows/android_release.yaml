@@ -343,3 +343,10 @@ jobs:
                   curl -s -X POST "${{ secrets.OC_ANDROID_RELEASE_HOOK }}" \
                     -H "Content-Type: text/plain" \
                     -d "[Android release ${{ env.VERSION }} available](${{ github.event.release.html_url }})"
+
+            # Last, so that a failed upload doesn't hold up the release: it only
+            # leaves this build's crash reports in Rollbar unreadable.
+            - name: Upload source maps to Rollbar
+              run: node ../scripts/upload-source-maps.mjs "$VERSION" app/app_source_maps
+              env:
+                  OC_ROLLBAR_SERVER_TOKEN: ${{ secrets.OC_ROLLBAR_SERVER_TOKEN }}

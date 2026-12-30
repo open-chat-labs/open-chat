@@ -129,7 +129,9 @@ export function evalRefusedInInjectedCode(payload: any): boolean {
 // http://tauri.localhost in the native app - and the workers are loaded with a `?v=` cache
 // buster, so a frame's filename is one of many strings for the same file. `dynamichost` is
 // Rollbar's placeholder host for exactly this: rewrite every frame to it and one uploaded map
-// covers all four. `scripts/upload-source-maps.mjs` registers the same URLs.
+// covers all four. An app running the code it was installed with is a build of its own, not the
+// website's, so its frames also name the build (OC_APP_BUILD), as its maps' URLs do.
+// `scripts/upload-source-maps.mjs` registers the same URLs.
 // Frames that are not http(s) are left alone - `thrownByExtension` identifies extension code by
 // the `chrome-extension://` prefix, and rewriting those would break that check.
 const DYNAMIC_HOST = "http://dynamichost";
@@ -141,7 +143,8 @@ function normaliseFrameFilename(filename: unknown): string | undefined {
     try {
         // pathname only: drops the origin and the `?v=` query, keeping any directory prefix so
         // the URL still matches the map's path relative to the build directory
-        return `${DYNAMIC_HOST}${new URL(filename).pathname}`;
+        const appBuild = import.meta.env.OC_APP_BUILD;
+        return `${DYNAMIC_HOST}${appBuild ? `/${appBuild}` : ""}${new URL(filename).pathname}`;
     } catch {
         return undefined;
     }

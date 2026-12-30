@@ -88,19 +88,22 @@ describe("OTA bundle CSP", () => {
     });
 });
 
-describe("source maps and type definitions (#11324)", () => {
+describe("what the apps ship (#11324)", () => {
     const cwd = process.cwd();
     let dir: string;
 
+    const appFiles = ["main.js", "assets/icon.svg"];
+    const maps = ["main.js.map", "nested/lazy.js.map"];
+    const unused = ["out/main.d.ts", "assets/blog/post.png", "assets/screenshots/chat.png"];
+
     beforeEach(() => {
         dir = mkdtempSync(path.join(tmpdir(), "oc-android-bundle-"));
-        for (const file of ["main.js", "main.js.map", "nested/lazy.js.map", "out/main.d.ts"]) {
-            const full = path.join(dir, "build", file);
+        for (const file of [...appFiles, ...maps, ...unused]) {
+            const full = path.join(dir, file.startsWith("assets/") ? "public" : "build", file);
             mkdirSync(path.dirname(full), { recursive: true });
             writeFileSync(full, "");
         }
         writeFileSync(path.join(dir, "build/index.html"), indexHtml(websiteCsp()));
-        mkdirSync(path.join(dir, "public"));
         process.chdir(dir);
     });
 
@@ -110,30 +113,39 @@ describe("source maps and type definitions (#11324)", () => {
         rmSync(dir, { recursive: true });
     });
 
-    async function build(appType: string | undefined) {
+    async function build(appType: string | undefined, store: boolean) {
         vi.stubEnv("OC_APP_TYPE", appType);
+        vi.stubEnv("OC_APP_STORE", String(store));
         await androidBundlePlugin({ version: "2.0.0", csp: otaCsp }).writeBundle();
-        return ["main.js", "main.js.map", "nested/lazy.js.map", "out/main.d.ts"].filter((f) =>
-            existsSync(path.join("build", f)),
-        );
     }
 
-    test("the Android and iOS app builds leave them out", async () => {
-        expect(await build("android")).toEqual(["main.js"]);
-        expect(await build("ios")).toEqual(["main.js"]);
-    });
+    const present = (root: string) =>
+        [...appFiles, ...maps, ...unused].filter((f) => existsSync(path.join(root, f)));
+
+    // The folder is the other half of the URLs logging.spec.ts expects of an app's stack frames
+    test.each([
+        ["android", false, "android-full"],
+        ["android", true, "android-store"],
+        ["ios", true, "ios-store"],
+    ])(
+        "the %s app build (store: %s) leaves out what it doesn't use, and keeps its source maps for Rollbar",
+        async (appType, store, name) => {
+            await build(appType, store);
+            expect(present("build")).toEqual(appFiles);
+            expect(present(path.join("app_source_maps", name))).toEqual(maps);
+        },
+    );
 
     // The deploy scripts upload the maps to Rollbar from build/, and that upload is what demangles
     // errors from the website and from apps running an OTA update
     test("invariant 3: the website build keeps its source maps, and its OTA zips leave them out", async () => {
-        const kept = await build(undefined);
-        expect(kept).toContain("main.js.map");
-        expect(kept).toContain("nested/lazy.js.map");
+        await build(undefined, false);
+        expect(present("build")).toEqual(expect.arrayContaining(maps));
 
         const zipped = execFileSync("unzip", ["-Z1", "build/downloads/store-2.0.0.zip"], {
             encoding: "utf8",
         }).split("\n");
-        expect(zipped).toContain("main.js");
-        expect(zipped.filter((f) => f.endsWith(".map") || f.startsWith("out/"))).toEqual([]);
+        expect(zipped).toEqual(expect.arrayContaining(appFiles));
+        expect(zipped.filter((f) => [...maps, ...unused].includes(f))).toEqual([]);
     });
 });

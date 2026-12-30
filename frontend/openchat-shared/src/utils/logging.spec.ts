@@ -32,6 +32,16 @@ describe("normaliseSourceMapUrls", () => {
         ).toEqual(Array(5).fill("http://dynamichost/main-D_Idsc5v.js"));
     });
 
+    // An app's own code isn't the website's, and worker.js has the same name in both, so the
+    // website's map would give line numbers that look right and are wrong
+    test("names the app build, matching the folder its maps are uploaded from", () => {
+        vi.stubEnv("OC_APP_BUILD", "ios-store");
+        expect(frames("tauri://localhost/worker.js?v=2.0.2052")).toEqual([
+            "http://dynamichost/ios-store/worker.js",
+        ]);
+        vi.unstubAllEnvs();
+    });
+
     test("drops the worker's cache-busting query", () => {
         expect(frames("https://oc.app/worker.js?v=2.0.2052")).toEqual([
             "http://dynamichost/worker.js",

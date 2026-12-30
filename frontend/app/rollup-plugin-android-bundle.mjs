@@ -47,14 +47,31 @@ export function withOcConfig(indexHtml, store) {
     return indexHtml.replace("<head>", `<head>${injection}`);
 }
 
-// Leaves the source maps and the type definitions (out/) out of what the apps ship, in the APK, AAB
-// and IPA and in the OTA zips. Nothing in the apps reads them: Rollbar demangles only with the maps
-// uploaded to it (scripts/upload-source-maps.mjs).
-async function removeSourceMapsAndTypes(dir) {
-    await fs.remove(path.join(dir, "out"));
-    const files = await fs.readdir(dir, { recursive: true });
+// Names the APK (android-full), AAB (android-store) or IPA (ios-store) being built. Empty for the
+// website, and so for the OTA zips cut from it. Each app build is its own, so a file such as
+// worker.js, which has the same name in all of them, needs a map per build: the logger puts this
+// name in the URL of each stack frame, and the build's maps are uploaded under it.
+export function appBuildName() {
+    const appType = process.env.OC_APP_TYPE;
+    if (appType !== "android" && appType !== "ios") return "";
+    return `${appType}-${process.env.OC_APP_STORE === "true" ? "store" : "full"}`;
+}
+
+// Leaves out what the apps ship but never read, in the APK, AAB and IPA and in the OTA zips: the
+// blog, which the apps open in a browser, the type definitions (out/) and the source maps. Rollbar
+// demangles only with the maps uploaded to it (scripts/upload-source-maps.mjs), so `mapsDir` keeps
+// them for that.
+async function removeUnusedByApps(dir, mapsDir) {
+    await fs.remove(path.join(dir, "assets", "screenshots")); // these are all used in the blog section
+    await fs.remove(path.join(dir, "assets", "blog")); // the app doesn't render the blog
+    await fs.remove(path.join(dir, "out")); // this is just ts definitions
+    const maps = (await fs.readdir(dir, { recursive: true })).filter((f) => f.endsWith(".map"));
     await Promise.all(
-        files.filter((f) => f.endsWith(".map")).map((f) => fs.remove(path.join(dir, f))),
+        maps.map((f) =>
+            mapsDir === undefined
+                ? fs.remove(path.join(dir, f))
+                : fs.move(path.join(dir, f), path.join(mapsDir, f)),
+        ),
     );
 }
 
@@ -65,9 +82,13 @@ export function androidBundlePlugin({ version, csp }) {
             // Only create OTA zip bundles for web builds. When building the
             // APK/IPA directly (OC_APP_TYPE=android or ios) the zips are not
             // needed and would just bloat the app.
-            if (process.env.OC_APP_TYPE === "android" || process.env.OC_APP_TYPE === "ios") {
+            const appBuild = appBuildName();
+            if (appBuild !== "") {
+                const mapsDir = path.join("app_source_maps", appBuild);
+                await fs.remove(mapsDir);
                 await fs.remove(path.join("build", "downloads"));
-                await removeSourceMapsAndTypes("build");
+                await fs.copy("public", "build", { overwrite: false });
+                await removeUnusedByApps("build", mapsDir);
                 return;
             }
 
@@ -90,11 +111,7 @@ export function androidBundlePlugin({ version, csp }) {
                     filter: (src) => !src.includes(path.join(buildDir, "downloads")),
                 });
 
-                // Remove assets not needed in Android bundle
-                // TODO - we can and will revisit whether we need these assets in the bundle _at all_
-                await fs.remove(path.join(distBundleDir, "assets", "screenshots")); // these are all used in the blog section
-                await fs.remove(path.join(distBundleDir, "assets", "blog")); // the app doesn't render the blog
-                await removeSourceMapsAndTypes(distBundleDir);
+                await removeUnusedByApps(distBundleDir);
 
                 // Inject Android Config
                 const indexHtmlPath = path.join(distBundleDir, "index.html");
