@@ -80,6 +80,13 @@ const network = vi.hoisted(() => {
 
 vi.mock("../stores/network", () => ({ offlineStore: network.offlineStore }));
 
+// whether the chats are in, and what waits for them
+const chats = vi.hoisted(() => ({ in: true, waiting: [] as (() => void)[] }));
+
+vi.mock("./whenChatsAreIn", () => ({
+    whenChatsAreIn: (fn: () => void) => (chats.in ? fn() : chats.waiting.push(fn)),
+}));
+
 const iceServers = [{ urls: "turn:example" }];
 
 describe("RtcConnectionsManager", () => {
@@ -95,6 +102,8 @@ describe("RtcConnectionsManager", () => {
         vi.unstubAllGlobals();
         vi.useRealTimers();
         network.setOffline(false);
+        chats.in = true;
+        chats.waiting.length = 0;
     });
 
     async function setup() {
@@ -116,6 +125,26 @@ describe("RtcConnectionsManager", () => {
         );
         expect(peer.id).toBe("d_me");
         expect(peer.options).toEqual({ config: { iceServers } });
+    });
+
+    // Invariants: starting PeerJS doesn't hold up the chats, and a connection asked for before
+    // they're in is made once they are
+    it("starts no peer until the chats are in, and then connects to whom it was asked to", async () => {
+        chats.in = false;
+        vi.resetModules();
+        const { RtcConnectionsManager } = await import("./rtcConnectionsManager");
+        const mgr = new RtcConnectionsManager();
+        mgr.create("me", "them", "api-key");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(peers.instances.length).toBe(0);
+
+        chats.waiting.forEach((fn) => fn());
+        await vi.waitFor(() => expect(peers.instances.length).toBe(1));
+        const peer = peers.instances[0];
+        peer.emit("open", peer.id);
+        await vi.waitFor(() =>
+            expect(peer.connections.map((c) => c.peer)).toEqual(["m_them", "d_them"]),
+        );
     });
 
     it("connects directly only when the TURN service refuses the key", async () => {

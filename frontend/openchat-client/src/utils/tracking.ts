@@ -1,6 +1,6 @@
 import { Principal } from "@icp-sdk/core/principal";
 import type { OpenChatConfig } from "../config";
-import { chatsInitialisedStore } from "../state/app/stores";
+import { whenChatsAreIn } from "./whenChatsAreIn";
 
 type UsergeekApi = typeof import("usergeek-ic-js").Usergeek;
 
@@ -17,25 +17,6 @@ const noopUsergeek = {
     trackSession: () => undefined,
     trackEvent: () => undefined,
 } as unknown as UsergeekApi;
-
-function whenIdle(fn: () => void): void {
-    if (typeof requestIdleCallback === "function") {
-        requestIdleCallback(fn, { timeout: 3000 });
-    } else {
-        setTimeout(fn, 0);
-    }
-}
-
-function whenChatsAreIn(fn: () => void): void {
-    let started = false;
-    const unsubscribe = chatsInitialisedStore.subscribe((chatsIn) => {
-        if (!chatsIn || started) return;
-        started = true;
-        whenIdle(fn);
-        // subscribe calls back before it returns when they already are
-        queueMicrotask(() => unsubscribe());
-    });
-}
 
 export function initialiseTracking({ icUrl, userGeekApiKey }: OpenChatConfig): void {
     if (shouldTrack) {

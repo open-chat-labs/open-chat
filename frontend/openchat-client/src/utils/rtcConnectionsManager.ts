@@ -1,6 +1,7 @@
 import type { WebRtcMessage } from "@shared";
 import type { DataConnection, default as Peer } from "peerjs";
 import { reconnectDelay, whenOnline } from "./online";
+import { whenChatsAreIn } from "./whenChatsAreIn";
 
 // How long a connection has to open before it's given up on, and can be tried again
 const CONNECT_TIMEOUT_MS = 30_000;
@@ -111,10 +112,11 @@ export class RtcConnectionsManager {
 
     private async startPeer(me: string, meteredApiKey: string): Promise<Peer> {
         try {
-            // peerjs (and its webrtc-adapter dependency) is only loaded once a peer is needed
+            // peerjs (and its webrtc-adapter dependency) is only loaded once a peer is needed and
+            // the chats are showing: it holds the main thread for about 75ms as it starts
             const [iceServers, { default: PeerCtor }] = await Promise.all([
                 this.getIceServers(meteredApiKey),
-                import("peerjs"),
+                new Promise<void>(whenChatsAreIn).then(() => import("peerjs")),
             ]);
             return await this.makePeer(me, iceServers, PeerCtor);
         } finally {
