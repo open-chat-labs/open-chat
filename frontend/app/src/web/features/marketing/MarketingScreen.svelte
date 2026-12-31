@@ -46,7 +46,7 @@
     import { _ } from "svelte-i18n";
     import { AuthDialogProps, pageSignIns } from "@src/logic/auth/authDialog.svelte";
     import { resumesSignUpInApp } from "@src/logic/auth/authFlow";
-    import { createAuth, signInAbandoned } from "../auth/signIn";
+    import { createAuth, signInAbandoned } from "@src/logic/auth/signIn";
     import { accentStore } from "@theme/accent";
     import { LazyModule } from "../../lazyModule.svelte";
     import DiamondPageScreen from "../diamond/DiamondPageScreen.svelte";

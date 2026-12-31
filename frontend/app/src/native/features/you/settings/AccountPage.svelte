@@ -3,11 +3,11 @@
      whose steps are a screen of their own (DeleteAccountScreen). A recovery phrase is
      generated and linked here, or replaced (RecoveryPhraseSheet, logic/auth/recoveryPhrase); it's
      shown once, when it's linked, and can't be viewed again, as it's never stored. A recovery email is added here (RecoveryEmailSheet), offered while no
-     email is linked, with a notice while there's only one way to sign in. A passkey or an Internet
+     email is linked (in the apps, only to a session signed in with a passkey), with a notice while there's only one way to sign in. A passkey or an Internet
      Identity is linked as the web's profile links one (logic/auth/identityLinking): sign in with
      it, then again the way this session did (SignInAgainSheet). Unlinking asks the user to sign in
      again first (logic/auth/unlinkSignInMethod), and isn't offered for this session's method or the
-     account's last. Wallet sign-ins (Ethereum, Solana) stay on the website. -->
+     account's last. Wallets (Ethereum, Solana) are linked on the website. -->
 <script lang="ts">
     import {
         AuthProvider,
@@ -65,11 +65,13 @@
     }
     onMount(load);
 
-    // the sheet confirms with this session's passkey, so it's offered to sessions that have one
+    // in the apps the sheet confirms with this session's passkey, so it's offered to sessions that
+    // have one; in a browser it has any session sign in again
     const canAddEmail = $derived(
         linked !== undefined &&
             !linked.some((p) => p.provider === AuthProvider.EMAIL) &&
-            linked.some((p) => p.isCurrentIdentity && p.provider === AuthProvider.PASSKEY),
+            (!client.isNativeApp() ||
+                linked.some((p) => p.isCurrentIdentity && p.provider === AuthProvider.PASSKEY)),
     );
     // a passkey where this phone can make one
     const canAddPasskey = client.isNativeApp() || "PublicKeyCredential" in window;

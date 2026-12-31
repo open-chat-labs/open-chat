@@ -9,8 +9,8 @@
     } from "@client";
     import AuthDialog from "@openchat/ui/src/features/components/AuthDialog.svelte";
     import { getContext, onMount } from "svelte";
-    import { OPTIONS } from "./auth.adapter";
-    import { AUTH_WALLETS } from "./signIn";
+    import { OPTIONS } from "@src/logic/auth/signInMethods";
+    import { AUTH_WALLETS } from "@src/logic/auth/signIn";
     import type { SignInAgain } from "./signInAgain.svelte";
 
     interface Props {

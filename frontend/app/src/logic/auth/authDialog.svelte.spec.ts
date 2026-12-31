@@ -1,5 +1,5 @@
 import { AuthProvider, identityStateStore } from "@client";
-import { OPTIONS } from "@src/web/features/auth/auth.adapter";
+import { OPTIONS } from "./signInMethods";
 import { flushSync } from "svelte";
 import { AuthDialogProps, pageSignIns, type AuthDialogHost } from "./authDialog.svelte";
 

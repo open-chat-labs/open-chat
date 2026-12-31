@@ -1,11 +1,10 @@
 import type { OpenChat } from "@client";
-import type { AuthWallet } from "@openchat/ui/src/features/components/AuthDialog.svelte";
 import type { Adapter, WalletName } from "@solana/wallet-adapter-base";
 import { initialize, settledWallet } from "@src/stores/solana/walletStore";
 import { buildSiwsMessage } from "@src/utils/siws";
 import { solanaWallets } from "@src/utils/solanaWallets";
 import base58 from "bs58";
-import { solWallets } from "./auth.adapter";
+import { solWallets, type AuthWallet } from "./signInMethods";
 
 // Sign in with a Solana wallet, as the old UI's SigninWithSol.svelte does: connect, and sign the
 // SIWS message the backend prepares; the client signs in with the signature. Loaded on demand.

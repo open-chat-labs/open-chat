@@ -4,9 +4,10 @@ import { withoutAccount } from "@src/logic/auth/authFlow";
 // The signed-out start (native design notes §3.1): Welcome, and the screens pushed from it. They
 // have no URLs (on the web they're a dialog), so the start keeps its own small stack rather than
 // the tabs' URL-driven one, and the URL stays as it was for after sign-in. Its shape is fixed:
-// Welcome → Pick a username, and Welcome → Welcome back → Link to your account.
+// Welcome → Pick a username, and Welcome → Welcome back → Link to your account (or Recover account,
+// or in a phone's browser the website's other ways to sign in).
 
-export type StartStep = "welcome" | "welcome_back" | "sign_up" | "link" | "recover";
+export type StartStep = "welcome" | "welcome_back" | "sign_up" | "link" | "recover" | "other";
 
 /** How the stack changed, for the push motion (as TabStacks'). */
 export type StartChange = "push" | "pop" | "replace" | "none";
@@ -22,6 +23,7 @@ export function startPath(step: StartStep): StartStep[] {
             return ["welcome", "sign_up"];
         case "link":
         case "recover":
+        case "other":
             return ["welcome", "welcome_back", step];
     }
 }
@@ -72,6 +74,9 @@ export function startEntry(
 export class StartStack {
     steps = $state<StartStep[]>(["welcome"]);
     change = $state<StartChange>("none");
+
+    /** `restrictTo`: the only ways to sign in to offer, where the link opened names them (`?auth=`). */
+    constructor(readonly restrictTo: string[] = []) {}
 
     get top(): StartStep {
         return this.steps[this.steps.length - 1];

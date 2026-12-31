@@ -8,6 +8,7 @@ import {
     signIn,
     signUp,
     userIdOf,
+    usernameBox,
     type User,
 } from "../fixtures/users";
 import { internetIdentityContext, signInWithInternetIdentity } from "../fixtures/internetIdentity";
@@ -37,6 +38,16 @@ async function expectSignedOut(user: User) {
             .first(),
     ).toBeVisible({ timeout: 60_000 });
     expect(await userIdOf(user).catch(() => undefined)).toBeUndefined();
+}
+
+/** Signed in to the app, and not asked to make an account. */
+async function expectInApp(user: User, username: string) {
+    await expect(
+        user.tree === "desktop"
+            ? user.page.getByRole("button", { name: new RegExp(`@${username}$`) })
+            : user.page.getByRole("tab", { name: "You" }),
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(usernameBox(user)).toHaveCount(0);
 }
 
 /** OpenChatBot tells a referrer that the person they referred has joined. */
@@ -399,7 +410,8 @@ test(
         const you = page.getByRole("tab", { name: "You" });
         await page.goto("/");
         await page.getByRole("button", { name: "Create account" }).first().click();
-        await createAccount(joining, freshUsername("e2ehome"));
+        // the home page is the desktop site's, and so is its sign-up form
+        await createAccount({ ...joining, tree: "desktop" }, freshUsername("e2ehome"));
         await expect(you).toBeVisible({ timeout: 90_000 });
 
         let loads = 0;
@@ -441,6 +453,30 @@ test(
         await expect.poll(() => userIdOf(guest), { timeout: 90_000 }).toBe(pair.idB);
         await expect(page).toHaveURL(/\/wallet/);
         await expect(dialog).toHaveCount(0);
+    },
+);
+
+// #11015: ?auth= narrows a phone browser's ways in, as it does the sign-in dialog's
+test(
+    "a link that names ways to sign in has a phone's browser offer only those",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const { page } = await users.add("restricted");
+        const others = page.getByRole("button", {
+            name: /^Sign in with (Internet Identity|NFID|Ethereum|Solana)|options$/,
+        });
+        const passkey = page.getByRole("button", { name: /^Sign in with passkey/i });
+        const open = page.getByRole("button", { name: "I already have an account" });
+        await page.goto(`${MOBILE_START}?auth=PASSKEY`);
+        await open.click();
+        await expect(passkey).toBeVisible();
+        await expect(others).toHaveCount(0);
+        await page.goto(`${MOBILE_START}?auth=II&auth=ETH`);
+        await open.click();
+        await expect(others).toHaveText([/Internet Identity/, /Ethereum/]);
+        await expect(passkey).toHaveCount(0);
+        // nor is there a way round it: a new account would be made with a passkey
+        await expect(page.getByRole("button", { name: "Create an account" })).toHaveCount(0);
     },
 );
 
@@ -532,7 +568,7 @@ test("a language that fails to load says so, and can be picked again", async ({ 
     await expect(html).toHaveAttribute("lang", "fr");
 });
 
-test("someone new signs up with Internet Identity, and signs back in with it on another device @desktop-only", async ({
+test("someone new signs up with Internet Identity, and signs back in with it on another device", async ({
     users,
 }) => {
     test.skip(
@@ -553,19 +589,17 @@ test("someone new signs up with Internet Identity, and signs back in with it on 
     const second = await users.add("second", internetIdentityContext);
     await signInWithInternetIdentity(second, passkey);
     await expect.poll(() => userIdOf(second), { timeout: 90_000 }).toBe(userId);
-    await expect(
-        second.page.getByRole("button", { name: new RegExp(`@${username}$`) }),
-    ).toBeVisible();
-    await expect(second.page.getByRole("dialog", { name: "Create your account" })).toHaveCount(0);
+    await expectInApp(second, username);
 });
 
 for (const [chain, wallet, a] of [
     ["Ethereum", ethereumWallet, "an"],
     ["Solana", solanaWallet, "a"],
 ] as const) {
-    test(`someone new signs up with ${a} ${chain} wallet, signs back in with it on another device, and deletes the account with it @desktop-only`, async ({
+    test(`someone new signs up with ${a} ${chain} wallet, signs back in with it on another device, and deletes the account with it`, async ({
         users,
     }) => {
+        const desktop = users.tree === "desktop";
         // a throwaway key, in both browsers
         const key = wallet();
         const first = await users.add("first");
@@ -582,33 +616,43 @@ for (const [chain, wallet, a] of [
         await key.install(second);
         await signInWithWallet(second, chain, key);
         await expect.poll(() => userIdOf(second), { timeout: 90_000 }).toBe(userId);
-        await expect(
-            second.page.getByRole("button", { name: new RegExp(`@${username}$`) }),
-        ).toBeVisible();
-        await expect(second.page.getByRole("dialog", { name: "Create your account" })).toHaveCount(
-            0,
-        );
+        await expectInApp(second, username);
 
         // signed out, the wallet is the first of the other ways offered: it's the way last used
         await signOut(second);
         await expectSignedOut(second);
-        await second.page.goto("/communities");
-        await second.page.getByRole("button", { name: "Sign in" }).first().click();
-        await expect(
-            second.page
-                .getByRole("dialog")
-                .getByRole("button", { name: /^(Internet ID|Ethereum|Solana|NFID)$/ })
-                .first(),
-        ).toHaveText(chain);
+        if (desktop) {
+            await second.page.goto("/communities");
+            await second.page.getByRole("button", { name: "Sign in" }).first().click();
+            await expect(
+                second.page
+                    .getByRole("dialog")
+                    .getByRole("button", { name: /^(Internet ID|Ethereum|Solana|NFID)$/ })
+                    .first(),
+            ).toHaveText(chain);
+        } else {
+            // above the passkey. Signing out went to the home page
+            await second.page.goto(MOBILE_START);
+            await second.page.getByRole("button", { name: "I already have an account" }).click();
+            await expect(
+                second.page.getByRole("button", { name: /^Sign in with/ }).first(),
+            ).toHaveAccessibleName(`Sign in with ${chain}`);
+        }
 
         // and it's what deleting the account asks for
         await signInWithWallet(second, chain, key);
         await expect.poll(() => userIdOf(second), { timeout: 90_000 }).toBe(userId);
         await askToDeleteAccount(second, username);
-        await expect(second.page.getByRole("button", { name: "Sign in with Passkey" })).toHaveCount(
+        const again = second.page.getByRole("button", {
+            name: desktop ? chain : `${chain} wallet`,
+            exact: true,
+        });
+        await expect(again).toBeVisible();
+        const passkey = desktop ? "Sign in with Passkey" : "Passkey";
+        await expect(second.page.getByRole("button", { name: passkey, exact: true })).toHaveCount(
             0,
         );
-        await second.page.getByRole("button", { name: chain, exact: true }).click();
+        await again.click();
         await second.page.getByRole("button", { name: key.name, exact: true }).click();
         await expect
             .poll(() => userIdOf(second).catch(() => undefined), { timeout: 90_000 })
@@ -616,8 +660,6 @@ for (const [chain, wallet, a] of [
         // gone, not only signed out: the wallet is offered a new account
         await expectSignedOut(second);
         await signInWithWallet(second, chain, key);
-        await expect(second.page.getByRole("dialog", { name: "Create your account" })).toBeVisible({
-            timeout: 60_000,
-        });
+        await expect(usernameBox(second)).toBeVisible({ timeout: 60_000 });
     });
 }

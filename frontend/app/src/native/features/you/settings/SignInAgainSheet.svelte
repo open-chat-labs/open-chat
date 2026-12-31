@@ -2,7 +2,8 @@
      ReAuthenticate), before something only they may do: deleting the account (DeleteAccountScreen),
      unlinking a sign-in method or confirming a new one (AccountPage). It offers the ways linked to
      the account this phone can use (a passkey, Internet Identity, Google via NFID, or an emailed
-     link), or only `only`; a wallet's sign-in (Ethereum, Solana) isn't offered here. Then
+     link), or only `only`. A wallet's sign-in (Ethereum, Solana) is offered in a phone's browser, not
+     in the apps, which never load its code (#11015). Then
      `onSignedIn` does what it was for with that sign-in, saying why if it couldn't. The host mounts
      it again each time it opens, and closes it for Android's back through `close`, which stops
      waiting for an emailed link and refuses while `onSignedIn` runs (`isBusy`). -->
@@ -15,6 +16,7 @@
     import { recoveryPhraseOffer } from "@src/logic/auth/recoveryPhrase";
     import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { ReAuthentication, type ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
+    import type { AuthWallet, WalletChain } from "@src/logic/auth/signInMethods";
     import { getContext, onDestroy, onMount, untrack } from "svelte";
     import { _ } from "svelte-i18n";
 
@@ -88,13 +90,14 @@
         reAuth.destroy();
     });
 
-    // the ways this phone can sign in again with: no wallets here
+    // the ways this phone can sign in again with: no wallets in the apps
     const WALLETS: AuthProvider[] = [AuthProvider.ETH, AuthProvider.SOL];
+    const noWallets = client.isNativeApp();
     const options = $derived(
         signInOptions(reAuth.providers, {
             webAuthn: "PublicKeyCredential" in window,
             native: client.isNativeApp(),
-        }).filter((p) => !WALLETS.includes(p) && phraseOffer !== "only" && (only === undefined || p === only)),
+        }).filter((p) => !(noWallets && WALLETS.includes(p)) && phraseOffer !== "only" && (only === undefined || p === only)),
     );
 
     const LABELS: Record<AuthProvider, string> = {
@@ -125,9 +128,59 @@
         try {
             const success = await reAuth.login(provider, email.trim());
             if (success !== undefined) await signedIn(success);
+            if (reAuth.step === "choose_eth_wallet") await listWallets("eth");
+            if (reAuth.step === "choose_sol_wallet") await listWallets("sol");
         } finally {
             busy = false;
         }
+    }
+
+    // a wallet's chain picked: which wallet, listed once its code has loaded, then its signature
+    // Going back gives up an attempt, whose result then counts for nothing
+    let walletAttempt = 0;
+    let wallets = $state.raw<{ chain: WalletChain; list: AuthWallet[] }>();
+    async function listWallets(chain: WalletChain) {
+        const attempt = ++walletAttempt;
+        wallets = undefined;
+        try {
+            const { loadWallets } = await import("@src/logic/auth/signIn");
+            const list = await loadWallets(chain);
+            if (attempt === walletAttempt) wallets = { chain, list };
+        } catch (err) {
+            if (attempt !== walletAttempt) return;
+            console.warn("Unable to list the wallets", err);
+            reAuth.cancelWallet();
+            failure = i18nKey("identity.failure.unexpectedError");
+        }
+    }
+
+    let pickedWallet = $state<string>();
+    async function withWallet(chain: WalletChain, id: string) {
+        if (busy || working) return;
+        const attempt = ++walletAttempt;
+        busy = true;
+        pickedWallet = id;
+        failure = undefined;
+        try {
+            const { signInMethod } = await import("@src/logic/auth/signIn");
+            const success = await reAuth.withWallet((signal) =>
+                signInMethod(client, chain, id, signal),
+            );
+            if (success !== undefined) await signedIn(success);
+        } finally {
+            if (attempt === walletAttempt) {
+                pickedWallet = undefined;
+                busy = false;
+            }
+        }
+    }
+
+    function leaveWallets() {
+        walletAttempt++;
+        reAuth.cancelWallet();
+        failure = undefined;
+        pickedWallet = undefined;
+        busy = false;
     }
 
     // done, it stays as it is until the host closes it (or the app signs out, deleted)
@@ -178,6 +231,31 @@
                 size="lg"
                 fullWidth
                 onClick={() => reAuth.cancelEmail()} />
+        {:else if reAuth.step === "choose_eth_wallet" || reAuth.step === "choose_sol_wallet"}
+            {#if wallets === undefined}
+                <div class="state"><Spinner /></div>
+            {:else}
+                {@const { chain, list } = wallets}
+                <p class="lead">
+                    {$_(
+                        pickedWallet === undefined
+                            ? "ui.authDialog.chooseWallet"
+                            : "ui.authDialog.waitWallet",
+                        { values: { name: chain === "eth" ? "Ethereum" : "Solana" } },
+                    )}
+                </p>
+                {#each list as wallet (wallet.id)}
+                    <Button
+                        label={wallet.name}
+                        icon="wallet"
+                        variant="secondary"
+                        size="lg"
+                        fullWidth
+                        disabled={busy}
+                        onClick={() => void withWallet(chain, wallet.id)} />
+                {/each}
+            {/if}
+            <Button label={$_("cancel")} variant="ghost" size="lg" fullWidth onClick={leaveWallets} />
         {:else}
             <p class="lead">{lead}</p>
             {#if !withWords}

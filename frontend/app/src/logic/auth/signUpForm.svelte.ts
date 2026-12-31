@@ -3,7 +3,7 @@
 // referrer (the referral link's, or one picked), an optional photo (the native tree's), and the
 // account made through the shared signUp (the client's operation, which uploads the photo once
 // the account is made). src/web's AuthDialog keeps its form in the library and calls the same
-// signUp (features/auth/signIn.ts).
+// signUp (signIn.ts).
 
 import type { OpenChat, SignUpAvatar, SignUpOutcome, UserSummary } from "@client";
 import EmailValidator from "email-validator";

@@ -1,8 +1,7 @@
 import type { OpenChat } from "@client";
-import type { AuthWallet } from "@openchat/ui/src/features/components/AuthDialog.svelte";
 import { ethWagmiConfig } from "@src/utils/wagmi";
 import { signMessage } from "@wagmi/core";
-import { uniqueWallets } from "./auth.adapter";
+import { uniqueWallets, type AuthWallet } from "./signInMethods";
 
 // Sign in with an Ethereum wallet, as the old UI's SigninWithEth.svelte does: connect, and sign
 // the SIWE message the backend prepares; the client signs in with the signature. Loaded on demand,

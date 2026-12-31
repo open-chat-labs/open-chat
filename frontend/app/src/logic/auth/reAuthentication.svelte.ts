@@ -7,6 +7,7 @@ import {
     AuthProvider,
     selectedAuthProviderStore,
     type OpenChat,
+    type ReAuthMethod,
     type ReAuthOutcome,
     type ResourceKey,
 } from "@client";
@@ -28,6 +29,8 @@ export class ReAuthentication {
     #sessionsOwn: boolean;
     // the emailed link being waited on
     #emailLink: AbortController | undefined;
+    // the wallet being waited on
+    #wallet: AbortController | undefined;
 
     step = $state<ReAuthStep>("choose_provider");
     // the ways to offer: those linked to the account, or all of them until that's known
@@ -99,8 +102,42 @@ export class ReAuthentication {
         );
     }
 
-    /** Stops waiting for an emailed link. */
+    /**
+     * Signs in again with a wallet, which `sign` has sign the backend's message (signIn.ts's
+     * signInMethod: handed in, so that only a tree which offers wallets this way loads it). One that
+     * won't is an error, with the wallets still there to pick from.
+     */
+    async withWallet(
+        sign: (signal: AbortSignal) => Promise<ReAuthMethod>,
+    ): Promise<ReAuthSuccess | undefined> {
+        this.#wallet?.abort();
+        const { signal } = (this.#wallet = new AbortController());
+        this.error = undefined;
+        let method: ReAuthMethod;
+        try {
+            method = await sign(signal);
+        } catch (err) {
+            if (signal.aborted) return;
+            console.warn("Unable to sign in again with a wallet", err);
+            this.error = i18nKey("identity.failure.loginApprover");
+            return;
+        }
+        const outcome = await this.#client.reAuthenticate(method, signal);
+        return signal.aborted ? undefined : this.#settle(outcome);
+    }
+
+    /** Back from the wallets to the ways to sign in, giving up one being waited on. */
+    cancelWallet(): void {
+        this.#wallet?.abort();
+        this.#wallet = undefined;
+        this.error = undefined;
+        this.step = "choose_provider";
+    }
+
+    /** Stops waiting for an emailed link or a wallet. */
     destroy(): void {
+        this.#wallet?.abort();
+        this.#wallet = undefined;
         this.#emailLink?.abort();
         this.#emailLink = undefined;
         this.polling = false;

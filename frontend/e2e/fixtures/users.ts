@@ -5,6 +5,7 @@ import {
     type BrowserContext,
     type BrowserContextOptions,
     type CDPSession,
+    type Locator,
     type Page,
     type TestInfo,
 } from "@playwright/test";
@@ -118,13 +119,26 @@ export function freshUsername(prefix: string): string {
     return `${prefix}_${stamp}${salt}`.slice(0, 20);
 }
 
+/** The sign-up form's username: the dialog's on desktop, Pick a username's on a phone. */
+export const usernameBox = ({ page, tree }: User): Locator =>
+    tree === "desktop"
+        ? page
+              .getByRole("dialog", { name: "Create your account" })
+              .getByPlaceholder("Choose a username")
+        : page.getByRole("textbox", { name: "Username" });
+
 /**
- * Desktop's "Create your account": opened by "Create account", or by signing in with a method
- * whose identity has no account yet.
+ * Fills in the sign-up form, opened by "Create account" or by signing in with a method whose
+ * identity has no account yet.
  */
 export async function createAccount(user: User, username: string): Promise<void> {
+    await usernameBox(user).fill(username);
+    if (user.tree === "mobile") {
+        await expect(user.page.getByText(`@${username} is available`)).toBeVisible();
+        await user.page.getByRole("button", { name: "Continue", exact: true }).click();
+        return;
+    }
     const dialog = user.page.getByRole("dialog", { name: "Create your account" });
-    await dialog.getByPlaceholder("Choose a username").fill(username);
     // the dialog has another status, which announces that the account is being created
     await expect(dialog.getByRole("status").filter({ hasText: /^\s*Available\s*$/ })).toBeVisible();
     await dialog.getByRole("button", { name: "Continue" }).click();
@@ -151,11 +165,24 @@ export async function signUp(
     } else {
         await page.goto(mobilePath);
         await page.getByRole("button", { name: "Create account" }).click();
-        await page.getByRole("textbox", { name: "Username" }).fill(username);
-        await expect(page.getByText(`@${username} is available`)).toBeVisible();
-        await page.getByRole("button", { name: "Continue" }).click();
+        await createAccount(user, username);
     }
     await expect.poll(() => userIdOf(user), { timeout: 90_000 }).not.toBeUndefined();
+}
+
+/**
+ * Opens the ways to sign in that aren't a passkey: the dialog, which has them all, or on a phone the
+ * screen behind Welcome back. There the one last used is on Welcome back itself, as well.
+ */
+export async function openOtherWays({ page, tree }: User): Promise<void> {
+    if (tree === "desktop") {
+        await page.goto("/home");
+        await page.getByRole("button", { name: "Sign in" }).first().click();
+    } else {
+        await page.goto(MOBILE_START);
+        await page.getByRole("button", { name: "I already have an account" }).click();
+        await page.getByRole("button", { name: "Show more sign in options" }).click();
+    }
 }
 
 /** Signs in with a passkey this user's authenticator was given (passkeyOf another user). */

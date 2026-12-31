@@ -3,21 +3,25 @@
      link at once; without one it asks for the address first. Then it shows the code the link's
      page shows and waits for the link to be followed, on any device; the passkey sign-in this
      session has confirms as it's followed, and the address is linked (a session without one is
-     asked for its passkey). Closing it (the veil, a drag, Android's back) gives up, linking
+     asked for its passkey, or in a phone's browser to sign in again the way it did: SignInAgainSheet,
+     #11015). Closing it (the veil, a drag, Android's back) gives up, linking
      nothing; not while it's confirming. After a sign-up (`later`) it can be left for later, and
      leaving it unlinked says first that the address isn't in use. -->
 <script lang="ts">
-    import { currentUserIdStore, type OpenChat } from "@client";
+    import { currentUserIdStore, type AuthProvider, type OpenChat, type ResourceKey } from "@client";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import BottomSheet from "@openchat/ui/src/native/BottomSheet.svelte";
-    import { interpolateNewUi } from "@src/i18n/i18n";
+    import { i18nKey, interpolateNewUi } from "@src/i18n/i18n";
     import { forgetRecoveryEmail, RecoveryEmailLinking } from "@src/logic/auth/recoveryEmail.svelte";
+    import type { ReAuthSuccess } from "@src/logic/auth/reAuthentication.svelte";
     import { recoveryEmailValid } from "@src/logic/auth/signUpForm.svelte";
+    import { toastStore } from "@src/stores/toast";
     import { getContext, onDestroy, untrack } from "svelte";
     import { _ } from "svelte-i18n";
     import { useOverlay, type Overlays } from "../../../shell/overlays.svelte";
     import { softKeyboard } from "../../../aboveKeyboard.svelte";
+    import type SignInAgainSheet from "./SignInAgainSheet.svelte";
 
     type Props = {
         overlays: Overlays;
@@ -80,6 +84,39 @@
         if (valid) void linking.send(address);
     }
 
+    // a browser's session that didn't sign in with a passkey signs in again the way it did, which
+    // links the address. Closing that sheet leaves the address to confirm. It's loaded here: this
+    // sheet is in the apps' startup (RecoveryEmailPrompt), and they never need that one
+    let signingInAgain = $state.raw<{ only: AuthProvider; Sheet: typeof SignInAgainSheet }>();
+    let signInAgainSheet: ReturnType<typeof SignInAgainSheet> | undefined = $state();
+
+    async function confirm() {
+        if (client.isNativeApp() || stage.kind !== "confirm" || stage.passkey) {
+            await linking.confirmWithPasskey();
+            return;
+        }
+        try {
+            const [only, { default: Sheet }] = await Promise.all([
+                linking.confirmingProvider(),
+                import("./SignInAgainSheet.svelte"),
+            ]);
+            // or given up meanwhile
+            if (only !== undefined && linking.stage.kind === "confirm") {
+                signingInAgain = { only, Sheet };
+            }
+        } catch (err) {
+            console.warn("Couldn't load signing in again", err);
+            toastStore.showFailureToast(i18nKey("unexpectedError"));
+        }
+    }
+
+    async function confirmWith(approver: ReAuthSuccess): Promise<ResourceKey | undefined> {
+        const confirmed = await linking.confirm(approver);
+        // not this session's sign-in: the user can try again
+        if (!confirmed && linking.stage.kind === "confirm") return linking.error;
+        signingInAgain = undefined;
+    }
+
     function close() {
         if (linking.confirming) return;
         // once linked there's nothing to give up, and the sheet says so as it goes
@@ -98,6 +135,13 @@
         () => open,
         close,
         () => linking.confirming,
+    );
+    // over the sheet, so back closes it first
+    useOverlay(
+        untrack(() => overlays),
+        () => signingInAgain !== undefined,
+        () => signInAgainSheet?.close(),
+        () => signInAgainSheet?.isBusy() ?? false,
     );
 </script>
 
@@ -140,12 +184,16 @@
         {:else if stage.kind === "confirm"}
             <p class="lead">{$_("identity.recoveryEmail.followed")}</p>
             <Button
-                label={$_("identity.recoveryEmail.confirmWithPasskey")}
-                icon="passkey"
+                label={$_(
+                    stage.passkey || client.isNativeApp()
+                        ? "identity.recoveryEmail.confirmWithPasskey"
+                        : "loginDialog.signin",
+                )}
+                icon={stage.passkey || client.isNativeApp() ? "passkey" : "key"}
                 size="lg"
                 fullWidth
                 disabled={linking.confirming}
-                onClick={() => void linking.confirmWithPasskey()} />
+                onClick={() => void confirm()} />
         {:else if stage.kind === "sent"}
             <div class="state">
                 <Spinner />
@@ -194,6 +242,20 @@
         {/if}
     </div>
 </BottomSheet>
+
+{#if signingInAgain !== undefined}
+    <signingInAgain.Sheet
+        bind:this={signInAgainSheet}
+        open
+        title={$_("ui.authDialog.confirmTitle")}
+        lead={$_("identity.recoveryEmail.followed")}
+        busyLabel={$_("identity.recoveryEmail.linking")}
+        noSignIn={$_("identity.failure.loginApprover")}
+        only={signingInAgain.only}
+        sessionsOwn
+        onSignedIn={confirmWith}
+        onClose={() => (signingInAgain = undefined)} />
+{/if}
 
 <style lang="scss">
     @use "@openchat/ui/src/lib/styles/mixins" as *;
