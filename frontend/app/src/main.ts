@@ -9,7 +9,7 @@ import "./web-components/customEmoji";
 import "./web-components/profileLink";
 import "./web-components/spoiler";
 
-import { configKeys, dimensionsWidth, isTauriApp } from "@client";
+import { configKeys, dimensionsWidth, isTauriApp, signedInHere } from "@client";
 import "svelte";
 import { mount } from "svelte";
 import {
@@ -19,10 +19,10 @@ import {
     writeNativeCssVariables,
 } from "./theme/themes";
 import { linkFonts } from "./utils/fonts";
-import { isLandingPagePath } from "./utils/landingPagePaths";
 import {
     interfaceChoiceOf,
     isNewTree,
+    isWebsitePage,
     layoutOverrideOf,
     selectLayout,
     STARTUP_LAYOUT_CONTEXT,
@@ -63,7 +63,7 @@ const layoutInputs: LayoutInputs = {
     nativeApp: isTauriApp(),
     override: layoutOverrideOf(stored(configKeys.layoutOverride)),
     interfaceChoice: interfaceChoiceOf(stored(configKeys.interfaceChoice)),
-    websitePage: isLandingPagePath(window.location.pathname),
+    websitePage: isWebsitePage(window.location.pathname, signedInHere()),
 };
 const layout = selectLayout(layoutInputs);
 const startupLayout: StartupLayout = { layout, inputs: layoutInputs };

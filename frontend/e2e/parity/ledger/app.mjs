@@ -485,10 +485,10 @@ export const rows = [
             "components/landingpages/Intro.svelte:9",
         ],
         desktop: {
-            difference: "a phone never gets the desktop tree at / (utils/layout.ts selectLayout)",
-            decided: "#10366 (N3): phones get the native tree",
+            difference: "a phone's browser is v3 mobile's row, though v3 desktop draws the page",
+            decided: "Julian 2026-12-30",
         },
-        mobile: { missing: "#11247" },
+        mobile: "a phone at / with nobody signed in gets the home page, with the downloads and the Learn pages",
     },
     {
         id: "app-landing-section-links",

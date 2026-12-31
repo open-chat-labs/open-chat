@@ -318,6 +318,13 @@ describe("where a URL is in the native tree", () => {
         expect(stack("/a/b/c/d/e", signedOut)).toBe("signed_out");
     });
 
+    // the shell says so when "/" isn't its own to show (layout.ts's loadsAnotherTree)
+    test("#11247 invariant 6: signed out on the website's home page, '/' is the website's", () => {
+        const home = { signedOut: true, homePage: true, community: undefined, wallet: true };
+        expect(stack("/", home)).toBe("marketing");
+        expect(stack("/chats", home)).toBe("signed_out");
+    });
+
     test("a path the table doesn't know is not found", () => {
         expect(stack("/a/b/c/d/e")).toBe("not_found");
     });

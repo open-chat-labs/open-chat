@@ -144,8 +144,18 @@ export async function createAccount(user: User, username: string): Promise<void>
     await dialog.getByRole("button", { name: "Continue" }).click();
 }
 
+/**
+ * v3 mobile's start screen, signed out: at any of the app's URLs but "/", which is the website's home
+ * page in a browser (#11247).
+ */
+export const MOBILE_START = "/chats";
+
 /** Signs a new user up with a passkey, through the tree's own sign-up, and waits for the app. */
-export async function signUp(user: User, username: string, mobilePath = "/"): Promise<void> {
+export async function signUp(
+    user: User,
+    username: string,
+    mobilePath = MOBILE_START,
+): Promise<void> {
     const page = user.page;
     if (user.tree === "desktop") {
         await page.goto("/home");
@@ -169,7 +179,7 @@ export async function openOtherWays({ page, tree }: User): Promise<void> {
         await page.goto("/home");
         await page.getByRole("button", { name: "Sign in" }).first().click();
     } else {
-        await page.goto("/");
+        await page.goto(MOBILE_START);
         await page.getByRole("button", { name: "I already have an account" }).click();
         await page.getByRole("button", { name: "Show more sign in options" }).click();
     }
@@ -187,7 +197,7 @@ export async function signIn(user: User, passkey: Credential): Promise<void> {
         await page.getByRole("button", { name: "Sign in" }).first().click();
         await page.getByRole("button", { name: "Sign in with Passkey" }).click();
     } else {
-        await page.goto("/");
+        await page.goto(MOBILE_START);
         await page.getByRole("button", { name: "I already have an account" }).click();
         await page
             .getByRole("button", { name: /passkey/i })

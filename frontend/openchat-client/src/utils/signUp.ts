@@ -1,4 +1,4 @@
-import type { CreatedUser, RegisterUserResponse } from "@shared";
+import type { RegisterUserResponse } from "@shared";
 
 // Sign-up's handling of the backend's answer, shared by every UI's sign-up form.
 
@@ -28,35 +28,6 @@ export function registerFailureKey(kind: RegisterUserResponse["kind"]): string |
         default:
             return undefined;
     }
-}
-
-/** The user a successful registration made, for `client.onRegisteredUser`. */
-export function createdUser(
-    username: string,
-    resp: Extract<RegisterUserResponse, { kind: "success" }>,
-): CreatedUser {
-    return {
-        kind: "created_user",
-        username,
-        dateCreated: BigInt(Date.now()),
-        displayName: undefined,
-        cryptoAccount: resp.icpAccount,
-        userId: resp.userId,
-        isPlatformModerator: false,
-        isPlatformOperator: false,
-        suspensionDetails: undefined,
-        isSuspectedBot: false,
-        diamondStatus: { kind: "inactive" },
-        moderationFlagsEnabled: 0,
-        updated: 0n,
-        isBot: false,
-        isUniquePerson: false,
-        totalChitEarned: 0,
-        chitBalance: 0,
-        streak: 0,
-        maxStreak: 0,
-        hideOnlineStatus: false,
-    };
 }
 
 /** Whether a refused registration was for its referral code (the form then offers to drop it). */

@@ -83,4 +83,6 @@ export const configKeys = {
     layoutOverride: "openchat_layout_override",
     // "Use the classic interface" (#11530), read by the same two
     interfaceChoice: "openchat_interface",
+    // whether someone is signed in in this browser, kept by the client (signedInHere)
+    signedInHere: "openchat_signed_in",
 };

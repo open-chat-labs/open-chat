@@ -22,7 +22,13 @@ vi.mock("@icp-sdk/auth/client", async (importOriginal) => ({
     AuthClient: { create: async () => ({}) },
 }));
 
-import { IdentityStorage, LEDGER_CANISTER_CHAT, type JoinGroup, type MultiUserChat } from "@shared";
+import {
+    createdUser,
+    IdentityStorage,
+    LEDGER_CANISTER_CHAT,
+    type JoinGroup,
+    type MultiUserChat,
+} from "@shared";
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import {
@@ -31,7 +37,6 @@ import {
     currentUserChatsLoadedStore,
     identityStateStore,
 } from "./state";
-import { createdUser } from "./utils/signUp";
 
 // What the client asks the worker for, by kind
 type Request = { kind: string; correlationId: number; initialLoad?: boolean };

@@ -10,7 +10,7 @@ import { expect, test } from "../fixtures/pair";
 import { poll, postPoll } from "../fixtures/polls";
 import { openProfile } from "../fixtures/profile";
 import { followLink, openGroup } from "../fixtures/routes";
-import type { User } from "../fixtures/users";
+import { MOBILE_START, type User } from "../fixtures/users";
 import { patchReplies } from "../fixtures/worker";
 
 // What the app does around its screens (#10550): the terms, web push, links that act, and what it
@@ -287,13 +287,14 @@ test(
     { tag: "@mobile-only" },
     async ({ users }) => {
         const { page } = await users.add("classic");
-        await page.goto("/chats");
+        await page.goto(MOBILE_START);
         await page.getByRole("button", { name: "I already have an account" }).click();
         await page.getByRole("button", { name: /^Use the classic interface/ }).click();
         // the old mobile UI's start, which v3 mobile's doesn't have
         await expect(page.getByRole("button", { name: "Explore communities" })).toBeVisible();
 
         await page.getByRole("button", { name: "Use the new interface" }).click();
-        await expect(page.getByRole("button", { name: "I already have an account" })).toBeVisible();
+        // it goes to "/", which is the home page there
+        await expect(page.getByRole("link", { name: /^Play Store version/ })).toBeVisible();
     },
 );
