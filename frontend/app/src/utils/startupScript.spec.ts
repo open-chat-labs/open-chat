@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { signedInHere } from "@client/utils/signedInHere";
 import { linkFonts } from "./fonts";
-import { interfaceChoiceOf, selectLayout, type LayoutInputs } from "./layout";
+import { interfaceChoiceOf, isWebsitePage, selectLayout, type LayoutInputs } from "./layout";
 
 // vitest resolves with the "browser" condition, which maps the bare "url" import in
 // rollup.extras.mjs to a polyfill without fileURLToPath.
@@ -127,7 +128,7 @@ function layoutInputs(
         nativeApp,
         override,
         interfaceChoice,
-        websitePage: false,
+        websitePage: isWebsitePage(location.pathname, signedInHere()),
     };
 }
 
@@ -254,6 +255,28 @@ describe("the startup script in index.html", () => {
                 }
             }
         }
+    });
+
+    // signed out, by the record or for want of a sign-in method kept, "/" is the home page's
+    test("#11247 invariant 3: asks for a phone's app at '/' signed in, and the home page signed out", () => {
+        configure("v1", 390);
+        pointer.coarse = true;
+        pointer.hover = false;
+        const at = (recorded: string | null, provider: string | null) => {
+            document.head.innerHTML = "";
+            localStorage.clear();
+            if (recorded !== null) localStorage.setItem("openchat_signed_in", recorded);
+            if (provider !== null)
+                localStorage.setItem("openchat_selected_auth_provider", provider);
+            const asked = run(withLayouts(true, true));
+            // main.ts goes by the client's reading of the same
+            expect(asked[0]).toBe(signedInHere() ? "/native.js" : "/web.js");
+            return asked;
+        };
+        expect(at("true", "passkey")).toContain("/native-chats.js");
+        expect(at(null, "passkey")).toContain("/native-chats.js");
+        expect(at("false", "passkey")).toContain("/web-landing.js");
+        expect(at(null, null)).toContain("/web-landing.js");
     });
 
     test("goes by the stored layout override, as selectLayout does", () => {
@@ -578,7 +601,8 @@ describe("the font stylesheet", () => {
     });
 
     test("is the web fonts for the native tree too", () => {
-        // a phone
+        // a phone, where "/" signed out is the desktop site's
+        history.replaceState(null, "", "/chats");
         pointer.coarse = true;
         pointer.hover = false;
         for (const nativeApp of [false, true]) {

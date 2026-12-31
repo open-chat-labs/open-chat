@@ -28,7 +28,7 @@ export type LayoutInputs = {
     override: LayoutOverride | undefined;
     /** "Use the classic interface", if the user picked it on this device. */
     interfaceChoice: InterfaceChoice;
-    /** The URL is one of the website's own pages (Landing, Learn, the terms …: isLandingPagePath). */
+    /** The URL is one of the website's own pages (Landing, Learn, the terms …: isWebsitePage). */
     websitePage: boolean;
 };
 
@@ -61,7 +61,8 @@ export const TABLET_LANDSCAPE_WIDTH = 1024;
 // - the website's own pages (`websitePage`) are the desktop site's in any browser: the native tree
 //   has no screen for them (the apps open them in the default browser, native/shell/onWeb), and
 //   the desktop site shows them at any width. Going between them and the app in a browser that
-//   gets the native tree loads the page again (`loadsAnotherTree`).
+//   gets the native tree loads the page again (`loadsAnotherTree`). "/" is one of them for someone
+//   signed out, who gets the home page there (#11247), and the app's for anyone else.
 // The desktop site is the new web UI in a build with it, else components.
 //
 // Someone who picked the classic interface (`interfaceChoice`, #11530) gets what a build without
@@ -79,6 +80,14 @@ export function selectLayout(inputs: LayoutInputs): AppLayout {
     if (mobileLayoutFlag === "v2" && narrow) return "v2";
     if (webLayoutFlag === "v3" && !narrow && !nativeApp) return "v3";
     return "v1";
+}
+
+/**
+ * Whether the URL is one of the website's own pages: its paths, and "/" for someone signed out, who
+ * gets the home page there (#11247). `signedIn` is known by a hint at load (signedInHere).
+ */
+export function isWebsitePage(pathname: string, signedIn: boolean): boolean {
+    return pathname === "/" ? !signedIn : isLandingPagePath(pathname);
 }
 
 // Whether a browser gets the native tree rather than the desktop site
@@ -164,10 +173,15 @@ export function layoutSwitchAt(
 /**
  * Whether going to `pathname` takes a page load, because `selectLayout` gives it to another tree
  * than the one loaded: in a browser that gets the native tree, between the website's own pages
- * and the app. Anywhere else the tree loaded routes it.
+ * and the app. Anywhere else the tree loaded routes it. `signedIn`: as the next load would see it
+ * (signedInHere), so the two agree.
  */
-export function loadsAnotherTree({ layout, inputs }: StartupLayout, pathname: string): boolean {
-    return selectLayout({ ...inputs, websitePage: isLandingPagePath(pathname) }) !== layout;
+export function loadsAnotherTree(
+    { layout, inputs }: StartupLayout,
+    pathname: string,
+    signedIn: boolean,
+): boolean {
+    return selectLayout({ ...inputs, websitePage: isWebsitePage(pathname, signedIn) }) !== layout;
 }
 
 /** Whether a layout is one of the new trees: the new web UI (src/web) or the native tree (src/native). */

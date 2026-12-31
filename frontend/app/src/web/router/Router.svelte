@@ -18,6 +18,7 @@
         routerReadyStore,
         selectedChatIdStore,
         setRightPanelHistory,
+        signedInHere,
         subscribe,
         type RouteParams,
     } from "@client";
@@ -55,7 +56,7 @@
         return (ctx: PageJS.Context, next: () => void) => {
             // a phone's browser shows the website's pages here and the app in the native tree, so
             // going from one to the other loads the page (loadsAnotherTree); page.js adds no entry
-            if (startup !== undefined && loadsAnotherTree(startup, ctx.pathname)) {
+            if (startup !== undefined && loadsAnotherTree(startup, ctx.pathname, signedInHere())) {
                 ctx.handled = false;
                 window.location.assign(ctx.canonicalPath);
                 return;

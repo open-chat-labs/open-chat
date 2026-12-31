@@ -234,6 +234,8 @@ export type LocationContext = {
      * features/start's startEntry). There's no guest mode in the native design (notes §3.1).
      */
     signedOut: boolean;
+    /** In a browser with no one signed in, "/" is the website's home page (#11247). */
+    homePage?: boolean;
     /**
      * The community the Communities tab shows (the one it was left on, else the default): Explore
      * is pushed over it. None without a community, when Explore is the tab's root.
@@ -263,7 +265,7 @@ export function locationFor(
     url: string,
     context: LocationContext,
 ): NativeLocation {
-    if (isLandingPageRoute(route)) {
+    if (isLandingPageRoute(route) || (context.homePage && route.kind === "home_route")) {
         return { area: "marketing", route };
     }
     if (context.signedOut) {

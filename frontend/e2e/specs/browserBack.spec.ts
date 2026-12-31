@@ -2,6 +2,7 @@ import { createPrivateGroup, openGroupDetails } from "../fixtures/groups";
 import { messageRow, sendPhoto } from "../fixtures/messages";
 import { expect, test } from "../fixtures/pair";
 import { followLink, openDirectChat } from "../fixtures/routes";
+import { MOBILE_START } from "../fixtures/users";
 
 // The browser's back on a phone (#11170): screens with no URL of their own, sheets and menus close
 // one at a time, as Android's back closes them, before the page is left. The rest of its rules are
@@ -140,7 +141,7 @@ test(
 // #11170 invariant 8
 test("the browser's back goes back a step before signing in", { tag }, async ({ users }) => {
     const { page } = await users.add("not-in-yet");
-    await page.goto("/");
+    await page.goto(MOBILE_START);
     await page.getByRole("button", { name: "Create account" }).click();
     const username = page.getByRole("textbox", { name: "Username" });
     await expect(username).toBeVisible();

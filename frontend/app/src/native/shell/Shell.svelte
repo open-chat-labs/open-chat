@@ -25,6 +25,11 @@
     import { shownAsPreview } from "../features/communities/community.adapter";
     import { disableWalletFeature } from "@src/utils/features";
     import { loadAhead } from "@src/utils/loadAhead";
+    import {
+        loadsAnotherTree,
+        STARTUP_LAYOUT_CONTEXT,
+        type StartupLayout,
+    } from "@src/utils/layout";
     import { navigate } from "@src/utils/navigation";
     import {
         allUsersStore,
@@ -57,6 +62,7 @@
         ownUserAvatarUrl,
         type ChatIdentifier,
         type CommunityIdentifier,
+        signedInHere,
     } from "@client";
     import { PendingRemovals } from "@src/logic/chats/pendingRemovals.svelte";
     import { communitySearchState } from "@src/stores/search.svelte";
@@ -255,9 +261,24 @@
         });
     });
 
+    // "/" for someone signed out is the website's home page in a phone's browser (#11247). main.ts
+    // loads that straight away; the start only finds out here when the session it went by has expired
+    const startup = getContext<StartupLayout | undefined>(STARTUP_LAYOUT_CONTEXT);
+    const homePage = $derived.by(() => {
+        // the record is made as the identity changes
+        void $identityStateStore;
+        const { pathname } = new URL(url, window.location.origin);
+        return (
+            entry === "start" &&
+            startup !== undefined &&
+            loadsAnotherTree(startup, pathname, signedInHere())
+        );
+    });
+
     const location: NativeLocation = $derived(
         locationFor($routeStore, url, {
             signedOut: entry !== "app",
+            homePage,
             // what the tab shows is the stacks' own state, not something to recompute on
             community: untrack(communityShown) ?? defaultCommunityId,
             previewing,

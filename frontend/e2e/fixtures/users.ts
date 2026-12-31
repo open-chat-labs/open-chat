@@ -118,7 +118,6 @@ export function freshUsername(prefix: string): string {
     return `${prefix}_${stamp}${salt}`.slice(0, 20);
 }
 
-/** Signs a new user up with a passkey, through the tree's own sign-up, and waits for the app. */
 /**
  * Desktop's "Create your account": opened by "Create account", or by signing in with a method
  * whose identity has no account yet.
@@ -131,7 +130,18 @@ export async function createAccount(user: User, username: string): Promise<void>
     await dialog.getByRole("button", { name: "Continue" }).click();
 }
 
-export async function signUp(user: User, username: string, mobilePath = "/"): Promise<void> {
+/**
+ * v3 mobile's start screen, signed out: at any of the app's URLs but "/", which is the website's home
+ * page in a browser (#11247).
+ */
+export const MOBILE_START = "/chats";
+
+/** Signs a new user up with a passkey, through the tree's own sign-up, and waits for the app. */
+export async function signUp(
+    user: User,
+    username: string,
+    mobilePath = MOBILE_START,
+): Promise<void> {
     const page = user.page;
     if (user.tree === "desktop") {
         await page.goto("/home");
@@ -160,7 +170,7 @@ export async function signIn(user: User, passkey: Credential): Promise<void> {
         await page.getByRole("button", { name: "Sign in" }).first().click();
         await page.getByRole("button", { name: "Sign in with Passkey" }).click();
     } else {
-        await page.goto("/");
+        await page.goto(MOBILE_START);
         await page.getByRole("button", { name: "I already have an account" }).click();
         await page
             .getByRole("button", { name: /passkey/i })

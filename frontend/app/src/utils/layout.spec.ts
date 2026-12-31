@@ -1,6 +1,7 @@
 import {
     interfaceChoiceOf,
     interfaceSwitchOffered,
+    isWebsitePage,
     layoutOverrideOf,
     layoutSwitchAt,
     loadsAnotherTree,
@@ -167,13 +168,34 @@ describe("the website's own pages", () => {
     // #10718 invariant 2: Landing's sign-in goes on into the app, which is the native tree there
     test("take a page load to reach from the app in a phone's browser, and to leave", () => {
         const app = { layout: "v4" as const, inputs: inputs(phone) };
-        expect(loadsAnotherTree(app, "/home")).toBe(true);
-        expect(loadsAnotherTree(app, "/terms")).toBe(true);
-        expect(loadsAnotherTree(app, "/community/abc")).toBe(false);
+        expect(loadsAnotherTree(app, "/home", true)).toBe(true);
+        expect(loadsAnotherTree(app, "/terms", true)).toBe(true);
+        expect(loadsAnotherTree(app, "/community/abc", true)).toBe(false);
 
         const landing = { layout: "v3" as const, inputs: inputs({ ...phone, websitePage: true }) };
-        expect(loadsAnotherTree(landing, "/")).toBe(true);
-        expect(loadsAnotherTree(landing, "/privacy")).toBe(false);
+        expect(loadsAnotherTree(landing, "/", true)).toBe(true);
+        expect(loadsAnotherTree(landing, "/privacy", true)).toBe(false);
+    });
+
+    test("#11247 invariants 1, 3 and 5: '/' is one signed out, but not signed in or in the apps", () => {
+        const at = (signedIn: boolean, on: Partial<LayoutInputs> = {}) =>
+            selectLayout(inputs({ ...phone, ...on, websitePage: isWebsitePage("/", signedIn) }));
+        expect(at(false)).toBe("v3");
+        expect(at(true)).toBe("v4");
+        expect(at(false, { nativeApp: true })).toBe("v4");
+        // a link to a chat opened signed out is the app's
+        expect(isWebsitePage("/group/abc", false)).toBe(false);
+    });
+
+    // the start that finds its session has expired, and the home page someone signs in on. Each
+    // loads the other tree, which mustn't send them back
+    test("#11247 invariants 4 and 6: '/' takes one page load once who's signed in changes", () => {
+        const app = { layout: "v4" as const, inputs: inputs(phone) };
+        const home = { layout: "v3" as const, inputs: inputs({ ...phone, websitePage: true }) };
+        expect(loadsAnotherTree(app, "/", false)).toBe(true);
+        expect(loadsAnotherTree(home, "/", false)).toBe(false);
+        expect(loadsAnotherTree(home, "/", true)).toBe(true);
+        expect(loadsAnotherTree(app, "/", true)).toBe(false);
     });
 
     test("never take a page load on a desktop or in the apps", () => {
@@ -181,11 +203,13 @@ describe("the website's own pages", () => {
             layout: "v3" as const,
             inputs: inputs({ ...phone, width: 1200, coarsePointer: false, canHover: true }),
         };
-        expect(loadsAnotherTree(desktop, "/")).toBe(false);
-        expect(loadsAnotherTree(desktop, "/home")).toBe(false);
+        expect(loadsAnotherTree(desktop, "/", false)).toBe(false);
+        expect(loadsAnotherTree(desktop, "/", true)).toBe(false);
+        expect(loadsAnotherTree(desktop, "/home", true)).toBe(false);
 
         const app = { layout: "v4" as const, inputs: inputs({ ...phone, nativeApp: true }) };
-        expect(loadsAnotherTree(app, "/home")).toBe(false);
+        expect(loadsAnotherTree(app, "/home", true)).toBe(false);
+        expect(loadsAnotherTree(app, "/", false)).toBe(false);
     });
 });
 

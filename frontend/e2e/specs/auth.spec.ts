@@ -3,6 +3,7 @@ import { expect, test } from "../fixtures/pair";
 import {
     createAccount,
     freshUsername,
+    MOBILE_START,
     passkeyOf,
     signIn,
     signUp,
@@ -60,7 +61,7 @@ test("someone who gives a recovery email when signing up is asked to confirm it 
     const username = freshUsername("e2email");
     const email = `${username}@example.com`;
 
-    await page.goto("/");
+    await page.goto(desktop ? "/" : MOBILE_START);
     await page.getByRole("button", { name: "Create account" }).first().click();
     const form = desktop ? page.getByRole("dialog", { name: "Create your account" }) : page;
     const emailBox = form.getByRole("textbox", {
@@ -128,7 +129,7 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
         }
     });
     // on desktop, in the marketing page's own dialog
-    await page.goto(desktop ? "/home" : "/");
+    await page.goto(desktop ? "/home" : MOBILE_START);
     await page.getByRole("button", { name: "Create account" }).first().click();
     await register(freshUsername("e2efirst"));
     await expect(form.getByRole("alert")).toBeVisible({ timeout: 90_000 });
@@ -147,7 +148,7 @@ test("a sign-up left part way signs nobody in, and its passkey goes on to make t
     await context.unroute(/\/api\/v\d\/.*\/call$/);
 
     // signing in with that passkey asks for the account it hasn't got, from the front page too (#11452)
-    if (desktop) await page.goto("/");
+    await page.goto(desktop ? "/" : MOBILE_START);
     await page
         .getByRole("button", { name: desktop ? "Sign in" : /have an account/ })
         .first()
@@ -231,7 +232,7 @@ test("someone who signs up from a referral link sees who invited them, and count
     await page.goto(`/?ref=${idA}`);
     // kept, and taken out of the URL: they can come back later without it
     await expect(page).not.toHaveURL(/ref=/);
-    await page.goto("/");
+    await page.goto(desktop ? "/" : MOBILE_START);
     await page.getByRole("button", { name: "Create account" }).first().click();
     if (desktop) {
         const form = page.getByRole("dialog", { name: "Create your account" });
@@ -333,7 +334,7 @@ test("a code from a signed-in account links a phone to it, whose own passkey the
         isMobile,
         hasTouch,
     });
-    await phone.page.goto("/");
+    await phone.page.goto(MOBILE_START);
     await phone.page.getByRole("button", { name: "I already have an account" }).click();
     await phone.page.getByRole("button", { name: /^Link with existing account/ }).click();
     const box = phone.page.getByRole("textbox", { name: "Linking code" });
@@ -361,6 +362,53 @@ test("signing out leaves nobody signed in on this device", async ({ pair, users 
     await device.page.reload();
     await expectSignedOut(device);
 });
+
+// #11247 invariants 1, 2 and 6
+test(
+    "a phone at / with nobody signed in gets the home page, with the downloads and the Learn pages",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const { page } = await users.add("visitor");
+        const downloads = [
+            page.getByRole("link", { name: /^Play Store version/ }),
+            page.getByRole("link", { name: /^Full version/ }),
+        ];
+        await page.goto("/");
+        for (const download of downloads) await expect(download).toBeVisible();
+
+        // a session that has expired leaves the record that someone's signed in
+        await page.evaluate(() => localStorage.setItem("openchat_signed_in", "true"));
+        await page.goto("/");
+        for (const download of downloads) await expect(download).toBeVisible();
+
+        await page
+            .getByRole("link", { name: /^FAQs?$/ })
+            .first()
+            .click();
+        await expect(page).toHaveURL(/\/faq/);
+    },
+);
+
+// #11247 invariants 3 and 4
+test(
+    "someone who signs up on the home page on a phone goes on in the app, which / then opens at once",
+    { tag: "@mobile-only" },
+    async ({ users }) => {
+        const joining = await users.add("joining");
+        const { page } = joining;
+        const you = page.getByRole("tab", { name: "You" });
+        await page.goto("/");
+        await page.getByRole("button", { name: "Create account" }).first().click();
+        await createAccount(joining, freshUsername("e2ehome"));
+        await expect(you).toBeVisible({ timeout: 90_000 });
+
+        let loads = 0;
+        page.on("load", () => loads++);
+        await page.goto("/");
+        await expect(you).toBeVisible();
+        expect(loads).toBe(1);
+    },
+);
 
 // Invariant: a guest who opens a page that needs an account signs in and goes on to that page
 test(
@@ -462,7 +510,7 @@ test("a language that fails to load says so, and can be picked again", async ({ 
         await page.getByRole("button", { name: "Sign in" }).first().click();
         await page.getByRole("button", { name: "Create an account" }).click();
     } else {
-        await page.goto("/");
+        await page.goto(MOBILE_START);
     }
     const pickFrench = async () => {
         if (tree === "desktop") {

@@ -1,6 +1,7 @@
 import { AnonymousIdentity, HttpAgent } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
 import {
+    anonymousUser,
     APPROVAL_VALIDITY_MS,
     ErrorCode,
     indexedUserId,
@@ -11,6 +12,7 @@ import {
     spenderSubaccount,
     Stream,
     type ChatStateFull,
+    type CreatedUser,
     type CryptocurrencyContent,
     type CryptocurrencyDetails,
     type DexSwapResult,
@@ -23,6 +25,7 @@ import {
     type PrizeContentInitial,
     type TokenInfo,
     type RecordedTokenSwap,
+    type RegisterUserResponse,
 } from "@shared";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CkbtcMinterClient } from "./ckbtcMinter/ckbtcMinter.client";
@@ -2777,5 +2780,38 @@ describe("OpenChatAgent loading the chats after a removal from one the cache nev
             ["group_chat", groupId],
             ["community", communityId],
         ]);
+    });
+});
+
+// #11247 invariant 4: the page that loads just after a sign-up finds the new user, though the
+// UserIndex may not know them yet
+describe("registering a user", () => {
+    async function register(answer: RegisterUserResponse, cached?: CreatedUser) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const agent: any = Object.create(OpenChatAgent.prototype);
+        agent._userIndexClient = { userRegistrationCanister: () => Promise.resolve("index") };
+        agent._localUserIndexClient = { registerUser: () => Promise.resolve(answer) };
+        agent._chatsDb = {
+            getCachedCurrentUser: () => Promise.resolve(cached),
+            setCachedCurrentUser: async (user: CreatedUser) => {
+                cached = user;
+            },
+        };
+        expect(await agent.registerUser("newcomer", undefined, undefined)).toEqual(answer);
+        return cached;
+    }
+    const success = { kind: "success", userId: THEM, icpAccount: EXTERNAL_ACCOUNT } as const;
+
+    test("caches them before it answers", async () => {
+        expect(await register(success)).toMatchObject({ userId: THEM, username: "newcomer" });
+    });
+
+    test("leaves a deleted account's user for getCurrentUser to replace", async () => {
+        const deleted = { ...anonymousUser(), userId: OLD_USER_ID };
+        expect(await register(success, deleted)).toBe(deleted);
+    });
+
+    test("caches nobody when it is refused", async () => {
+        expect(await register({ kind: "username_taken" })).toBeUndefined();
     });
 });

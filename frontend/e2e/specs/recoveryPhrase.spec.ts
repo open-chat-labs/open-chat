@@ -3,6 +3,7 @@ import {
     contextOptions,
     expect,
     freshUsername,
+    MOBILE_START,
     signUp,
     test,
     treeOf,
@@ -241,7 +242,7 @@ async function recover(user: User, words: string, from = "/home") {
         await page.getByRole("button", { name: "Continue", exact: true }).click();
         return;
     }
-    await page.goto("/");
+    await page.goto(MOBILE_START);
     await page.getByRole("button", { name: "I already have an account" }).click();
     await page.getByRole("button", { name: /^Recover account/ }).click();
     await fillPhrase(page, words);
