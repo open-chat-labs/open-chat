@@ -829,6 +829,7 @@
                                         bind:empty={editorEmpty}
                                         placeholder={interpolate($_, placeholder)}
                                         members={$selectedChatMembersStore}
+                                        plainTextChunks
                                         {onPaste}
                                         onfocus={keyboardFocus}
                                         onKeydown={keyDown}

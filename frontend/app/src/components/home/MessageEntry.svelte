@@ -509,6 +509,7 @@
                                 bind:empty={editorEmpty}
                                 placeholder={interpolate($_, placeholder)}
                                 members={$selectedChatMembersStore}
+                                plainTextChunks
                                 {onPaste}
                                 onKeydown={keyDown}
                                 oninput={onInput}>
