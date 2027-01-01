@@ -56,6 +56,7 @@ import { OpenChat } from "./openchat";
 import { currentUserStore, localUpdates, routeStore, serverCommunitiesStore } from "./state";
 import { ChatDetailsState } from "./state/chat/serverDetails";
 import { currentChatVisit, startChatVisit } from "./state/selectedChat";
+import { connectionUnusableChanged } from "./stores/network";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { mostRecentStore } from "./stores/throttling";
 import { WorkerAgent } from "./workerAgent";
@@ -139,14 +140,11 @@ describe("a message queued offline, sent after a reload", () => {
     let answers: SendMessageResponse[];
     // the failed messages written to the device
     let recorded: RecordRequest[];
-    let online: boolean;
 
     beforeEach(() => {
         vi.stubGlobal("Worker", FakeWorker);
         vi.spyOn(console, "debug").mockImplementation(() => {});
         vi.spyOn(console, "error").mockImplementation(() => {});
-        online = true;
-        vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
         currentUserStore.set({ ...anonymousUser(), userId: "me" });
         sent = [];
         answers = [];
@@ -198,8 +196,7 @@ describe("a message queued offline, sent after a reload", () => {
     });
 
     function setOnline(value: boolean) {
-        online = value;
-        window.dispatchEvent(new Event(value ? "online" : "offline"));
+        connectionUnusableChanged(!value);
     }
 
     // The channel selected, its rules (version 1) loaded

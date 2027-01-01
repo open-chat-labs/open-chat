@@ -1,3 +1,5 @@
+import { offline } from "@shared";
+
 // long enough for the first chat's messages and the composer to come in over a slow network
 const LOAD_AHEAD_AFTER_MS = 3000;
 
@@ -12,7 +14,7 @@ export function loadAhead(chatsInitialised: boolean, load: () => void): (() => v
     if (!chatsInitialised) return undefined;
     const timer = setTimeout(() => {
         // a failed import() stays failed for the page's lifetime
-        if (navigator.onLine) load();
+        if (!offline()) load();
     }, LOAD_AHEAD_AFTER_MS);
     return () => clearTimeout(timer);
 }

@@ -1,6 +1,5 @@
-// Whether the app's own traffic says the connection is unusable, though the browser reports it
-// online, as cellular connections often do. Measured in the worker, see `ConnectionHealth` in
-// openchat-agent, and passed on to the main thread.
+// Whether the app's own traffic says the connection is unusable. Measured in the worker, see
+// `ConnectionHealth` in openchat-agent, and passed on to the main thread.
 let connectionUnusable = false;
 
 export function setConnectionUnusable(unusable: boolean): void {
@@ -24,6 +23,7 @@ export function isMainnet(icUrl: string): boolean {
     return MAINNET_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 }
 
+// `navigator.onLine` has no say: it can be stuck on false while the network is fine
 export function offline(): boolean {
-    return !navigator.onLine || connectionUnusable;
+    return connectionUnusable;
 }

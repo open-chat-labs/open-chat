@@ -43,6 +43,7 @@ import { OpenChat } from "./openchat";
 import { currentUserStore, localUpdates, routeStore, serverCommunitiesStore } from "./state";
 import { ChatDetailsState } from "./state/chat/serverDetails";
 import { currentChatVisit, startChatVisit } from "./state/selectedChat";
+import { connectionUnusableChanged } from "./stores/network";
 import { captureRulesAcceptanceStore } from "./stores/rules";
 import { mostRecentStore } from "./stores/throttling";
 import { rulesAcceptedInSessionStore } from "./stores/rulesAcceptedInSession";
@@ -417,14 +418,11 @@ describe("a send refused for the rules", () => {
 
     // The new UIs queue a message sent without a connection, and send it again once back online
     describe("with the offline send queue", () => {
-        let online: boolean;
         // the client's queue, known once it has queued a message
         let queuedCalls: { mock: { contexts: unknown[] } };
         const queue = () => queuedCalls.mock.contexts[0] as OfflineSendQueue | undefined;
 
         beforeEach(() => {
-            online = true;
-            vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
             queuedCalls = vi.spyOn(OfflineSendQueue.prototype, "queued");
             client = new OpenChat(config(true));
         });
@@ -435,8 +433,7 @@ describe("a send refused for the rules", () => {
         });
 
         function setOnline(value: boolean) {
-            online = value;
-            window.dispatchEvent(new Event(value ? "online" : "offline"));
+            connectionUnusableChanged(!value);
         }
 
         function queuedIds(): bigint[] {

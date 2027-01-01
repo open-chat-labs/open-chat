@@ -33,6 +33,8 @@ export class Poller {
     private currentRun: number | undefined = undefined;
     private runCount = 0;
     private runTimeoutId: number | undefined;
+    // The immediate first run has been scheduled but hasn't started
+    private firstRunDue = false;
     // `triggerNow()` was called during a run: run once more as soon as it allows
     private rerunRequested = false;
     private unsubscribeStatus: Unsubscriber | undefined;
@@ -64,6 +66,10 @@ export class Poller {
     }
 
     private start(): void {
+        // Goes ahead whatever changes first: going offline just before it would otherwise drop it,
+        // and a cold start's first run is what brings in the cached chats
+        if (this.firstRunDue) return;
+
         this.clearTimer();
 
         // A run in flight schedules the next one when it finishes, using whatever environment
@@ -84,6 +90,7 @@ export class Poller {
                   ? 0
                   : interval;
 
+        this.firstRunDue = this.lastExecutionTimestamp === undefined && this.immediate === true;
         this.immediate = false;
         this.schedule(firstInterval);
     }
@@ -97,6 +104,7 @@ export class Poller {
     private run(): void {
         this.timeoutId = undefined;
         this.timeoutDueAt = undefined;
+        this.firstRunDue = false;
         if (this.stopped || this.currentRun !== undefined) return;
 
         const runId = ++this.runCount;

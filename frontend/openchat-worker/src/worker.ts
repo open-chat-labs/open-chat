@@ -323,9 +323,10 @@ function sendEvent(msg: Omit<WorkerEvent, "kind">): void {
 // logger.error reported every worker failure twice under two different titles - the same
 // duplication App.svelte had. Rollbar's checkIgnore filters on the rejection reason itself.
 
-// Signs that an unusable connection may be working again, so it is probed straight away. Some
-// Android WebViews expose navigator.connection without the EventTarget methods.
+// Signs that the connection may have gone, or be working again, so it is probed straight away.
+// Some Android WebViews expose navigator.connection without the EventTarget methods.
 self.addEventListener("online", connectionMayHaveChanged);
+self.addEventListener("offline", connectionMayHaveChanged);
 if (typeof navigator.connection?.addEventListener === "function") {
     navigator.connection.addEventListener("change", connectionMayHaveChanged);
 }
