@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
+    addReasonType,
+    addUnhandledReasonType,
     evalRefusedInInjectedCode,
     inititaliseLogger,
     normaliseSourceMapUrls,
@@ -94,7 +96,9 @@ describe("normaliseSourceMapUrls", () => {
     });
 
     test("ignores payloads with no trace at all", () => {
-        expect(() => normaliseSourceMapUrls({ body: { message: { body: "hello" } } })).not.toThrow();
+        expect(() =>
+            normaliseSourceMapUrls({ body: { message: { body: "hello" } } }),
+        ).not.toThrow();
         expect(() => normaliseSourceMapUrls({})).not.toThrow();
     });
 });
@@ -268,5 +272,57 @@ describe("an error raised once the document has no body", () => {
         const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
         inititaliseLogger("", "test", "test").error("Worker error: ", new TypeError("boom"));
         expect(reported).toHaveBeenCalledOnce();
+    });
+});
+
+// Invariant: an unhandled rejection whose reason has no message reaches Rollbar with the reason's
+// type in its message, never as a bare `{}`.
+describe("an unhandled rejection whose reason has no message", () => {
+    test("reaches Rollbar with the reason's type in its message", () => {
+        const payload = { body: { trace: { exception: { message: "{}" } } } };
+        addReasonType(payload, {});
+        expect(payload.body.trace.exception.message).toBe("{} [object Object] (Object)");
+    });
+
+    // Rollbar runs transform on the raw item before checkIgnore, so the reason comes from the item
+    test("is labelled through the transform path, from the raw item's rejection args", () => {
+        const item = { _isUncaught: true, _originalArgs: ["{}", {}, undefined, Promise.resolve()] };
+        const payload = { body: { message: { body: "{}" } } };
+        addUnhandledReasonType(payload, item);
+        expect(payload.body.message.body).toBe("{} [object Object] (Object)");
+    });
+
+    test("labels a primitive reason with no message", () => {
+        const payload = {
+            body: { message: { body: "unhandled rejection was null or undefined!" } },
+        };
+        addUnhandledReasonType(payload, {
+            _isUncaught: true,
+            _originalArgs: ["m", undefined, undefined, {}],
+        });
+        expect(payload.body.message.body).toBe(
+            "unhandled rejection was null or undefined! [object Undefined]",
+        );
+    });
+
+    test("is sent in custom when the payload has no string message to append to", () => {
+        const payload: { body: object; custom?: object } = { body: { trace: { frames: [] } } };
+        addReasonType(payload, {});
+        expect(payload.custom).toEqual({ unhandled_reason_type: "[object Object] (Object)" });
+    });
+
+    test("leaves a reason that has a message alone", () => {
+        const payload = { body: { message: { body: "boom" } } };
+        addReasonType(payload, new TypeError("boom"));
+        expect(payload.body.message.body).toBe("boom");
+    });
+
+    test("leaves a window error alone: its second arg is not a rejection reason", () => {
+        const payload = { body: { message: { body: "Script error" } } };
+        addUnhandledReasonType(payload, {
+            _isUncaught: true,
+            _originalArgs: ["Script error", {}, undefined],
+        });
+        expect(payload.body.message.body).toBe("Script error");
     });
 });
