@@ -8,8 +8,9 @@ import {
     type GroupChatDetails,
     type GroupChatDetailsUpdatesResponse,
     type Member,
+    setConnectionUnusable,
 } from "@shared";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import {
     addMembersToCachedCommunityDetails,
     addMembersToCachedGroupDetails,
@@ -219,7 +220,8 @@ describe("loadGroupDetails", () => {
         test("they are kept as they are while offline", async () => {
             const { load, loadToHold, updatesSince } = setup(details(10n, ["a"]));
             await loadToHold();
-            vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+            setConnectionUnusable(true);
+            onTestFinished(() => setConnectionUnusable(false));
 
             expect(await load(30n, 20n)).toEqual({ kind: "success_no_updates", timestamp: 20n });
             expect(updatesSince).not.toHaveBeenCalled();
@@ -363,7 +365,8 @@ describe("loadGroupDetails", () => {
                 timestamp: 30n,
             });
             await loadToHold();
-            vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+            setConnectionUnusable(true);
+            onTestFinished(() => setConnectionUnusable(false));
 
             expect(await load(10n, 10n, true)).toEqual({ kind: "failure" });
             expect(await load(10n, undefined, true)).toEqual({ kind: "failure" });
@@ -727,7 +730,8 @@ describe("loadCommunityDetails", () => {
                 kind: "success_no_updates",
                 lastUpdated: 30n,
             });
-            vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+            setConnectionUnusable(true);
+            onTestFinished(() => setConnectionUnusable(false));
 
             expect(await load(10n, undefined, true)).toEqual({ kind: "failure" });
             expect(updatesSince).not.toHaveBeenCalled();

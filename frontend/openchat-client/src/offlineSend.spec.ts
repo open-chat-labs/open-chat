@@ -41,6 +41,7 @@ import {
 import type { OpenChatConfig } from "./config";
 import { OpenChat } from "./openchat";
 import { currentUserStore, localUpdates, messagesRead, serverGroupChatsStore } from "./state";
+import { connectionUnusableChanged } from "./stores/network";
 import { mostRecentStore } from "./stores/throttling";
 import { OfflineSendQueue } from "./utils/offlineSendQueue";
 import { WorkerAgent } from "./workerAgent";
@@ -115,7 +116,6 @@ describe("a message sent without a connection", () => {
     let sends: { req: WorkerRequest; handlers: Handlers }[];
     // the other requests that reached the worker
     let requests: WorkerRequest[];
-    let online: boolean;
     let failedToasts: number;
     let unsubscribe: (() => void) | undefined;
 
@@ -128,8 +128,6 @@ describe("a message sent without a connection", () => {
         vi.stubGlobal("Worker", FakeWorker);
         vi.spyOn(console, "debug").mockImplementation(() => {});
         vi.spyOn(console, "error").mockImplementation(() => {});
-        online = true;
-        vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
         currentUserStore.set({ ...anonymousUser(), userId: "me" });
         sends = [];
         requests = [];
@@ -151,6 +149,7 @@ describe("a message sent without a connection", () => {
 
     afterEach(() => {
         unsubscribe?.();
+        connectionUnusableChanged(false);
         vi.useRealTimers();
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
@@ -202,7 +201,7 @@ describe("a message sent without a connection", () => {
         beforeEach(() => make(true));
 
         test("the agent's offline answer queues it: still shown, as queued, no failure", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const id = await send();
             await answer([CommonResponses.offline(), {} as Message]);
             expect(failedMessage(id)).toBeDefined();
@@ -213,7 +212,7 @@ describe("a message sent without a connection", () => {
         });
 
         test("still shown long after the unconfirmed message would have timed out", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const id = await send();
             await answer([CommonResponses.offline(), {} as Message]);
             await vi.advanceTimersByTimeAsync(120_000);
@@ -223,7 +222,7 @@ describe("a message sent without a connection", () => {
 
         test("going offline mid-send queues it", async () => {
             const id = await send();
-            online = false;
+            connectionUnusableChanged(true);
             await fail({ name: "HttpError", message: "Request timed out" });
             expect(localUpdates.isQueued(context, id)).toBe(true);
             expect(failedToasts).toBe(0);
@@ -247,7 +246,7 @@ describe("a message sent without a connection", () => {
             const id = await send();
             await fail({ name: "HttpError", message: "Call was rejected: IC0503" });
             const index = failedMessage(id)!.index;
-            online = false;
+            connectionUnusableChanged(true);
             void client.retrySendMessage(context, failedMessage(id)!);
             await vi.advanceTimersByTimeAsync(0);
             // in the failed copy's place, so it stays among the chat's events
@@ -260,7 +259,7 @@ describe("a message sent without a connection", () => {
         });
 
         test("a deleted queued message is gone, from the device too", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const id = await send();
             await answer([CommonResponses.offline(), {} as Message]);
             await client.deleteFailedMessage(chatId, id);
@@ -271,7 +270,7 @@ describe("a message sent without a connection", () => {
 
         // and invariant 1 of #10811: kept there with its mentions, which a reload then sends
         test("deleting the first of two queued messages keeps the second, in its place, with its mentions (#10591, #10811 invariant 1)", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const first = await send();
             const second = await send(undefined, [bob]);
             for (const { handlers } of sends) {
@@ -304,7 +303,7 @@ describe("a message sent without a connection", () => {
         });
 
         test("a crypto transfer isn't queued, nor posted: the draft holding it stays", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const outcome = client.sendMessage(context, "hello", false, transfer, []);
             await vi.advanceTimersByTimeAsync(0);
             expect(await outcome).toEqual({ kind: "failed" });
@@ -313,7 +312,7 @@ describe("a message sent without a connection", () => {
         });
 
         test("a crypto transfer from its dialog says the device is offline", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const outcome = await client.sendCryptoTransfer(
                 context,
                 transfer.kind === "crypto_content"
@@ -462,8 +461,7 @@ describe("a message sent without a connection", () => {
         test("just back online, sends that get no response keep it queued, however many", async () => {
             const queuedCalls = vi.spyOn(OfflineSendQueue.prototype, "queued");
             const setOnline = (value: boolean) => {
-                online = value;
-                window.dispatchEvent(new Event(value ? "online" : "offline"));
+                connectionUnusableChanged(!value);
             };
             const noResponse = { name: "HttpError", message: "Failed to fetch HTTP request" };
             setOnline(false);
@@ -504,7 +502,7 @@ describe("a message sent without a connection", () => {
         });
 
         test("while offline it stays queued however often it's tried", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const id = await send();
             for (let attempt = 1; attempt <= 5; attempt++) {
                 if (attempt > 1) {
@@ -530,7 +528,7 @@ describe("a message sent without a connection", () => {
         });
 
         test("deleting an out-of-date failed message moves nothing onto the chat's events", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const first = await send();
             const second = await send();
             for (const { handlers } of sends) {
@@ -544,10 +542,10 @@ describe("a message sent without a connection", () => {
         });
 
         test("a new message in a chat with queued ones waits behind them", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const first = await send();
             await answer([CommonResponses.offline(), {} as Message]);
-            online = true;
+            connectionUnusableChanged(false);
             const before = sends.length;
             void client.sendMessage(context, "after", false, undefined, []);
             await vi.advanceTimersByTimeAsync(0);
@@ -566,8 +564,7 @@ describe("a message sent without a connection", () => {
         test("held back by the send throttle, queued messages go as soon as it allows, in order, once each, keeping their mentions (#10811 invariant 1)", async () => {
             const queuedCalls = vi.spyOn(OfflineSendQueue.prototype, "queued");
             const setOnline = (value: boolean) => {
-                online = value;
-                window.dispatchEvent(new Event(value ? "online" : "offline"));
+                connectionUnusableChanged(!value);
             };
             const sentIds = () =>
                 sends.map(({ req }) =>
@@ -647,7 +644,7 @@ describe("a message sent without a connection", () => {
         beforeEach(() => make(false));
 
         test("the agent's offline answer fails it, with Retry, rather than it vanishing", async () => {
-            online = false;
+            connectionUnusableChanged(true);
             const id = await send();
             await answer([CommonResponses.offline(), {} as Message]);
             await vi.advanceTimersByTimeAsync(120_000);

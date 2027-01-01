@@ -243,7 +243,6 @@ export default defineConfig([
             "openchat-client/src/stores/lastOnlineDates.ts",
             "openchat-client/src/stores/mapStore.spec.ts",
             "openchat-client/src/stores/minutesOnline.ts",
-            "openchat-client/src/stores/network.ts",
             "openchat-client/src/stores/profiling.ts",
             "openchat-client/src/stores/rules.ts",
             "openchat-client/src/stores/throttling.ts",

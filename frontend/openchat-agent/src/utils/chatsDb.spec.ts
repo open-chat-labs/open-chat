@@ -1,7 +1,7 @@
 import type { ChatIdentifier, GroupChatIdentifier, QueuedSendExtras } from "@shared";
-import { MAX_MISSING } from "@shared";
+import { MAX_MISSING, setConnectionUnusable } from "@shared";
 import type { Principal } from "@icp-sdk/core/principal";
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import { ChatsDb, createCacheKey } from "./chatsDb";
 
 const chatId: GroupChatIdentifier = { kind: "group_chat", groupId: "gid" };
@@ -180,7 +180,8 @@ describe("getCachedEvents", () => {
 
     // Invariant: offline, whatever is cached is still shown
     test("offline, the events past the gap are still returned", async () => {
-        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        setConnectionUnusable(true);
+        onTestFinished(() => setConnectionUnusable(false));
 
         const [result] = await chatsDbWithGap().getCachedEvents([0, 400], context, 400, false);
 

@@ -1,7 +1,7 @@
 // The offline indicator of the new trees (#10564): the native shell's strip and the web UI's
-// banner. It follows the app's one online state, the client's `offlineStore` (the browser's
-// online/offline events, or the worker's queries finding the connection unusable), and only
-// smooths it: a blip of either way doesn't show or hide it. Each tree renders it in its own look.
+// banner. It follows the app's one online state, the client's `offlineStore` (whether the worker
+// finds the connection unusable), and only smooths it: a blip either way doesn't show or hide it.
+// Each tree renders it in its own look.
 
 import { offlineStore } from "@client";
 import { onMount } from "svelte";

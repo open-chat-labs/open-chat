@@ -45,8 +45,8 @@ export function isTransportError(error: unknown): boolean {
 /**
  * Why a send failed: no connectivity, or a backend failure.
  *
- * - The agent's `offline` response: it didn't try, the device being offline (`offline()`, the
- *   browser's `navigator.onLine` or a connection the app's traffic says is unusable).
+ * - The agent's `offline` response: it didn't try, the app being offline (`offline()`: its
+ *   requests aren't being answered).
  * - Anything else that came back is the backend's answer (a refusal, an error code): backend.
  * - A thrown error while the app is offline: connectivity, whatever it was, as the request can't
  *   have got through.

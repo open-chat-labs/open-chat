@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { connectionUnusableChanged } from "../stores/network";
 import { Poller, POLLER_RUN_TIMEOUT_MS, POLLER_TRIGGER_MIN_GAP_MS } from "./poller";
 
 let visibility: DocumentVisibilityState = "visible";
@@ -260,11 +261,11 @@ describe("Poller", () => {
         const fn = vi.fn(() => Promise.resolve());
         const poller = track(new Poller(fn, 5000, 60_000, false));
 
-        window.dispatchEvent(new Event("offline"));
+        connectionUnusableChanged(true);
         poller.triggerNow();
         await vi.advanceTimersByTimeAsync(0);
         expect(fn).toHaveBeenCalledTimes(0);
-        window.dispatchEvent(new Event("online"));
+        connectionUnusableChanged(false);
 
         poller.stop();
         poller.triggerNow();

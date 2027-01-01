@@ -7,6 +7,7 @@ import {
     UncertifiedRejectErrorCode,
 } from "@icp-sdk/core/agent";
 import { InstructionLimitExceededError, setConnectionUnusable } from "@shared";
+import { connectionEvents } from "../../utils/connectionHealth";
 import { OFFLINE_RETRY_WAIT_MS } from "../../utils/waitForOnline";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { CanisterAgent } from "./base";
@@ -39,10 +40,6 @@ afterEach(() => {
     setConnectionUnusable(false);
 });
 
-function browserOnline(online: boolean) {
-    vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
-}
-
 describe("executeQuery", () => {
     test("a query which runs out of instructions isn't retried", async () => {
         const serviceCall = vi.fn(() =>
@@ -69,9 +66,9 @@ describe("executeQuery", () => {
         expect(serviceCall).toHaveBeenCalledTimes(2);
     });
 
-    test("a failed query's retry waits while the browser is offline and goes once it's back", async () => {
+    test("a failed query's retry waits while the app is offline and goes once it's back", async () => {
         vi.useFakeTimers();
-        browserOnline(false);
+        setConnectionUnusable(true);
         const serviceCall = vi
             .fn<() => Promise<string>>()
             .mockRejectedValueOnce(new TypeError("Failed to fetch"))
@@ -81,16 +78,16 @@ describe("executeQuery", () => {
         await vi.advanceTimersByTimeAsync(OFFLINE_RETRY_WAIT_MS - 1);
         expect(serviceCall).toHaveBeenCalledTimes(1);
 
-        browserOnline(true);
-        window.dispatchEvent(new Event("online"));
+        setConnectionUnusable(false);
+        connectionEvents.dispatchEvent(new Event("online"));
         await vi.advanceTimersByTimeAsync(0);
         expect(await result).toBe("ok");
         expect(serviceCall).toHaveBeenCalledTimes(2);
     });
 
-    test("a failed query gives up when the browser stays offline", async () => {
+    test("a failed query gives up when the app stays offline", async () => {
         vi.useFakeTimers();
-        browserOnline(false);
+        setConnectionUnusable(true);
         const serviceCall = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
 
         const result = new TestAgent().query(serviceCall);
@@ -103,9 +100,9 @@ describe("executeQuery", () => {
         expect(serviceCall).toHaveBeenCalledTimes(1);
     });
 
-    test("a connection judged unusable doesn't hold up the retry", async () => {
+    test("the browser reporting no network doesn't hold up the retry", async () => {
         vi.useFakeTimers();
-        setConnectionUnusable(true);
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
         const serviceCall = vi
             .fn<() => Promise<string>>()
             .mockRejectedValueOnce(new TypeError("Failed to fetch"))

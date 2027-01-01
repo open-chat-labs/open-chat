@@ -197,7 +197,7 @@ export function createQueryAwareFetch(
         const slowTimer = setTimeout(() => {
             counted = true;
             if (Date.now() - query.sentAt < SLOW_QUERY_MS + LATE_TIMER_MS) {
-                outcomes.bad(query.sentAt);
+                outcomes.bad();
             }
         }, SLOW_QUERY_MS);
         inFlightQueries.add(query);
@@ -205,13 +205,13 @@ export function createQueryAwareFetch(
             const response = await baseFetch(input, { ...init, signal: controller.signal });
             if (!counted) {
                 counted = true;
-                outcomes.good(Date.now() - query.sentAt);
+                outcomes.good();
             }
             return response;
         } catch (err) {
             if (!counted && !controller.signal.aborted) {
                 counted = true;
-                outcomes.bad(query.sentAt);
+                outcomes.bad();
             }
             throw err;
         } finally {

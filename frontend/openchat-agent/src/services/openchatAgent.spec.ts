@@ -26,8 +26,9 @@ import {
     type TokenInfo,
     type RecordedTokenSwap,
     type RegisterUserResponse,
+    setConnectionUnusable,
 } from "@shared";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { CkbtcMinterClient } from "./ckbtcMinter/ckbtcMinter.client";
 import { CksolMinterClient } from "./cksolMinter/cksolMinter.client";
 import { OneSecMinterClient } from "./oneSecMinter/oneSecMinter.client";
@@ -2693,7 +2694,8 @@ describe("OpenChatAgent loading the chats when the user's canister may not answe
     });
 
     test("says so when the app starts offline, with only its cached chats", async () => {
-        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        setConnectionUnusable(true);
+        onTestFinished(() => setConnectionUnusable(false));
         expect(await finalResult({}, true)).toBe("user_not_reached");
     });
 

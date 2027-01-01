@@ -75,9 +75,9 @@ export abstract class CanisterAgent {
 
                     return new Promise((resolve, reject) => {
                         setTimeout(async () => {
-                            // With the browser offline a retry can only fail too, and retrying
-                            // each second sent a query over and over while the device was offline.
-                            // So the retry waits for the browser to be back, and goes then. One
+                            // While offline a retry can only fail too, and retrying each second
+                            // sent a query over and over while the device was offline. So the
+                            // retry waits for the connection to be back, and goes then. One
                             // still offline after `OFFLINE_RETRY_WAIT_MS` gives up: pollers stop
                             // while offline and run again once the app is back.
                             if (!(await waitForOnline())) {

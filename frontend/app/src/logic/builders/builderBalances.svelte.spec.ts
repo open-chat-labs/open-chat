@@ -1,5 +1,6 @@
 import { cryptoLookup, LEDGER_CANISTER_ICP, type CryptocurrencyDetails } from "@client";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { setConnectionUnusable } from "@shared";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { BuilderBalances } from "./builderBalances.svelte";
 
 const icp = {
@@ -51,7 +52,8 @@ describe("the balances a payment builder works from", () => {
     // #11232 invariant 2: offline, the agent answers 0 without asking, which would be shown
     test("offline, nothing is asked for, and it says the read failed", async () => {
         const { client, balances } = setup(0n);
-        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        setConnectionUnusable(true);
+        onTestFinished(() => setConnectionUnusable(false));
         expect(await balances.refresh(icp.ledger)).toBeDefined();
         expect(client.refreshAccountBalance).not.toHaveBeenCalled();
         expect(client.refreshBalancesInSeries).not.toHaveBeenCalled();
