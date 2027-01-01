@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [unreleased]
 
+## [[2.0.2273](https://github.com/open-chat-labs/open-chat/releases/tag/v2.0.2273-community)] - 2026-12-30
+
 ### Removed
 
 - Remove `pinned_messages` in `selected_channel_initial` and `pinned_messages_added` in `selected_channel_updates_v2`, which `pinned_messages2` and `pinned_messages_added2` replace ([#11153](https://github.com/open-chat-labs/open-chat/pull/11153))
