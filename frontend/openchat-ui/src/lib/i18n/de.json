@@ -3410,6 +3410,8 @@
       "zToA": "Z bis A"
     },
     "walletReceive": {
+      "getSol": "USDC auf Bitpont in SOL tauschen",
+      "getSolNote": "Bitpont kann zusätzlich zu den Netzwerkgebühren 0,40 % berechnen. Empfange SOL zuerst in deiner eigenen Wallet. Sende SOL dann in einer separaten Überweisung an die Adresse oben.",
       "addressFailed": "Deine Adresse konnte nicht erzeugt werden. Versuche es später erneut.",
       "arrivesAs": "Kommt als {token} an",
       "copyAddress": "Adresse kopieren",

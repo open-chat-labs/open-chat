@@ -3410,6 +3410,8 @@
       "zToA": "Dalla Z alla A"
     },
     "walletReceive": {
+      "getSol": "Ottieni SOL con USDC su Bitpont",
+      "getSolNote": "Bitpont può addebitare lo 0,40% oltre alle commissioni di rete. Ricevi prima i SOL nel tuo wallet personale. Poi inviali all’indirizzo qui sopra con un trasferimento separato.",
       "addressFailed": "Impossibile generare il tuo indirizzo. Riprova più tardi.",
       "arrivesAs": "Arriva come {token}",
       "copyAddress": "Copia indirizzo",

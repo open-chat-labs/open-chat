@@ -3410,6 +3410,8 @@
       "zToA": "Z 到 A"
     },
     "walletReceive": {
+      "getSol": "在 Bitpont 上用 USDC 兑换 SOL",
+      "getSolNote": "除网络费用外，Bitpont 可能收取 0.40% 的手续费。请先用自己的钱包接收 SOL，再单独将 SOL 转到上方的地址。",
       "addressFailed": "无法生成你的地址，请稍后再试。",
       "arrivesAs": "以 {token} 形式到账",
       "copyAddress": "复制地址",

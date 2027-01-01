@@ -60,6 +60,75 @@ describe('WalletReceive', () => {
   const text = () => target.textContent ?? '';
   const qrCopy = () => target.querySelector<HTMLElement>('.qr-copy');
 
+  test('native SOL funding is optional, private, and disappears when switching to ckSOL', () => {
+    const sol: WalletToken = { ...icp, id: 'sol-ledger', symbol: 'SOL', name: 'Solana', dp: 9 };
+    const props = reactiveProps({
+      token: 'sol-ledger',
+      tokens: [sol],
+      network: 'SOL',
+      networks: [
+        { id: 'SOL', label: 'Solana', token: 'SOL', address: '', failed: false },
+        { id: 'ckSOL', label: 'Internet Computer', token: 'ckSOL', address: ADDRESS, failed: false },
+      ],
+    });
+    app = mount(WalletReceive, { target, props });
+    flushSync();
+    const routes = () => Array.from(target.querySelectorAll<HTMLAnchorElement>('a[href^="https://www.bitpont.com/"]'));
+    expect(routes()).toHaveLength(0);
+    props.networks[0].address = 'sol-deposit-address';
+    flushSync();
+    expect(routes().map((a) => a.href)).toEqual([
+      'https://www.bitpont.com/swap/usdc/sol/#swap-workspace',
+      'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/#bridgeTicket',
+      'https://www.bitpont.com/bridge/evm-56/usdc/solana/sol/#bridgeTicket',
+    ]);
+    expect(routes()[2].textContent).toContain('Binance-Peg USDC (BNB Smart Chain)');
+    expect(text()).toContain('0.40%');
+    for (const a of routes()) {
+      expect(a.href).not.toContain('sol-deposit-address');
+      expect(a.target).toBe('_blank');
+      expect(a.rel).toBe('noopener noreferrer');
+    }
+    expect(target.querySelector('details')?.open).toBe(false);
+    expect(text()).toContain('your own wallet');
+    props.networks[0].failed = true;
+    flushSync();
+    expect(routes()).toHaveLength(0);
+    props.networks[0].failed = false;
+    props.network = 'ckSOL';
+    flushSync();
+    expect(routes()).toHaveLength(0);
+  });
+
+  test('SOL funding stays hidden during a network change and with stale or incomplete host data', () => {
+    const sol: WalletToken = { ...icp, id: 'sol-ledger', symbol: 'SOL', name: 'Solana', dp: 9 };
+    const props = reactiveProps({
+      tokens: [sol],
+      token: 'sol-ledger',
+      network: 'ckSOL',
+      networks: [{ id: 'SOL', label: 'Solana', token: 'SOL', address: 'private-deposit' }],
+    });
+    app = mount(WalletReceive, { target, props });
+    const funding = () => {
+      flushSync();
+      return target.querySelector<HTMLDetailsElement>('.sol-funding');
+    };
+    expect(funding()).toBeNull();
+    props.network = 'SOL';
+    expect(funding()?.open).toBe(false);
+    funding()!.open = true;
+    props.networks[0].address = '   ';
+    expect(funding()).toBeNull();
+    props.networks[0].address = 'private-deposit';
+    expect(funding()?.open).toBe(false);
+    props.networks[0].token = 'ckSOL';
+    expect(funding()).toBeNull();
+    props.networks[0].token = 'SOL';
+    props.networks[0].id = 'ckSOL';
+    props.network = 'ckSOL';
+    expect(funding()).toBeNull();
+  });
+
   test('the address card holds the QR the host draws, the address, and Copy', () => {
     open();
     const card = target.querySelector('.address-card')!;

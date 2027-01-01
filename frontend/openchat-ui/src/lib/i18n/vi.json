@@ -3410,6 +3410,8 @@
       "zToA": "Z đến A"
     },
     "walletReceive": {
+      "getSol": "Đổi USDC lấy SOL trên Bitpont",
+      "getSolNote": "Ngoài phí mạng, Bitpont có thể thu phí 0,40%. Hãy nhận SOL vào ví riêng của bạn trước. Sau đó, gửi SOL đến địa chỉ bên trên bằng một giao dịch riêng.",
       "addressFailed": "Không tạo được địa chỉ của bạn. Hãy thử lại sau.",
       "arrivesAs": "Nhận dưới dạng {token}",
       "copyAddress": "Sao chép địa chỉ",

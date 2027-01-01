@@ -19,6 +19,7 @@
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
     import Spinner from "@openchat/ui/src/lib/components/Spinner.svelte";
     import TokenAvatar from "@openchat/ui/src/lib/components/TokenAvatar.svelte";
+    import SolFunding from "@openchat/ui/src/features/components/SolFunding.svelte";
     import AnchoredMenu from "@openchat/ui/src/native/AnchoredMenu.svelte";
     import NativePageHeader from "@openchat/ui/src/native/NativePageHeader.svelte";
     import QRCode from "@src/core/QRCode.svelte";
@@ -194,6 +195,12 @@
                     {#if network.note !== undefined}<span class="note">{network.note}</span>{/if}
                 </span>
             </div>
+
+            <SolFunding
+                network={network.id}
+                token={network.token}
+                selected={account.selectedNetwork}
+                ready={!!address?.trim() && !network.failed} />
 
             {#if $currentUserStore.username}
                 <div class="handle">

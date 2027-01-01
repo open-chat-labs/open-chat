@@ -43,6 +43,7 @@
   import { DialogFlow } from '../../lib/behaviours/dialog.svelte';
   import { canCopyImage, copyImage } from '../../lib/clipboard';
   import type { WalletToken } from '../../lib/types';
+  import SolFunding from './SolFunding.svelte';
   import ChatPicker from '../../lib/components/ChatPicker.svelte';
   import ListSectionLabel from '../../lib/components/ListSectionLabel.svelte';
   import PageHeader from '../../lib/components/PageHeader.svelte';
@@ -252,6 +253,12 @@
               >{/if}</span
           >
         </div>
+        <SolFunding
+          network={hostCurrent?.id}
+          token={hostCurrent?.token}
+          selected={hostNet}
+          ready={!!address.trim() && !addressFailed}
+        />
         {#if handle}
           <div class="group">
             <ListSectionLabel label={t('ui.walletReceive.fromOpenChat')} />

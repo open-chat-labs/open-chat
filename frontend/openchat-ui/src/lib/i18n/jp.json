@@ -3410,6 +3410,8 @@
       "zToA": "Z から A"
     },
     "walletReceive": {
+      "getSol": "Bitpont で USDC を SOL に交換",
+      "getSolNote": "ネットワーク手数料に加え、Bitpont の手数料が 0.40% かかる場合があります。まず自分のウォレットで SOL を受け取り、その後、別の取引で上記のアドレスに送金してください。",
       "addressFailed": "アドレスを生成できませんでした。しばらくしてからもう一度お試しください。",
       "arrivesAs": "{token} として届きます",
       "copyAddress": "アドレスをコピー",
