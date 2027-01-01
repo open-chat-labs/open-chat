@@ -17,7 +17,7 @@ export function buildDelegationChain(userKey: Uint8Array, delegation: Delegation
         },
     ];
 
-    return DelegationChain.fromDelegations(delegations, userKey);
+    return DelegationChain.fromDelegations(delegations, Uint8Array.from(userKey));
 }
 
 export function buildDelegationIdentity(

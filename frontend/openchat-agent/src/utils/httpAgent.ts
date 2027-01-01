@@ -228,6 +228,11 @@ export function createQueryAwareFetch(
 // otherwise ask for another.
 export const TIME_RESYNC_MIN_INTERVAL_MS = 5_000;
 
+// The furthest ahead of the IC's time that an agent whose clock is right sets a request's expiry.
+// A replica turns down one set further ahead than it allows, which is a little more than this, and
+// a request turned down for that was never accepted, by it or by any replica before it.
+const MAX_EXPIRY_AHEAD_MS = 5 * 60 * 1000;
+
 function isExpiryRejection(err: unknown): err is AgentError {
     return err instanceof AgentError && err.hasCode(IngressExpiryInvalidErrorCode);
 }
@@ -249,9 +254,11 @@ function isExpiredBeforeResend(err: AgentError): boolean {
  * been corrected since) every request the agent sends is rejected until the page is reloaded.
  *
  * Here a rejected expiry makes the agent measure the offset again. A query is then sent once more.
- * An update call is not: the rejection may be of a resend, made after the call was accepted but
- * its response lost, and calling again would then run the update twice. It fails as before, but
- * with the clock put right for the next request.
+ * An update call is only sent again if it can't have been accepted: one whose expiry was too far
+ * ahead (see `MAX_EXPIRY_AHEAD_MS`), as a device whose clock is fast sets it. Any other is not: the
+ * rejection may be of a resend, made after the call was accepted but its response lost, and
+ * calling again would then run the update twice. It fails as before, but with the clock put right
+ * for the next request.
  */
 export class ResyncingHttpAgent extends HttpAgent {
     #resync: Promise<void> | undefined;
@@ -282,11 +289,33 @@ export class ResyncingHttpAgent extends HttpAgent {
         try {
             return await super.call(...args);
         } catch (err) {
-            if (isExpiryRejection(err)) {
-                await this.#clockChangedSince(offset, options.effectiveCanisterId ?? canisterId);
+            if (!isExpiryRejection(err)) {
+                throw err;
             }
-            throw err;
+            const clockChanged = await this.#clockChangedSince(
+                offset,
+                options.effectiveCanisterId ?? canisterId,
+            );
+            if (!clockChanged || !this.#expiredTooFarAhead(err)) {
+                throw err;
+            }
+            // Once. Before 6.1.1 the SDK did this itself the first time an expiry was rejected,
+            // whichever way it was wrong. It now only does for one that had passed.
+            return super.call(...args);
         }
+    }
+
+    // Whether a rejected request's expiry is further ahead of the IC's time, as the agent now has
+    // it, than a request's ever should be. One that was accepted and then sent again after it
+    // expired, which must not be called again, has an expiry behind the IC's time.
+    #expiredTooFarAhead(err: AgentError): boolean {
+        const expiry = err.code.requestContext?.ingressExpiry;
+        if (expiry === undefined) {
+            return false;
+        }
+        const icNowMs = Date.now() + this.getTimeDiffMsecs();
+        // floored: the offset needn't be a whole number of milliseconds
+        return expiry.toBigInt() > BigInt(Math.floor(icNowMs + MAX_EXPIRY_AHEAD_MS)) * 1_000_000n;
     }
 
     // Resolves to whether the clock's offset differs from `offset`, the one in use when a rejected
@@ -309,7 +338,7 @@ export class ResyncingHttpAgent extends HttpAgent {
             }
             const previousOffset = this.getTimeDiffMsecs();
             // `syncTime` also resolves, leaving the offset as it was, if no replica gave the time
-            this.#resync = this.syncTime(Principal.from(canisterId))
+            this.#resync = this.syncTime({ canisterId: Principal.from(canisterId) })
                 .then(
                     () =>
                         console.warn(

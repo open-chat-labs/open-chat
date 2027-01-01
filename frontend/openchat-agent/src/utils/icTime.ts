@@ -15,7 +15,7 @@ export async function icNowNanos(agent: HttpAgent, ledger: string): Promise<bigi
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
         agent
-            .syncTime(Principal.fromText(ledger))
+            .syncTime({ canisterId: Principal.fromText(ledger) })
             .catch((err) => console.warn("Failed to read the time on the IC", ledger, err)),
         new Promise<void>((resolve) => {
             timer = setTimeout(() => {
