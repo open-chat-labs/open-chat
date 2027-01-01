@@ -16,6 +16,7 @@ import type { Static, TSchema } from "@sinclair/typebox";
 import { redactSecrets } from "@shared";
 import { deserializeFromMsgPack, serializeToMsgPack } from "../../utils/msgpack";
 import { typeboxValidate } from "../../utils/typebox";
+import { updatePolling } from "../../utils/updatePolling";
 import { toCanisterResponseError } from "../error";
 import { CanisterAgent } from "./base";
 
@@ -216,10 +217,13 @@ abstract class MsgpackCanisterAgent extends CanisterAgent {
                     onRequestAccepted();
                 }
 
+                // one told of the acceptance was sent without waiting for the answer, so it
+                // always comes here
                 const { reply } = await polling.pollForResponse(
                     this.agent,
                     canisterIdPrincipal,
                     requestId,
+                    { strategy: updatePolling() },
                 );
                 return Promise.resolve(
                     mapper(MsgpackCanisterAgent.deserializeResponse(reply, responseValidator)),

@@ -74,13 +74,14 @@ describe("MsgpackCanisterAgent.executeMsgpackUpdate", () => {
             super({} as Identity, agent, "rrkah-fqaaa-aaaaa-aaaaq-cai", "test");
         }
 
-        send(): Promise<unknown> {
+        send(onRequestAccepted?: () => void): Promise<unknown> {
             return this.update(
                 "send_message",
                 {},
                 (resp) => resp,
                 Type.Object({}),
                 CommunitySendMessageResponse,
+                onRequestAccepted,
             );
         }
     }
@@ -133,6 +134,36 @@ describe("MsgpackCanisterAgent.executeMsgpackUpdate", () => {
             Success: { event_index: 1, message_index: 2, timestamp: BigInt(3) },
         });
         expect(polling.pollForResponse).toHaveBeenCalledTimes(1);
+        // at our own pace (updatePolling), not the SDK's
+        expect(vi.mocked(polling.pollForResponse).mock.calls[0][3]?.strategy).toBeTypeOf(
+            "function",
+        );
+    });
+
+    // A message being sent: the caller hears that the IC has the request, then its answer
+    test("a request whose acceptance the caller is told of is sent without waiting for its answer", async () => {
+        const told: string[] = [];
+        vi.mocked(polling.pollForResponse).mockImplementation(async () => {
+            told.push("polled");
+            return {
+                reply: serializeToMsgPack({
+                    Success: { event_index: 1, message_index: 2, timestamp: 3 },
+                }),
+            } as Awaited<ReturnType<typeof polling.pollForResponse>>;
+        });
+
+        const agent = agentReturning(202, undefined);
+        const out = await new TestAgent(agent).send(() => told.push("accepted"));
+
+        expect(out).toEqual({
+            Success: { event_index: 1, message_index: 2, timestamp: BigInt(3) },
+        });
+        expect(told).toEqual(["accepted", "polled"]);
+        // sent without waiting for the answer, or the acceptance would come with it
+        expect(vi.mocked(agent.call).mock.calls[0][1].callSync).toBe(false);
+        expect(vi.mocked(polling.pollForResponse).mock.calls[0][3]?.strategy).toBeTypeOf(
+            "function",
+        );
     });
 
     // Invariant 2 (#9703): an update response no branch handles throws an error whose message
