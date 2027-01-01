@@ -31,13 +31,17 @@ export type QueryOutcomes = {
     bad(): void;
 };
 
+// A stretch of probing. Each has its own, so that probes still out from an earlier one aren't
+// counted.
+type Spell = { probesFailed: number };
+
 /**
  * Whether the connection is usable, judged only by whether requests are answered.
  *
  * One bad query starts the probing: at once, then every `PROBE_EVERY_MS`. Once
  * `PROBES_TO_UNUSABLE` probes have failed, or `UNUSABLE_AFTER_MS` has passed, with nothing
- * answered, the connection is unusable, and the probing goes on. Any response, to a probe or a
- * query, makes it usable and stops the probing. So one bad query never takes the app offline on
+ * answered, the connection is unusable, and the probing goes on. Any response in time, to a probe
+ * (`PROBE_TIMEOUT_MS`) or a query (`SLOW_QUERY_MS`), makes it usable and stops the probing. So one bad query never takes the app offline on
  * its own, and an unusable connection always recovers once requests get through.
  *
  * The browser's own reports never decide. `navigator.connection.downlink` and the like stop
@@ -54,9 +58,7 @@ export class ConnectionHealth implements QueryOutcomes {
     #hidden = false;
     // Whether the last thing heard was a failure
     #failing = false;
-    // The stretch of probing under way. Replaced when it ends, so that probes still out from an
-    // earlier one aren't counted.
-    #spell: { probesFailed: number } | undefined;
+    #spell: Spell | undefined;
     #probeTimer: ReturnType<typeof setTimeout> | undefined;
     #unusableTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -104,14 +106,17 @@ export class ConnectionHealth implements QueryOutcomes {
         if (this.#spell === undefined) {
             this.#startSpell();
         } else {
-            void this.#sendProbe(this.#spell);
+            // Not counted if it fails: several of these signs can come at once, just as the network
+            // changes, and would otherwise use up the count in a moment
+            void this.#sendProbe(this.#spell, false);
         }
     }
 
     /**
      * Whether the app is hidden. The OS may then cut its network access, or let its connections
-     * die, though the network is fine, so a hidden app never becomes unusable. Coming back starts
-     * afresh. One that is unusable already is still probed, so that a background tab recovers.
+     * die, though the network is fine, so failures aren't probed unless the browser reports no
+     * network too. Coming back starts afresh. A connection that is unusable already is still
+     * probed, so that a background tab recovers.
      */
     setHidden(hidden: boolean): void {
         if (hidden === this.#hidden) return;
@@ -125,11 +130,19 @@ export class ConnectionHealth implements QueryOutcomes {
     }
 
     #startSpell(): void {
-        if (this.#hidden && !this.#unusable) return;
-        const spell = { probesFailed: 0 };
+        if (this.#hidden && !this.#unusable && this.#isOnline()) return;
+        const spell: Spell = { probesFailed: 0 };
         this.#spell = spell;
         this.#unusableTimer = setTimeout(() => this.#becomeUnusable(), UNUSABLE_AFTER_MS);
-        void this.#sendProbe(spell);
+        this.#keepProbing(spell);
+    }
+
+    #keepProbing(spell: Spell): void {
+        this.#probeTimer = setTimeout(
+            () => this.#keepProbing(spell),
+            this.#hidden ? HIDDEN_PROBE_EVERY_MS : PROBE_EVERY_MS,
+        );
+        void this.#sendProbe(spell, true);
     }
 
     #endSpell(): void {
@@ -138,16 +151,11 @@ export class ConnectionHealth implements QueryOutcomes {
         clearTimeout(this.#unusableTimer);
     }
 
-    async #sendProbe(spell: { probesFailed: number }): Promise<void> {
-        clearTimeout(this.#probeTimer);
-        this.#probeTimer = setTimeout(
-            () => void this.#sendProbe(spell),
-            this.#hidden ? HIDDEN_PROBE_EVERY_MS : PROBE_EVERY_MS,
-        );
+    async #sendProbe(spell: Spell, counted: boolean): Promise<void> {
         if (await this.#probe()) {
             this.good();
         } else if (spell === this.#spell) {
-            spell.probesFailed += 1;
+            if (counted) spell.probesFailed += 1;
             if (spell.probesFailed >= PROBES_TO_UNUSABLE || !this.#isOnline()) {
                 this.#becomeUnusable();
             }

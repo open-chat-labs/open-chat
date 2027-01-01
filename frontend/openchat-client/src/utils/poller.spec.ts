@@ -257,6 +257,18 @@ describe("Poller", () => {
         expect(fn).toHaveBeenCalledTimes(0);
     });
 
+    test("an immediate first run goes ahead if the app goes offline just before it, and only that one", async () => {
+        const fn = vi.fn(() => Promise.resolve());
+        track(new Poller(fn, 5000, 60_000, true));
+        connectionUnusableChanged(true);
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(fn).toHaveBeenCalledTimes(1);
+
+        connectionUnusableChanged(false);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fn).toHaveBeenCalledTimes(2);
+    });
+
     test("triggerNow does nothing offline or once stopped", async () => {
         const fn = vi.fn(() => Promise.resolve());
         const poller = track(new Poller(fn, 5000, 60_000, false));

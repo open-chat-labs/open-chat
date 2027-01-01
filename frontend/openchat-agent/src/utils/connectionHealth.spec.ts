@@ -154,6 +154,19 @@ describe("ConnectionHealth", () => {
         expect(changes).toEqual([true, false]);
     });
 
+    // Changing network, or resuming, can bring several signs at once, each of them probing while
+    // the new connection isn't up yet
+    test("a burst of possible connection changes doesn't use up the failures allowed", async () => {
+        const { health, probe, changes } = setup(fails);
+        health.bad();
+        for (let i = 0; i < 2 * PROBES_TO_UNUSABLE; i++) health.connectionMayHaveChanged();
+        await wait(LAST_PROBE_MS - 1);
+        expect(probe.mock.calls.length).toBeGreaterThan(PROBES_TO_UNUSABLE);
+        expect(changes).toEqual([]);
+        await wait(1);
+        expect(changes).toEqual([true]);
+    });
+
     describe("with the browser reporting no network", () => {
         // Chrome was seen stuck on `navigator.onLine === false` with a working connection, which
         // left the app offline until the browser was restarted
@@ -191,6 +204,20 @@ describe("ConnectionHealth", () => {
             expect(changes).toEqual([true]);
         });
 
+        // or the app would go on querying, and retrying, in the background
+        test("with the browser reporting no network, a failed probe makes it unusable", async () => {
+            const { health, changes, isOnline } = setup(answersFrom(2));
+            health.setHidden(true);
+            isOnline.mockReturnValue(false);
+            health.connectionMayHaveChanged();
+            await wait(0);
+            expect(changes).toEqual([true]);
+
+            health.setHidden(false);
+            await wait(0);
+            expect(changes).toEqual([true, false]);
+        });
+
         test("coming back starts the count afresh", async () => {
             const { health, changes } = setup(fails);
             health.bad();
@@ -215,5 +242,40 @@ describe("ConnectionHealth", () => {
             await wait(1);
             expect(changes).toEqual([true, false]);
         });
+    });
+});
+
+describe("monitorConnection", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    // A query's retry waits on this, for up to a minute if it isn't told
+    test("with the browser reporting no network it probes at once, and recovering releases the queries waiting to retry", async () => {
+        vi.useFakeTimers();
+        vi.resetModules();
+        const { monitorConnection } = await import("./connectionHealth");
+        const { waitForOnline } = await import("./waitForOnline");
+        const fetchStatus = vi
+            .fn<() => Promise<Response>>()
+            .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+            .mockResolvedValue(new Response("ok"));
+        vi.stubGlobal("fetch", fetchStatus);
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        const changes: boolean[] = [];
+
+        monitorConnection("https://icp-api.io", (unusable) => changes.push(unusable));
+        await wait(0);
+        expect(changes).toEqual([true]);
+
+        const released = vi.fn();
+        void waitForOnline().then(released);
+        await wait(PROBE_EVERY_MS - 1);
+        expect(released).not.toHaveBeenCalled();
+        await wait(1);
+        expect(changes).toEqual([true, false]);
+        expect(released).toHaveBeenCalledWith(true);
     });
 });

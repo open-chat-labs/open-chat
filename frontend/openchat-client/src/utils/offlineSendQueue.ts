@@ -51,7 +51,7 @@ export function isTransportError(error: unknown): boolean {
  * - A thrown error while the app is offline: connectivity, whatever it was, as the request can't
  *   have got through.
  * - A thrown error while online: connectivity only if the request got no response at all
- *   (`isTransportError`), the connection having dropped before the browser says so. A rejection,
+ *   (`isTransportError`), the connection having dropped before the app finds out. A rejection,
  *   a canister error, an HTTP error status or a timeout waiting for the reply: backend.
  */
 export function sendFailureCause(failure: SendFailure, offline: boolean): SendFailureCause {
@@ -113,9 +113,8 @@ export function staysQueued(offline: boolean, onlineTransportFailures: number): 
 }
 
 // How long after the app comes back online a send that gets no response doesn't count towards
-// `MAX_ONLINE_TRANSPORT_FAILURES`: the browser says online before the connection is really
-// usable (DNS, a captive network, a phone leaving airplane mode), and the first sends then often
-// get nothing. They stay queued and go on the queue's waits.
+// `MAX_ONLINE_TRANSPORT_FAILURES`: one answered request says online, and a connection that is
+// still settling (a phone leaving airplane mode, say) can drop the first sends after it. They stay queued and go on the queue's waits.
 export const RECONNECT_GRACE_MS = 30_000;
 
 /**
