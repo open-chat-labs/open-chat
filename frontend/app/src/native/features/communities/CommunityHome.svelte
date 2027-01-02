@@ -902,6 +902,8 @@
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        // sideways is the swipe between tabs, which the root's touch-action doesn't reach in here (Shell)
+        touch-action: pan-y pinch-zoom;
         scrollbar-width: none;
         display: flex;
         flex-direction: column;

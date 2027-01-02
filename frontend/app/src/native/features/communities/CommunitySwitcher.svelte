@@ -5,8 +5,9 @@
      drags a row to a new place), and Explore / Create. Everything follows one factor, f (switcher.ts): the strip
      fades out, the sheet's content in, and the fill, corners, shadow and the dim behind it follow; the surface
      follows the finger and settles by a flick, a quick drag or where it is. A long-press on an avatar or a row opens
-     the community's menu (the host's). Android's back, the dim or a pick closes the sheet. Reduced motion: it settles
-     at once. -->
+     the community's menu (the host's). With every community in view the strip has nothing to scroll, and a sideways
+     drag on it is the swipe between tabs (the shell's). Android's back, the dim or a pick closes the sheet.
+     Reduced motion: it settles at once. -->
 <script lang="ts">
     import Avatar from "@openchat/ui/src/lib/components/Avatar.svelte";
     import Button from "@openchat/ui/src/lib/components/Button.svelte";
@@ -18,7 +19,6 @@
     import { useOverlay, type Overlays } from "../../shell/overlays.svelte";
     import { matchingCommunities, type SwitcherCommunity } from "./community.adapter";
     import {
-        DRAG_SLOP,
         dotsOutOfView,
         dragFactor,
         dropIndex,
@@ -33,6 +33,8 @@
         scrollToMiddle,
         settleAt,
         settleDuration,
+        stripDrag,
+        stripFits,
         withSample,
         type DragSample,
     } from "./switcher";
@@ -96,7 +98,8 @@
     );
 
     // ---- the drag, from the handle or the strip: followed on the window, so a quick drag that
-    // leaves the handle still counts; a drag starting sideways on the strip is the strip's scroll
+    // leaves the handle still counts; a drag starting sideways on the strip is the strip's scroll,
+    // or the swipe between tabs when it all fits
 
     type Drag = {
         pointerId: number;
@@ -135,9 +138,9 @@
         const dx = e.clientX - drag.x0;
         const dy = e.clientY - drag.y0;
         if (!drag.moved) {
-            if (Math.abs(dy) < DRAG_SLOP && Math.abs(dx) < DRAG_SLOP) return;
-            // sideways first: the strip's own scroll
-            if (!drag.handle && Math.abs(dx) > Math.abs(dy)) {
+            const way = stripDrag(dx, dy, { handle: drag.handle, fits });
+            if (way === "undecided") return;
+            if (way === "sideways") {
                 stopListening();
                 drag = undefined;
                 return;
@@ -205,6 +208,10 @@
 
     let stripRow = $state<HTMLElement>();
     let stripWidth = $state(0);
+    let stripContentWidth = $state(0);
+    // measured as either changes, not at the touch: the browser reads touch-action as the finger
+    // lands. It sets whether the strip scrolls, its touch-action and the swipe's opt-out together
+    const fits = $derived(stripFits(stripContentWidth, stripWidth));
     const currentKey = $derived(communities.find((c) => c.current)?.key);
 
     function scrollStripTo(avatar: Element | undefined, behavior: ScrollBehavior) {
@@ -344,14 +351,16 @@
             <span class="bar"></span>
         </div>
         <div class="content">
-            <!-- the strip: sideways it scrolls, up it grows the sheet -->
+            <!-- the strip: sideways it scrolls (or, all in view, swipes between tabs), up it grows the
+                 sheet -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div
                 class="strip"
                 style:opacity={look.strip}
                 class:off={look.strip < 0.5}
+                class:fits
                 aria-hidden={look.strip < 0.5}
-                data-tab-swipe="off"
+                data-tab-swipe={fits ? undefined : "off"}
                 onpointerdown={(e) => startDrag(e, false)}
             >
                 <div
@@ -360,38 +369,40 @@
                     bind:clientWidth={stripWidth}
                     onscroll={findDots}
                 >
-                    {#each communities as community (community.key)}
+                    <div class="strip-items" bind:offsetWidth={stripContentWidth}>
+                        {#each communities as community (community.key)}
+                            <button
+                                type="button"
+                                class="strip-item"
+                                class:current={community.current}
+                                class:dotted={community.dot}
+                                aria-label={spokenName(community)}
+                                aria-current={community.current}
+                                tabindex={look.strip < 0.5 ? -1 : 0}
+                                use:longPress={(el) => onPress(community, el)}
+                                onclick={() => pick(community, false)}
+                            >
+                                <Avatar
+                                    size={42}
+                                    shape="squircle"
+                                    color={community.color}
+                                    url={community.avatarUrl}
+                                />
+                                {#if community.dot}
+                                    <span class="dot" aria-hidden="true"></span>
+                                {/if}
+                            </button>
+                        {/each}
                         <button
                             type="button"
-                            class="strip-item"
-                            class:current={community.current}
-                            class:dotted={community.dot}
-                            aria-label={spokenName(community)}
-                            aria-current={community.current}
+                            class="explore"
+                            aria-label={$_("native.community.switcher.explore")}
                             tabindex={look.strip < 0.5 ? -1 : 0}
-                            use:longPress={(el) => onPress(community, el)}
-                            onclick={() => pick(community, false)}
+                            onclick={() => !swallowClick && onExplore()}
                         >
-                            <Avatar
-                                size={42}
-                                shape="squircle"
-                                color={community.color}
-                                url={community.avatarUrl}
-                            />
-                            {#if community.dot}
-                                <span class="dot" aria-hidden="true"></span>
-                            {/if}
+                            <span class="compass"></span>
                         </button>
-                    {/each}
-                    <button
-                        type="button"
-                        class="explore"
-                        aria-label={$_("native.community.switcher.explore")}
-                        tabindex={look.strip < 0.5 ? -1 : 0}
-                        onclick={() => !swallowClick && onExplore()}
-                    >
-                        <span class="compass"></span>
-                    </button>
+                    </div>
                 </div>
                 {@render arrow("left", leftDot)}
                 {@render arrow("right", rightDot)}
@@ -585,6 +596,11 @@
         inset: 0 0 auto;
         touch-action: pan-x;
 
+        // nothing to scroll: sideways is the shell's, up is ours
+        &.fits {
+            touch-action: none;
+        }
+
         &.off {
             pointer-events: none;
         }
@@ -592,15 +608,26 @@
 
     .strip-row {
         display: flex;
-        align-items: center;
-        gap: var(--space-12);
-        padding: var(--space-6) 18px;
         overflow-x: auto;
         scrollbar-width: none;
+
+        // not a scroller, which would start again from its own touch-action
+        .fits & {
+            overflow-x: visible;
+        }
 
         &::-webkit-scrollbar {
             display: none;
         }
+    }
+
+    // as wide as what's in it, so its width says whether the strip fits
+    .strip-items {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: var(--space-12);
+        padding: var(--space-6) 18px;
     }
 
     .strip-item {

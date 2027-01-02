@@ -7,6 +7,8 @@
 // strip or the sheet by a flick, a quick drag or where it is. Pure, so the screen only feeds it
 // pointer positions and heights.
 
+import { swipeAxis } from "../../shell/tabSwipe";
+
 /** The strip's height (the design's 84px: the handle and the row of 42px avatars). */
 export const COLLAPSED_HEIGHT = 84;
 /** How far below the screen's top the sheet stops (the design's 118px). */
@@ -139,6 +141,35 @@ export function settleAt(from: number, to: number, elapsed: number, duration: nu
     const k = duration <= 0 ? 1 : Math.min(1, elapsed / duration);
     const eased = 1 - Math.pow(1 - k, 3);
     return from + (to - from) * eased;
+}
+
+// ---- the strip's sideways drags: its scroll, or with nothing to scroll the swipe between tabs
+
+/** How much wider than the strip its content may measure and still fit: both are rounded (px). */
+export const FIT_TOLERANCE = 1;
+
+/** Whether all of the strip's content (`content` px wide) is in view in it (`view` px; 0 is not measured yet). */
+export function stripFits(content: number, view: number): boolean {
+    return view > 0 && content <= view + FIT_TOLERANCE;
+}
+
+/**
+ * What a drag from the handle or the strip is, after moving `dx`, `dy` px: the surface's own
+ * ("sheet"), or "sideways" and left alone. The handle's is the surface's whichever way it goes.
+ * On a strip that fits, a sideways one is the swipe between tabs, so the shell's own test tells
+ * them apart: the two never both take a drag.
+ */
+export function stripDrag(
+    dx: number,
+    dy: number,
+    { handle, fits }: { handle: boolean; fits: boolean },
+): "undecided" | "sheet" | "sideways" {
+    if (!handle && fits) {
+        const axis = swipeAxis(dx, dy);
+        return axis === "vertical" ? "sheet" : axis;
+    }
+    if (Math.abs(dy) < DRAG_SLOP && Math.abs(dx) < DRAG_SLOP) return "undecided";
+    return !handle && Math.abs(dx) > Math.abs(dy) ? "sideways" : "sheet";
 }
 
 // ---- the strip's arrows, to a dot scrolled out of view
